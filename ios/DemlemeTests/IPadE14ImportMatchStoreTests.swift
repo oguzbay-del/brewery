@@ -1,4 +1,5 @@
 @testable import Demleme
+import Foundation
 import XCTest
 
 @MainActor
@@ -57,6 +58,28 @@ final class IPadE14ImportMatchStoreTests: XCTestCase {
         XCTAssertFalse(store.isApplying)
     }
 
+    func testStartShowsRowsOfTheNewImport() async {
+        let store = IPadE14ImportMatchStore(
+            service: FakeImportMatchService(
+                outcome: .snapshot(Self.snapshot(matches: [Self.match(id: "m3")]))
+            ),
+            importID: nil
+        )
+        await store.load()
+        await store.start(file: Data("<RECIPES/>".utf8), fileName: "pale.xml")
+        guard case let .loaded(snapshot) = store.phase else {
+            XCTFail("The start must show the loaded state.")
+            return
+        }
+        XCTAssertEqual(snapshot.matches.map(\.id), ["m3"])
+    }
+
+    func testUnreadableFileShowsFailedState() {
+        let store = store(outcome: .failure(.noWorkspace))
+        store.fileUnreadable()
+        XCTAssertEqual(store.phase, .failed(.request(requestID: nil)))
+    }
+
     func testApplyFailureShowsFailedState() async {
         let store = store(outcome: .failure(.unreadableResponse))
         await store.load()
@@ -104,7 +127,7 @@ private enum FakeOutcome: Sendable {
 private struct FakeImportMatchService: IPadE14ImportMatchService {
     let outcome: FakeOutcome
 
-    func createImport(file: Data) async throws -> ImportMatchSnapshot {
+    func createImport(file: Data, fileName: String?) async throws -> ImportMatchSnapshot {
         try snapshot()
     }
 

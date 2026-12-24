@@ -35,8 +35,8 @@ enum IPadE14ImportMatchServiceError: Error, Equatable, Sendable {
 /// The import API boundary of the E14 screen.
 protocol IPadE14ImportMatchService: Sendable {
     /// Start a new import job. Calls the `import_create` operation.
-    /// The upload entry point calls this method.
-    func createImport(file: Data) async throws -> ImportMatchSnapshot
+    /// The file selection of the view calls this method.
+    func createImport(file: Data, fileName: String?) async throws -> ImportMatchSnapshot
     /// Read one import job and its match rows. Calls the `import_get` operation.
     func loadImport(id: String) async throws -> ImportMatchSnapshot
     /// Apply the confirmed matches. Calls the `import_apply` operation.
@@ -52,12 +52,13 @@ struct LiveIPadE14ImportMatchService: IPadE14ImportMatchService {
         self.workspace = workspace ?? WorkspaceResolver(api: api)
     }
 
-    func createImport(file: Data) async throws -> ImportMatchSnapshot {
+    func createImport(file: Data, fileName: String?) async throws -> ImportMatchSnapshot {
         let workspaceID = try await requireWorkspace()
         let data = try await capture {
             let output = try await api.client.import_create(
                 .init(
                     path: .init(workspace_id: workspaceID),
+                    query: .init(file_name: fileName),
                     body: .binary(HTTPBody(file))
                 )
             )
@@ -79,13 +80,14 @@ struct LiveIPadE14ImportMatchService: IPadE14ImportMatchService {
 
     func applyImport(id: String) async throws -> ImportMatchSnapshot {
         let workspaceID = try await requireWorkspace()
-        let data = try await capture {
+        _ = try await capture {
             let output = try await api.client.import_apply(
                 .init(path: .init(workspace_id: workspaceID, id: id), body: .json(.init()))
             )
             guard case .created = output else { throw APIError.unexpected(status: 0) }
         }
-        return try Self.decode(data)
+        // The apply answer lists the new recipes, not the import. Read the import again.
+        return try await loadImport(id: id)
     }
 }
 
@@ -131,8 +133,8 @@ private extension LiveIPadE14ImportMatchService {
 // The response keys of the import payload. The client tries the known names only.
 private enum ImportMatchJSON {
     static let jobKeys = ["import", "import_job", "job"]
-    static let rowKeys = ["matches", "rows", "items", "lines"]
-    static let sourceKeys = ["source_name", "source", "name", "label", "ingredient_name"]
+    static let rowKeys = ["recipes", "matches", "rows", "items", "lines"]
+    static let sourceKeys = ["source_name", "source", "file_name", "name", "label", "ingredient_name"]
     static let targetKeys = [
         "target_name", "target", "destination_name", "destination", "matched_name",
     ]

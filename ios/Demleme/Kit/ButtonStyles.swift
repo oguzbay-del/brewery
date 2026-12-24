@@ -13,6 +13,8 @@ private struct GristoraButtonBody: View {
         configuration.label
             .font(.body.weight(.semibold))
             .multilineTextAlignment(.center)
+            // A label wraps to more lines; it is never cut (Dynamic Type).
+            .fixedSize(horizontal: false, vertical: true)
             .foregroundStyle(isEnabled ? ink : DemlemeColor.label2)
             .padding(.horizontal, DemlemeMetric.space4)
             .padding(.vertical, DemlemeMetric.space2)

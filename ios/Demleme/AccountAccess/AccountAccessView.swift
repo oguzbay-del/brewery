@@ -22,6 +22,8 @@ struct AccountAccessText: Sendable {
     var noSessions = UiText.text("account.sessions_empty")
     var signOut = UiText.text("account.sign_out")
     var currentSession = UiText.text("account.session_current")
+    var ceremonyFailed = UiText.text("account.error_ceremony")
+    var signInAgain = UiText.text("account.error_step_up")
 }
 
 /// Blocks of `AccountAccessView`. iPhone E48 shows `.sessions` only (owner decision 15.12.2026).
@@ -34,8 +36,8 @@ enum AccountAccessSection: CaseIterable, Sendable {
     var needsMethods: Bool { self == .methods || self == .passkeys }
 }
 
-/// E62 pane-gi. Provider, passkey ceremony, deep-link routing and token persistence
-/// are supplied by the shared app integration owner.
+/// E62 pane-gi. The caller supplies the provider and passkey actions (`IPadE62Route`);
+/// the account service keeps the token.
 struct AccountAccessView: View {
     let store: AccountAccessStore
     let text: AccountAccessText
@@ -43,7 +45,11 @@ struct AccountAccessView: View {
     let deviceName: String?
     let startProvider: ((SignInProvider) -> Void)?
     let startPasskey: (() -> Void)?
+    /// Removes a passkey. The server asks for a second step, so the caller has the system sheets.
+    var removePasskey: ((AccountPasskey) -> Void)?
     var sections: Set<AccountAccessSection> = Set(AccountAccessSection.allCases)
+    /// The providers that `startProvider` can link. A linked provider has no button.
+    var providers: [SignInProvider] = SignInProvider.allCases.filter { $0 != .email }
 
     @State private var email = ""
 
@@ -67,6 +73,7 @@ struct AccountAccessView: View {
             if let failure = store.failure {
                 failureCallout(failure)
             }
+            linkingCallout
         }
         .navigationTitle(text.title)
         .task {
@@ -110,14 +117,30 @@ struct AccountAccessView: View {
 
     private func providerSection(_ startProvider: @escaping (SignInProvider) -> Void) -> some View {
         Section {
-            ForEach(SignInProvider.allCases.filter { $0 != .email }, id: \.self) { provider in
+            ForEach(providers.filter { !isLinked($0) }, id: \.self) { provider in
                 Button(text.openProvider(provider.rawValue)) {
                     startProvider(provider)
                 }
+                .disabled(store.isSaving)
                 .accessibilityIdentifier("account.provider.\(provider.rawValue)")
             }
         }
         .accessibilityIdentifier("account.providers")
+    }
+
+    private func isLinked(_ provider: SignInProvider) -> Bool {
+        store.identities.contains { $0.provider == provider.rawValue }
+    }
+
+    @ViewBuilder
+    private var linkingCallout: some View {
+        if store.needsRecentSignIn {
+            Callout(tone: .warning, title: text.signInAgain)
+                .accessibilityIdentifier("account.step_up")
+        } else if store.ceremonyFailed {
+            Callout(tone: .error, title: text.ceremonyFailed)
+                .accessibilityIdentifier("account.ceremony_failed")
+        }
     }
 
     private var methodsSection: some View {
@@ -157,6 +180,7 @@ struct AccountAccessView: View {
             }
             if let startPasskey {
                 Button(text.addPasskey, action: startPasskey)
+                    .disabled(store.isSaving)
                     .accessibilityIdentifier("account.passkey.add")
             }
         }
@@ -214,10 +238,10 @@ struct AccountAccessView: View {
     private func passkeyRow(_ passkey: AccountPasskey) -> some View {
         LabeledContent(passkey.name, value: passkey.createdAt.formatted(date: .abbreviated, time: .omitted))
             .swipeActions {
-                Button(text.remove, role: .destructive) {
-                    Task { await store.removePasskey(passkey) }
+                if let removePasskey {
+                    Button(text.remove, role: .destructive) { removePasskey(passkey) }
+                        .disabled(store.isSaving)
                 }
-                .disabled(store.isSaving)
             }
             .accessibilityIdentifier("account.passkey.\(passkey.id.uuidString)")
     }

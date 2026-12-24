@@ -1173,7 +1173,22 @@ async fn scaling_folders_tags_favorites(pool: PgPool) {
     )
     .await;
     assert_eq!(denied.status, StatusCode::CONFLICT);
+    // The lock also stops a rename and a delete (#1949).
+    let path = format!("/recipes/{recipe}");
     let etag = locked.header("etag").to_owned();
+    let renamed = patch(&w, &path, json!({"name": "Renamed"}), &etag).await;
+    assert_eq!(renamed.status, StatusCode::CONFLICT, "{}", renamed.body);
+    assert_eq!(renamed.body["errors"][0]["code"], "recipe_locked");
+    let kept = call_as(&w, w.admin, "DELETE", &path, None, &[("if-match", &etag)]).await;
+    assert_eq!(kept.status, StatusCode::CONFLICT, "{}", kept.body);
+    assert_eq!(kept.body["errors"][0]["code"], "recipe_locked");
+    let unlocked = patch(&w, &path, json!({"is_locked": false}), &etag).await;
+    assert_eq!(unlocked.status, StatusCode::OK, "{}", unlocked.body);
+    let etag = unlocked.header("etag").to_owned();
+    let renamed = patch(&w, &path, json!({"name": "Renamed"}), &etag).await;
+    assert_eq!(renamed.status, StatusCode::OK, "{}", renamed.body);
+    assert_eq!(renamed.body["name"], "Renamed");
+    let etag = renamed.header("etag").to_owned();
     let del = call_as(
         &w,
         w.admin,

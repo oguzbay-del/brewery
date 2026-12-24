@@ -56,6 +56,13 @@ final class BatchScanStore {
         note = ""
     }
 
+    /// Forgets the scan of the user that signed out.
+    func signedOut() {
+        clear()
+        manualCode = ""
+        status = .clean
+    }
+
     /// Sends all codes with one status. A partial failure is a normal result: each code has its row.
     func submit(onModuleError: @MainActor (any Error) -> Void = { _ in }) async {
         guard !codes.isEmpty, !running else { return }

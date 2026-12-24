@@ -8,6 +8,7 @@ private actor FakePackageDefinitionsService: PackageDefinitionsServicing {
     private let createdType: Result<PackageDefinition, PackageDefinitionsError>
     private let createdContainer: Result<ContainerRecord, PackageDefinitionsError>
     private let filled: Result<ContainerRecord, PackageDefinitionsError>
+    private let existing: [ContainerRecord]
 
     init(
         types: Result<[PackageDefinition], PackageDefinitionsError> = .success([]),
@@ -19,16 +20,22 @@ private actor FakePackageDefinitionsService: PackageDefinitionsServicing {
         ),
         filled: Result<ContainerRecord, PackageDefinitionsError> = .failure(
             .request(status: 500, code: "unused", requestID: nil)
-        )
+        ),
+        existing: [ContainerRecord] = []
     ) {
         self.types = types
         self.createdType = createdType
         self.createdContainer = createdContainer
         self.filled = filled
+        self.existing = existing
     }
 
     func packageTypes() async throws -> [PackageDefinition] {
         try types.get()
+    }
+
+    func containers() async throws -> [ContainerRecord] {
+        existing
     }
 
     func createPackageType(_ draft: PackageTypeDraft) async throws -> PackageDefinition {
@@ -109,6 +116,17 @@ struct PackageDefinitionsStoreTests {
             return
         }
         #expect(requestID == "req-42")
+    }
+
+    @Test func e59LoadShowsTheContainersOfTheServer() async {
+        let service = FakePackageDefinitionsService(existing: [sampleContainer(id: "c1", state: .filled)])
+        let store = PackageDefinitionsStore(service: service)
+        await store.load()
+        guard case let .ready(model) = store.state else {
+            Issue.record("expected a ready state")
+            return
+        }
+        #expect(model.containers.map(\.id) == ["c1"])
     }
 
     @Test func e59CreateContainerAppendsToTheContainerList() async {

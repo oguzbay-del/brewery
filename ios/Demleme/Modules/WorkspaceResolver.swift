@@ -18,28 +18,41 @@ struct WorkspaceContext: Sendable, Equatable {
 }
 
 /// Finds the current workspace: the first workspace of `GET /v1/me/session` (same as the web).
-/// The result is kept after the first success.
+/// The result is kept after the first success, until `reset()`.
 actor WorkspaceResolver {
     private let api: APIClient
     private var cached: WorkspaceContext?
+    /// Changes at each reset, so that a late answer for the previous user is not kept.
+    private var epoch = 0
+    private let users: any SignedInUserStore
 
-    init(api: APIClient) {
+    init(api: APIClient, users: any SignedInUserStore = DeviceSignedInUser()) {
         self.api = api
+        self.users = users
+    }
+
+    /// Forgets the workspace of the previous user. Call it when the signed-in user changes.
+    func reset() {
+        epoch += 1
+        cached = nil
     }
 
     /// Returns `nil` when the user has no workspace yet.
     func context() async throws -> WorkspaceContext? {
         if let cached { return cached }
+        let startEpoch = epoch
         let session = try await api.client.me_session_get(.init())
         guard case let .ok(ok) = session else { throw APIError.unexpected(status: 0) }
-        guard let workspace = try ok.body.json.workspaces.first else { return nil }
+        let answer = try ok.body.json
+        if startEpoch == epoch { users.save(answer.user.id) }
+        guard let workspace = answer.workspaces.first else { return nil }
         let context = WorkspaceContext(
             id: workspace.id,
             permissions: Set(workspace.permissions),
             mode: workspace.mode,
             landingScreen: workspace.landing_screen
         )
-        cached = context
+        if startEpoch == epoch { cached = context }
         return context
     }
 
@@ -53,6 +66,7 @@ actor WorkspaceResolver {
     /// The create response has no permissions, so the resolver reads `GET /v1/me/session` again
     /// and keeps the entry of the new workspace. The server checks every value.
     func create(_ request: WorkspaceCreateInput) async throws -> WorkspaceContext {
+        let startEpoch = epoch
         let output = try await api.client.workspaces_create(
             .init(
                 body: .json(
@@ -81,7 +95,7 @@ actor WorkspaceResolver {
             mode: workspace.mode,
             landingScreen: workspace.landing_screen
         )
-        cached = context
+        if startEpoch == epoch { cached = context }
         return context
     }
 }

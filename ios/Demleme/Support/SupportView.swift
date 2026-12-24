@@ -41,9 +41,12 @@ struct SupportFailureText: Sendable, Equatable {
 struct SupportView: View {
     let store: SupportStore
     let text: SupportScreenText
+    /// Support access grants and history. `nil` hides the button (previews).
+    var access: SupportAccessStore?
 
     @State private var searchText = ""
     @State private var showingComposer = false
+    @State private var showingAccess = false
 
     var body: some View {
         NavigationSplitView {
@@ -58,6 +61,16 @@ struct SupportView: View {
                             Label(text.newRequestButton, systemImage: "plus")
                         }
                         .accessibilityIdentifier("support.create")
+                    }
+                    if access != nil {
+                        ToolbarItem(placement: .secondaryAction) {
+                            Button {
+                                showingAccess = true
+                            } label: {
+                                Label(SupportAccessText.text(.title), systemImage: "lock.open")
+                            }
+                            .accessibilityIdentifier("support.access")
+                        }
                     }
                 }
         } detail: {
@@ -76,6 +89,11 @@ struct SupportView: View {
         .task { await store.load() }
         .sheet(isPresented: $showingComposer) {
             NewSupportRequestView(store: store, text: text)
+        }
+        .sheet(isPresented: $showingAccess) {
+            if let access {
+                SupportAccessView(store: access, request: store.detail?.request)
+            }
         }
         .background(DemlemeColor.bg.ignoresSafeArea())
     }
@@ -136,7 +154,7 @@ struct SupportView: View {
     }
 }
 
-private struct SupportRequestRow: View {
+struct SupportRequestRow: View {
     let request: SupportRequest
     let text: SupportScreenText
 
@@ -185,7 +203,7 @@ private struct SupportRequestRow: View {
     }
 }
 
-private struct SupportRequestDetailView: View {
+struct SupportRequestDetailView: View {
     let store: SupportStore
     let detail: SupportRequestDetail
     let text: SupportScreenText
@@ -312,7 +330,7 @@ private struct SupportRequestDetailView: View {
     }
 }
 
-private struct NewSupportRequestView: View {
+struct NewSupportRequestView: View {
     let store: SupportStore
     let text: SupportScreenText
 

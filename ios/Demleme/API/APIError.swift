@@ -35,9 +35,21 @@ private struct ProblemBody: Decodable {
     let title: String?
     let requestId: String?
 
+    let errors: [Issue]?
+
+    struct Issue: Decodable {
+        let code: String?
+    }
+
     enum CodingKeys: String, CodingKey {
-        case code, status, title
+        case code, status, title, errors
         case requestId = "request_id"
+    }
+
+    /// The problem code. A `409 conflict` for a write that the server already committed has
+    /// its own reason in the field issue; the app branches on that reason.
+    var reason: String {
+        errors?.contains { $0.code == APIError.alreadySavedCode } == true ? APIError.alreadySavedCode : code
     }
 }
 
@@ -52,7 +64,7 @@ extension APIError {
             return .unexpected(status: status)
         }
         return .problem(
-            code: problem.code,
+            code: problem.reason,
             status: problem.status ?? status,
             requestId: problem.requestId ?? headerRequestId,
             title: problem.title
@@ -61,6 +73,23 @@ extension APIError {
 }
 
 extension APIError {
+    /// The server did the work of this `Idempotency-Key`, but the first answer is lost.
+    static let alreadySavedCode = "work_already_committed"
+
+    /// True when the failed write is saved on the server.
+    static func isAlreadySaved(_ error: any Error) -> Bool {
+        unwrap(error)?.code == alreadySavedCode
+    }
+
+    /// True when the server refused the write and a repeat cannot succeed: a `4xx` other than a
+    /// closed session (401), a timeout (408), a rate limit (429) or a first request that still
+    /// runs (`idempotency_in_progress`).
+    static func isFinalRefusal(_ error: any Error) -> Bool {
+        guard let apiError = unwrap(error), apiError.code != "idempotency_in_progress" else { return false }
+        let status = apiError.status
+        return (400 ..< 500).contains(status) && ![401, 408, 429].contains(status)
+    }
+
     /// Finds the `APIError` in an error from a generated operation. The generated client wraps
     /// an error that the middleware throws in a `ClientError`; this looks inside it.
     static func unwrap(_ error: any Error) -> APIError? {

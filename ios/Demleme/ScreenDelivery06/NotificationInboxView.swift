@@ -29,6 +29,11 @@ struct NotificationInboxState: Sendable {
     static func markReadCallID(for itemID: String) -> String {
         "\(itemID):\(markReadAction)"
     }
+
+    /// Spoken name of the icon-only mark-read button.
+    static func markReadLabel(locale: KatalogLocale = .device) -> String {
+        UiText.text("notifications.mark_read", locale: locale)
+    }
 }
 
 /// E61 iPad adapter for the notification inbox.
@@ -283,6 +288,7 @@ extension NotificationInboxView {
         }
         .buttonStyle(.gristoraSecondary)
         .disabled(coordinator.pendingActionID != nil)
+        .accessibilityLabel(NotificationInboxState.markReadLabel())
         .accessibilityIdentifier(identifier)
     }
 }

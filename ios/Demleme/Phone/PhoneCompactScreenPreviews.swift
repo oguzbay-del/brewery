@@ -54,6 +54,26 @@ private func phoneE16Presentation() -> PhoneCompactPresentation {
     )
 }
 
+private struct PreviewPhoneE12Loader: PhoneE12WaterLoading {
+    private let sample = PhoneE12Profile(
+        id: "w1",
+        name: "Tap water",
+        fields: [PhoneE12Field(id: "calcium_mg_l", label: "Calcium (mg/L)", value: "40")]
+    )
+
+    func profiles() async throws -> [PhoneE12Profile] { [sample] }
+
+    func profile(id _: String) async throws -> PhoneE12Profile { sample }
+}
+
+#Preview("E12 · phone · profile list · EN · dark · accessibility 3") {
+    NavigationStack {
+        PhoneE12CompactView(loader: PreviewPhoneE12Loader())
+    }
+    .preferredColorScheme(.dark)
+    .dynamicTypeSize(.accessibility3)
+}
+
 #Preview("E12 · phone · read-only · EN", traits: .fixedLayout(width: 393, height: 852)) {
     PhoneCompactScreen(
         presentation: PhoneCompactPresentation(

@@ -15,6 +15,10 @@ struct PhoneScreenScopeTests {
         #expect(PhoneScreenScope.mode(for: .e25) == .readOnly)
     }
 
+    @Test func waterProfilesAreReadOnly() {
+        #expect(!PhoneScreenScope.allows(.runTool, for: .e12))
+    }
+
     @Test func definitionsMatchTheScreenMatrixAndApiContract() {
         #expect(PhoneScreenScope.definition(for: .e12).conceptPanel == "pane-wa")
         #expect(PhoneScreenScope.definition(for: .e13).conceptPanel == "pane-mm")
@@ -418,5 +422,14 @@ extension PhoneScreenScopeTests {
         )
         #expect(empty.resolvedSelection(current: "") == "")
         #expect(empty.resolvedSelection(current: "rv-1") == "")
+    }
+
+    @Test func e64InvitationScreenUsesDocumentedAcceptOperations() {
+        #expect(PhoneScreenScope.mode(for: .e64) == .full)
+        #expect(PhoneScreenScope.definition(for: .e64).conceptPanel == "pane-dk")
+        #expect(
+            PhoneScreenScope.definition(for: .e64).apiDependency ==
+                .documented(["invitations_preview", "invitations_accept"])
+        )
     }
 }

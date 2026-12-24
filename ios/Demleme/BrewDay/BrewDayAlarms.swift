@@ -14,15 +14,31 @@ struct BrewDayAlarm: Equatable, Sendable {
 protocol BrewDayAlarmScheduling: Sendable {
     /// Replaces every alarm of the batch with `alarms`. An empty list removes them.
     func replace(batchID: String, alarms: [BrewDayAlarm]) async
+    /// Removes the alarms of every batch. Call it when the session ends.
+    func removeAll() async
 }
 
 /// Schedules nothing (previews, and screens without alarms).
 struct NoBrewDayAlarms: BrewDayAlarmScheduling {
     func replace(batchID _: String, alarms _: [BrewDayAlarm]) async {}
+    func removeAll() async {}
 }
 
 struct LiveBrewDayAlarms: BrewDayAlarmScheduling {
-    static func prefix(_ batchID: String) -> String { "brewday.\(batchID)." }
+    static let allPrefix = "brewday."
+    static func prefix(_ batchID: String) -> String { "\(allPrefix)\(batchID)." }
+
+    func removeAll() async {
+        let center = UNUserNotificationCenter.current()
+        let waiting = await center.pendingNotificationRequests()
+            .map(\.identifier)
+            .filter { $0.hasPrefix(Self.allPrefix) }
+        center.removePendingNotificationRequests(withIdentifiers: waiting)
+        let shown = await center.deliveredNotifications()
+            .map(\.request.identifier)
+            .filter { $0.hasPrefix(Self.allPrefix) }
+        center.removeDeliveredNotifications(withIdentifiers: shown)
+    }
 
     func replace(batchID: String, alarms: [BrewDayAlarm]) async {
         let center = UNUserNotificationCenter.current()

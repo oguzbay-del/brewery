@@ -1038,7 +1038,7 @@ export interface paths {
         get: operations["batch_get"];
         put?: never;
         post?: never;
-        /** Deletes a batch (soft delete). */
+        /** Deletes a batch (soft delete). Its open vessel occupancies end now. */
         delete: operations["batch_delete"];
         options?: never;
         head?: never;
@@ -11188,6 +11188,12 @@ export interface components {
         TraceDirection: "forward" | "backward" | "both";
         /** @description Body of a stage transition. */
         Transition: {
+            /**
+             * Format: date-time
+             * @description When the vessels of the batch were emptied; only with `completed` or `cancelled`. Not in
+             *     the future and not before the start of the open occupancy. Default: now.
+             */
+            emptied_at?: string | null;
             /** @description The next stage, or `cancelled`. */
             to_stage: string;
         };

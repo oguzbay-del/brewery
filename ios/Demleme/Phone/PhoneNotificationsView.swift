@@ -82,7 +82,7 @@ struct PhoneNotificationsView: View {
             }
 
             if !item.actions.isEmpty {
-                HStack(spacing: DemlemeMetric.space2) {
+                VStack(spacing: DemlemeMetric.space2) {
                     ForEach(item.actions) { action in
                         actionButton(item: item, action: action)
                     }
@@ -108,14 +108,21 @@ struct PhoneNotificationsView: View {
                 }
             }
         } label: {
-            if coordinator.pendingActionID == actionID {
-                ProgressView()
-                    .controlSize(.small)
-            } else if let image = action.systemImage {
-                Label(action.title, systemImage: image)
-            } else {
-                Text(action.title)
+            // The full width of the row: the text has room to grow and wrap (Dynamic Type).
+            HStack(spacing: DemlemeMetric.space2) {
+                if coordinator.pendingActionID == actionID {
+                    ProgressView()
+                        .controlSize(.small)
+                } else {
+                    if let image = action.systemImage {
+                        Image(systemName: image)
+                            .accessibilityHidden(true)
+                    }
+                    Text(action.title)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
+            .frame(maxWidth: .infinity)
         }
         .buttonStyle(.gristoraSecondary)
         .disabled(coordinator.pendingActionID != nil)
