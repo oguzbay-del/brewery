@@ -105,7 +105,7 @@ describe('E26Route', () => {
     });
     expect(read).toHaveBeenCalledTimes(2);
     expect(screen.getByText('Batches')).toBeVisible();
-    expect(screen.getByText('fermenting: 2')).toBeVisible();
+    expect(screen.getByText('Fermenting: 2')).toBeVisible();
     expect(screen.getByRole('link', { name: text.download })).toHaveAttribute(
       'href',
       done.download?.url,

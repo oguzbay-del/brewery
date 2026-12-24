@@ -178,8 +178,7 @@ async fn reject_from_another_workspace_is_hidden(pool: PgPool) {
     let submitted = step(&w, w.admin, &v, "submit-review", json!({})).await;
     assert_eq!(submitted.status, StatusCode::OK, "{}", submitted.body);
 
-    // A user that is not a member of the workspace does not see the version. The release route
-    // hides it the same way (403 or 404), so the same pair is accepted here.
+    // A user that is not a member of the workspace does not see the version.
     let outsider = Uuid::now_v7();
     sqlx::query("INSERT INTO users (id, display_name) VALUES ($1, 'O')")
         .bind(outsider)
@@ -195,15 +194,7 @@ async fn reject_from_another_workspace_is_hidden(pool: PgPool) {
         &[("if-match", "\"1\"")],
     )
     .await;
-    assert!(
-        matches!(
-            r.status,
-            StatusCode::NOT_FOUND | StatusCode::FORBIDDEN
-        ),
-        "{}: {}",
-        r.status,
-        r.body
-    );
+    assert_eq!(r.status, StatusCode::NOT_FOUND, "{}", r.body);
     let current = get(&w, &format!("/recipe-versions/{v}")).await;
     assert_eq!(current.body["status"], "in_review", "{}", current.body);
 }
