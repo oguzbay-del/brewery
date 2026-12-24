@@ -158,7 +158,7 @@ struct IPadRouteDestination: View {
         case .data:
             RecentlyDeletedView(service: LiveRecentlyDeletedService(api: api, workspace: workspace))
         case .subscription:
-            IPadE35SubscriptionView(load: live.subscriptionLoad)
+            IPadE35SubscriptionView(store: live.makeSubscriptionStore())
         default:
             IPadE59Route(api: api, workspace: workspace)
         }

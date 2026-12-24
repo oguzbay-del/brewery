@@ -297,7 +297,7 @@ extension ContentView {
     private var settings: some View {
         if UIDevice.current.userInterfaceIdiom == .phone {
             PhoneSettingsView(
-                loadSubscription: live?.subscriptionLoad ?? PhoneSubscriptionLoader.unconfigured,
+                subscription: live?.makeSubscriptionStore(),
                 loadNotificationPreferences: live?.notificationPreferencesLoad,
                 saveNotificationPreferences: live?.notificationPreferencesSave
             )

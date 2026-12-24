@@ -155,11 +155,10 @@ enum PhoneSubscriptionText {
     }
 }
 
-/// Read-only subscription section of the phone settings screen (E35, `pane-sub`).
+/// Read-only state section of the subscription screen (E35, `pane-sub`).
 ///
-/// There is no purchase control and the section does not use StoreKit. The purchase flow
-/// is a later task and needs owner approval (billing). The section shows the values of
-/// the server only.
+/// It shows the values of the server only and has no purchase control. The purchase rows are
+/// in `SubscriptionSections`.
 struct PhoneSubscriptionSection: View {
     /// Identifiers of the elements in this section. A test reads this list.
     static let identifiers: [String] = [
