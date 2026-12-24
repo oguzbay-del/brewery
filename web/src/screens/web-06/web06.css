@@ -114,3 +114,66 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* E57 shifts and escalation. */
+.web06-hint {
+  color: var(--label2);
+}
+
+.web06-screen h3 {
+  margin: 0;
+  font-size: inherit;
+  overflow-wrap: anywhere;
+}
+
+.web06-steps {
+  margin: 0;
+  padding-inline-start: var(--space-5);
+  overflow-wrap: anywhere;
+}
+
+.web06-editor,
+.web06-row {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.web06-row,
+.web06-checks {
+  min-inline-size: 0;
+  margin: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--sep);
+  border-radius: var(--radius-md);
+}
+
+.web06-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr));
+  align-items: start;
+  gap: var(--space-3);
+}
+
+.web06-fields input {
+  min-block-size: var(--control-height);
+  box-sizing: border-box;
+  font: inherit;
+}
+
+.web06-field input[type='time'] {
+  inline-size: 100%;
+  border: 1px solid var(--sep);
+  border-radius: var(--radius-sm);
+  color: var(--label);
+  background: var(--fill);
+}
+
+.web06-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.web06-checks .kit-checkbox {
+  min-block-size: var(--control-height);
+}
