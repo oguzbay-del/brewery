@@ -51,6 +51,30 @@ describe('E18Route', () => {
     expect(api.compareRecipeVersions).toHaveBeenCalledWith('w', 'v1', 'v2', expect.anything());
   });
 
+  it('formats each numeric summary field and keeps close values apart', async () => {
+    api.compareRecipeVersions.mockResolvedValue({
+      a: brief(1),
+      b: brief(2),
+      fields: [],
+      summary: [
+        { field: 'ibu', a: 38.12, b: 38.14 },
+        { field: 'abv_pct', a: 5.2345, b: 6.04 },
+        { field: 'honey_pct', a: 12.3456, b: null },
+        { field: 'est_cells_ml', a: 1234.5678, b: 9.96 },
+      ],
+      lines: {},
+    });
+    render(ui);
+    // Both IBU values round to 38.1: they are shown with more decimals.
+    expect(await screen.findByText('38.12')).toBeInTheDocument();
+    expect(screen.getByText('38.14')).toBeInTheDocument();
+    expect(screen.getByText('5.2')).toBeInTheDocument();
+    expect(screen.getByText('6')).toBeInTheDocument();
+    expect(screen.getByText('12.3')).toBeInTheDocument();
+    expect(screen.getByText('1,234.6')).toBeInTheDocument();
+    expect(screen.getByText('10')).toBeInTheDocument();
+  });
+
   it('shows the empty table state when there are no differences', async () => {
     api.compareRecipeVersions.mockResolvedValue({
       a: brief(1),

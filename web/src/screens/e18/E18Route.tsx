@@ -21,22 +21,35 @@ function show(value: unknown, text: E18Text): string {
   return typeof value === 'object' ? JSON.stringify(value) : String(value);
 }
 
-/** Display precision of the calculation summary: gravity has three decimals, IBU and colour one. */
+/** Display precision of the calculation summary: gravity has three decimals, the rest one. */
 const SUMMARY_PRECISION: Partial<Record<string, Intl.NumberFormatOptions>> = {
   og_sg: { minimumFractionDigits: 3, maximumFractionDigits: 3 },
   fg_sg: { minimumFractionDigits: 3, maximumFractionDigits: 3 },
+  abv_pct: { maximumFractionDigits: 1 },
   ibu: { maximumFractionDigits: 1 },
   color_srm: { maximumFractionDigits: 1 },
+  est_cells_ml: { maximumFractionDigits: 1 },
+  honey_pct: { maximumFractionDigits: 1 },
 };
+/** A numeric field without its own entry. */
+const DEFAULT_PRECISION: Intl.NumberFormatOptions = { maximumFractionDigits: 2 };
+
+/** Both sides in the precision of the field; up to three decimals when they look equal. */
+function summaryValues(diff: CompareFieldDiff, numberLocale: string): [unknown, unknown] {
+  const options = SUMMARY_PRECISION[diff.field] ?? DEFAULT_PRECISION;
+  const format = (value: unknown, used: Intl.NumberFormatOptions) =>
+    typeof value === 'number' ? new Intl.NumberFormat(numberLocale, used).format(value) : value;
+  const a = format(diff.a, options);
+  const b = format(diff.b, options);
+  if (typeof diff.a !== 'number' || typeof diff.b !== 'number' || a !== b) return [a, b];
+  const finer = { ...options, maximumFractionDigits: 3 };
+  return [format(diff.a, finer), format(diff.b, finer)];
+}
 
 function summaryRows(diffs: CompareFieldDiff[], text: E18Text, numberLocale: string): E18DiffRow[] {
   return diffs.flatMap((diff) => {
-    const options = SUMMARY_PRECISION[diff.field];
-    const format = (value: unknown) =>
-      options && typeof value === 'number'
-        ? new Intl.NumberFormat(numberLocale, options).format(value)
-        : value;
-    const shown = { field: diff.field, a: format(diff.a), b: format(diff.b) };
+    const [a, b] = summaryValues(diff, numberLocale);
+    const shown = { field: diff.field, a, b };
     return fieldRows('summary', [shown], text, (field) => text.summary[field] ?? field);
   });
 }
