@@ -76,13 +76,19 @@ struct LiveCalibrationSuggestionService: CalibrationSuggestionServicing {
     func apply(_ offer: CalibrationOffer) async throws {
         let workspaceID = try await requireWorkspace()
         let patch = Components.Schemas.EquipmentPatch(efficiency_pct: offer.suggestedPct)
-        let output = try await api.client.equipment_update(
-            .init(
-                path: .init(workspace_id: workspaceID, id: offer.equipmentID),
-                headers: .init(If_hyphen_Match: "\"\(offer.equipmentVersion)\""),
-                body: .application_merge_hyphen_patch_plus_json(patch)
+        let etag = "\"\(offer.equipmentVersion)\""
+        let api = self.api
+        // The generated header parameter percent-encodes the value, so the middleware sends the
+        // raw entity tag.
+        let output = try await APIClient.withHeaders(ifMatch: etag) {
+            try await api.client.equipment_update(
+                .init(
+                    path: .init(workspace_id: workspaceID, id: offer.equipmentID),
+                    headers: .init(If_hyphen_Match: etag),
+                    body: .application_merge_hyphen_patch_plus_json(patch)
+                )
             )
-        )
+        }
         guard case .ok = output else { throw APIError.unexpected(status: 0) }
     }
 
