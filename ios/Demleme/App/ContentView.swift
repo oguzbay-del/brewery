@@ -136,7 +136,11 @@ struct ContentView: View {
         .modifier(InvitationCover(api: live?.api, link: $invitation, isSignedOut: needsSignIn) {
             Task { await reload() }
         })
-        .modifier(SignInLinkConfirmation(store: signInStore, onConfirm: confirmSignInLink))
+        .modifier(SignInLinkConfirmation(
+            store: signInStore,
+            onConfirm: confirmSignInLink,
+            onAdd: addSignInEmail
+        ))
     }
 
     private var tabs: some View {

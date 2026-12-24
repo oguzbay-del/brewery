@@ -64,6 +64,12 @@ extension ContentView {
         }
     }
 
+    /// The user added the address of the waiting link to the account.
+    func addSignInEmail(_ token: String) {
+        guard let signInStore else { return }
+        Task { _ = await signInStore.addPendingEmail(token: token, ceremonies: SystemSignInCeremonies()) }
+    }
+
     /// The sign-in screen reports its own sign-in. Without that screen the shell does it here.
     private func linkVerified(_ verified: Bool) {
         if verified, !needsSignIn { signedIn() }

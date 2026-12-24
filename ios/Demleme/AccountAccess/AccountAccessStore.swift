@@ -49,6 +49,8 @@ final class AccountAccessStore {
     private let sessionService: (any AccountSessionService)?
     private let tokenStore: any SessionTokenStore
     private let onSessionEnded: @MainActor (_ notice: String?) -> Void
+    private let linkRequest: any EmailLinkRequestStore
+    private let now: @MainActor () -> Date
     private(set) var identities: [AccountIdentity] = []
     private(set) var passkeys: [AccountPasskey] = []
     private(set) var sessions: [AccountSessionSummary] = []
@@ -70,6 +72,11 @@ final class AccountAccessStore {
     private(set) var needsRecentSignIn = false
     /// An e-mail link that waits for a confirmation, because the app already has a session.
     private(set) var pendingLinkToken: String?
+    /// The sign-in methods of another account with the same address (`account_hint`), after a
+    /// sign-in. The server does not merge the accounts; the app tells the user.
+    private(set) var accountHint: [String]?
+    /// The result of "add to this account" for an e-mail link.
+    private(set) var emailLinkOutcome: EmailLinkOutcome?
 
     init(
         service: AccountAccessService,
@@ -77,12 +84,16 @@ final class AccountAccessStore {
         tokenStore: any SessionTokenStore = KeychainSessionTokenStore.shared,
         onSessionEnded: @escaping @MainActor (_ notice: String?) -> Void = {
             SessionMonitor.shared.sessionEnded(notice: $0)
-        }
+        },
+        linkRequest: (any EmailLinkRequestStore)? = nil,
+        now: @escaping @MainActor () -> Date = { Date() }
     ) {
         self.service = service
         self.sessionService = sessionService
         self.tokenStore = tokenStore
         self.onSessionEnded = onSessionEnded
+        self.linkRequest = linkRequest ?? DefaultsEmailLinkRequestStore.shared
+        self.now = now
     }
 
     func loadMethods() async {
@@ -123,7 +134,12 @@ final class AccountAccessStore {
         let normalized = email.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !isSaving, Self.isValidEmail(normalized) else { return false }
         return await save {
-            self.linkResult = try await self.service.startEmailLink(email: normalized)
+            let result = try await self.service.startEmailLink(email: normalized)
+            self.linkResult = result
+            // A signed-in user asked for this link: it can add the address to the account.
+            if self.tokenStore.token() != nil {
+                self.linkRequest.requestedUntil = self.now().addingTimeInterval(TimeInterval(result.expiresIn))
+            }
         }
     }
 
@@ -134,10 +150,12 @@ final class AccountAccessStore {
             return false
         }
         return await save {
-            self.signInResult = try await self.service.verifyEmailLink(
+            let result = try await self.service.verifyEmailLink(
                 token: token,
                 deviceName: deviceName
             )
+            self.signInResult = result
+            self.finishSignIn(result)
         }
     }
 
@@ -171,6 +189,55 @@ final class AccountAccessStore {
         pendingLinkToken = nil
     }
 
+    /// True when the waiting link can also add its address to the signed-in account. Only a link
+    /// that the user asked for on this device can do that, while it is valid: a link from
+    /// another person must not become a sign-in method of this account.
+    var canAddPendingEmail: Bool {
+        guard pendingLinkToken != nil, let until = linkRequest.requestedUntil else { return false }
+        return until > now()
+    }
+
+    /// Adds the address of the link to the signed-in account (`me_identities_link`, `email`).
+    /// The token works once; a refusal for the second step does not use it.
+    func addPendingEmail(token: String, ceremonies: any SignInCeremonies) async -> Bool {
+        pendingLinkToken = nil
+        emailLinkOutcome = nil
+        // The second step needs to know if the account has a passkey.
+        passkeys = (try? await service.listPasskeys()) ?? passkeys
+        var added: AccountIdentity?
+        let ok = await protected(ceremonies) {
+            added = try await self.service.linkIdentity(
+                provider: SignInProvider.email.rawValue,
+                idToken: nil,
+                nonce: nil,
+                emailToken: token
+            )
+        }
+        if ok, let added {
+            identities.removeAll { $0.id == added.id }
+            identities.append(added)
+            linkRequest.requestedUntil = nil
+            emailLinkOutcome = .added(email: added.label ?? "")
+        } else {
+            emailLinkOutcome = EmailLinkOutcome.refused(failure: failure, needsRecentSignIn: needsRecentSignIn)
+        }
+        return ok
+    }
+
+    func dismissEmailLinkOutcome() {
+        emailLinkOutcome = nil
+    }
+
+    func dismissAccountHint() {
+        accountHint = nil
+    }
+
+    private func finishSignIn(_ result: EmailSignInResult) {
+        // The request belongs to the session before this sign-in.
+        linkRequest.requestedUntil = nil
+        accountHint = result.conflictingProviders.isEmpty ? nil : result.conflictingProviders
+    }
+
     /// Gets a fresh nonce for the next Apple request. Call it before the user taps the
     /// Apple button: the button asks for the hashed nonce synchronously.
     func prepareAppleSignIn() async {
@@ -194,11 +261,13 @@ final class AccountAccessStore {
         appleNonce = nil
         appleSignInFailed = false
         let ok = await save {
-            self.signInResult = try await self.service.signInWithApple(
+            let result = try await self.service.signInWithApple(
                 credential: credential,
                 nonce: nonce,
                 deviceName: deviceName
             )
+            self.signInResult = result
+            self.finishSignIn(result)
         }
         if !ok {
             appleSignInFailed = true
@@ -229,6 +298,7 @@ final class AccountAccessStore {
     /// Forgets the session that the server has closed and opens the sign-in screen.
     func endLocalSession(notice: String? = nil) {
         tokenStore.clear()
+        linkRequest.requestedUntil = nil
         isSignedOut = true
         onSessionEnded(notice)
     }
@@ -250,12 +320,15 @@ final class AccountAccessStore {
     private func save(_ operation: () async throws -> Void) async -> Bool {
         isSaving = true
         failure = nil
+        ceremonyFailed = false
+        needsRecentSignIn = false
         do {
             try await operation()
             isSaving = false
             return true
         } catch {
-            failure = AccountAccessFailure(error: error)
+            // `step_up_required` (for example unlink) asks for a new sign-in, not for a permission.
+            record(error)
             isSaving = false
             return false
         }

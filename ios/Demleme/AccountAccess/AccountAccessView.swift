@@ -24,6 +24,7 @@ struct AccountAccessText: Sendable {
     var currentSession = UiText.text("account.session_current")
     var ceremonyFailed = UiText.text("account.error_ceremony")
     var signInAgain = UiText.text("account.error_step_up")
+    var linkAddHint = UiText.text("account.link_add_hint")
 }
 
 /// Blocks of `AccountAccessView`. iPhone E48 shows `.sessions` only (owner decision 15.12.2026).
@@ -90,7 +91,7 @@ struct AccountAccessView: View {
     }
 
     private var emailSection: some View {
-        Section(text.emailTitle) {
+        Section {
             Text(text.emailPrompt)
                 .foregroundStyle(DemlemeColor.label2)
             TextField(text.emailPlaceholder, text: $email)
@@ -111,6 +112,10 @@ struct AccountAccessView: View {
             if let result = store.signInResult {
                 AccountVerifiedView(result: result, text: text)
             }
+        } header: {
+            Text(text.emailTitle)
+        } footer: {
+            Text(text.linkAddHint)
         }
         .accessibilityIdentifier("account.email.section")
     }

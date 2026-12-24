@@ -44,12 +44,23 @@ private final class StubCeremonies: SignInCeremonies {
     }
 }
 
+@MainActor
+private final class MemoryLinkRequest: EmailLinkRequestStore {
+    var requestedUntil: Date?
+}
+
 private actor LinkingService: AccountAccessService {
     /// How many calls of a protected operation the server refuses before it accepts one.
     private var refusals: Int
     private let passkeys: [AccountPasskey]
     private(set) var stepUps = 0
     private(set) var linked: [String] = []
+    private(set) var emailTokens: [String] = []
+    private var linkError: (any Error)?
+
+    func setLinkError(_ error: any Error) {
+        linkError = error
+    }
 
     init(refusals: Int = 0, hasPasskey: Bool = false) {
         self.refusals = refusals
@@ -77,11 +88,14 @@ private actor LinkingService: AccountAccessService {
         provider: String,
         idToken _: String?,
         nonce _: String?,
-        emailToken _: String?
+        emailToken: String?
     ) async throws -> AccountIdentity {
         try guardStepUp()
+        if let linkError { throw linkError }
         linked.append(provider)
-        return AccountIdentity(id: UUID(), provider: provider, label: nil, linkedAt: .now)
+        if let emailToken { emailTokens.append(emailToken) }
+        let label = emailToken == nil ? nil : "emma@example.com"
+        return AccountIdentity(id: UUID(), provider: provider, label: label, linkedAt: .now)
     }
 
     func startPasskeyRegistration() async throws -> PasskeyCeremony {
@@ -230,5 +244,74 @@ struct AccountLinkingStoreTests {
         #expect(body.contains("-_8"))
         #expect(body.contains("attestationObject"))
         #expect(body.contains("public-key"))
+    }
+
+    private func signedInStore(_ service: LinkingService, request: MemoryLinkRequest) -> AccountAccessStore {
+        AccountAccessStore(
+            service: service,
+            tokenStore: InMemorySessionTokenStore(token: "session"),
+            linkRequest: request,
+            now: { Date(timeIntervalSince1970: 1000) }
+        )
+    }
+
+    @Test func onlyARequestedLinkCanAddItsAddress() async {
+        let request = MemoryLinkRequest()
+        let store = signedInStore(LinkingService(), request: request)
+
+        _ = await store.receiveLink(token: "from-another-person")
+        #expect(!store.canAddPendingEmail)
+
+        _ = await store.startEmailLink(email: "emma@example.com")
+        #expect(request.requestedUntil == Date(timeIntervalSince1970: 1001))
+        #expect(store.canAddPendingEmail)
+
+        request.requestedUntil = Date(timeIntervalSince1970: 999)
+        #expect(!store.canAddPendingEmail)
+    }
+
+    @Test func addsTheAddressOfTheLinkToTheAccount() async {
+        let service = LinkingService()
+        let request = MemoryLinkRequest()
+        let store = signedInStore(service, request: request)
+        _ = await store.startEmailLink(email: "emma@example.com")
+        _ = await store.receiveLink(token: "mail-token")
+
+        let ok = await store.addPendingEmail(token: "mail-token", ceremonies: StubCeremonies())
+
+        #expect(ok)
+        #expect(store.pendingLinkToken == nil)
+        #expect(store.emailLinkOutcome == .added(email: "emma@example.com"))
+        #expect(store.identities.map(\.provider) == ["email"])
+        #expect(request.requestedUntil == nil)
+        #expect(await service.emailTokens == ["mail-token"])
+    }
+
+    @Test func addressOfAnotherAccountIsNotAdded() async {
+        let service = LinkingService()
+        await service.setLinkError(APIError.problem(code: "conflict", status: 409, requestId: nil, title: nil))
+        let store = signedInStore(service, request: MemoryLinkRequest())
+
+        let ok = await store.addPendingEmail(token: "mail-token", ceremonies: StubCeremonies())
+
+        #expect(!ok)
+        #expect(store.emailLinkOutcome == .inUse)
+        #expect(store.identities.isEmpty)
+    }
+
+    @Test func addWithAnOldSessionAsksForANewSignIn() async {
+        let store = signedInStore(LinkingService(refusals: 1), request: MemoryLinkRequest())
+
+        let ok = await store.addPendingEmail(token: "mail-token", ceremonies: StubCeremonies())
+
+        #expect(!ok)
+        #expect(store.emailLinkOutcome == .signInAgain)
+    }
+
+    @Test func outcomeAndHintTextsAreFilled() {
+        let added = SignInLinkConfirmation.message(of: .added(email: "a@b.co"), locale: .en)
+        #expect(added.hasPrefix("a@b.co "))
+        #expect(SignInLinkConfirmation.title(of: .inUse, locale: .en) == "Email not added")
+        #expect(SignInLinkConfirmation.hint(["apple", "google"], locale: .en).contains("Apple, Google"))
     }
 }
