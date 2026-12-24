@@ -56,7 +56,7 @@ private actor MoveTransport: ClientTransport {
 struct IPadE39VesselLossTests {
     private let english = Locale(identifier: "en_US")
 
-    private func service(_ transport: MoveTransport) throws -> LiveIPadE39VesselMoveService {
+    private func makeService(_ transport: MoveTransport) throws -> LiveIPadE39VesselMoveService {
         let api = try APIClient(
             serverURL: #require(URL(string: "https://api.example.test")),
             transport: transport
@@ -86,7 +86,7 @@ struct IPadE39VesselLossTests {
     @Test("A loss goes to the server as loss_l")
     func sendsLoss() async throws {
         let transport = MoveTransport()
-        _ = try await service(transport).transfer(request(lossL: 0.5), occurredAt: Date(timeIntervalSince1970: 0))
+        _ = try await makeService(transport).transfer(request(lossL: 0.5), occurredAt: Date(timeIntervalSince1970: 0))
 
         let path = try #require(await transport.paths.first)
         #expect(path.hasSuffix("/vessels/0192f1c0-7a3b-7000-8000-000000000002/transfers"))
@@ -98,7 +98,7 @@ struct IPadE39VesselLossTests {
     @Test("An empty loss field sends no loss_l")
     func sendsNoLoss() async throws {
         let transport = MoveTransport()
-        _ = try await service(transport).transfer(request(lossL: nil), occurredAt: Date(timeIntervalSince1970: 0))
+        _ = try await makeService(transport).transfer(request(lossL: nil), occurredAt: Date(timeIntervalSince1970: 0))
 
         let body = try #require(await transport.bodies.first)
         #expect(!body.contains("loss_l"))
@@ -106,7 +106,7 @@ struct IPadE39VesselLossTests {
 
     @Test("A refused movement keeps its status", arguments: [HTTPResponse.Status.forbidden, .conflict])
     func refused(status: HTTPResponse.Status) async throws {
-        let service = try service(MoveTransport(status: status))
+        let service = try makeService(MoveTransport(status: status))
 
         await #expect {
             try await service.transfer(request(lossL: 0.5), occurredAt: Date(timeIntervalSince1970: 0))

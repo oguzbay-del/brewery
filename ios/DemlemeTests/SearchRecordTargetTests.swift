@@ -47,7 +47,7 @@ private actor SearchTransport: ClientTransport {
 }
 
 struct SearchRecordTargetTests {
-    private func service(_ transport: SearchTransport) throws -> LiveIPadE36SearchService {
+    private func makeService(_ transport: SearchTransport) throws -> LiveIPadE36SearchService {
         let api = try APIClient(
             serverURL: #require(URL(string: "https://api.example.test")),
             transport: transport
@@ -78,7 +78,7 @@ struct SearchRecordTargetTests {
     @Test("The live search sends the query and keeps the kind of a hit")
     func liveSearch() async throws {
         let transport = SearchTransport()
-        let snapshot = try await service(transport).search("ipa")
+        let snapshot = try await makeService(transport).search("ipa")
 
         let path = try #require(await transport.paths.first)
         #expect(path.hasPrefix("/v1/workspaces/0192f1c0-7a3b-7000-8000-00000000000c/search?"))
@@ -89,7 +89,7 @@ struct SearchRecordTargetTests {
     @Test("A refused search throws a 403")
     func forbidden() async throws {
         let transport = SearchTransport(status: .forbidden)
-        let service = try service(transport)
+        let service = try makeService(transport)
 
         await #expect {
             try await service.search("ipa")

@@ -71,7 +71,7 @@ struct ProductScreenDeviationResolveTests {
         resolvedAt: nil
     )
 
-    private func store(_ transport: ResolveTransport) throws -> QualityDeviationResolveStore {
+    private func makeStore(_ transport: ResolveTransport) throws -> QualityDeviationResolveStore {
         let api = try APIClient(
             serverURL: #require(URL(string: "https://api.example.test")),
             transport: transport
@@ -87,7 +87,7 @@ struct ProductScreenDeviationResolveTests {
     @Test("Resolve patches the record with the status and the note")
     func resolves() async throws {
         let transport = ResolveTransport()
-        let store = try store(transport)
+        let store = try makeStore(transport)
         await store.start()
         store.note = " Checked "
         await store.resolve()
@@ -107,7 +107,7 @@ struct ProductScreenDeviationResolveTests {
     @Test("A record cannot be resolved without a note")
     func needsNote() async throws {
         let transport = ResolveTransport()
-        let store = try store(transport)
+        let store = try makeStore(transport)
         await store.start()
         await store.resolve()
 
@@ -118,7 +118,7 @@ struct ProductScreenDeviationResolveTests {
 
     @Test("A 403 keeps the record open and tells the user")
     func forbidden() async throws {
-        let store = try store(ResolveTransport(status: .forbidden))
+        let store = try makeStore(ResolveTransport(status: .forbidden))
         await store.start()
         store.note = "Checked"
         await store.resolve()
@@ -129,7 +129,7 @@ struct ProductScreenDeviationResolveTests {
 
     @Test("A conflict reads the record again")
     func conflict() async throws {
-        let store = try store(ResolveTransport(status: .conflict))
+        let store = try makeStore(ResolveTransport(status: .conflict))
         await store.start()
         store.note = "Checked"
         await store.resolve()
