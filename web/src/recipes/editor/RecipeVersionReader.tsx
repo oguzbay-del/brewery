@@ -10,6 +10,8 @@ import {
 import { ExportAction } from '../../exports/ExportAction';
 import './RecipeVersionReader.css';
 
+export type NumberPrecision = 'gravity' | 'tenth';
+
 export interface RecipeVersionReaderLabels {
   loading: string;
   loadingVersion: string;
@@ -56,7 +58,8 @@ export interface RecipeVersionReaderLabels {
   waterStageLabel: (stage: string) => string;
   unnamedIngredient: string;
   noIngredients: string;
-  formatNumber: (value: number) => string;
+  /** `precision`: `gravity` for OG and FG, `tenth` for IBU and colour. */
+  formatNumber: (value: number, precision?: NumberPrecision) => string;
   /** Colour chip text. The values are the server values, with no unit conversion. */
   colorChip?: (srm: number, ebc: number | null) => string;
   /** Scale chip text. The chip opens the scaling sheet. The chip is hidden without it. */
@@ -115,10 +118,10 @@ type State =
 function defaultColorChip(
   srm: number,
   ebc: number | null,
-  format: (value: number) => string,
+  format: RecipeVersionReaderLabels['formatNumber'],
 ): string {
-  if (ebc == null) return `SRM ${format(srm)}`;
-  return `SRM ${format(srm)} · EBC ${format(ebc)}`;
+  if (ebc == null) return `SRM ${format(srm, 'tenth')}`;
+  return `SRM ${format(srm, 'tenth')} · EBC ${format(ebc, 'tenth')}`;
 }
 
 function ingredientIdOf(item: unknown): string | null {
@@ -464,19 +467,19 @@ export function RecipeVersionReader({
           <dl>
             <DetailRow
               label={labels.originalGravity}
-              value={summary.og_sg == null ? null : format(summary.og_sg)}
+              value={summary.og_sg == null ? null : format(summary.og_sg, 'gravity')}
             />
             <DetailRow
               label={labels.finalGravity}
-              value={summary.fg_sg == null ? null : format(summary.fg_sg)}
+              value={summary.fg_sg == null ? null : format(summary.fg_sg, 'gravity')}
             />
             <DetailRow
               label={labels.bitterness}
-              value={summary.ibu == null ? null : format(summary.ibu)}
+              value={summary.ibu == null ? null : format(summary.ibu, 'tenth')}
             />
             <DetailRow
               label={labels.color}
-              value={summary.color_srm == null ? null : format(summary.color_srm)}
+              value={summary.color_srm == null ? null : format(summary.color_srm, 'tenth')}
             />
             <DetailRow
               label={labels.alcohol}
@@ -515,7 +518,7 @@ export function RecipeVersionReader({
                         />
                         <DetailRow
                           label={labels.colorSrm}
-                          value={item.color_srm == null ? null : format(item.color_srm)}
+                          value={item.color_srm == null ? null : format(item.color_srm, 'tenth')}
                         />
                       </dl>
                       {labels.formatShare && share != null && (

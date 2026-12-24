@@ -490,6 +490,12 @@ export function recipeDraftEditorLabels(translate: Translate): RecipeDraftEditor
   };
 }
 
+/** A specific gravity always has three decimals (tasarim-sistemi); IBU and colour have one. */
+const PRECISION = {
+  gravity: { minimumFractionDigits: 3, maximumFractionDigits: 3 },
+  tenth: { maximumFractionDigits: 1 },
+} as const;
+
 export function recipeVersionReaderLabels(translate: Translate): RecipeVersionReaderLabels {
   return {
     loading: translate('ui.recipe_reader.loading'),
@@ -547,10 +553,11 @@ export function recipeVersionReaderLabels(translate: Translate): RecipeVersionRe
       ),
     unnamedIngredient: translate('ui.recipe_reader.unnamed_ingredient'),
     noIngredients: translate('ui.recipe_reader.no_ingredients'),
-    formatNumber: (value) =>
-      new Intl.NumberFormat(translate('ui.recipe_reader.number_locale'), {
-        maximumFractionDigits: 3,
-      }).format(value),
+    formatNumber: (value, precision) =>
+      new Intl.NumberFormat(
+        translate('ui.recipe_reader.number_locale'),
+        precision ? PRECISION[precision] : { maximumFractionDigits: 3 },
+      ).format(value),
     share: translate('ui.recipe_reader.share'),
     formatShare: (sharePct) =>
       translate('ui.recipe_reader.share_value', {
