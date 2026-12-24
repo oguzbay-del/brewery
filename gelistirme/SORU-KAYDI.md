@@ -116,3 +116,8 @@ Her konuda birinci seçenek önerilendir. Hiçbiri henüz uygulanmadı.
 ## 2026-12-23: Owner decision (Oğuz): place of "Son silinenler"
 
 - **Decision:** The recently deleted records are in Settings > Data ("Ayarlar > Veri"), not in the main navigation. Web #1926, iOS #1931. Source: owner answer in the Claude session of 2026-12-23.
+
+## 2026-12-24: Shared-device mode on the web (#1529)
+
+- **Decision:** The shared-device mode stays on the iPad only. The web issue #1529 is closed as not planned. Source: recommended option, automatic acceptance (owner rule of 2026-12-23, "önerileni kullan"). Reversible.
+- **Reason:** The device key is in the iPad Keychain (ADR-0009). The web needs a new session and key design first.
