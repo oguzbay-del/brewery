@@ -108,3 +108,34 @@ private struct IPadE53Screen: View {
         WaterReportView(store: store)
     }
 }
+
+/// E56 (`pane-dz`): the Today layout of the caller. Dashboard views are a Business mode feature.
+/// Personal views need no permission code.
+struct IPadE56Route: View {
+    let api: APIClient
+    let workspace: WorkspaceResolver
+
+    var body: some View {
+        IPadWorkspaceGate(workspace: workspace) { context in
+            let gate = IPadRouteGate.gate(for: context, businessOnly: true)
+            if gate == .allowed {
+                IPadE56Screen(api: api, workspace: workspace)
+            } else {
+                IPadRouteBlockedView(gate: gate)
+            }
+        }
+    }
+}
+
+private struct IPadE56Screen: View {
+    @State private var store: TodayLayoutStore
+
+    init(api: APIClient, workspace: WorkspaceResolver) {
+        let service = LiveTodayLayoutService(api: api, workspace: workspace)
+        _store = State(initialValue: TodayLayoutStore(service: service))
+    }
+
+    var body: some View {
+        TodayLayoutScreen(store: store)
+    }
+}

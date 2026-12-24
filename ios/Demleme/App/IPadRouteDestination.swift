@@ -106,14 +106,14 @@ struct IPadRouteDestination: View {
             IPadE31ReceivingView(service: LiveIPadE31ReceivingService(api: api, workspace: workspace))
         case .vesselMove:
             IPadE39VesselMoveView(service: LiveIPadE39VesselMoveService(api: api, workspace: workspace))
-        case .deviations, .tanks, .labelInfo, .lotTrace, .cipPackaging:
+        case .deviations, .tanks, .labelInfo, .lotTrace, .cipPackaging, .todayLayout:
             recordScreen(live)
         default:
             IPadE32CalendarView(service: LiveIPadE32CalendarService(api: api, workspace: workspace))
         }
     }
 
-    /// The record screens of the production section (E22, E43, E44, E49, E50).
+    /// The record screens of the production section (E22, E43, E44, E49, E50, E56).
     @ViewBuilder
     private func recordScreen(_ live: AppLive) -> some View {
         let api = live.api
@@ -128,6 +128,8 @@ struct IPadRouteDestination: View {
             )
         case .cipPackaging:
             IPadE22CipPackagingView(service: LiveIPadE22CipPackagingService(api: api, workspace: workspace))
+        case .todayLayout:
+            IPadE56Route(api: api, workspace: workspace)
         case .lotTrace:
             LotTraceabilityScreen(service: LiveLotTraceabilityService(api: api, workspace: workspace))
         default:

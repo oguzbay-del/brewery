@@ -30,6 +30,7 @@ enum IPadRoute: String, CaseIterable, Identifiable, Sendable {
     case fermentationProfiles // E27
     case importMatch // E14
     case today // E19
+    case todayLayout // E56
     case `operator` // E55
     case inbox // E61
     case approvals // E20
@@ -122,6 +123,10 @@ enum IPadRoute: String, CaseIterable, Identifiable, Sendable {
         .today: IPadRouteInfo(
             screenKeys: "E19", section: .production, systemImage: "sun.max", moduleID: nil,
             titleKey: nil, english: "Today", turkish: "Bugün"
+        ),
+        .todayLayout: IPadRouteInfo(
+            screenKeys: "E56", section: .production, systemImage: "slider.horizontal.3", moduleID: "core",
+            titleKey: "today.layout.title", english: "Edit Today", turkish: "Bugün görünümü"
         ),
         .`operator`: IPadRouteInfo(
             screenKeys: "E55", section: .production, systemImage: "rectangle.3.group", moduleID: "production",

@@ -245,4 +245,11 @@ struct IPadQueueRouteTests {
         #expect(IPadRouteGate.gate(for: home, permission: IPadE53Route.writePermission) == .denied)
         #expect(IPadRouteGate.gate(for: home, businessOnly: true) == .businessOnly)
     }
+
+    @Test("E56 Today layout is a production route for Business mode")
+    func todayLayoutRoute() {
+        Self.check(.todayLayout, key: "E56", section: .production, moduleID: "core")
+        let business = WorkspaceContext(id: "w", permissions: [], mode: "business")
+        #expect(IPadRouteGate.gate(for: business, businessOnly: true) == .allowed)
+    }
 }
