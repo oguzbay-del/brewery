@@ -302,7 +302,8 @@ export function ScreenRouteContent({ match }: { match: ScreenRouteMatch }) {
     case 'E54':
       return <CalibrationScreen workspaceId={workspaceId} canWrite={canWrite} />;
     case 'E55':
-      return <OperatorScreen workspaceId={workspaceId} />;
+      // A batch has no route of its own, so the batch list opens (as for a search hit).
+      return <OperatorScreen workspaceId={workspaceId} onOpenBatch={() => go(BATCHES_HASH)} />;
     case 'E57':
       return <NotificationRoutingScreen workspaceId={workspaceId} canWrite={canWrite} />;
     case 'E59':

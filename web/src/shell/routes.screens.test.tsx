@@ -274,3 +274,19 @@ describe('navigation after an action', () => {
     expect(created).toHaveBeenCalled();
   });
 });
+
+describe('operator view (E55)', () => {
+  it('opens the batch list from a batch of the board', async () => {
+    mockApi((path) =>
+      path === '/v1/workspaces/w1/batches'
+        ? {
+            items: [{ id: 'b1', code: 'B-1', name: 'Porter', stage: 'fermenting' }],
+            next_cursor: null,
+          }
+        : undefined,
+    );
+    renderAt('#/operator');
+    fireEvent.click(await screen.findByRole('button', { name: 'Open batch' }));
+    expect(window.location.hash).toBe('#/batches');
+  });
+});
