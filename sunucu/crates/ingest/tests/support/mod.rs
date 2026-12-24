@@ -109,7 +109,7 @@ impl Pki {
     pub fn notification_for(&self, n: &Notification, bundle: &str, environment: &str) -> String {
         let tx = self.sign(&json!({
             "originalTransactionId": n.original_transaction_id,
-            "transactionId": format!("{}-tx", n.id),
+            "transactionId": n.transaction_id.clone().unwrap_or_else(|| format!("{}-tx", n.id)),
             "productId": n.product_id,
             "appAccountToken": n.workspace,
             "expiresDate": n.expires_ms,
@@ -138,6 +138,8 @@ pub struct Notification {
     pub subtype: Option<&'static str>,
     pub workspace: String,
     pub original_transaction_id: String,
+    /// The `transactionId`; `None`: one of its own for this notification.
+    pub transaction_id: Option<String>,
     pub product_id: &'static str,
     pub signed_ms: i64,
     pub expires_ms: i64,

@@ -694,3 +694,61 @@ async fn the_user_can_change_the_ingredient_of_a_line(pool: PgPool) {
     let malt_line = &v.body["fermentables"][0];
     assert!(malt_line["ingredient_id"].is_null(), "{malt_line}");
 }
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn the_apply_links_the_record_that_the_preview_showed(pool: PgPool) {
+    let w = exporter_world(&pool).await;
+    let malt = |manufacturer: &str| {
+        json!({"kind": "fermentable", "name": "Test Pale Malt", "manufacturer": manufacturer,
+            "detail": {"grain_type": "grain", "yield_pct": 79.0, "color_srm": 2.0}})
+    };
+    let first = post(&w, "/ingredients", malt("First Maltings")).await;
+    assert_eq!(first.status, StatusCode::CREATED, "{}", first.body);
+    let up = upload(&w, "", BEERXML.as_bytes().to_vec()).await;
+    assert_eq!(up.status, StatusCode::CREATED, "{}", up.body);
+    let lines = up.body["recipes"][0]["matches"].as_array().unwrap().clone();
+    let shown = lines
+        .iter()
+        .find(|m| m["name"] == "Test Pale Malt")
+        .unwrap();
+    assert_eq!(shown["ingredient_id"], first.body["id"]);
+    assert_eq!(shown["ingredient_manufacturer"], "First Maltings");
+    assert_eq!(shown["decision"], "matched");
+
+    // A second record with the same name exists only after the preview, and it has a hop name too.
+    let second = post(&w, "/ingredients", malt("Second Maltings")).await;
+    assert_eq!(second.status, StatusCode::CREATED, "{}", second.body);
+    let hop = post(
+        &w,
+        "/ingredients",
+        json!({"kind": "hop", "name": "Test Hop A",
+            "detail": {"alpha_pct": 9.0, "form": "pellet"}}),
+    )
+    .await;
+    assert_eq!(hop.status, StatusCode::CREATED, "{}", hop.body);
+    let sent: Vec<_> = lines
+        .iter()
+        .map(|m| {
+            json!({"section": m["section"], "index": m["index"],
+                "ingredient_id": m["ingredient_id"]})
+        })
+        .collect();
+    let id = up.body["id"].as_str().unwrap();
+    let apply = post(
+        &w,
+        &format!("/imports/{id}/apply"),
+        json!({"recipes": [{"index": 0, "ingredients": sent}]}),
+    )
+    .await;
+    assert_eq!(apply.status, StatusCode::CREATED, "{}", apply.body);
+    let decisions = apply.body["mapping_decisions"]["recipes"][0]["ingredients"]
+        .as_array()
+        .unwrap()
+        .clone();
+    let of = |name: &str| decisions.iter().find(|m| m["name"] == name).unwrap();
+    assert_eq!(of("Test Pale Malt")["ingredient_id"], first.body["id"]);
+    assert_eq!(of("Test Pale Malt")["decision"], "matched_first_of_many");
+    // The user saw no record for the hop: no link, although one exists now.
+    assert!(of("Test Hop A")["ingredient_id"].is_null(), "{decisions:?}");
+    assert_eq!(of("Test Hop A")["decision"], "unlinked_by_user");
+}
