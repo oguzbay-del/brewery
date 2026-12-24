@@ -643,7 +643,7 @@ async fn a_refused_sync_opens_one_support_request(pool: PgPool) {
     .await
     .unwrap();
     assert_eq!(requests, 1);
-    // A request that support closed is not opened again for the same subscription.
+    // A request that support closed is not opened again for the same transaction.
     sqlx::query("UPDATE support_requests SET status = 'closed'")
         .execute(&w.pool)
         .await

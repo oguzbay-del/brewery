@@ -95,6 +95,9 @@ pub fn parse_notification(
         ("SUBSCRIBED" | "DID_RENEW" | "OFFER_REDEEMED" | "RENEWAL_EXTENDED", _) => {
             UpdateKind::Active
         }
+        // An upgrade starts a new period at once, and `signedTransactionInfo` is the new
+        // transaction. A downgrade, or its cancellation (no subtype), waits for the renewal.
+        ("DID_CHANGE_RENEWAL_PREF", Some("UPGRADE")) => UpdateKind::Active,
         ("DID_FAIL_TO_RENEW", Some("GRACE_PERIOD")) => UpdateKind::Grace,
         ("DID_FAIL_TO_RENEW" | "EXPIRED" | "GRACE_PERIOD_EXPIRED", _) => UpdateKind::Expired,
         ("REFUND" | "REVOKE", _) => UpdateKind::Refunded,

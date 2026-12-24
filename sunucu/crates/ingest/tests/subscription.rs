@@ -1148,3 +1148,210 @@ async fn a_refund_notification_of_an_old_transaction_keeps_the_access(base: PgPo
     assert_eq!(w.access().await.level, AccessLevel::ReadOnly);
     w.finish().await;
 }
+
+/// Stores a `StoreKit` transaction as `POST /v1/billing/apple/sync` does: the signature is
+/// checked, and the role `app_api` writes the event.
+async fn sync_as_api(w: &World, transaction: &Value) {
+    let settings = billing::apple_sync::AppleSyncSettings {
+        verifier: JwsVerifier::with_roots(vec![w.pki.root_der.clone()], true),
+        bundle_id: "app.demleme".to_owned(),
+        environment: "Production".to_owned(),
+        product_ids: Vec::new(),
+        plans: std::collections::HashMap::new(),
+    };
+    let jws = w.pki.sign(transaction);
+    let now = Utc::now().timestamp();
+    let update = billing::apple_sync::parse_transaction(&settings, &jws, now, w.ws).unwrap();
+    let mut tx = w.api.begin().await.unwrap();
+    let stored = billing::apply::store(&mut tx, &update).await.unwrap();
+    tx.commit().await.unwrap();
+    assert!(matches!(stored, billing::apply::Stored::Queued(_)));
+}
+
+/// The row holds T1. The server did not see the upgrade to T2, and T2 is refunded: the old signed
+/// T2 of the device must not open the refunded period.
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn a_signed_transaction_from_before_its_refund_gives_no_access(base: PgPool) {
+    let w = World::new(base, true).await;
+    let t = now_ms() - 60_000;
+    let mut first = w.note("n-t1", "SUBSCRIBED", t, t + 20 * DAY_MS);
+    first.transaction_id = Some("t1".to_owned());
+    w.post(&w.pki.notification(&first)).await;
+    w.settle(1).await;
+    let mut refund = w.note("n-t2-refund", "REFUND", t + 2000, t + 365 * DAY_MS);
+    refund.transaction_id = Some("t2".to_owned());
+    refund.product_id = "business.yearly";
+    w.post(&w.pki.notification(&refund)).await;
+    w.settle(2).await;
+    sync_as_api(
+        &w,
+        &json!({
+            "bundleId": "app.demleme",
+            "environment": "Production",
+            "productId": "business.yearly",
+            "originalTransactionId": first.original_transaction_id,
+            "transactionId": "t2",
+            "appAccountToken": w.ws.to_string(),
+            "signedDate": t + 1000,
+            "expiresDate": t + 365 * DAY_MS,
+        }),
+    )
+    .await;
+    w.settle(3).await;
+    let row: (String, String) = sqlx::query_as("SELECT product_key, status FROM subscriptions")
+        .fetch_one(&w.base)
+        .await
+        .unwrap();
+    assert_eq!(row, ("pro.monthly".to_owned(), "active".to_owned()));
+    let until = w.access().await.valid_until.unwrap().timestamp_millis();
+    assert!(
+        (until - (t + 20 * DAY_MS)).abs() < 1000,
+        "the period of T1 stays"
+    );
+    w.finish().await;
+}
+
+/// T9 for the new workspace is refused while the subscription is live in the old one, and T9 is
+/// refunded. The end of the old period must not let the old signed T9 move the subscription.
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn a_refunded_transaction_does_not_move_the_subscription(base: PgPool) {
+    let (old, new) = (workspace(&base).await, workspace(&base).await);
+    let worker = pool_as(&base, "app_worker").await;
+    let live = of_transaction(store_update(old, UpdateKind::Active, 9000, 30), "t1");
+    assert!(apply_as_worker(&worker, &live).await);
+    let t9 = of_transaction(store_update(new, UpdateKind::Active, 5000, 60), "t9");
+    assert!(!apply_as_worker(&worker, &t9).await);
+    let refund = of_transaction(store_update(new, UpdateKind::Refunded, 3000, 60), "t9");
+    assert!(!apply_as_worker(&worker, &refund).await);
+    sqlx::query("UPDATE subscriptions SET period_ends_at = now() - interval '1 minute'")
+        .execute(&base)
+        .await
+        .unwrap();
+
+    assert!(!apply_as_worker(&worker, &t9).await);
+    assert_eq!(scalar(&base, ACTIVE, new).await, 0);
+    assert_eq!(scalar(&base, LIVE_ENTITLEMENTS, new).await, 0);
+    assert_eq!(
+        scalar(&base, LIVE_ENTITLEMENTS, old).await,
+        1,
+        "the old row did not move"
+    );
+    // Another transaction of the subscription still moves it.
+    let t10 = of_transaction(store_update(new, UpdateKind::Active, 1000, 60), "t10");
+    assert!(apply_as_worker(&worker, &t10).await);
+    assert_eq!(scalar(&base, ACTIVE, new).await, 1);
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn only_a_signature_after_the_last_refund_gives_access(base: PgPool) {
+    let ws = workspace(&base).await;
+    let worker = pool_as(&base, "app_worker").await;
+    let now = Utc::now();
+    let of = |kind, tx: &str, ago_s: i64| {
+        let mut u = of_transaction(store_update(ws, kind, 0, 30), tx);
+        u.occurred_at = now - chrono::Duration::seconds(ago_s);
+        u
+    };
+    assert!(apply_as_worker(&worker, &of(UpdateKind::Refunded, "t2", 50)).await);
+    // Signed at the same time as the refund, or in the grace period before it.
+    assert!(!apply_as_worker(&worker, &of(UpdateKind::Active, "t2", 50)).await);
+    assert!(!apply_as_worker(&worker, &of(UpdateKind::Grace, "t2", 50)).await);
+    assert_eq!(scalar(&base, ACTIVE, ws).await, 0);
+    // Apple reversed the refund: the transaction is signed again, later and without a revocation.
+    assert!(apply_as_worker(&worker, &of(UpdateKind::Active, "t2", 40)).await);
+    assert_eq!(scalar(&base, ACTIVE, ws).await, 1);
+    // A newer transaction is live, then T2 is refunded again: the later refund counts.
+    let mut t3 = of(UpdateKind::Active, "t3", 35);
+    t3.product_key = "business.yearly".to_owned();
+    assert!(apply_as_worker(&worker, &t3).await);
+    assert!(!apply_as_worker(&worker, &of(UpdateKind::Refunded, "t2", 20)).await);
+    let mut again = of(UpdateKind::Active, "t2", 30);
+    again.period_ends_at = Some(now + chrono::Duration::days(90));
+    assert!(!apply_as_worker(&worker, &again).await);
+    let current: String = sqlx::query_scalar("SELECT store_transaction_id FROM subscriptions")
+        .fetch_one(&base)
+        .await
+        .unwrap();
+    assert_eq!(current, "t3");
+    let refunded_at: chrono::DateTime<Utc> = sqlx::query_scalar(
+        "SELECT refunded_at FROM store_refunds WHERE store_transaction_id = 't2'",
+    )
+    .fetch_one(&base)
+    .await
+    .unwrap();
+    assert_eq!((now - refunded_at).num_seconds(), 20);
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn a_refund_ends_an_old_grace_row_without_a_transaction_id(base: PgPool) {
+    let ws = workspace(&base).await;
+    let worker = pool_as(&base, "app_worker").await;
+    // A row from before the transaction ids: the grace ends after the paid period.
+    assert!(apply_as_worker(&worker, &store_update(ws, UpdateKind::Grace, 5000, 16)).await);
+    let refund = of_transaction(store_update(ws, UpdateKind::Refunded, 1000, 1), "t1");
+    assert!(apply_as_worker(&worker, &refund).await);
+    assert_eq!(scalar(&base, ACTIVE, ws).await, 0);
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn an_upgrade_notification_makes_its_refund_end_the_access(base: PgPool) {
+    let w = World::new(base, true).await;
+    let t = now_ms() - 60_000;
+    let send = async |id: &str, kind, subtype, tx: &str, product, signed, days: i64, n| {
+        let mut note = w.note(id, kind, signed, t + days * DAY_MS);
+        note.subtype = subtype;
+        note.transaction_id = Some(tx.to_owned());
+        note.product_id = product;
+        assert_eq!(
+            w.post(&w.pki.notification(&note)).await.1["status"],
+            "accepted",
+            "{id}"
+        );
+        w.settle(n).await;
+    };
+    send("n-1", "SUBSCRIBED", None, "t1", "home.monthly", t, 30, 1).await;
+    let pref = "DID_CHANGE_RENEWAL_PREF";
+    let yearly = "business.yearly";
+    send("n-2", pref, Some("UPGRADE"), "t2", yearly, t + 1000, 365, 2).await;
+    let row: (String, String) =
+        sqlx::query_as("SELECT product_key, store_transaction_id FROM subscriptions")
+            .fetch_one(&w.base)
+            .await
+            .unwrap();
+    assert_eq!(row, (yearly.to_owned(), "t2".to_owned()));
+    // Apple refunds the unused part of T1: the upgrade stays.
+    send("n-3", "REFUND", None, "t1", "home.monthly", t + 2000, 30, 3).await;
+    assert_eq!(w.access().await.level, AccessLevel::Full);
+    send("n-4", "REFUND", None, "t2", yearly, t + 3000, 365, 4).await;
+    assert_eq!(w.access().await.level, AccessLevel::ReadOnly);
+    w.finish().await;
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn a_closed_request_does_not_hide_a_new_payment(base: PgPool) {
+    let (old, new) = (workspace(&base).await, workspace(&base).await);
+    let worker = pool_as(&base, "app_worker").await;
+    assert!(apply_as_worker(&worker, &store_update(old, UpdateKind::Active, 9000, 30)).await);
+    let paid = |tx: &str| of_transaction(store_update(new, UpdateKind::Active, 1000, 30), tx);
+    let requests = "SELECT count(*) FROM support_requests WHERE workspace_id = $1 \
+                    AND diagnostics ->> 'kind' = 'other_workspace'";
+    assert!(!apply_as_worker(&worker, &paid("t1")).await);
+    assert!(!apply_as_worker(&worker, &paid("t1")).await);
+    assert_eq!(scalar(&base, requests, new).await, 1);
+    sqlx::query("UPDATE support_requests SET status = 'closed'")
+        .execute(&base)
+        .await
+        .unwrap();
+    assert!(!apply_as_worker(&worker, &paid("t1")).await);
+    assert_eq!(scalar(&base, requests, new).await, 1, "the same payment");
+    assert!(!apply_as_worker(&worker, &paid("t2")).await);
+    assert!(!apply_as_worker(&worker, &paid("t2")).await);
+    assert_eq!(scalar(&base, requests, new).await, 2, "a new payment");
+    let transactions: Vec<Option<String>> = sqlx::query_scalar(
+        "SELECT diagnostics ->> 'transaction_id' FROM support_requests ORDER BY public_number",
+    )
+    .fetch_all(&base)
+    .await
+    .unwrap();
+    assert_eq!(transactions, [Some("t1".to_owned()), Some("t2".to_owned())]);
+}

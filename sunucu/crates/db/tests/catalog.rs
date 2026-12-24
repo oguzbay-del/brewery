@@ -376,6 +376,14 @@ async fn application_roles_hold_only_the_intended_rights(pool: PgPool) -> sqlx::
         ("subscriptions", "app_api", "SELECT", true),
         ("subscriptions", "app_api", "INSERT", false),
         ("subscriptions", "app_worker", "UPDATE", true),
+        // Refunded store transactions: only the worker writes and reads them. It can change only
+        // the time of the refund (a column right).
+        ("store_refunds", "app_api", "SELECT", false),
+        ("store_refunds", "app_api", "INSERT", false),
+        ("store_refunds", "app_worker", "SELECT", true),
+        ("store_refunds", "app_worker", "INSERT", true),
+        ("store_refunds", "app_worker", "UPDATE", false),
+        ("store_refunds", "app_worker", "DELETE", false),
         ("entitlements", "app_api", "UPDATE", false),
         ("entitlements", "app_worker", "INSERT", true),
         // Library tables: read and write are policy-restricted, not privilege-restricted.
