@@ -83,6 +83,12 @@
   border: 1px solid currentColor;
   padding: 1rem;
 }
+.batches__summary-flow > a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--tap-min);
+}
+
 .batches__summary-flow {
   display: grid;
   justify-items: start;

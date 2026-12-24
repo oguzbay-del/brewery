@@ -217,6 +217,14 @@ describe('BatchListScreen', () => {
       'href',
       '#/batches/batch-1/fermentation',
     );
+    expect(screen.getByRole('link', { name: 'Paper transfer' })).toHaveAttribute(
+      'href',
+      '#/batches/batch-1/paper',
+    );
+    expect(screen.getByRole('link', { name: 'Ingredient deviations' })).toHaveAttribute(
+      'href',
+      '#/batches/batch-1/deviations',
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     expect(screen.queryByText('Summary')).not.toBeInTheDocument();
   });

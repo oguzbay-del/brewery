@@ -12,11 +12,19 @@ vi.mock('../api/client', async (importOriginal) => ({
   apiFetch,
 }));
 
+import { matchWp01Route } from '../screen-delivery/wp01/routes';
 import { ModulesProvider } from '../modules/ModulesProvider';
 import { WorkspaceProvider } from '../workspace/WorkspaceProvider';
 import type { ShellLabels } from './AppShell';
 import { NavigationProfileStub, type NavigationProfile } from './NavigationProfile';
 import { RouteContent } from './routes';
+import {
+  batchDeviationsHash,
+  boilHash,
+  lotTraceabilityHash,
+  MASH_HASH,
+  paperTransferHash,
+} from './screenLinks';
 
 const labels = { settings: 'Settings', stock: 'Stock', containers: 'Kegs' } as ShellLabels;
 
@@ -105,5 +113,17 @@ describe('page links', () => {
       'href',
       '#/stock/receiving',
     );
+  });
+});
+
+describe('link targets', () => {
+  it.each([
+    [boilHash('v 1'), 'boil', { versionId: 'v 1' }],
+    [MASH_HASH, 'mash', {}],
+    [paperTransferHash('b/1'), 'paper-transfer', { batchId: 'b/1' }],
+    [batchDeviationsHash('b/1'), 'batch-deviations', { batchId: 'b/1' }],
+    [lotTraceabilityHash('lot/1', 'A & B'), 'lot-traceability', { lotId: 'lot/1', name: 'A & B' }],
+  ])('%s opens the %s screen', (hash, route, params) => {
+    expect(matchWp01Route(hash)).toMatchObject({ route, params });
   });
 });

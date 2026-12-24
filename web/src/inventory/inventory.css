@@ -83,3 +83,9 @@
     margin-block-end: var(--space-1);
   }
 }
+
+.inventory-lot-link {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--tap-min);
+}
