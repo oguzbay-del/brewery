@@ -12,6 +12,8 @@ import DeviceKeyDialog from './DeviceKeyDialog';
 import { deviceText } from './text';
 import './devices.css';
 
+const kinds = ['ispindel', 'rapt', 'tilt', 'other'] as const;
+
 type State = { kind: 'loading' } | { kind: 'error' } | { kind: 'ready'; items: Device[] };
 
 export interface DevicesScreenProps {
@@ -20,6 +22,11 @@ export interface DevicesScreenProps {
 
 function DevicesScreenForWorkspace({ workspaceId }: DevicesScreenProps) {
   const strings = deviceText();
+  // The list shows the name of a kind; a code that this client does not know stays as it is.
+  const kindName = (code: string) => {
+    const known = kinds.find((item) => item === code);
+    return known ? strings[known] : code;
+  };
   const [state, setState] = useState<State>({ kind: 'loading' });
   const [reload, setReload] = useState(0);
   const [name, setName] = useState('');
@@ -129,7 +136,7 @@ function DevicesScreenForWorkspace({ workspaceId }: DevicesScreenProps) {
             {state.items.map((device) => (
               <li key={device.id}>
                 <strong>{device.name}</strong>
-                <span>{device.kind}</span>
+                <span>{kindName(device.kind)}</span>
                 <button type="button" onClick={() => void rotate(device)}>
                   {strings.rotate}
                 </button>

@@ -276,3 +276,109 @@ pub fn parse(input: &[u8]) -> Result<Document> {
     }
     Ok(doc)
 }
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::unwrap_used)]
+
+    use super::{data_children, f_to_c, flag, index, set};
+    use crate::xml::{self, Dialect, Limits};
+
+    fn element_from_xml(text: &str) -> crate::xml::Element {
+        xml::parse_with(text.as_bytes(), Limits::default(), Dialect::Html).unwrap()
+    }
+
+    #[test]
+    fn f_to_c_freezing() {
+        assert!((f_to_c(32.0) - 0.0).abs() < 1e-10);
+    }
+
+    #[test]
+    fn f_to_c_boiling() {
+        assert!((f_to_c(212.0) - 100.0).abs() < 1e-10);
+    }
+
+    #[test]
+    fn f_to_c_body_temp() {
+        assert!((f_to_c(98.6) - 37.0).abs() < 1e-10);
+    }
+
+    #[test]
+    fn flag_true_when_one() {
+        let e = element_from_xml("<r><a>1</a></r>");
+        assert_eq!(flag(&e, "a"), Some(true));
+    }
+
+    #[test]
+    fn flag_false_when_zero() {
+        let e = element_from_xml("<r><a>0</a></r>");
+        assert_eq!(flag(&e, "a"), Some(false));
+    }
+
+    #[test]
+    fn flag_none_when_missing() {
+        let e = element_from_xml("<r><a>0</a></r>");
+        assert_eq!(flag(&e, "b"), None);
+    }
+
+    #[test]
+    fn set_returns_positive_value() {
+        let e = element_from_xml("<r><a>42.0</a></r>");
+        assert!((set(&e, "a").unwrap() - 42.0).abs() < 1e-10);
+    }
+
+    #[test]
+    fn set_filters_zero() {
+        let e = element_from_xml("<r><a>0</a></r>");
+        assert_eq!(set(&e, "a"), None);
+    }
+
+    #[test]
+    fn set_returns_positive() {
+        let e = element_from_xml("<r><a>3.5</a></r>");
+        assert!((set(&e, "a").unwrap() - 3.5).abs() < 1e-10);
+    }
+
+    #[test]
+    fn index_returns_valid_value() {
+        let e = element_from_xml("<r><a>5</a></r>");
+        assert_eq!(index(&e, "a"), Some(5));
+    }
+
+    #[test]
+    fn index_filters_negative() {
+        let e = element_from_xml("<r><a>-1</a></r>");
+        assert_eq!(index(&e, "a"), None);
+    }
+
+    #[test]
+    fn index_filters_above_range() {
+        let e = element_from_xml("<r><a>1000</a></r>");
+        assert_eq!(index(&e, "a"), None);
+    }
+
+    #[test]
+    fn index_truncates_decimal() {
+        let e = element_from_xml("<r><a>2.7</a></r>");
+        assert_eq!(index(&e, "a"), Some(2));
+    }
+
+    #[test]
+    fn data_children_returns_items() {
+        let e = element_from_xml(
+            "<Selections><Data><Recipe><Ingredients><Data><Grain><Name>a</Name></Grain>\
+             <Grain><Name>b</Name></Grain></Data></Ingredients></Recipe></Data></Selections>",
+        );
+        let root = e.child("Data").unwrap().child("Recipe").unwrap();
+        let result = data_children(root, "Ingredients", "Grain");
+        assert_eq!(result.len(), 2);
+    }
+
+    #[test]
+    fn data_children_missing_container() {
+        let e = element_from_xml("<Selections><Data><Recipe></Recipe></Data></Selections>");
+        let root = e.child("Data").unwrap().child("Recipe").unwrap();
+        let result = data_children(root, "Ingredients", "Grain");
+        assert!(result.is_empty());
+    }
+}
