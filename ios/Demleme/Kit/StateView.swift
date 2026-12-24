@@ -24,7 +24,9 @@ struct StateView: View {
                     Label(title, systemImage: systemImage)
                 } description: {
                     if let message {
+                        // The system description grey is below 4.5:1 on `bg`.
                         Text(message)
+                            .foregroundStyle(DemlemeColor.label2)
                     }
                 } actions: {
                     if let actionTitle, let action {
