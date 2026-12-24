@@ -17,9 +17,10 @@ struct IPadE01E10View: View {
         self.templateFlow = templateFlow
         self.live = live
         _store = State(initialValue: IPadE01E10Store(service: service))
+        // One key for each entry: a restored selection of one entry must not open another screen.
         _screenRaw = SceneStorage(
             wrappedValue: initialScreen.rawValue,
-            "ipad.e01e10.screen"
+            "ipad.e01e10.screen.\(initialScreen.rawValue)"
         )
     }
 
