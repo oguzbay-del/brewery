@@ -87,6 +87,7 @@ struct RecipeBatchRoute: View {
                             loader: LivePhoneE15Loader(service: service, batchID: item.id)
                         )
                     }
+                    .modifier(BatchDailyLinks(live: live, batchID: item.id, isPad: false))
                 )
             }
             return AnyView(padBatchSummary(live: live, batchID: item.id, service: service))
@@ -109,6 +110,7 @@ struct RecipeBatchRoute: View {
                         ToolbarItem(placement: .topBarTrailing) { qualityLink(live: live, batchID: batchID) }
                     }
             }
+            .modifier(BatchDailyLinks(live: live, batchID: batchID, isPad: true))
         }
     }
 

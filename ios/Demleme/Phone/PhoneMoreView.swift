@@ -51,6 +51,7 @@ struct PhoneMoreView: View {
                     }
                 }
             }
+            PhoneDailyScreensSection(live: live)
             Section(PhoneMoreText.text("section_production")) {
                 link(.e19, systemImage: "sun.max") {
                     let loader = LivePhoneE19Loader(api: live.api, workspace: live.workspace)
