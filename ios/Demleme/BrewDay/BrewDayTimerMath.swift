@@ -6,6 +6,8 @@ struct BrewDayTimerState: Equatable, Codable, Sendable {
     var pausedAt: Date?
     var pausedSeconds: TimeInterval = 0
     var extraSeconds: TimeInterval = 0
+    /// Additions the user confirmed. The server has no record for one addition.
+    var addedIDs: Set<String>?
 }
 
 /// The timer of the running step at one moment.

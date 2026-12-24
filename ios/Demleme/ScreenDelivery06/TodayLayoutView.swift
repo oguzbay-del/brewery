@@ -15,13 +15,31 @@ struct TodaySavedView: Identifiable, Sendable, Equatable {
 
 struct TodayLayoutScreenModel: Sendable, Equatable {
     var cards: [TodayDashboardCard]
-    let availableCards: [TodayDashboardCard]
+    var availableCards: [TodayDashboardCard]
     let savedViews: [TodaySavedView]
+    /// Name of the view that the save writes.
+    var name = ""
 
     static let empty = TodayLayoutScreenModel(cards: [], availableCards: [], savedViews: [])
 
     var isEmpty: Bool {
-        cards.isEmpty && savedViews.isEmpty
+        cards.isEmpty && savedViews.isEmpty && availableCards.isEmpty
+    }
+
+    mutating func add(_ card: TodayDashboardCard) {
+        guard !cards.contains(where: { $0.id == card.id }) else { return }
+        cards.append(card)
+        availableCards.removeAll { $0.id == card.id }
+    }
+
+    /// A removed card goes back to the cards that the user can add.
+    mutating func remove(atOffsets offsets: IndexSet) {
+        availableCards.append(contentsOf: offsets.map { cards[$0] })
+        cards.remove(atOffsets: offsets)
+    }
+
+    mutating func move(fromOffsets source: IndexSet, toOffset destination: Int) {
+        cards.move(fromOffsets: source, toOffset: destination)
     }
 }
 
@@ -36,6 +54,7 @@ struct TodayLayoutView: View {
         let saved = DeliveryText(key: "today.layout.saved", fallback: "Saved views")
         let cards = DeliveryText(key: "today.layout.cards", fallback: "Cards on Today")
         let add = DeliveryText(key: "today.layout.add", fallback: "Add card")
+        let name = DeliveryText(key: "today.layout.name", fallback: "View name")
         let save = DeliveryText(key: "today.layout.save", fallback: "Save view")
         let personal = DeliveryText(
             key: "today.layout.personal",
@@ -58,21 +77,28 @@ struct TodayLayoutView: View {
                     .accessibilityElement(children: .combine)
                 }
             }
+            Section(copy.name.localized()) {
+                TextField(copy.name.localized(), text: $model.name)
+                    .frame(minHeight: 44)
+                    .accessibilityIdentifier("e56.name")
+            }
             Section(copy.cards.localized()) {
-                ForEach($model.cards) { $card in
-                    Toggle(isOn: $card.enabled) {
-                        VStack(alignment: .leading, spacing: DemlemeMetric.space1) {
-                            Text(card.title)
-                                .font(.body)
-                            Text(card.detail)
-                                .font(.caption)
-                                .foregroundStyle(DemlemeColor.label2)
-                        }
+                ForEach(model.cards) { card in
+                    VStack(alignment: .leading, spacing: DemlemeMetric.space1) {
+                        Text(card.title)
+                            .font(.body)
+                        Text(card.detail)
+                            .font(.caption)
+                            .foregroundStyle(DemlemeColor.label2)
                     }
+                    .accessibilityElement(children: .combine)
                     .accessibilityIdentifier("e56.card.\(card.id)")
                 }
                 .onMove { source, destination in
-                    model.cards.move(fromOffsets: source, toOffset: destination)
+                    model.move(fromOffsets: source, toOffset: destination)
+                }
+                .onDelete { offsets in
+                    model.remove(atOffsets: offsets)
                 }
             }
             Section(copy.add.localized()) {
@@ -80,7 +106,7 @@ struct TodayLayoutView: View {
                     !model.cards.contains(where: { $0.id == available.id })
                 }) { card in
                     Button {
-                        model.cards.append(card)
+                        model.add(card)
                     } label: {
                         Label(card.title, systemImage: "plus.circle")
                     }
@@ -128,6 +154,7 @@ struct TodayLayoutScreen: View {
                 await store.load()
             }
         }
+        .newRetryDraft("dashboardview_create")
     }
 }
 

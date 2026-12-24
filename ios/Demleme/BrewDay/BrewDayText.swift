@@ -1,8 +1,8 @@
 import Foundation
 
 /// Text of the brew-day screen. Catalog keys (`batches.brew_day_*`, `fermentation.*`) are used
-/// where the catalog has the text. The other texts are in the table below until the catalog has
-/// keys for them.
+/// where the catalog has the text. The other texts use `brew_day.<key>`, with the table below
+/// as the fallback for a missing key.
 enum BrewDayText {
     static var title: String { UiText.text("batches.brew_day_title") }
     static var open: String { UiText.text("batches.open_brew_day") }
@@ -69,6 +69,27 @@ enum BrewDayText {
     static var paused: String { local("paused") }
     static var nextAddition: String { local("next_addition") }
     static var addNow: String { local("add_now") }
+    static var added: String { local("added") }
+    static var openReading: String { local("open_reading") }
+
+    /// The pitch-step handoff sheet (E04). The catalog has no key for these texts yet.
+    static var handoff: String { local("handoff") }
+    static var handoffTitle: String { local("handoff_title") }
+    static var handoffHint: String { local("handoff_hint") }
+    static var originalGravity: String { local("original_gravity") }
+    static var fermenterVolume: String { local("fermenter_volume") }
+    static var save: String { local("save") }
+    static var cancel: String { local("cancel") }
+    static var handoffError: String { local("handoff_error") }
+    static var handoffOffline: String { local("handoff_offline") }
+    static var handoffReadingsSaved: String { local("handoff_readings_saved") }
+
+    static func invalidInput(_ error: FermentationHandoffInputError) -> String {
+        switch error {
+        case .invalidOriginalGravity: local("invalid_gravity")
+        case .invalidVolume: local("invalid_volume")
+        }
+    }
 
     static func timeUp(_ stepName: String) -> String {
         local("time_up").replacingOccurrences(of: "{step}", with: stepName)
@@ -87,7 +108,8 @@ enum BrewDayText {
     }
 
     static func local(_ key: String, locale: KatalogLocale = .device) -> String {
-        (locale == .tr ? turkish : english)[key] ?? key
+        let table = locale == .tr ? turkish : english
+        return UiText.text("brew_day.\(key)", locale: locale, fallback: table[key] ?? key)
     }
 
     private static let english = [
@@ -102,9 +124,23 @@ enum BrewDayText {
         "paused": "Paused",
         "next_addition": "Next addition",
         "add_now": "Add now",
+        "added": "Added",
+        "open_reading": "Add reading",
         "time_up": "{step}: the time is up.",
         "of_total": "of {total}",
         "due_in": "in {time}",
+        "handoff": "Move to fermentation",
+        "handoff_title": "Handoff readings",
+        "handoff_hint": "The batch moves to fermentation after the readings are saved.",
+        "original_gravity": "Original gravity (OG)",
+        "fermenter_volume": "Volume into fermenter (L)",
+        "save": "Save",
+        "cancel": "Cancel",
+        "handoff_error": "Could not move the batch to fermentation. Try again.",
+        "handoff_offline": "No connection. The batch did not move. Try again later.",
+        "handoff_readings_saved": "The readings are saved. The batch did not move to fermentation. Try again.",
+        "invalid_gravity": "Enter the original gravity as a number, for example 1.048.",
+        "invalid_volume": "Enter the volume in liters, for example 20.",
     ]
 
     private static let turkish = [
@@ -119,8 +155,22 @@ enum BrewDayText {
         "paused": "Duraklatıldı",
         "next_addition": "Sıradaki ekleme",
         "add_now": "Şimdi ekle",
+        "added": "Eklendi",
+        "open_reading": "Ölçüm gir",
         "time_up": "{step}: süre doldu.",
         "of_total": "{total} içinden",
         "due_in": "{time} sonra",
+        "handoff": "Fermantasyona al",
+        "handoff_title": "Fermantasyon ölçümleri",
+        "handoff_hint": "Ölçümler kaydedildikten sonra parti fermantasyona geçer.",
+        "original_gravity": "Başlangıç yoğunluğu (OG)",
+        "fermenter_volume": "Fermantöre hacim (L)",
+        "save": "Kaydet",
+        "cancel": "Vazgeç",
+        "handoff_error": "Parti fermantasyona alınamadı. Tekrar dene.",
+        "handoff_offline": "Bağlantı yok. Parti geçmedi. Sonra tekrar dene.",
+        "handoff_readings_saved": "Ölçümler kaydedildi. Parti fermantasyona geçmedi. Tekrar dene.",
+        "invalid_gravity": "Başlangıç yoğunluğunu sayı olarak yaz, örnek 1.048.",
+        "invalid_volume": "Hacmi litre olarak yaz, örnek 20.",
     ]
 }

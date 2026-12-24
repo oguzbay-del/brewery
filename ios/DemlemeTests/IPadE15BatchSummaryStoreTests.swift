@@ -163,4 +163,18 @@ private struct FakeSummaryService: IPadE15BatchSummaryService {
             throw error
         }
     }
+
+    func transition(batchID: String, toStage _: String, version _: Int) async throws -> IPadE15BatchSummary {
+        try await summary(batchID: batchID)
+    }
+
+    func deductStock(batchID _: String) async throws -> IPadE15Deduction {
+        IPadE15Deduction(movements: [], skipped: [], warnings: [])
+    }
+
+    func saveTastingNote(_: String, batchID: String, version _: Int) async throws -> IPadE15BatchSummary {
+        try await summary(batchID: batchID)
+    }
+
+    func stockModuleOn() async throws -> Bool { false }
 }

@@ -6,6 +6,9 @@
 //! - E-mail goes out only for the kinds in [`EMAIL_KINDS`] and for an escalation level with the
 //!   channel `email`. Such a level sends no push; a `push` level sends no mail.
 //! - A dead APNs token is deleted.
+//! - A notification of an alert that was answered (its escalation chain has `stopped_at`), and one
+//!   of a member who is no longer active, is not sent. It is marked as handled. A chain that ended
+//!   because its last level ran has no `stopped_at`, so that level still goes out.
 //!
 //! Retry: `notification_events` holds each final answer (a push target, or the mail). A
 //! notification with an open target stays due (`delivered_at` is null), and the next attempt
@@ -43,7 +46,8 @@ pub const RETRY_WINDOW: chrono::TimeDelta = chrono::TimeDelta::hours(1);
 /// What [`deliver_one`] did.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Outcome {
-    /// The row is not open, already delivered, not due or locked by another worker.
+    /// The row is not open, already delivered, not due or locked by another worker; or it must
+    /// not be sent any more (then it is marked as delivered).
     Skipped,
     /// Quiet hours: delivery moved to this time.
     Deferred(DateTime<Utc>),
@@ -158,7 +162,16 @@ impl Deliverer {
     }
 }
 
-type Row = (Uuid, i16, String, String, Value, Uuid, Option<String>);
+type Row = (
+    Uuid,
+    i16,
+    String,
+    String,
+    Value,
+    Uuid,
+    Option<String>,
+    Option<String>,
+);
 
 async fn record(
     conn: &mut PgConnection,
@@ -250,7 +263,13 @@ pub async fn deliver_one(
     now: DateTime<Utc>,
 ) -> Result<Outcome> {
     let row: Option<Row> = sqlx::query_as(
-        "SELECT n.id, n.priority, n.kind, n.text_key, n.params, m.user_id, n.channel
+        "SELECT n.id, n.priority, n.kind, n.text_key, n.params, m.user_id, n.channel,
+                CASE WHEN m.status <> 'active' OR m.deleted_at IS NOT NULL THEN 'member_inactive'
+                     WHEN EXISTS (SELECT 1 FROM alert_escalations e
+                                  WHERE e.workspace_id = n.workspace_id
+                                    AND e.id = n.alert_escalation_id
+                                    AND e.stopped_at IS NOT NULL) THEN 'alert_answered'
+                END
          FROM notifications n
          JOIN workspace_members m ON m.workspace_id = n.workspace_id AND m.id = n.recipient_member_id
          WHERE n.id = $1 AND n.status = 'open' AND n.delivered_at IS NULL AND n.deleted_at IS NULL
@@ -261,9 +280,26 @@ pub async fn deliver_one(
     .bind(now)
     .fetch_optional(&mut *conn)
     .await?;
-    let Some((id, priority, kind, text_key, params, user_id, channel)) = row else {
+    let Some((id, priority, kind, text_key, params, user_id, channel, obsolete)) = row else {
         return Ok(Outcome::Skipped);
     };
+    if let Some(reason) = obsolete {
+        record(
+            conn,
+            workspace_id,
+            id,
+            "suppressed",
+            None,
+            Some(&reason),
+            now,
+        )
+        .await?;
+        sqlx::query("UPDATE notifications SET delivered_at = now() WHERE id = $1")
+            .bind(id)
+            .execute(&mut *conn)
+            .await?;
+        return Ok(Outcome::Skipped);
+    }
     db::set_user_id(conn, user_id).await?;
     let (push_enabled, email_enabled, summary, quiet_until): (
         bool,

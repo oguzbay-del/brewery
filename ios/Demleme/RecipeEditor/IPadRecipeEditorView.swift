@@ -2,12 +2,16 @@ import SwiftUI
 
 /// E02 (`pane-ed`) on the iPad: the draft lines by section, the server figures in the inspector,
 /// save with `recipe_version_update` and publish with `recipe_version_publish` (T3.9).
+/// The tools menu (`RecipeEditorToolsMenu`) opens the other recipe screens.
 struct IPadRecipeEditorView: View {
     @State private var store: RecipeEditorStore
     @State private var editing: EditTarget?
     @State private var confirmingPublish = false
     @State private var changeNote = ""
+    @State private var adjusting = false
     @Environment(\.horizontalSizeClass) private var sizeClass
+    /// The live services for the recipe tools. `nil` hides the tools menu.
+    var live: AppLive?
 
     /// The sheet target: a new line in a section or a line to change.
     private struct EditTarget: Identifiable {
@@ -16,14 +20,18 @@ struct IPadRecipeEditorView: View {
         var id: String { "\(section.rawValue).\(line?.id ?? "new")" }
     }
 
-    init(store: RecipeEditorStore) {
+    init(store: RecipeEditorStore, live: AppLive? = nil) {
         _store = State(initialValue: store)
+        self.live = live
     }
 
     var body: some View {
         content
             .navigationTitle(store.recipeName)
-            .task { await store.load() }
+            .task { await store.loadIfNeeded() }
+            .toolbar { toolsMenu }
+            .toolbar { adjustButton }
+            .sheet(isPresented: $adjusting) { TargetAdjustSheet(store: store) }
             .sheet(item: $editing) { target in
                 RecipeLineEditorSheet(
                     section: target.section,
@@ -48,6 +56,34 @@ struct IPadRecipeEditorView: View {
                 Text(RecipeEditorText.text("publish_message"))
             }
             .accessibilityIdentifier("recipe_editor.screen")
+        .newRetryDraft("recipe_version_create", "recipe_version_publish")
+    }
+
+    /// The recipe tools menu. It shows only with the live services and a loaded document.
+    @ToolbarContentBuilder
+    private var toolsMenu: some ToolbarContent {
+        if Self.showsToolsMenu(hasLive: live != nil, hasDocument: store.document != nil),
+           let live,
+           let document = store.document {
+            ToolbarItem(placement: .topBarTrailing) {
+                RecipeEditorToolsMenu(live: live, store: store, document: document)
+            }
+        }
+    }
+
+    /// Target adjustment: only for a draft that this user can change.
+    @ToolbarContentBuilder
+    private var adjustButton: some ToolbarContent {
+        if store.canEdit {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    adjusting = true
+                } label: {
+                    Label(TargetAdjustText.text("title"), systemImage: "target")
+                }
+                .accessibilityIdentifier("recipe_editor.adjust")
+            }
+        }
     }
 
     @ViewBuilder
@@ -70,7 +106,7 @@ struct IPadRecipeEditorView: View {
             if sizeClass == .compact {
                 ScrollView {
                     VStack(alignment: .leading, spacing: DemlemeMetric.space4) {
-                        RecipeFiguresPanel(figures: store.figures)
+                        RecipeInspectorColumn(store: store, live: live)
                         editorColumn
                     }
                     .padding(DemlemeMetric.space4)
@@ -82,7 +118,7 @@ struct IPadRecipeEditorView: View {
                     }
                     Divider()
                     ScrollView {
-                        RecipeFiguresPanel(figures: store.figures).padding(DemlemeMetric.space4)
+                        RecipeInspectorColumn(store: store, live: live).padding(DemlemeMetric.space4)
                     }
                     .frame(width: 300)
                     .background(DemlemeColor.card)

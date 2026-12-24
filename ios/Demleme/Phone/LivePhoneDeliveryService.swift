@@ -3,9 +3,11 @@ import Foundation
 struct LivePhoneDeliveryService: PhoneDeliveryService {
     let api: APIClient
     let workspace: WorkspaceResolver
+    let retryKeys: RetryKeys
 
-    init(api: APIClient, workspace: WorkspaceResolver? = nil) {
+    init(api: APIClient, workspace: WorkspaceResolver? = nil, retryKeys: RetryKeys = .shared) {
         self.api = api
+        self.retryKeys = retryKeys
         self.workspace = workspace ?? WorkspaceResolver(api: api)
     }
 
@@ -227,6 +229,8 @@ extension LivePhoneDeliveryService {
 extension LivePhoneDeliveryService {
     private func submitEquipment(_ values: [String: String]) async throws {
         let workspaceID = try await requiredWorkspaceID()
+        // The wizard sends numbers with a decimal point (`requestValues`), so this is not an
+        // amount that a user typed: "20.125" is not a grouped number.
         let batchVolume = try number("batch_volume_l", in: values)
         let kettleVolume = try number("kettle_volume_l", in: values)
         let efficiency = try optionalNumber("efficiency_pct", in: values)
@@ -235,25 +239,34 @@ extension LivePhoneDeliveryService {
         ) else {
             throw PhoneDeliveryServiceError.unsupportedAction
         }
-        let idempotencyKey = UUID().uuidString
-        let output = try await APIClient.withHeaders(idempotencyKey: idempotencyKey) {
-            try await api.client.equipment_wizard(
-                .init(
-                    path: .init(workspace_id: workspaceID),
-                    headers: .init(Idempotency_hyphen_Key: idempotencyKey),
-                    body: .json(
-                        .init(
-                            batch_volume_l: batchVolume,
-                            efficiency_pct: efficiency,
-                            kettle_volume_l: kettleVolume,
-                            method: method,
-                            name: values["name"]
-                        )
+        var sent = [
+            "batch_volume_l": String(batchVolume),
+            "kettle_volume_l": String(kettleVolume),
+            "method": method.rawValue,
+        ]
+        sent["efficiency_pct"] = efficiency.map { String($0) }
+        sent["name"] = values["name"]
+        let signature = RetryKeys.Signature(operation: "equipment_wizard", workspaceID: workspaceID, values: sent)
+        let api = api
+        let body = Components.Schemas.EquipmentWizardRequest(
+            batch_volume_l: batchVolume,
+            efficiency_pct: efficiency,
+            kettle_volume_l: kettleVolume,
+            method: method,
+            name: values["name"]
+        )
+        try await retryKeys.send(signature) { idempotencyKey in
+            let output = try await APIClient.withHeaders(idempotencyKey: idempotencyKey) {
+                try await api.client.equipment_wizard(
+                    .init(
+                        path: .init(workspace_id: workspaceID),
+                        headers: .init(Idempotency_hyphen_Key: idempotencyKey),
+                        body: .json(body)
                     )
                 )
-            )
+            }
+            guard case .created = output else { throw APIError.unexpected(status: 0) }
         }
-        guard case .created = output else { throw APIError.unexpected(status: 0) }
     }
 
     private func createDevice(_ values: [String: String]) async throws {
@@ -276,22 +289,28 @@ extension LivePhoneDeliveryService {
 
     private func receiveStock(_ values: [String: String]) async throws {
         let workspaceID = try await requiredWorkspaceID()
-        let idempotencyKey = UUID().uuidString
-        let output = try await APIClient.withHeaders(idempotencyKey: idempotencyKey) {
-            try await api.client.stock_receive(
-                .init(
-                    path: .init(workspace_id: workspaceID),
-                    headers: .init(Idempotency_hyphen_Key: idempotencyKey),
-                    body: .json(
-                        .init(
-                            ingredient_id: try required("ingredient_id", in: values),
-                            quantity: try number("quantity", in: values)
-                        )
+        let ingredientID = try required("ingredient_id", in: values)
+        guard let quantity = DailyInput.amount(try required("quantity", in: values)) else {
+            throw PhoneDeliveryServiceError.unsupportedAction
+        }
+        let signature = RetryKeys.Signature(
+            operation: "stock_receive",
+            workspaceID: workspaceID,
+            values: ["ingredient_id": ingredientID, "quantity": String(quantity)]
+        )
+        let api = api
+        try await retryKeys.send(signature) { idempotencyKey in
+            let output = try await APIClient.withHeaders(idempotencyKey: idempotencyKey) {
+                try await api.client.stock_receive(
+                    .init(
+                        path: .init(workspace_id: workspaceID),
+                        headers: .init(Idempotency_hyphen_Key: idempotencyKey),
+                        body: .json(.init(ingredient_id: ingredientID, quantity: quantity))
                     )
                 )
-            )
+            }
+            guard case .created = output else { throw APIError.unexpected(status: 0) }
         }
-        guard case .created = output else { throw APIError.unexpected(status: 0) }
     }
 }
 
@@ -326,7 +345,7 @@ extension LivePhoneDeliveryService {
     }
 
     private func number(_ key: String, in values: [String: String]) throws -> Double {
-        guard let value = Double(try required(key, in: values)) else {
+        guard let value = DailyInput.number(try required(key, in: values)) else {
             throw PhoneDeliveryServiceError.unsupportedAction
         }
         return value
@@ -338,7 +357,7 @@ extension LivePhoneDeliveryService {
         else {
             return nil
         }
-        guard let value = Double(raw) else {
+        guard let value = DailyInput.number(raw) else {
             throw PhoneDeliveryServiceError.unsupportedAction
         }
         return value

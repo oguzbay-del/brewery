@@ -147,6 +147,8 @@ struct RecipeVersionDocument: Equatable, Sendable {
     let lines: [RecipeLineSection: [RecipeLine]]
     /// `calc_summary` of a published version. A draft has none.
     let storedFigures: [RecipeFigure]
+    /// `style_id` of the version, if a style is set.
+    var styleID: String?
 
     var isDraft: Bool { status == "draft" }
 
@@ -173,7 +175,8 @@ struct RecipeVersionDocument: Equatable, Sendable {
             efficiencyPct: RecipeJSON.number(object["efficiency_pct"]),
             etag: etag ?? version.map { "\"\($0)\"" } ?? "*",
             lines: lines,
-            storedFigures: RecipeFigure.list(from: object["calc_summary"] as? [String: Any] ?? [:])
+            storedFigures: RecipeFigure.list(from: object["calc_summary"] as? [String: Any] ?? [:]),
+            styleID: object["style_id"] as? String
         )
     }
 }
@@ -213,6 +216,8 @@ struct RecipeIngredientOption: Identifiable, Equatable, Sendable {
 struct RecipeEditorAccess: Equatable, Sendable {
     let canEdit: Bool
     let canPublish: Bool
+    /// `cost.view`: the cost line shows.
+    var canViewCost = false
 
     static let none = RecipeEditorAccess(canEdit: false, canPublish: false)
 
@@ -223,7 +228,8 @@ struct RecipeEditorAccess: Equatable, Sendable {
         let publishPermission = context.mode == "business" ? "recipe.approve" : "recipe.edit"
         return RecipeEditorAccess(
             canEdit: context.permissions.contains("recipe.edit"),
-            canPublish: context.permissions.contains(publishPermission)
+            canPublish: context.permissions.contains(publishPermission),
+            canViewCost: context.permissions.contains("cost.view")
         )
     }
 }

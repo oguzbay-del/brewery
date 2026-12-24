@@ -2325,6 +2325,10 @@ pub async fn recipe_update(
             FieldIssue::new("/", "invalid").with_params(json!({"reason": e.to_string()})),
         ])
     })?;
+    // The lock stops an accidental change. A request that releases it can change other fields also.
+    if before.is_locked && input.is_locked.unwrap_or(false) {
+        return Err(conflict("/", "recipe_locked"));
+    }
     let name = input.name.unwrap_or_default().trim().to_owned();
     if name.is_empty() || name.chars().count() > 200 {
         return Err(issue("/name", "invalid_value"));
@@ -2377,6 +2381,9 @@ pub async fn recipe_delete(
     check_if_match(Concurrency::Optimistic, &headers, before.version, || {
         json!(before)
     })?;
+    if before.is_locked {
+        return Err(conflict("/", "recipe_locked"));
+    }
     sqlx::query("UPDATE recipes SET deleted_at = now(), updated_by = $2 WHERE id = $1")
         .bind(id)
         .bind(user)

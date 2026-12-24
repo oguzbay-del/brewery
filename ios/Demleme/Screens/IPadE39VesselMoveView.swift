@@ -5,6 +5,7 @@ struct IPadE39VesselMoveView: View {
     @State private var fromID: String?
     @State private var toID: String?
     @State private var amountText = ""
+    @State private var kind = IPadE39VesselMoveKind.transfer
 
     init(service: any IPadE39VesselMoveService) {
         _store = State(initialValue: IPadE39VesselMoveStore(service: service))
@@ -29,6 +30,7 @@ struct IPadE39VesselMoveView: View {
         .task {
             await store.load()
         }
+        .newRetryDraft("vessels_transfer")
     }
 
     @ViewBuilder
@@ -53,7 +55,11 @@ struct IPadE39VesselMoveView: View {
             .foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
 
+        messages
+
         VStack(alignment: .leading, spacing: 16) {
+            kindPicker
+
             VStack(alignment: .leading, spacing: 6) {
                 label(Keys.from)
                 Picker(UiText.text(Keys.from), selection: $fromID) {
@@ -203,14 +209,9 @@ struct IPadE39VesselMoveView: View {
         }
     }
 
-    private func label(_ key: String) -> some View {
-        Text(UiText.text(key))
-            .font(.caption)
-            .foregroundStyle(.secondary)
-    }
-
     private var canSubmit: Bool {
-        guard !store.isSubmitting,
+        guard store.canRecord,
+              !store.isSubmitting,
               let fromID,
               let toID,
               fromID != toID,
@@ -223,14 +224,13 @@ struct IPadE39VesselMoveView: View {
     }
 
     private var amountL: Double? {
-        let normalized = amountText.replacingOccurrences(of: ",", with: ".")
-        return Double(normalized)
+        DailyInput.amount(amountText)
     }
 
     private func submit() {
         guard let fromID, let toID, let amountL else { return }
         Task {
-            await store.transfer(from: fromID, to: toID, amountL: amountL)
+            await store.transfer(from: fromID, to: toID, amountL: amountL, kind: kind)
         }
     }
 
@@ -250,8 +250,53 @@ struct IPadE39VesselMoveView: View {
     }
 }
 
+private extension IPadE39VesselMoveView {
+    @ViewBuilder
+    var messages: some View {
+        if !store.canRecord {
+            Callout(tone: .warning, title: UiText.text(Keys.forbidden))
+        }
+        if let notice = store.notice {
+            Callout(tone: .error, title: noticeText(notice))
+                .accessibilityIdentifier("e39.notice")
+        }
+    }
+
+    var kindPicker: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            label(Keys.kind)
+            Picker(UiText.text(Keys.kind), selection: $kind) {
+                ForEach(IPadE39VesselMoveKind.allCases, id: \.self) { kind in
+                    Text(UiText.text("tank_movement.kind_\(kind.rawValue)"))
+                        .tag(kind)
+                }
+            }
+            .pickerStyle(.segmented)
+            .accessibilityIdentifier("e39.kind")
+            Text(UiText.text("e39.note.\(kind.rawValue)"))
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    func noticeText(_ failure: TankWriteFailure) -> String {
+        if failure.status == 403 { return UiText.text(Keys.forbidden) }
+        if !failure.isFinal { return UiText.text(Keys.uncertain) }
+        return failure.message(prefix: "e39.error_code.", fallback: UiText.text(Keys.requestFailed))
+    }
+
+    func label(_ key: String) -> some View {
+        Text(UiText.text(key))
+            .font(.caption)
+            .foregroundStyle(.secondary)
+    }
+}
+
 private enum Keys {
     static let title = "e39.title"
+    static let kind = "e39.kind"
+    static let uncertain = "e39.uncertain"
     static let instructions = "e39.instructions"
     static let from = "e39.from"
     static let to = "e39.to"

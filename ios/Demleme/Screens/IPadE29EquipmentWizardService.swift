@@ -39,10 +39,12 @@ enum IPadE29EquipmentWizardServiceError: Error, Equatable, Sendable {
 struct LiveIPadE29EquipmentWizardService: IPadE29EquipmentWizardService {
     let api: APIClient
     let workspace: WorkspaceResolver
+    let retryKeys: RetryKeys
 
-    init(api: APIClient, workspace: WorkspaceResolver? = nil) {
+    init(api: APIClient, workspace: WorkspaceResolver? = nil, retryKeys: RetryKeys = .shared) {
         self.api = api
         self.workspace = workspace ?? WorkspaceResolver(api: api)
+        self.retryKeys = retryKeys
     }
 
     func wizard(_ request: IPadE29EquipmentWizardRequest) async throws -> IPadE29EquipmentSummary {
@@ -54,29 +56,32 @@ struct LiveIPadE29EquipmentWizardService: IPadE29EquipmentWizardService {
         ) else {
             throw IPadE29EquipmentWizardServiceError.unsupportedMethod
         }
-        let capture = APIResponseCapture()
-        let idempotencyKey = UUID().uuidString.lowercased()
-        let output = try await APIClient.withHeaders(idempotencyKey: idempotencyKey) {
-            try await APIClient.capturing(capture) {
-                try await api.client.equipment_wizard(
-                    .init(
-                        path: .init(workspace_id: workspaceID),
-                        headers: .init(Idempotency_hyphen_Key: idempotencyKey),
-                        body: .json(
-                            .init(
-                                batch_volume_l: request.batchVolumeL,
-                                efficiency_pct: request.efficiencyPct,
-                                kettle_volume_l: request.kettleVolumeL,
-                                method: method,
-                                name: request.name
-                            )
+        let body = Components.Schemas.EquipmentWizardRequest(
+            batch_volume_l: request.batchVolumeL,
+            efficiency_pct: request.efficiencyPct,
+            kettle_volume_l: request.kettleVolumeL,
+            method: method,
+            name: request.name
+        )
+        let signature = try RetryKeys.Signature(operation: "equipment_wizard", workspaceID: workspaceID, body: body)
+        let api = api
+        let data: Data = try await retryKeys.perform(signature) { idempotencyKey in
+            let capture = APIResponseCapture()
+            let output = try await APIClient.withHeaders(idempotencyKey: idempotencyKey) {
+                try await APIClient.capturing(capture) {
+                    try await api.client.equipment_wizard(
+                        .init(
+                            path: .init(workspace_id: workspaceID),
+                            headers: .init(Idempotency_hyphen_Key: idempotencyKey),
+                            body: .json(body)
                         )
                     )
-                )
+                }
             }
-        }
-        guard case .created = output, let data = capture.data else {
-            throw IPadE29EquipmentWizardServiceError.unreadableResponse
+            guard case .created = output, let data = capture.data else {
+                throw IPadE29EquipmentWizardServiceError.unreadableResponse
+            }
+            return data
         }
         return try decodeE29(EquipmentDTO.self, from: data).summary
     }

@@ -18,7 +18,9 @@ struct DemlemeApp: App {
     var body: some Scene {
         WindowGroup {
             #if DEBUG
-            if ProcessInfo.processInfo.arguments.contains("-IPadE01E10") {
+            if let screen = UITestScreen.current {
+                UITestScreenHost(screen: screen)
+            } else if ProcessInfo.processInfo.arguments.contains("-IPadE01E10") {
                 IPadE01E10View(service: IPadE01E10UITestFixtureService())
             } else if ProcessInfo.processInfo.arguments.contains("-KitGallery") {
                 KitGallery()
@@ -33,6 +35,17 @@ struct DemlemeApp: App {
         }
     }
 
+    #if DEBUG
+    /// `GRISTORA_UITEST_LIVE=offline`: live objects for a server that does not answer. A UI
+    /// test can then open the real links, sheets and pushed screens with fixture modules.
+    private static func offlineLive(_ environment: [String: String]) -> AppLive? {
+        guard environment["GRISTORA_UITEST_LIVE"] == "offline",
+              let api = try? APIClient(infoDictionary: [APIConfiguration.baseURLKey: "http://127.0.0.1:9"])
+        else { return nil }
+        return AppLive(api: api, workspace: WorkspaceResolver(api: api))
+    }
+    #endif
+
     /// The modules and scan services, and the live API objects for the other screens.
     /// UI test fixtures and a missing API configuration give no live objects.
     private static func makeServices() -> AppServices {
@@ -44,7 +57,7 @@ struct DemlemeApp: App {
             return AppServices(
                 modules: FixtureModulesService(spec: spec),
                 scan: FixtureScanService(granted: permissions),
-                live: nil
+                live: offlineLive(environment)
             )
         }
         #endif

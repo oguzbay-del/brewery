@@ -17,6 +17,8 @@ protocol RecipeEditorService: Sendable {
     ) async throws -> RecipeVersionDocument
     /// Publishes a draft (`recipe_version_publish`, `If-Match` and `Idempotency-Key`).
     func publish(versionID: String, etag: String, changeNote: String?) async throws -> RecipeVersionDocument
+    /// New amounts for a target (`recipe_version_adjust`). The server saves nothing.
+    func adjust(versionID: String, target: RecipeAdjustTarget, value: Double) async throws -> RecipeAdjustment
     /// Server calculation of a version (`recipe_version_calculate`).
     func calculate(versionID: String) async throws -> [RecipeFigure]
     /// Library ingredients of one kind whose name contains `query` (`ingredient_list`).
@@ -31,6 +33,7 @@ enum RecipeEditorServiceError: Error, Equatable, Sendable {
 struct LiveRecipeEditorService: RecipeEditorService {
     let api: APIClient
     let workspace: WorkspaceResolver
+    var retryKeys = RetryKeys.shared
 
     func access() async -> RecipeEditorAccess {
         RecipeEditorAccess.from(try? await workspace.context())
@@ -58,16 +61,24 @@ struct LiveRecipeEditorService: RecipeEditorService {
 
     func startDraft(recipeID: String) async throws -> RecipeVersionDocument {
         let workspaceID = try await requireWorkspace()
-        let key = UUID().uuidString.lowercased()
-        let response = try await capture(idempotencyKey: key) {
-            let output = try await api.client.recipe_version_create(
-                .init(
-                    path: .init(workspace_id: workspaceID, id: recipeID),
-                    headers: .init(Idempotency_hyphen_Key: key),
-                    body: .json(.init())
+        let body = Components.Schemas.NewDraft()
+        let signature = try RetryKeys.Signature(
+            operation: "recipe_version_create",
+            workspaceID: workspaceID,
+            ids: ["recipe_id": recipeID],
+            body: body
+        )
+        let response: Captured = try await retryKeys.perform(signature) { key in
+            try await capture(idempotencyKey: key) {
+                let output = try await api.client.recipe_version_create(
+                    .init(
+                        path: .init(workspace_id: workspaceID, id: recipeID),
+                        headers: .init(Idempotency_hyphen_Key: key),
+                        body: .json(body)
+                    )
                 )
-            )
-            guard case .created = output else { throw APIError.unexpected(status: 0) }
+                guard case .created = output else { throw APIError.unexpected(status: 0) }
+            }
         }
         return try RecipeVersionDocument.decode(response.data, etag: response.etag)
     }
@@ -94,18 +105,40 @@ struct LiveRecipeEditorService: RecipeEditorService {
 
     func publish(versionID: String, etag: String, changeNote: String?) async throws -> RecipeVersionDocument {
         let workspaceID = try await requireWorkspace()
-        let key = UUID().uuidString.lowercased()
-        let response = try await capture(idempotencyKey: key, ifMatch: etag) {
-            let output = try await api.client.recipe_version_publish(
+        let body = Components.Schemas.PublishBody(change_note: changeNote)
+        let signature = try RetryKeys.Signature(
+            operation: "recipe_version_publish",
+            workspaceID: workspaceID,
+            ids: ["version_id": versionID, "etag": etag],
+            body: body
+        )
+        let response: Captured = try await retryKeys.perform(signature) { key in
+            try await capture(idempotencyKey: key, ifMatch: etag) {
+                let output = try await api.client.recipe_version_publish(
+                    .init(
+                        path: .init(workspace_id: workspaceID, id: versionID),
+                        headers: .init(If_hyphen_Match: etag, Idempotency_hyphen_Key: key),
+                        body: .json(body)
+                    )
+                )
+                guard case .ok = output else { throw APIError.unexpected(status: 0) }
+            }
+        }
+        return try RecipeVersionDocument.decode(response.data, etag: response.etag)
+    }
+
+    func adjust(versionID: String, target: RecipeAdjustTarget, value: Double) async throws -> RecipeAdjustment {
+        let workspaceID = try await requireWorkspace()
+        let response = try await capture {
+            let output = try await api.client.recipe_version_adjust(
                 .init(
                     path: .init(workspace_id: workspaceID, id: versionID),
-                    headers: .init(If_hyphen_Match: etag, Idempotency_hyphen_Key: key),
-                    body: .json(.init(change_note: changeNote))
+                    body: .json(.init(target: target, value: value))
                 )
             )
             guard case .ok = output else { throw APIError.unexpected(status: 0) }
         }
-        return try RecipeVersionDocument.decode(response.data, etag: response.etag)
+        return try RecipeAdjustment.decode(response.data)
     }
 
     func calculate(versionID: String) async throws -> [RecipeFigure] {
@@ -148,7 +181,7 @@ struct LiveRecipeEditorService: RecipeEditorService {
 }
 
 private extension LiveRecipeEditorService {
-    struct Captured {
+    struct Captured: Sendable {
         let data: Data
         let etag: String?
     }

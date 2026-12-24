@@ -1,0 +1,322 @@
+import { useState } from 'react';
+import { StaleVersionError } from '../../api/errors';
+import { newUuid } from '../../api/client';
+import { AlarmMark, Button, NumberField, SelectField } from '../../kit';
+import type { SelectFieldOption } from '../../kit';
+import { putEscalation } from './api';
+import type { AlertRule, EscalationStep, Member, NotificationShift, Role } from './api';
+import { FormError } from './ApiState';
+import { errorAt, fieldErrors, memberLabel, writeError } from './onCall';
+import type { FieldErrors, Strings } from './onCall';
+import { web06Text } from './text';
+
+const MAX_STEPS = 5;
+
+type Target = EscalationStep['notify'];
+type Draft = {
+  key: string;
+  minutes: number;
+  notify: Target;
+  targetId: string;
+  channel: EscalationStep['channel'];
+};
+
+export interface EscalationPanelProps {
+  workspaceId: string;
+  rules: AlertRule[];
+  shifts: NotificationShift[];
+  members: Member[];
+  roles: Role[];
+  userId?: string;
+  editable: boolean;
+  onChanged: () => void;
+}
+
+type Targets = Record<Target, SelectFieldOption[]>;
+
+function targetOptions(
+  strings: Strings,
+  { shifts, members, roles, userId }: EscalationPanelProps,
+): Targets {
+  return {
+    user: members
+      .filter((member) => member.status === 'active')
+      .map((member) => ({
+        value: member.user_id,
+        label: memberLabel(strings, member, roles, userId),
+      })),
+    // The server takes the template of a role as the target.
+    role: roles.flatMap((role) =>
+      role.template_key ? [{ value: role.template_key, label: role.name }] : [],
+    ),
+    group: shifts.map((shift) => ({ value: shift.id, label: shift.name })),
+  };
+}
+
+function targetName(strings: Strings, targets: Targets, step: EscalationStep): string {
+  const found = targets[step.notify].find((option) => option.value === step.target_id);
+  if (found) return found.label;
+  if (step.notify === 'role') return `${strings.targetRole}: ${step.target_id}`;
+  const kind = step.notify === 'user' ? strings.targetUser : strings.targetGroup;
+  return `${kind} ···${step.target_id.slice(-4)}`;
+}
+
+function byTime<T extends { minutes: number }>(steps: T[]): T[] {
+  return [...steps].sort((a, b) => a.minutes - b.minutes);
+}
+
+export function EscalationPanel(props: EscalationPanelProps) {
+  const { rules, editable } = props;
+  const strings = web06Text();
+  const targets = targetOptions(strings, props);
+  return (
+    <section className="web06-panel" aria-labelledby="web06-escalation-heading">
+      <h2 id="web06-escalation-heading">{strings.escalation}</h2>
+      <p className="web06-hint">{strings.escalationHint}</p>
+      {rules.length === 0 ? (
+        <p>{strings.escalationRulesEmpty}</p>
+      ) : (
+        <ul className="web06-list">
+          {rules.map((rule) => (
+            <RuleChain
+              key={rule.id}
+              workspaceId={props.workspaceId}
+              rule={rule}
+              targets={targets}
+              editable={editable}
+              onChanged={props.onChanged}
+            />
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+function RuleChain({
+  workspaceId,
+  rule,
+  targets,
+  editable,
+  onChanged,
+}: {
+  workspaceId: string;
+  rule: AlertRule;
+  targets: Targets;
+  editable: boolean;
+  onChanged: () => void;
+}) {
+  const strings = web06Text();
+  const [draft, setDraft] = useState<Draft[] | null>(null);
+  const [errors, setErrors] = useState<FieldErrors>({});
+  const [error, setError] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const steps = [...(rule.escalation ?? [])].sort((a, b) => a.after_minutes - b.after_minutes);
+
+  const edit = (next: Draft[] | null): void => {
+    setDraft(next);
+    // The server names a field by its position, so a change makes old errors wrong.
+    setErrors({});
+    setError(null);
+    setSaved(false);
+  };
+  const change = (key: string, patch: Partial<Draft>): void =>
+    edit(draft?.map((step) => (step.key === key ? { ...step, ...patch } : step)) ?? null);
+
+  const open = (): void =>
+    edit(
+      steps.map((step) => ({
+        key: newUuid(),
+        minutes: step.after_minutes,
+        notify: step.notify,
+        targetId: step.target_id,
+        channel: step.channel,
+      })),
+    );
+
+  const add = (): void => {
+    if (!draft) return;
+    edit([
+      ...draft,
+      { key: newUuid(), minutes: Number.NaN, notify: 'role', targetId: '', channel: 'push' },
+    ]);
+  };
+
+  const save = async (event: React.FormEvent<HTMLFormElement>): Promise<void> => {
+    event.preventDefault();
+    if (!draft || busy) return;
+    // The server takes the steps in the order of their time.
+    const ordered = byTime(draft);
+    edit(ordered);
+    const missing: FieldErrors = {};
+    ordered.forEach((step, i) => {
+      if (!Number.isInteger(step.minutes)) {
+        missing[`/escalation/${i}/after_minutes`] = strings.errorMinutes;
+      }
+      if (!step.targetId) missing[`/escalation/${i}/target_id`] = strings.errorRequired;
+    });
+    if (Object.keys(missing).length > 0) {
+      setErrors(missing);
+      return;
+    }
+    setBusy(true);
+    try {
+      await putEscalation(
+        workspaceId,
+        rule,
+        ordered.map((step) => ({
+          after_minutes: step.minutes,
+          notify: step.notify,
+          target_id: step.targetId,
+          channel: step.channel,
+        })),
+      );
+      edit(null);
+      setSaved(true);
+      onChanged();
+    } catch (cause) {
+      if (cause instanceof StaleVersionError) {
+        edit(null);
+        setError(strings.changedElsewhere);
+        onChanged();
+      } else {
+        const found = fieldErrors(strings, cause);
+        setErrors(found);
+        // A pointer of a step shows beside its field.
+        if (!Object.keys(found).some((field) => /^\/escalation\/\d+\//.test(field))) {
+          setError(writeError(strings, cause));
+        }
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const priority = Math.min(3, Math.max(1, rule.priority)) as 1 | 2 | 3;
+  return (
+    <li>
+      <h3 id={`web06-rule-${rule.id}`}>
+        <AlarmMark level={priority} label={rule.name} />
+      </h3>
+      {!draft && steps.length === 0 && <span>{strings.escalationNone}</span>}
+      {!draft && steps.length > 0 && (
+        <ol className="web06-steps">
+          {steps.map((step) => (
+            <li key={step.after_minutes}>
+              {step.after_minutes} {strings.minutesShort} → {targetName(strings, targets, step)} ·{' '}
+              {step.channel === 'push' ? strings.push : strings.email}
+            </li>
+          ))}
+        </ol>
+      )}
+      {editable && !draft && (
+        <div className="web06-actions">
+          <Button variant="secondary" aria-describedby={`web06-rule-${rule.id}`} onPress={open}>
+            {strings.editChain}
+          </Button>
+        </div>
+      )}
+      {editable && draft && (
+        <form
+          className="web06-editor"
+          aria-labelledby={`web06-rule-${rule.id}`}
+          noValidate
+          onSubmit={save}
+        >
+          {draft.map((step, i) => {
+            const at = (field: string) => errorAt(errors, `/escalation/${i}/${field}`);
+            const known = targets[step.notify];
+            const options =
+              step.targetId && !known.some((option) => option.value === step.targetId)
+                ? [...known, { value: step.targetId, label: strings.targetUnknown }]
+                : known;
+            return (
+              <fieldset key={step.key} className="web06-row" disabled={busy}>
+                <legend>
+                  {strings.step} {i + 1}
+                </legend>
+                <div className="web06-fields">
+                  <NumberField
+                    label={strings.minutes}
+                    value={step.minutes}
+                    formatOptions={{ maximumFractionDigits: 0, useGrouping: false }}
+                    validationBehavior="aria"
+                    isInvalid={at('after_minutes') !== undefined}
+                    errorMessage={at('after_minutes')}
+                    onChange={(minutes) => change(step.key, { minutes })}
+                  />
+                  <SelectField
+                    label={strings.targetKind}
+                    value={step.notify}
+                    options={[
+                      { value: 'user', label: strings.targetUser },
+                      { value: 'role', label: strings.targetRole },
+                      { value: 'group', label: strings.targetGroup },
+                    ]}
+                    validationBehavior="aria"
+                    isInvalid={at('notify') !== undefined}
+                    errorMessage={at('notify')}
+                    onChange={(notify) =>
+                      change(step.key, { notify: notify as Target, targetId: '' })
+                    }
+                  />
+                  <SelectField
+                    label={strings.target}
+                    placeholder={strings.targetPlaceholder}
+                    value={step.targetId || null}
+                    options={options}
+                    validationBehavior="aria"
+                    isInvalid={at('target_id') !== undefined}
+                    errorMessage={at('target_id')}
+                    onChange={(targetId) => change(step.key, { targetId })}
+                  />
+                  <SelectField
+                    label={strings.channel}
+                    value={step.channel}
+                    options={[
+                      { value: 'push', label: strings.push },
+                      { value: 'email', label: strings.email },
+                    ]}
+                    validationBehavior="aria"
+                    isInvalid={at('channel') !== undefined}
+                    errorMessage={at('channel')}
+                    onChange={(channel) =>
+                      change(step.key, { channel: channel as Draft['channel'] })
+                    }
+                  />
+                </div>
+                <div className="web06-actions">
+                  <Button
+                    variant="destructive"
+                    onPress={() => edit(draft.filter((other) => other.key !== step.key))}
+                  >
+                    {strings.removeStep}
+                  </Button>
+                </div>
+              </fieldset>
+            );
+          })}
+          {draft.length >= MAX_STEPS && <p className="web06-hint">{strings.stepLimit}</p>}
+          <div className="web06-actions">
+            <Button
+              variant="secondary"
+              isDisabled={busy || draft.length >= MAX_STEPS}
+              onPress={add}
+            >
+              {strings.addStep}
+            </Button>
+            <Button type="submit" variant="primary" isDisabled={busy}>
+              {strings.saveChain}
+            </Button>
+            <Button variant="secondary" isDisabled={busy} onPress={() => edit(null)}>
+              {strings.cancel}
+            </Button>
+          </div>
+        </form>
+      )}
+      {error && <FormError>{error}</FormError>}
+      {saved && <span role="status">{strings.saved}</span>}
+    </li>
+  );
+}

@@ -6,11 +6,10 @@ typealias TodayLayoutState = DeliveryScreenState<TodayLayoutScreenModel>
 
 /// The server seam of the E56 board and Today layout editor.
 ///
-/// The concrete type maps these methods to the generated client operations
-/// `dashboardview_create` and `dashboardview_update`. That contract is tracked
-/// by issue #994 and is not in the tree yet, so it is the only place that will
-/// call the generated client. The device does not calculate; it shows the
-/// values that the server returns.
+/// `LiveTodayLayoutService` maps these methods to the generated client
+/// operations `dashboardview_list`, `dashboardview_create` and
+/// `dashboardview_update`. The device does not calculate; it shows the values
+/// that the server returns.
 @MainActor
 protocol TodayLayoutService {
     func load() async throws -> TodayLayoutScreenModel
@@ -34,7 +33,12 @@ enum TodayLayoutStoreError: Error, Equatable, Sendable {
         if let known = error as? TodayLayoutStoreError {
             return known
         }
-        return .request(requestID: nil)
+        let apiError = APIError.unwrap(error)
+        switch apiError?.status {
+        case 401: return .signInRequired
+        case 403: return .forbidden
+        default: return .request(requestID: apiError?.requestId)
+        }
     }
 }
 

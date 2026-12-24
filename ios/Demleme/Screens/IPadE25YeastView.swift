@@ -104,6 +104,8 @@ private struct IPadE25YeastCreateSheet: View {
     @State private var viability = ""
     @State private var notes = ""
     @State private var isSaving = false
+    // One time for each form: a repeat after a lost answer must send the same body.
+    @State private var harvestedAt = Date()
 
     init(store: IPadE25YeastStore) {
         self.store = store
@@ -141,6 +143,7 @@ private struct IPadE25YeastCreateSheet: View {
                 }
             }
         }
+        .newRetryDraft("yeast_harvest_create")
     }
 
     private func field(
@@ -154,7 +157,7 @@ private struct IPadE25YeastCreateSheet: View {
     }
 
     private static func number(_ text: String) -> Double? {
-        Double(text.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: ",", with: "."))
+        DailyInput.amount(text)
     }
 
     private var draft: YeastHarvestCreateRequest? {
@@ -168,7 +171,7 @@ private struct IPadE25YeastCreateSheet: View {
         }
         return YeastHarvestCreateRequest(
             batchID: batch.lowercased(),
-            harvestedAt: Date(),
+            harvestedAt: harvestedAt,
             amountMl: amountMl,
             sourceGeneration: source,
             viabilityPct: viabilityPct,

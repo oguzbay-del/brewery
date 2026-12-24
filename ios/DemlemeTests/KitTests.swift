@@ -27,4 +27,14 @@ struct KitTests {
         #expect(AlarmMark.clamped(0) == 1)
         #expect(AlarmMark.clamped(9) == 3)
     }
+
+    @Test func offlineStateHasOneActionAndItsOwnIdentifier() {
+        var retries = 0
+        let view = OfflineStateView(title: "Offline", actionTitle: "Try again") { retries += 1 }
+        view.action()
+        #expect(retries == 1)
+        #expect(view.message == nil)
+        #expect(OfflineStateView.identifier == "state.offline")
+        #expect(OfflineStateView.systemImage == "wifi.slash")
+    }
 }

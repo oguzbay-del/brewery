@@ -39,10 +39,12 @@ struct ContainerCreateDraft: Sendable, Equatable {
     }
 }
 
-/// Input for `container_fill`.
+/// Input for `container_fill`. The server needs the packaging run line; the screen has no
+/// picker for it, because the API has no list of packaging runs.
 struct ContainerFillDraft: Sendable, Equatable {
     var containerID: String = ""
     var volume: String = ""
+    var packagingRunLineID: String = ""
 
     var canSave: Bool {
         !containerID.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
@@ -53,6 +55,8 @@ struct ContainerFillDraft: Sendable, Equatable {
 /// Server operations used by the E59 container screen.
 protocol PackageDefinitionsServicing: Sendable {
     func packageTypes() async throws -> [PackageDefinition]
+    /// The containers of the workspace that are not retired.
+    func containers() async throws -> [ContainerRecord]
     func createPackageType(_ draft: PackageTypeDraft) async throws -> PackageDefinition
     func createContainer(_ draft: ContainerCreateDraft) async throws -> ContainerRecord
     func fillContainer(_ draft: ContainerFillDraft) async throws -> ContainerRecord
@@ -89,9 +93,11 @@ final class PackageDefinitionsStore {
         state = .loading
         do {
             let types = try await service.packageTypes()
+            let records = try await service.containers()
             try Task.checkCancellation()
             guard current == generation else { return }
             packageTypes = types
+            containers = records
             publish()
         } catch {
             guard current == generation else { return }
@@ -218,6 +224,7 @@ struct PackageDefinitionsScreen: View {
                 editor
             }
         }
+        .newRetryDraft("package_type_create", "container_create", "container_fill")
     }
 
     @ViewBuilder

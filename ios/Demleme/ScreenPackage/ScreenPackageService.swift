@@ -46,9 +46,11 @@ enum ScreenPackageServiceError: Error, Equatable, Sendable {
 struct LiveScreenPackageService: ScreenPackageService {
     let api: APIClient
     let workspace: WorkspaceResolver
+    let retryKeys: RetryKeys
 
-    init(api: APIClient, workspace: WorkspaceResolver? = nil) {
+    init(api: APIClient, workspace: WorkspaceResolver? = nil, retryKeys: RetryKeys = .shared) {
         self.api = api
+        self.retryKeys = retryKeys
         self.workspace = workspace ?? WorkspaceResolver(api: api)
     }
 
@@ -414,17 +416,24 @@ extension LiveScreenPackageService {
         let workspaceID = try await requiredWorkspaceID()
         let ingredientID = try uuid("ingredient_id", in: values)
         let quantity = try number("quantity", in: values)
-        let idempotencyKey = UUID().uuidString
-        let output = try await APIClient.withHeaders(idempotencyKey: idempotencyKey) {
-            try await api.client.stock_receive(
-                .init(
-                    path: .init(workspace_id: workspaceID),
-                    headers: .init(Idempotency_hyphen_Key: idempotencyKey),
-                    body: .json(.init(ingredient_id: ingredientID, quantity: quantity))
+        let signature = RetryKeys.Signature(
+            operation: "stock_receive",
+            workspaceID: workspaceID,
+            values: ["ingredient_id": ingredientID, "quantity": String(quantity)]
+        )
+        let api = api
+        try await retryKeys.send(signature) { idempotencyKey in
+            let output = try await APIClient.withHeaders(idempotencyKey: idempotencyKey) {
+                try await api.client.stock_receive(
+                    .init(
+                        path: .init(workspace_id: workspaceID),
+                        headers: .init(Idempotency_hyphen_Key: idempotencyKey),
+                        body: .json(.init(ingredient_id: ingredientID, quantity: quantity))
+                    )
                 )
-            )
+            }
+            guard case .created = output else { throw APIError.unexpected(status: 0) }
         }
-        guard case .created = output else { throw APIError.unexpected(status: 0) }
     }
 
     private func planCalendar(_ values: [String: String]) async throws {
@@ -443,17 +452,24 @@ extension LiveScreenPackageService {
     private func createRecipe(_ values: [String: String]) async throws {
         let workspaceID = try await requiredWorkspaceID()
         let name = try value("name", in: values)
-        let idempotencyKey = UUID().uuidString
-        let output = try await APIClient.withHeaders(idempotencyKey: idempotencyKey) {
-            try await api.client.recipe_create(
-                .init(
-                    path: .init(workspace_id: workspaceID),
-                    headers: .init(Idempotency_hyphen_Key: idempotencyKey),
-                    body: .json(.init(name: name))
+        let signature = RetryKeys.Signature(
+            operation: "recipe_create",
+            workspaceID: workspaceID,
+            values: ["name": name]
+        )
+        let api = api
+        try await retryKeys.send(signature) { idempotencyKey in
+            let output = try await APIClient.withHeaders(idempotencyKey: idempotencyKey) {
+                try await api.client.recipe_create(
+                    .init(
+                        path: .init(workspace_id: workspaceID),
+                        headers: .init(Idempotency_hyphen_Key: idempotencyKey),
+                        body: .json(.init(name: name))
+                    )
                 )
-            )
+            }
+            guard case .created = output else { throw APIError.unexpected(status: 0) }
         }
-        guard case .created = output else { throw APIError.unexpected(status: 0) }
     }
 
     private func switchUser(
@@ -482,17 +498,24 @@ extension LiveScreenPackageService {
         let workspaceID = try await requiredWorkspaceID()
         let email = try value("email", in: values)
         let roleID = try uuid("role_id", in: values)
-        let idempotencyKey = UUID().uuidString
-        let output = try await APIClient.withHeaders(idempotencyKey: idempotencyKey) {
-            try await api.client.invitations_create(
-                .init(
-                    path: .init(workspace_id: workspaceID),
-                    headers: .init(Idempotency_hyphen_Key: idempotencyKey),
-                    body: .json(.init(email: email, role_id: roleID))
+        let signature = RetryKeys.Signature(
+            operation: "invitations_create",
+            workspaceID: workspaceID,
+            values: ["email": email, "role_id": roleID]
+        )
+        let api = api
+        try await retryKeys.send(signature) { idempotencyKey in
+            let output = try await APIClient.withHeaders(idempotencyKey: idempotencyKey) {
+                try await api.client.invitations_create(
+                    .init(
+                        path: .init(workspace_id: workspaceID),
+                        headers: .init(Idempotency_hyphen_Key: idempotencyKey),
+                        body: .json(.init(email: email, role_id: roleID))
+                    )
                 )
-            )
+            }
+            guard case .created = output else { throw APIError.unexpected(status: 0) }
         }
-        guard case .created = output else { throw APIError.unexpected(status: 0) }
     }
 
     private func value(_ key: String, in values: [String: String]) throws -> String {
@@ -511,7 +534,7 @@ extension LiveScreenPackageService {
     }
 
     private func number(_ key: String, in values: [String: String]) throws -> Double {
-        guard let value = Double(try value(key, in: values)) else {
+        guard let value = DailyInput.amount(try value(key, in: values)) else {
             throw ScreenPackageServiceError.invalidField(key)
         }
         return value

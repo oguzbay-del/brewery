@@ -83,10 +83,12 @@ enum FermentationProfileServiceError: Error, Equatable, Sendable {
 struct LiveFermentationProfileService: FermentationProfileService {
     let api: APIClient
     let workspace: WorkspaceResolver
+    let retryKeys: RetryKeys
 
-    init(api: APIClient, workspace: WorkspaceResolver? = nil) {
+    init(api: APIClient, workspace: WorkspaceResolver? = nil, retryKeys: RetryKeys = .shared) {
         self.api = api
         self.workspace = workspace ?? WorkspaceResolver(api: api)
+        self.retryKeys = retryKeys
     }
 
     private func requireWorkspace() async throws -> String {
@@ -136,27 +138,34 @@ struct LiveFermentationProfileService: FermentationProfileService {
 
     func create(_ input: FermentationProfileCreateInput) async throws -> FermentationProfileDetail {
         let workspaceID = try await requireWorkspace()
-        let capture = APIResponseCapture()
-        let idempotencyKey = UUID().uuidString.lowercased()
-        let output = try await APIClient.withHeaders(idempotencyKey: idempotencyKey) {
-            try await APIClient.capturing(capture) {
-                try await api.client.fermentation_profiles_create(
-                    .init(
-                        path: .init(workspace_id: workspaceID),
-                        headers: .init(Idempotency_hyphen_Key: idempotencyKey),
-                        body: .json(
-                            .init(
-                                name: input.name,
-                                notes: input.notes,
-                                steps: input.steps.map(Self.apiStep)
-                            )
+        let body = Components.Schemas.FermentationProfileCreate(
+            name: input.name,
+            notes: input.notes,
+            steps: input.steps.map(Self.apiStep)
+        )
+        let signature = try RetryKeys.Signature(
+            operation: "fermentation_profiles_create",
+            workspaceID: workspaceID,
+            body: body
+        )
+        let api = api
+        let data: Data = try await retryKeys.perform(signature) { idempotencyKey in
+            let capture = APIResponseCapture()
+            let output = try await APIClient.withHeaders(idempotencyKey: idempotencyKey) {
+                try await APIClient.capturing(capture) {
+                    try await api.client.fermentation_profiles_create(
+                        .init(
+                            path: .init(workspace_id: workspaceID),
+                            headers: .init(Idempotency_hyphen_Key: idempotencyKey),
+                            body: .json(body)
                         )
                     )
-                )
+                }
             }
-        }
-        guard case .created = output, let data = capture.data else {
-            throw FermentationProfileServiceError.unreadableResponse
+            guard case .created = output, let data = capture.data else {
+                throw FermentationProfileServiceError.unreadableResponse
+            }
+            return data
         }
         return try decodeProfile(ProfileDetailDTO.self, from: data).detail
     }

@@ -56,6 +56,14 @@ protocol AccountAccessService: Sendable {
     func unlinkIdentity(id: UUID) async throws
     func listPasskeys() async throws -> [AccountPasskey]
     func deletePasskey(id: UUID) async throws
+    func startPasskeyRegistration() async throws -> PasskeyCeremony
+    func finishPasskeyRegistration(
+        challengeID: String,
+        answer: PasskeyRegistrationAnswer,
+        name: String?
+    ) async throws -> AccountPasskey
+    func startStepUp() async throws -> PasskeyCeremony
+    func finishStepUp(challengeID: String, answer: PasskeyAssertionAnswer) async throws
 }
 
 enum AccountAccessServiceError: Error, Equatable, Sendable {
@@ -79,6 +87,29 @@ extension AccountAccessService {
         nonce _: String,
         deviceName _: String?
     ) async throws -> EmailSignInResult {
+        throw AccountAccessServiceError.unsupported
+    }
+}
+
+/// Passkeys (E62). `LiveAccountAccessService` implements these operations.
+extension AccountAccessService {
+    func startPasskeyRegistration() async throws -> PasskeyCeremony {
+        throw AccountAccessServiceError.unsupported
+    }
+
+    func finishPasskeyRegistration(
+        challengeID _: String,
+        answer _: PasskeyRegistrationAnswer,
+        name _: String?
+    ) async throws -> AccountPasskey {
+        throw AccountAccessServiceError.unsupported
+    }
+
+    func startStepUp() async throws -> PasskeyCeremony {
+        throw AccountAccessServiceError.unsupported
+    }
+
+    func finishStepUp(challengeID _: String, answer _: PasskeyAssertionAnswer) async throws {
         throw AccountAccessServiceError.unsupported
     }
 }

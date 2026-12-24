@@ -338,8 +338,9 @@ struct LivePhoneE22Loader: PhonePresentationLoading {
 
 // MARK: - E15 batch summary (read only)
 
-/// E15 (`pane-bs`) on the iPhone: `batch_summary` with the server values. The tasting note and the
-/// calibration acceptance have no write operation yet (issue #866), so the screen has no action.
+/// E15 (`pane-bs`) on the iPhone: `batch_summary` with the server values. The tasting note opens
+/// from the batch menu (`TastingNoteView`). The calibration acceptance has no write operation yet
+/// (issue #866), so this list has no action.
 struct LivePhoneE15Loader: PhonePresentationLoading {
     let service: any IPadE15BatchSummaryService
     let batchID: String

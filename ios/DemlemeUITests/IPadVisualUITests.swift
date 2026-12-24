@@ -193,3 +193,76 @@ final class IPadVisualUITests: XCTestCase {
         }
     }
 }
+
+/// Screens with fixture data (E01, E02, E15, E16, E29). An extension of the same class, so the
+/// iPad job runs these tests with `-only-testing`.
+extension IPadVisualUITests {
+    @MainActor
+    private func launchFixture(
+        _ screen: String?,
+        orientation: UIDeviceOrientation
+    ) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments += [
+            "-AppleLanguages", "(en)",
+            "-AppleLocale", "en_US",
+            "-ApplePersistenceIgnoreState", "YES",
+        ]
+        app.launchEnvironment["GRISTORA_UITEST_MODULES"] = "core:on,production:on"
+        if let screen {
+            app.launchEnvironment["GRISTORA_UITEST_SCREEN"] = screen
+        } else {
+            app.launchArguments.append("-IPadE01E10")
+        }
+        app.launch()
+        XCUIDevice.shared.orientation = orientation
+        return app
+    }
+
+    /// Screenshot, baseline report, accessibility audit and geometry check of one screen.
+    @MainActor
+    private func verifyFixtureScreen(
+        _ name: String,
+        screen: String?,
+        ready: (XCUIApplication) -> XCUIElement
+    ) throws {
+        for (orientationName, orientation) in Self.orientations {
+            let app = launchFixture(screen, orientation: orientation)
+            XCTAssertTrue(ready(app).waitForExistence(timeout: 5), app.debugDescription)
+            attach("\(name)-\(orientationName)", from: app)
+            compareWithBaseline(name, orientation: orientationName, from: app)
+            try app.performAccessibilityAudit()
+            assertHittableFramesInsideWindow(app)
+            app.terminate()
+        }
+    }
+
+    @MainActor
+    func testRecipeWizardFixture() throws {
+        try verifyFixtureScreen("e01", screen: nil) {
+            $0.descendants(matching: .any)["ipad.package.inspector_toggle"]
+        }
+    }
+
+    @MainActor
+    func testRecipeEditorFixture() throws {
+        try verifyFixtureScreen("e02", screen: "e02") {
+            $0.descendants(matching: .any)["ipad.record.fixture-e02-1"]
+        }
+    }
+
+    @MainActor
+    func testBatchSummaryFixture() throws {
+        try verifyFixtureScreen("e15", screen: "e15") { $0.staticTexts["Batch 24-07"] }
+    }
+
+    @MainActor
+    func testToolsFixture() throws {
+        try verifyFixtureScreen("e16", screen: "e16") { $0.textFields.firstMatch }
+    }
+
+    @MainActor
+    func testEquipmentWizardFixture() throws {
+        try verifyFixtureScreen("e29", screen: "e29") { $0.staticTexts["No equipment profile"] }
+    }
+}

@@ -1,9 +1,11 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// E14 iPad import matching screen. The server makes the matches; this view shows them.
 struct IPadE14ImportMatchView: View {
     @State private var store: IPadE14ImportMatchStore
     @State private var isConfirmingApply = false
+    @State private var isChoosingFile = false
 
     init(service: any IPadE14ImportMatchService, importID: String?) {
         _store = State(
@@ -21,8 +23,8 @@ struct IPadE14ImportMatchView: View {
                     kind: .empty,
                     title: E14Text.emptyTitle,
                     message: E14Text.emptyMessage,
-                    actionTitle: E14Text.reload,
-                    action: reload
+                    actionTitle: E14Text.chooseFile,
+                    action: { isChoosingFile = true }
                 )
             case .failed(let failure):
                 StateView(
@@ -39,6 +41,21 @@ struct IPadE14ImportMatchView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(DemlemeColor.bg)
         .task { await store.load() }
+        // `.data` also covers the BeerSmith `.bsmx` files.
+        .fileImporter(isPresented: $isChoosingFile, allowedContentTypes: [.data], onCompletion: upload)
+    }
+
+    private func upload(_ result: Result<URL, any Error>) {
+        guard case let .success(url) = result else { return }
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer {
+            if scoped { url.stopAccessingSecurityScopedResource() }
+        }
+        guard let data = try? Data(contentsOf: url) else {
+            store.fileUnreadable()
+            return
+        }
+        Task { await store.start(file: data, fileName: url.lastPathComponent) }
     }
 
     private func content(_ snapshot: ImportMatchSnapshot) -> some View {
@@ -50,7 +67,11 @@ struct IPadE14ImportMatchView: View {
                     unit: E14Text.rowsUnit,
                     footnote: snapshot.job.sourceName
                 )
-                applyArea
+                if snapshot.job.status == "applied" {
+                    Callout(tone: .info, title: E14Text.applied)
+                } else {
+                    applyArea
+                }
                 ForEach(snapshot.matches) { match in
                     ImportMatchListRow(match: match)
                 }
@@ -152,6 +173,14 @@ private enum E14Text {
         text("import.error.title", fallback: "Import not available")
     }
 
+    static var chooseFile: String {
+        text("import.choose_file", fallback: "Choose file")
+    }
+
+    static var applied: String {
+        text("import.applied", fallback: "The import is applied.")
+    }
+
     static var reload: String {
         text("import.reload", fallback: "Try again")
     }
@@ -195,11 +224,11 @@ private enum E14Text {
     static func message(for failure: IPadScreenFailure) -> String {
         switch failure {
         case .signInRequired:
-            return text("import.signIn", fallback: "Sign in to read the import.")
+            return text("import.sign_in", fallback: "Sign in to read the import.")
         case .forbidden:
             return text("import.forbidden", fallback: "You cannot read this import.")
         case .noWorkspace:
-            return text("import.noWorkspace", fallback: "Select a workspace first.")
+            return text("import.no_workspace", fallback: "Select a workspace first.")
         case .unavailable:
             return text("import.unavailable", fallback: "The server is not available.")
         case .request:

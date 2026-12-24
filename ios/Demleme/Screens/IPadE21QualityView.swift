@@ -14,6 +14,7 @@ struct IPadE21QualityView: View {
             .navigationTitle(qualityText("e21.quality.title"))
             .accessibilityIdentifier("e21.quality")
             .task { await store.load() }
+        .newRetryDraft("batchquality_release")
     }
 
     @ViewBuilder
@@ -62,6 +63,7 @@ private struct QualityDetail: View {
     let overview: QualityOverview
 
     @State private var resultFields: [DeliveryEditableField] = []
+    @State private var inputError: String?
 
     var body: some View {
         ScrollView {
@@ -76,8 +78,11 @@ private struct QualityDetail: View {
                     section(title: qualityText("e21.quality.results.title")) {
                         VStack(alignment: .leading, spacing: DemlemeMetric.space3) {
                             DeliveryEditGrid(fields: $resultFields)
+                            if let inputError {
+                                Callout(tone: .error, title: inputError)
+                            }
                             Button(qualityText("e21.quality.action.save")) {
-                                Task { await store.saveResults(inputs()) }
+                                save()
                             }
                             .buttonStyle(.borderedProminent)
                             .accessibilityIdentifier("e21.quality.save")
@@ -175,10 +180,25 @@ private struct QualityDetail: View {
         }
     }
 
+    private func save() {
+        if let field = resultFields.first(where: { isUnreadable($0) }) {
+            inputError = DailyInput.invalidMessage(field.label.localized())
+            return
+        }
+        inputError = nil
+        Task { await store.saveResults(inputs()) }
+    }
+
+    private func isUnreadable(_ field: DeliveryEditableField) -> Bool {
+        !field.value.trimmingCharacters(in: .whitespaces).isEmpty
+            && IPadE21QualityInput.value(field.value, parameter: field.id) == nil
+    }
+
     /// Sends only values that the brewer changed or added. Each one supersedes the old result.
     private func inputs() -> [QualityResultInput] {
         resultFields.compactMap { field in
-            guard let value = parseDecimal(field.value), let unit = field.unit else { return nil }
+            guard let value = IPadE21QualityInput.value(field.value, parameter: field.id), let unit = field.unit
+            else { return nil }
             let current = overview.results.first { $0.parameter == field.id }?.value
             guard current != value else { return nil }
             return QualityResultInput(parameter: field.id, value: value, unit: unit)
@@ -196,11 +216,14 @@ private func formatDecimal(_ value: Double) -> String {
     return formatter.string(from: NSNumber(value: value)) ?? String(value)
 }
 
-private func parseDecimal(_ text: String) -> Double? {
-    let formatter = NumberFormatter()
-    formatter.numberStyle = .decimal
-    formatter.locale = .current
-    return formatter.number(from: text)?.doubleValue
+/// Reads a typed result. Gravity and pH accept each decimal mark; the other parameters are
+/// amounts and refuse a grouped number.
+enum IPadE21QualityInput {
+    static func value(_ text: String, parameter: String, locale: Locale = .current) -> Double? {
+        ["og", "fg", "ph"].contains(parameter)
+            ? DailyInput.number(text)
+            : DailyInput.amount(text, locale: locale)
+    }
 }
 
 private func qualityText(_ key: String) -> String {

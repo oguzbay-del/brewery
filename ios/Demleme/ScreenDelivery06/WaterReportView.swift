@@ -22,6 +22,30 @@ extension WaterReportDraft {
         serverAnalysis: nil,
         reminder: nil
     )
+
+    /// The entry form of a new report: one field for each value that the server keeps.
+    static let blank: WaterReportDraft = {
+        var draft = empty
+        draft.ions = [
+            ionField("ca", "water_profiles.calcium", "Calcium", unit: "mg/L"),
+            ionField("mg", "water_profiles.magnesium", "Magnesium", unit: "mg/L"),
+            ionField("na", "water_profiles.sodium", "Sodium", unit: "mg/L"),
+            ionField("so4", "water_profiles.sulfate", "Sulfate", unit: "mg/L"),
+            ionField("cl", "water_profiles.chloride", "Chloride", unit: "mg/L"),
+            ionField("hco3", "water_profiles.bicarbonate", "Bicarbonate", unit: "mg/L"),
+            ionField("ph", "water_profiles.ph", "pH", unit: nil),
+        ]
+        return draft
+    }()
+
+    private static func ionField(
+        _ id: String,
+        _ key: String,
+        _ fallback: String,
+        unit: String?
+    ) -> DeliveryEditableField {
+        DeliveryEditableField(id: id, label: DeliveryText(key: key, fallback: fallback), value: "", unit: unit)
+    }
 }
 
 struct WaterReportView: View {
@@ -96,6 +120,7 @@ private struct WaterReportStoreForm: View {
             save: { store.requestSave() },
             status: store.state
         )
+        .newRetryDraft("water_profiles_create")
     }
 }
 
@@ -137,7 +162,9 @@ private struct WaterReportForm: View {
                     DeliveryEditGrid(fields: $draft.ions)
                 }
                 Section {
-                    LabeledContent(copy.date.localized(), value: draft.reportDate)
+                    if !draft.reportDate.isEmpty {
+                        LabeledContent(copy.date.localized(), value: draft.reportDate)
+                    }
                     if let documentLabel = draft.documentLabel {
                         LabeledContent(copy.document.localized(), value: documentLabel)
                     }

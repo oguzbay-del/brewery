@@ -13,6 +13,9 @@ struct PhoneDevicePairingText: Equatable, Sendable {
     let emptyTitle: String
     let emptyMessage: String
     let retryTitle: String
+    let errorTitle: String
+    let otherTitle: String
+    let cancelTitle: String
 }
 
 /// Discovers nearby devices with CoreBluetooth only. It does not store pairing
@@ -96,6 +99,9 @@ struct PhoneDevicePairingView: View {
     let request: PhoneDeliveryRequest
 
     @StateObject private var scanner = PhoneBluetoothScanner()
+    /// The discovery that waits for the confirmation. No request is sent before it.
+    @State private var selected: PhoneBluetoothScanner.Discovery?
+    @State private var isPairing = false
 
     init(
         route: PhoneDeliveryRoute,
@@ -116,6 +122,29 @@ struct PhoneDevicePairingView: View {
             .dynamicTypeSize(...DynamicTypeSize.accessibility5)
             .accessibilityIdentifier(route.screen.accessibilityIdentifier)
             .task { await reload() }
+            .onDisappear { scanner.stop() }
+            .confirmationDialog(
+                selected?.name ?? text.title,
+                isPresented: isConfirming,
+                titleVisibility: .visible,
+                presenting: selected
+            ) { discovery in
+                Button("Tilt") { confirm(discovery, kind: "tilt") }
+                Button(text.otherTitle) { confirm(discovery, kind: "other") }
+                Button(text.cancelTitle, role: .cancel) {}
+            }
+    }
+
+    private var isConfirming: Binding<Bool> {
+        Binding(
+            get: { selected != nil },
+            set: { if !$0 { selected = nil } }
+        )
+    }
+
+    /// The body of `device_create`. The server checks the name and the permission.
+    nonisolated static func pairingValues(name: String, kind: String) -> [String: String] {
+        ["name": name.trimmingCharacters(in: .whitespacesAndNewlines), "kind": kind]
     }
 
     @ViewBuilder
@@ -131,7 +160,7 @@ struct PhoneDevicePairingView: View {
             PhoneStateView(
                 content: PhoneStateContent(
                     kind: .error,
-                    title: text.emptyTitle,
+                    title: text.errorTitle,
                     message: message,
                     actionTitle: text.retryTitle
                 ),
@@ -190,20 +219,24 @@ struct PhoneDevicePairingView: View {
                 .font(.headline)
             Spacer(minLength: 0)
             Button(text.pairTitle) {
-                Task {
-                    await store.perform(
-                        route: route,
-                        operation: "device_create",
-                        values: [
-                            "name": discovery.name,
-                            "identifier": discovery.id.uuidString,
-                        ]
-                    )
-                    await reload()
-                }
+                selected = discovery
             }
             .buttonStyle(.gristoraPrimary)
+            .disabled(isPairing)
             .accessibilityIdentifier("phone.e30.pair.\(discovery.id)")
+        }
+    }
+
+    private func confirm(_ discovery: PhoneBluetoothScanner.Discovery, kind: String) {
+        let values = Self.pairingValues(name: discovery.name, kind: kind)
+        guard !isPairing, values["name"]?.isEmpty == false else { return }
+        isPairing = true
+        Task {
+            await store.perform(route: route, operation: "device_create", values: values)
+            isPairing = false
+            // A reload hides the error of a failed request.
+            if case .failed = store.phase { return }
+            await reload()
         }
     }
 

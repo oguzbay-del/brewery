@@ -7,6 +7,8 @@ import UIKit
 struct BrewDayView: View {
     @State var store: BrewDayStore
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @State private var showingHandoff = false
+    @State private var handoffSaved = false
 
     var body: some View {
         content
@@ -17,6 +19,11 @@ struct BrewDayView: View {
             .refreshable { await store.load() }
             .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
             .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
+            .sheet(
+                isPresented: $showingHandoff,
+                onDismiss: { reloadAfterHandoff() },
+                content: { handoffSheet() }
+            )
     }
 
     @ViewBuilder
@@ -56,6 +63,7 @@ struct BrewDayView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: DemlemeMetric.space4) {
                     BrewDayStatusNotes(store: store)
+                    if showsHandoff { handoffButton }
                     BrewDayActiveStepCard(store: store, large: false)
                     BrewDayReadingsCard(store: store)
                 }
@@ -67,20 +75,58 @@ struct BrewDayView: View {
 
     /// iPhone: one step with large controls, then the readings and the step list.
     private var compact: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: DemlemeMetric.space4) {
-                BrewDayStatusNotes(store: store)
-                BrewDayActiveStepCard(store: store, large: true)
-                BrewDayReadingsCard(store: store)
-                DisclosureGroup(BrewDayText.steps) {
-                    BrewDayStepRows(store: store)
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: DemlemeMetric.space4) {
+                    BrewDayStatusNotes(store: store)
+                    if showsHandoff { handoffButton }
+                    BrewDayActiveStepCard(store: store, large: true) {
+                        withAnimation { proxy.scrollTo("readings", anchor: .top) }
+                    }
+                    BrewDayReadingsCard(store: store)
+                        .id("readings")
+                    DisclosureGroup(BrewDayText.steps) {
+                        BrewDayStepRows(store: store)
+                    }
+                    .padding(DemlemeMetric.space3)
+                    .background(DemlemeColor.card, in: RoundedRectangle(cornerRadius: DemlemeMetric.radiusMd))
+                    .accessibilityIdentifier("brew_day.steps_disclosure")
                 }
-                .padding(DemlemeMetric.space3)
-                .background(DemlemeColor.card, in: RoundedRectangle(cornerRadius: DemlemeMetric.radiusMd))
-                .accessibilityIdentifier("brew_day.steps_disclosure")
+                .padding(DemlemeMetric.space4)
             }
-            .padding(DemlemeMetric.space4)
         }
+    }
+
+    /// The handoff entry point appears only at the pitch step (E04).
+    private var showsHandoff: Bool {
+        FermentationHandoffRule.canOpen(currentStepKind: store.currentStep?.kind)
+    }
+
+    private var handoffButton: some View {
+        Button {
+            showingHandoff = true
+        } label: {
+            Label(BrewDayText.handoff, systemImage: "arrow.right.circle.fill")
+                .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.borderedProminent)
+        .controlSize(.large)
+        .accessibilityIdentifier("brew_day.handoff")
+    }
+
+    private func handoffSheet() -> some View {
+        FermentationHandoffSheet(
+            save: { readings in
+                try await store.handoff(readings: readings)
+            },
+            onSaved: { handoffSaved = true }
+        )
+    }
+
+    private func reloadAfterHandoff() {
+        guard handoffSaved else { return }
+        handoffSaved = false
+        Task { await store.load() }
     }
 }
 

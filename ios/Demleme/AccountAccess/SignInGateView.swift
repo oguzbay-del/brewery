@@ -39,6 +39,8 @@ struct SignInGateView: View {
     let store: AccountAccessStore
     let text: SignInGateText
     let deviceName: String?
+    /// Why the app signed out, for example after an account deletion request.
+    var notice: String?
     let onSignedIn: () -> Void
 
     @Environment(\.colorScheme) private var colorScheme
@@ -56,6 +58,13 @@ struct SignInGateView: View {
                             .foregroundStyle(DemlemeColor.label2)
                     }
                     .accessibilityElement(children: .combine)
+                }
+
+                if let notice {
+                    Section {
+                        Callout(tone: .info, title: notice)
+                            .accessibilityIdentifier("signin.notice")
+                    }
                 }
 
                 Section {

@@ -36,10 +36,12 @@ protocol YeastHarvestService: Sendable {
 struct LiveYeastHarvestService: YeastHarvestService {
     let api: APIClient
     let workspace: WorkspaceResolver
+    let retryKeys: RetryKeys
 
-    init(api: APIClient, workspace: WorkspaceResolver? = nil) {
+    init(api: APIClient, workspace: WorkspaceResolver? = nil, retryKeys: RetryKeys = .shared) {
         self.api = api
         self.workspace = workspace ?? WorkspaceResolver(api: api)
+        self.retryKeys = retryKeys
     }
 
     func list() async throws -> [IPadE25YeastHarvest] {
@@ -62,28 +64,36 @@ struct LiveYeastHarvestService: YeastHarvestService {
         guard let workspaceID = try await workspace.workspaceID() else {
             throw IPadE25YeastError.noWorkspace
         }
-        let capture = APIResponseCapture()
-        let idempotencyKey = UUID().uuidString.lowercased()
-        let output = try await APIClient.withHeaders(idempotencyKey: idempotencyKey) {
-            try await APIClient.capturing(capture) {
-                try await api.client.yeast_harvest_create(
-                    .init(
-                        path: .init(workspace_id: workspaceID, batch_id: request.batchID),
-                        body: .json(
-                            .init(
-                                amount_ml: request.amountMl,
-                                harvested_at: request.harvestedAt,
-                                notes: request.notes,
-                                source_generation: Int32(clamping: request.sourceGeneration),
-                                viability_pct: request.viabilityPct
-                            )
+        let body = Components.Schemas.NewYeastHarvest(
+            amount_ml: request.amountMl,
+            harvested_at: request.harvestedAt,
+            notes: request.notes,
+            source_generation: Int32(clamping: request.sourceGeneration),
+            viability_pct: request.viabilityPct
+        )
+        let signature = try RetryKeys.Signature(
+            operation: "yeast_harvest_create",
+            workspaceID: workspaceID,
+            ids: ["batch_id": request.batchID],
+            body: body
+        )
+        let api = api
+        let data: Data = try await retryKeys.perform(signature) { idempotencyKey in
+            let capture = APIResponseCapture()
+            let output = try await APIClient.withHeaders(idempotencyKey: idempotencyKey) {
+                try await APIClient.capturing(capture) {
+                    try await api.client.yeast_harvest_create(
+                        .init(
+                            path: .init(workspace_id: workspaceID, batch_id: request.batchID),
+                            body: .json(body)
                         )
                     )
-                )
+                }
             }
-        }
-        guard case .created = output, let data = capture.data else {
-            throw IPadE25YeastError.unreadableResponse
+            guard case .created = output, let data = capture.data else {
+                throw IPadE25YeastError.unreadableResponse
+            }
+            return data
         }
         return try decodeYeast(YeastHarvestDTO.self, from: data).model
     }

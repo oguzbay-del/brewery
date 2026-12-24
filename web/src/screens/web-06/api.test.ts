@@ -5,11 +5,15 @@ import {
   listBatches,
   listEquipment,
   listIngredients,
+  listShifts,
   proposeCalibration,
+  putEscalation,
   putNotificationPreferences,
+  putShifts,
   updateEquipmentEfficiency,
   type Equipment,
 } from './api';
+import { setCsrfToken } from '../../api/client';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -110,5 +114,45 @@ describe('WEB-06 API adapters', () => {
       clear_quiet_hours: true,
       timezone: 'UTC',
     });
+  });
+
+  it('reads the shift version and sends it with the full list', async () => {
+    const fetchMock = vi.fn().mockImplementation(() =>
+      Promise.resolve(
+        new Response('[]', {
+          status: 200,
+          headers: { 'Content-Type': 'application/json', ETag: '"7"' },
+        }),
+      ),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    setCsrfToken('token');
+
+    expect(await listShifts('ws')).toEqual({ shifts: [], etag: '"7"' });
+    await putShifts('ws', [], '"7"', 'key-1');
+
+    expect(fetchMock.mock.calls[1]?.[0]).toBe('/v1/workspaces/ws/notification-shifts');
+    const request = fetchMock.mock.calls[1]?.[1];
+    expect(request?.method).toBe('PUT');
+    const headers = new Headers(request?.headers);
+    expect(headers.get('If-Match')).toBe('"7"');
+    expect(headers.get('Idempotency-Key')).toBe('key-1');
+    expect(JSON.parse(String(request?.body))).toEqual({ shifts: [] });
+    setCsrfToken(null);
+  });
+
+  it('patches only the escalation chain of a rule', async () => {
+    const fetchMock = vi.fn().mockImplementation(() => json({}));
+    vi.stubGlobal('fetch', fetchMock);
+    setCsrfToken('token');
+
+    await putEscalation('ws', { id: 'rule/1', version: 4 }, []);
+
+    expect(fetchMock.mock.calls[0]?.[0]).toBe('/v1/workspaces/ws/alert-rules/rule%2F1');
+    const request = fetchMock.mock.calls[0]?.[1];
+    expect(request?.method).toBe('PATCH');
+    expect(new Headers(request?.headers).get('If-Match')).toBe('"4"');
+    expect(JSON.parse(String(request?.body))).toEqual({ escalation: [] });
+    setCsrfToken(null);
   });
 });
