@@ -29,7 +29,10 @@ vi.mock('../../i18n/useText', () => ({
   useLocale: () => 'en',
 }));
 
+// The key of the first write of a test. Each later `randomUUID` call gives a new key.
 const IDEMPOTENCY_KEY = 'idem-1';
+let uuidCount = 0;
+let uuidSpy: { mockRestore: () => void };
 
 const ingredient = { id: 'ing-1', name: 'Pilsner' };
 const lot = {
@@ -67,10 +70,10 @@ async function fillReceipt(): Promise<void> {
 }
 
 beforeEach(() => {
-  Object.defineProperty(globalThis.crypto, 'randomUUID', {
-    value: () => IDEMPOTENCY_KEY,
-    configurable: true,
-  });
+  uuidCount = 0;
+  uuidSpy = vi
+    .spyOn(globalThis.crypto, 'randomUUID')
+    .mockImplementation(() => `idem-${++uuidCount}` as ReturnType<Crypto['randomUUID']>);
   api.listIngredients.mockReset();
   api.listStockLots.mockReset();
   api.receiveStock.mockReset();
@@ -79,7 +82,10 @@ beforeEach(() => {
   api.listStockLots.mockResolvedValue([lot]);
 });
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  uuidSpy.mockRestore();
+});
 
 it('shows the loading state, then the receipt and count forms', async () => {
   let resolveIngredients!: (page: unknown) => void;
@@ -180,12 +186,8 @@ it('keeps the same idempotency key when the receipt is retried', async () => {
     { ingredient_id: 'ing-1', quantity: 2.5, unit: 'kg', lot_code: 'L-1' },
     IDEMPOTENCY_KEY,
   );
-  expect(api.receiveStock).toHaveBeenNthCalledWith(
-    2,
-    'ws-1',
-    { ingredient_id: 'ing-1', quantity: 2.5, unit: 'kg', lot_code: 'L-1' },
-    IDEMPOTENCY_KEY,
-  );
+  expect(api.receiveStock).toHaveBeenCalledTimes(2);
+  expect(api.receiveStock.mock.calls[1]?.[2]).toBe(api.receiveStock.mock.calls[0]?.[2]);
 });
 
 it('shows the read-only notice and disables the forms without write permission', async () => {

@@ -165,3 +165,40 @@ async fn handle(
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::is_supported_media_type;
+
+    #[test]
+    fn returns_false_when_no_content_type() {
+        assert!(!is_supported_media_type(None));
+    }
+
+    #[test]
+    fn accepts_application_json() {
+        assert!(is_supported_media_type(Some("application/json")));
+    }
+
+    #[test]
+    fn accepts_text_plain() {
+        assert!(is_supported_media_type(Some("text/plain")));
+    }
+
+    #[test]
+    fn accepts_with_charset_suffix() {
+        assert!(is_supported_media_type(Some(
+            "application/json; charset=utf-8"
+        )));
+    }
+
+    #[test]
+    fn accepts_upper_case() {
+        assert!(is_supported_media_type(Some("APPLICATION/JSON")));
+    }
+
+    #[test]
+    fn refuses_unsupported_type() {
+        assert!(!is_supported_media_type(Some("text/xml")));
+    }
+}
