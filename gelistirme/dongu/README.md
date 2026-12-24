@@ -128,7 +128,9 @@ The branch name also shows the actor: `claude/...`, `chatgpt/...`, `codex/...`.
 
 GitHub Actions stays the required CI. CircleCI (`.circleci/config.yml`) uses the free plan. Do not buy credits or change the plan.
 
-- **Linux jobs** (`web`, `sunucu`, `denetimler`) run on each push to `main` and `is/**`.
+- **One credit pool:** Linux and macOS use the same 30,000 credits each month. macOS has priority.
+- **`denetimler`** (short) runs on each push to `main`, `is/**` and `linux/**`.
+- **`web` and `sunucu`** run only on a `linux/**` branch (`git push origin <head-sha>:refs/heads/linux/<name>`). One run uses about 400 credits. Use it only when GitHub Actions cannot run the check, or for credits that are left near the end of the cycle (the 23rd of the month).
 - **iOS job** (`ios`) runs only on a `mac/**` branch. It has the same steps as the GitHub `ios` job. The free plan gives about 150 macOS minutes each month and runs one macOS job at a time. The first run used about 8 minutes.
 - **When to use the Mac lane:** the GitHub `ios` job of an open PR waits for a runner for more than 15 minutes. The PR branch must contain `.circleci/config.yml`; merge `main` into it if it does not.
   `git push origin <head-sha>:refs/heads/mac/pr-<N>`
