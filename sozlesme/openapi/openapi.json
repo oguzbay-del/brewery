@@ -11209,6 +11209,162 @@
         ],
         "type": "object"
       },
+      "RecipeCost": {
+        "description": "Cost of one recipe version.",
+        "properties": {
+          "cost_per_l": {
+            "description": "Cost per litre of the batch volume, decimal text with 3 decimals.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "currency": {
+            "description": "ISO 4217 currency of the money values; `null` when no line has a price.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "engine_version": {
+            "description": "Engine version; `null` when no line has a price (no engine call).",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "estimated": {
+            "description": "True when one or more lines use a last purchase price.",
+            "type": "boolean"
+          },
+          "ingredients_cost": {
+            "description": "Sum of the line costs, decimal text with 2 decimals; `null` when no line has a price.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lines": {
+            "description": "The priced lines, in recipe order (fermentables, hops, yeasts, others).",
+            "items": {
+              "$ref": "#/components/schemas/RecipeCostLine"
+            },
+            "type": "array"
+          },
+          "source": {
+            "description": "`engine`, `redis` or `database` (where the engine result came from); `null` without an\nengine call.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "total_cost": {
+            "description": "Total cost (ingredients only: water, energy and packaging are off), decimal text.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "unpriced": {
+            "description": "The lines without a cost.",
+            "items": {
+              "$ref": "#/components/schemas/RecipeCostSkipped"
+            },
+            "type": "array"
+          },
+          "volume_l": {
+            "description": "Batch volume of the version, L: the divisor of `cost_per_l`.",
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "volume_l",
+          "estimated",
+          "lines",
+          "unpriced"
+        ],
+        "type": "object"
+      },
+      "RecipeCostLine": {
+        "description": "One priced line of the recipe cost.",
+        "properties": {
+          "cost": {
+            "description": "Cost of the line, decimal text with 2 decimals (sum of the rounded FIFO rows).",
+            "type": "string"
+          },
+          "estimated": {
+            "description": "True when a part uses the last purchase price instead of a stock lot.",
+            "type": "boolean"
+          },
+          "kind": {
+            "description": "`fermentable`, `hop`, `yeast` or `misc`.",
+            "type": "string"
+          },
+          "line_id": {
+            "description": "The recipe line.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "missing": {
+            "description": "Quantity that neither the stock nor a last purchase price covers, decimal text (`0` when\ncovered). This part has no cost.",
+            "type": "string"
+          },
+          "name": {
+            "description": "Name of the line.",
+            "type": "string"
+          },
+          "quantity": {
+            "description": "Quantity of the line in `unit`.",
+            "format": "double",
+            "type": "number"
+          },
+          "unit": {
+            "description": "`kg`, `l` or `count`.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "line_id",
+          "kind",
+          "name",
+          "quantity",
+          "unit",
+          "cost",
+          "missing",
+          "estimated"
+        ],
+        "type": "object"
+      },
+      "RecipeCostSkipped": {
+        "description": "A recipe line without a cost.",
+        "properties": {
+          "kind": {
+            "description": "`fermentable`, `hop`, `yeast` or `misc`.",
+            "type": "string"
+          },
+          "line_id": {
+            "description": "The recipe line.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "description": "Name of the line.",
+            "type": "string"
+          },
+          "reason": {
+            "description": "`no_ingredient` (no library or workspace ingredient), `no_price` (no lot cost and no\ningredient price) or `other_currency` (the price is in another currency).",
+            "type": "string"
+          }
+        },
+        "required": [
+          "line_id",
+          "kind",
+          "name",
+          "reason"
+        ],
+        "type": "object"
+      },
       "RecipePatch": {
         "additionalProperties": false,
         "description": "Merge patch of a recipe.",
@@ -74362,6 +74518,304 @@
         "x-concurrency": "none",
         "x-module": "core",
         "x-permission": "recipe.view"
+      }
+    },
+    "/v1/workspaces/{workspace_id}/recipe-versions/{id}/cost": {
+      "post": {
+        "operationId": "recipe_version_cost",
+        "parameters": [
+          {
+            "description": "Workspace",
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Recipe version",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "cost_per_l": "1.841",
+                  "currency": "USD",
+                  "engine_version": "0.1.1",
+                  "estimated": true,
+                  "ingredients_cost": "42.35",
+                  "lines": [
+                    {
+                      "cost": "9.00",
+                      "estimated": false,
+                      "kind": "fermentable",
+                      "line_id": "0192f1c07a3b7000800000000000000a",
+                      "missing": "0",
+                      "name": "Pale Ale malt",
+                      "quantity": 4.5,
+                      "unit": "kg"
+                    }
+                  ],
+                  "source": "engine",
+                  "total_cost": "42.35",
+                  "unpriced": [
+                    {
+                      "kind": "misc",
+                      "line_id": "0192f1c07a3b7000800000000000000b",
+                      "name": "Irish moss",
+                      "reason": "no_price"
+                    }
+                  ],
+                  "volume_l": 23.0
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/RecipeCost"
+                }
+              }
+            },
+            "description": "The cost of the version (engine `BatchCost`, spec 08 §1). Needs `recipe.view` and `cost.view`. Money values are decimal text"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "unauthenticated": {
+                    "summary": "Unauthenticated",
+                    "value": {
+                      "code": "unauthenticated",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 401,
+                      "title": "Unauthenticated",
+                      "type": "/errors/unauthenticated"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Unauthenticated"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "forbidden": {
+                    "summary": "Forbidden",
+                    "value": {
+                      "code": "forbidden",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 403,
+                      "title": "Forbidden",
+                      "type": "/errors/forbidden"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "not_found": {
+                    "summary": "Not found",
+                    "value": {
+                      "code": "not_found",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 404,
+                      "title": "Not found",
+                      "type": "/errors/not_found"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "calculation_failed": {
+                    "summary": "Calculation failed",
+                    "value": {
+                      "code": "calculation_failed",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 422,
+                      "title": "Calculation failed",
+                      "type": "/errors/calculation_failed"
+                    }
+                  },
+                  "validation_failed": {
+                    "summary": "Validation failed",
+                    "value": {
+                      "code": "validation_failed",
+                      "errors": [
+                        {
+                          "code": "out_of_range",
+                          "field": "/fermentables/0/amount_kg",
+                          "params": {
+                            "max": 1000,
+                            "min": 0
+                          }
+                        }
+                      ],
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 422,
+                      "title": "Validation failed",
+                      "type": "/errors/validation_failed"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Validation failed; Calculation failed"
+          },
+          "426": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "upgrade_required": {
+                    "summary": "Upgrade required",
+                    "value": {
+                      "code": "upgrade_required",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 426,
+                      "title": "Upgrade required",
+                      "type": "/errors/upgrade_required"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Upgrade required"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "rate_limited": {
+                    "summary": "Rate limited",
+                    "value": {
+                      "code": "rate_limited",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 429,
+                      "title": "Rate limited",
+                      "type": "/errors/rate_limited"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Rate limited",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying",
+                "schema": {
+                  "minimum": 0,
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "internal": {
+                    "summary": "Internal error",
+                    "value": {
+                      "code": "internal",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 500,
+                      "title": "Internal error",
+                      "type": "/errors/internal"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Internal error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "unavailable": {
+                    "summary": "Service unavailable",
+                    "value": {
+                      "code": "unavailable",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 503,
+                      "title": "Service unavailable",
+                      "type": "/errors/unavailable"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Service unavailable",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying",
+                "schema": {
+                  "minimum": 0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Calculates the cost of a recipe version with the engine batch cost: FIFO stock lots, the last\npurchase price for the part that the stock does not cover, cost per litre of the batch volume.",
+        "tags": [
+          "recipes"
+        ],
+        "x-concurrency": "none",
+        "x-module": "core",
+        "x-permission": "cost.view"
       }
     },
     "/v1/workspaces/{workspace_id}/recipe-versions/{id}/publish": {

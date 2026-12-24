@@ -54,6 +54,7 @@ async fn start_engine() -> (String, oneshot::Sender<()>) {
             .add_service(engine_service::water::server())
             .add_service(engine_service::yeast::server())
             .add_service(engine_service::fermentation::server())
+            .add_service(engine_service::brewery::server())
             .serve_with_incoming_shutdown(TcpListenerStream::new(listener), async {
                 let _ = rx.await;
             })
