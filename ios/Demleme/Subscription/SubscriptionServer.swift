@@ -10,9 +10,11 @@ enum SubscriptionFailure: Error, Equatable, Sendable {
     /// `503 billing_unavailable`.
     case billingUnavailable
     case network
-    /// `409 subscription_in_other_workspace`, or an entitlement of this Apple ID that belongs to
-    /// another workspace.
+    /// An entitlement of this Apple ID belongs to another workspace.
     case otherWorkspace
+    /// `409 subscription_in_other_workspace`: the server refuses a transaction that Apple
+    /// accepted, because the subscription is live for another workspace.
+    case paidElsewhere
     /// The transaction has no `appAccountToken`.
     case unlinked
     /// The state could not be read again before the purchase.
@@ -32,6 +34,9 @@ enum SubscriptionFailure: Error, Equatable, Sendable {
 
     /// A new send cannot succeed. The user needs support.
     var isPermanent: Bool { self == .forbidden || self == .refused }
+
+    /// The screen can say that the app sends the transaction again.
+    var promisesResend: Bool { !isPermanent && self != .paidElsewhere }
 }
 
 /// The server operation that takes a transaction.
@@ -107,7 +112,7 @@ struct LiveSubscriptionServer: SubscriptionServer {
         let codes = problem?.errors?.compactMap(\.code) ?? []
         if codes.contains("other_source_active") { return .otherSourceActive }
         if codes.contains("workspace_mismatch") { return .workspaceMismatch }
-        if codes.contains("subscription_in_other_workspace") { return .otherWorkspace }
+        if codes.contains("subscription_in_other_workspace") { return .paidElsewhere }
         // For example `idempotency_in_progress`: the first request still runs.
         return .network
     }

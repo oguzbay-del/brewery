@@ -37,7 +37,7 @@ struct SubscriptionSections: View {
             Label(SubscriptionScreenText.failure(failure), systemImage: "exclamationmark.triangle")
                 .accessibilityIdentifier("subscription.failure")
         }
-        if store.hasUndelivered, store.failure?.isPermanent != true {
+        if store.hasUndelivered, store.failure?.promisesResend != false {
             Text(UiText.text("subscription.undelivered"))
                 .accessibilityIdentifier("subscription.undelivered")
         }

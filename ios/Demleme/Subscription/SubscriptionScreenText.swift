@@ -32,6 +32,7 @@ enum SubscriptionScreenText {
         case .forbidden: UiText.text("subscription.failure_forbidden")
         case .signedOut: UiText.text("subscription.failure_signed_out")
         case .refused: UiText.text("subscription.failure_refused")
+        case .paidElsewhere: UiText.text("subscription.failure_paid_elsewhere")
         default: purchaseFailure(failure)
         }
     }

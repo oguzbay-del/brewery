@@ -87,6 +87,30 @@ struct SubscriptionSyncTests {
         #expect(await counter.total == 1)
     }
 
+    @Test func requestOfThePreviousSessionChangesNothing() async {
+        let server = HeldSubscriptionServer()
+        let sync = SubscriptionSync(gateway: FakeStoreGateway(), server: server)
+        let update = StoreUpdate.verified(testTransaction())
+
+        let old = Task { await sync.deliver(update) }
+        await server.waitForSends(1)
+        await sync.sessionStarted()
+        // The new user does not join the request of the old one.
+        let new = Task { await sync.deliver(update) }
+        await server.waitForSends(2)
+        await server.answer(0, .forbidden)
+        _ = await old.value
+        await server.answer(1, .network)
+        _ = await new.value
+
+        // The late refusal of the old user does not stop the next send.
+        let next = Task { await sync.deliver(update) }
+        await server.waitForSends(3)
+        await server.answer(2)
+        let result = await next.value
+        #expect(result == .accepted(workspace: subscriptionWorkspaceID, grantsAccess: true))
+    }
+
     @Test func listenerResultsReachAnObserver() async {
         var gateway = FakeStoreGateway()
         gateway.arriving = [.verified(testTransaction())]
@@ -129,7 +153,7 @@ struct SubscriptionSyncTests {
     @Test(arguments: [
         ("other_source_active", SubscriptionFailure.otherSourceActive),
         ("workspace_mismatch", SubscriptionFailure.workspaceMismatch),
-        ("subscription_in_other_workspace", SubscriptionFailure.otherWorkspace),
+        ("subscription_in_other_workspace", SubscriptionFailure.paidElsewhere),
     ])
     func liveServerReadsTheReasonOfAConflict(code: String, expected: SubscriptionFailure) async {
         let json = #"{"code":"conflict","status":409,"errors":[{"field":"/","code":"\#(code)"}]}"#

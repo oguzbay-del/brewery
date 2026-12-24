@@ -164,3 +164,47 @@ actor WorkspaceReads {
         return read
     }
 }
+
+/// Holds each send until the test answers it.
+actor HeldSubscriptionServer: SubscriptionServer {
+    private var held: [CheckedContinuation<Void, any Error>] = []
+    private var waiter: CheckedContinuation<Void, Never>?
+
+    func sync(workspaceID _: String, signedTransaction _: String, idempotencyKey _: String) async throws {
+        try await withCheckedThrowingContinuation { continuation in
+            held.append(continuation)
+            waiter?.resume()
+            waiter = nil
+        }
+    }
+
+    /// Returns when `count` sends arrived.
+    func waitForSends(_ count: Int) async {
+        while held.count < count {
+            await withCheckedContinuation { waiter = $0 }
+        }
+    }
+
+    func answer(_ index: Int, _ failure: SubscriptionFailure? = nil) {
+        if let failure {
+            held[index].resume(throwing: failure)
+        } else {
+            held[index].resume()
+        }
+    }
+}
+
+/// Gives the subscription states in order; the last one repeats.
+actor SummaryReads {
+    private var reads: [PhoneSubscriptionSummary]
+
+    init(_ reads: [PhoneSubscriptionSummary]) {
+        self.reads = reads
+    }
+
+    func next() throws -> PhoneSubscriptionSummary {
+        guard let read = reads.first else { throw PhoneSubscriptionError.notConfigured }
+        if reads.count > 1 { reads.removeFirst() }
+        return read
+    }
+}

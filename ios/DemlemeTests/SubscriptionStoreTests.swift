@@ -30,6 +30,7 @@ struct SubscriptionStoreTests {
         mode: String = "home",
         permissions: Set<String> = ["billing.manage"],
         source: String? = nil,
+        laterSources: [String?] = [],
         productIDs: [String] = [testProduct.id],
         gateway: FakeStoreGateway = FakeStoreGateway(),
         server: any SubscriptionServer = FakeSubscriptionServer(),
@@ -37,12 +38,12 @@ struct SubscriptionStoreTests {
     ) -> SubscriptionStore {
         let first = context(mode: mode, permissions: permissions)
         let reads = WorkspaceReads([first] + laterReads)
-        let loaded = Self.summary(source: source)
+        let summaries = SummaryReads(([source] + laterSources).map { Self.summary(source: $0) })
         return SubscriptionStore(
             productIDs: productIDs,
             gateway: gateway,
             sync: SubscriptionSync(gateway: gateway, server: server),
-            loadSummary: { loaded },
+            loadSummary: { try await summaries.next() },
             loadWorkspace: { try await reads.next() }
         )
     }
@@ -179,11 +180,11 @@ struct SubscriptionStoreTests {
     @Test func refusedRestoreOfAnotherWorkspaceIsNotNothingFound() async {
         var gateway = FakeStoreGateway()
         gateway.waiting = [.verified(testTransaction(token: otherWorkspaceID))]
-        let server = FakeSubscriptionServer(errors: [.otherWorkspace, .otherWorkspace])
+        let server = FakeSubscriptionServer(errors: [.paidElsewhere, .paidElsewhere])
         let store = Self.makeStore(gateway: gateway, server: server)
         await store.load()
         await store.restore()
-        #expect(store.failure == .otherWorkspace)
+        #expect(store.failure == .paidElsewhere)
         #expect(store.notice == nil)
     }
 
@@ -252,5 +253,61 @@ struct SubscriptionStoreTests {
         #expect(store.failure == .refused)
         #expect(!store.showsRetry)
         #expect(store.offer == .waiting)
+    }
+}
+
+extension SubscriptionStoreTests {
+    @Test func refreshSendsARefusedTransactionAgain() async {
+        let counter = FinishCounter()
+        var gateway = FakeStoreGateway()
+        gateway.waiting = [.verified(testTransaction(finished: counter))]
+        let store = Self.makeStore(gateway: gateway, server: FakeSubscriptionServer(errors: [.forbidden]))
+        await store.load()
+        #expect(store.failure == .forbidden)
+        #expect(store.showsRefresh)
+
+        await store.refresh()
+        #expect(store.failure == nil)
+        #expect(await counter.total == 1)
+    }
+
+    @Test func messageAboutAPaymentStaysAfterAReload() async {
+        var gateway = FakeStoreGateway()
+        gateway.purchaseResult = .success(.verified(testTransaction(token: otherWorkspaceID)))
+        let store = Self.makeStore(gateway: gateway, server: FakeSubscriptionServer(errors: [.paidElsewhere]))
+        await store.load()
+        await store.purchase(testProduct)
+        #expect(store.failure == .paidElsewhere)
+        #expect(!store.showsRetry)
+
+        await store.reload()
+        #expect(store.failure == .paidElsewhere)
+    }
+
+    @Test func failedWorkspaceReadKeepsTheOldWorkspace() async {
+        let store = Self.makeStore(laterReads: [nil])
+        await store.load()
+        await store.reload()
+        #expect(store.offer == .purchase)
+    }
+
+    @Test func liveSubscriptionEndsTheProcessingMessageAfterAPurchase() async {
+        var gateway = FakeStoreGateway()
+        gateway.purchaseResult = .success(.verified(testTransaction()))
+        let store = Self.makeStore(laterSources: [nil, "app_store"], gateway: gateway)
+        await store.load()
+        await store.purchase(testProduct)
+        #expect(store.offer == .appStore)
+        #expect(store.notice == nil)
+    }
+
+    @Test func liveSubscriptionEndsTheProcessingMessageAfterARestore() async {
+        var gateway = FakeStoreGateway()
+        gateway.waiting = [.verified(testTransaction())]
+        let store = Self.makeStore(laterSources: ["app_store"], gateway: gateway)
+        await store.load()
+        await store.restore()
+        #expect(store.offer == .appStore)
+        #expect(store.notice == nil)
     }
 }

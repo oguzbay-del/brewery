@@ -23,6 +23,8 @@ actor SubscriptionSync {
     private var listener: Task<Void, Never>?
     /// Permanent failures. These transactions are not sent again until another sign-in.
     private var rejected: [String: SubscriptionFailure] = [:]
+    /// The number of the session. A request of an older session changes nothing here.
+    private var epoch = 0
     /// The open screens that show the results of the listener.
     private var observers: [UUID: AsyncStream<TransactionDelivery>.Continuation] = [:]
     private let now: @Sendable () -> Date
@@ -60,10 +62,18 @@ actor SubscriptionSync {
         Task { _ = await sendUnfinished() }
     }
 
-    /// A new session can have the permission that the previous user did not have.
+    /// A new session can have the permission that the previous user did not have. Its requests
+    /// do not join those of the previous user.
     func sessionStarted() async {
+        epoch += 1
+        inFlight = [:]
         rejected = [:]
         await sendUnfinished()
+    }
+
+    /// For a manual refresh: the user can have the permission now.
+    func clearRefusals() {
+        rejected = [:]
     }
 
     @discardableResult
@@ -89,7 +99,9 @@ actor SubscriptionSync {
         let accepted = TransactionDelivery.accepted(workspace: workspace, grantsAccess: grantsAccess)
         let task = Task { await Self.send(transaction, accepted: accepted, key: key, server: server) }
         inFlight[key] = task
+        let session = epoch
         let result = await task.value
+        guard session == epoch else { return result }
         inFlight[key] = nil
         if case .failed(_, let failure) = result, failure.isPermanent { rejected[key] = failure }
         return result

@@ -42,6 +42,8 @@ final class SubscriptionStore {
     private(set) var workspace: WorkspaceContext?
     private(set) var notice: SubscriptionNotice?
     private(set) var failure: SubscriptionFailure?
+    /// `failure` came from a delivery of the open workspace, so the next send gives it again.
+    private var failureIsFromDelivery = false
     /// A transaction of the open workspace that the server did not accept yet.
     private(set) var hasUndelivered = false
     private(set) var isBusy = false
@@ -111,25 +113,37 @@ final class SubscriptionStore {
     }
 
     var showsRetry: Bool {
-        if let failure { return !failure.isPermanent && failure != .unverified && failure != .unlinked }
-        return hasUndelivered
+        guard let failure else { return hasUndelivered }
+        return failure.promisesResend && failure != .unverified && failure != .unlinked
     }
 
+    /// The store waits, or a manual refresh can send a refused transaction again.
+    var showsRefresh: Bool { isAwaiting || failure?.isPermanent == true }
+
     /// The store waits for the server or for an approval.
-    var showsRefresh: Bool { notice == .processing || notice == .pending }
+    private var isAwaiting: Bool { notice == .processing || notice == .pending }
 
     private var openWorkspace: UUID? { workspace.flatMap { UUID(uuidString: $0.id) } }
 
     /// Reads the workspace, sends the unfinished transactions, then reads the state and products.
     func load() async {
-        workspace = try? await loadWorkspace()
+        do {
+            workspace = try await loadWorkspace()
+        } catch {
+            // The old workspace stays. A purchase reads it again.
+        }
         resending += 1
         let deliveries = await sync.sendUnfinished()
         resending -= 1
-        failure = nil
+        clearDeliveryFailure()
         hasUndelivered = false
         apply(deliveries, onlyActive: true)
-        await summary.load()
+        // A loaded state stays on screen, so the sheet of "manage subscription" stays open.
+        if state == .failed {
+            await summary.load()
+        } else {
+            await summary.refresh()
+        }
         // The server shows the subscription now: the waiting message is old.
         if offer == .appStore { notice = nil }
         await loadProducts()
@@ -144,7 +158,9 @@ final class SubscriptionStore {
     /// The refresh button of the waiting state. It also ends the wait for an approval: the store
     /// sends no event when an approval is declined.
     func refresh() async {
+        guard !isBusy else { return }
         if notice == .pending { notice = nil }
+        await sync.clearRefusals()
         await reload()
     }
 
@@ -153,6 +169,8 @@ final class SubscriptionStore {
         guard !isBusy else { return }
         isBusy = true
         defer { isBusy = false }
+        failure = nil
+        await sync.clearRefusals()
         await load()
     }
 
@@ -167,7 +185,7 @@ final class SubscriptionStore {
         switch delivery {
         case .accepted(let id, _) where id == openWorkspace:
             notice = nil
-            failure = nil
+            clearDeliveryFailure()
             hasUndelivered = false
         case .failed(let id, _) where id == openWorkspace:
             notice = nil
@@ -192,7 +210,7 @@ final class SubscriptionStore {
                 notice = .pending
             case .success(let update):
                 showResult([await sync.deliver(update)], onlyActive: false)
-                await summary.refresh()
+                await refreshAfterDelivery()
             }
         } catch {
             failure = error as? SubscriptionFailure ?? .store
@@ -210,7 +228,7 @@ final class SubscriptionStore {
             }
             showResult(deliveries, onlyActive: true)
             if notice == nil, failure == nil { notice = .nothingToRestore }
-            await summary.refresh()
+            await refreshAfterDelivery()
         } catch is CancellationError {
             return
         } catch {
@@ -222,6 +240,18 @@ final class SubscriptionStore {
         isBusy = true
         notice = nil
         failure = nil
+        failureIsFromDelivery = false
+    }
+
+    private func refreshAfterDelivery() async {
+        await summary.refresh()
+        if offer == .appStore, notice == .processing { notice = nil }
+    }
+
+    private func clearDeliveryFailure() {
+        guard failureIsFromDelivery else { return }
+        failure = nil
+        failureIsFromDelivery = false
     }
 
     /// The screen can be old. Reads the workspace (without the cache) and the subscription again,
@@ -250,7 +280,10 @@ final class SubscriptionStore {
         }
         return true
     }
+}
 
+/// The results of the deliveries and what the screen can offer.
+extension SubscriptionStore {
     /// Shows the results of the open workspace. `onlyActive` leaves out the "being processed"
     /// message for an expired or revoked transaction.
     private func apply(_ deliveries: [TransactionDelivery], onlyActive: Bool) {
@@ -261,6 +294,7 @@ final class SubscriptionStore {
                 if grantsAccess || !onlyActive { notice = .processing }
             case .failed(let id, let reason) where id == current:
                 failure = reason
+                failureIsFromDelivery = true
                 hasUndelivered = true
             default:
                 break
@@ -274,8 +308,8 @@ final class SubscriptionStore {
         apply(deliveries, onlyActive: onlyActive)
         for delivery in deliveries where notice == nil && failure == nil {
             switch delivery {
-            case .failed(let id, _) where id != openWorkspace:
-                failure = .otherWorkspace
+            case .failed(let id, let reason) where id != openWorkspace:
+                failure = reason == .paidElsewhere ? .paidElsewhere : .otherWorkspace
             case .accepted(let id, let grantsAccess) where id != openWorkspace:
                 if grantsAccess || !onlyActive { notice = .otherWorkspace }
             case .noWorkspaceToken:
@@ -290,7 +324,7 @@ final class SubscriptionStore {
 
     private func purchaseOffer(_ workspace: WorkspaceContext) -> SubscriptionOffer {
         guard workspace.permissions.contains("billing.manage") else { return .noPermission }
-        if hasUndelivered || resending > 0 || showsRefresh { return .waiting }
+        if hasUndelivered || resending > 0 || isAwaiting { return .waiting }
         if productIDs.isEmpty { return .unavailable }
         switch productsPhase {
         case .loading: return .loadingProducts
