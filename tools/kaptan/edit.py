@@ -158,12 +158,13 @@ def validate_diff(patch, allowed):
     return seen
 
 
-def parse_blocks(content):
+def parse_blocks(content, default=None):
     """Return (path, search lines or None for an append, new lines) for each edit block.
 
-    Text outside the blocks has no effect. An unclosed or nested block is refused.
+    Each block needs its own File line, so a damaged line cannot send a block to the file of
+    the block before it. `default` is the path when the task has one target only. Text outside the blocks has no effect. An unclosed or nested block is refused.
     """
-    blocks, name, state, old, new = [], None, None, [], []
+    blocks, name, state, old, new = [], default, None, [], []
     for line in content.replace("\r\n", "\n").split("\n"):
         mark = line.rstrip()
         if state is None:
@@ -187,7 +188,7 @@ def parse_blocks(content):
                 old.append(line)
         elif mark == (REPLACE if state == "new" else END):
             blocks.append((name, old if state == "new" else None, new))
-            state = None
+            name, state = default, None
         elif mark in (REPLACE, END, DIVIDER):
             raise EditError("Invalid edit block.", code="block_format")
         else:
@@ -204,8 +205,10 @@ def apply_blocks(blocks, sources):
         if name not in sources:
             raise EditError("Edit target refused.", code="block_target")
         text = texts.get(name, sources[name].decode("utf-8"))
-        final_newline = text.endswith("\n")
-        lines = text[:-1].split("\n") if final_newline else text.split("\n")
+        if "\r" in text:
+            raise EditError("Target has other line ends.", code="block_format")
+        final_newline = text.endswith("\n") or not text
+        lines = text.removesuffix("\n").split("\n") if text else []
         if old is None:
             if not any(line.strip() for line in new):
                 raise EditError("Empty append.", code="block_format")
@@ -230,7 +233,10 @@ def apply_blocks(blocks, sources):
 
 def write_blocks(repo, content, sources, usage):
     try:
-        changed = apply_blocks(parse_blocks(content), sources)
+        changed = apply_blocks(
+            parse_blocks(content, next(iter(sources)) if len(sources) == 1 else None), sources)
+    except UnicodeEncodeError:
+        raise EditError("Result is not UTF-8 text.", code="block_format", usage=usage, finish="stop") from None
     except EditError as error:
         raise EditError(str(error), code=error.code, usage=usage, finish="stop") from None
     # read_target refuses a symlink and checks that no target changed during the request.
@@ -299,8 +305,9 @@ def run(repo, prompt_file, targets, key, opener=None):
         f"File: {name}\n{content.decode('utf-8')}" for name, content in sources.items())
     patch, usage = generate(prompt, key, opener)
     if SEARCH in patch or APPEND in patch:
+        digest = hashlib.sha256(patch.encode("utf-8", "replace")).hexdigest()
         write_blocks(repo, patch, sources, usage)
-        return {"usage": usage, "diff_sha256": hashlib.sha256(patch.encode()).hexdigest()}
+        return {"usage": usage, "diff_sha256": digest}
     try:
         patch = normalize_patch(patch)
         changed = validate_diff(patch, set(targets))
