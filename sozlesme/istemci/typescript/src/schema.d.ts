@@ -7285,6 +7285,8 @@ export interface components {
         MemberResponse: {
             /** @description Role assignments. */
             assignments: components["schemas"]["AssignmentResponse"][];
+            /** @description Name that the user shows; `null` when the user has none. */
+            display_name?: string | null;
             /**
              * Format: uuid
              * @description Member id.
@@ -33452,6 +33454,7 @@ export interface operations {
                      *               "scope_kind": null
                      *             }
                      *           ],
+                     *           "display_name": "Ada Brewer",
                      *           "id": "0192f1c07a3b70008000000000000010",
                      *           "joined_at": "2026-11-14T10:00:00Z",
                      *           "status": "active",
@@ -33655,6 +33658,7 @@ export interface operations {
                     /**
                      * @example {
                      *       "assignments": [],
+                     *       "display_name": null,
                      *       "id": "0192f1c07a3b70008000000000000010",
                      *       "joined_at": "2026-11-14T10:00:00Z",
                      *       "status": "disabled",

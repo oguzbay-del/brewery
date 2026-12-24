@@ -6404,6 +6404,13 @@
             },
             "type": "array"
           },
+          "display_name": {
+            "description": "Name that the user shows; `null` when the user has none.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "id": {
             "description": "Member id.",
             "format": "uuid",
@@ -65851,6 +65858,7 @@
                           "scope_kind": null
                         }
                       ],
+                      "display_name": "Ada Brewer",
                       "id": "0192f1c07a3b70008000000000000010",
                       "joined_at": "2026-11-14T10:00:00Z",
                       "status": "active",
@@ -66344,6 +66352,7 @@
               "application/json": {
                 "example": {
                   "assignments": [],
+                  "display_name": null,
                   "id": "0192f1c07a3b70008000000000000010",
                   "joined_at": "2026-11-14T10:00:00Z",
                   "status": "disabled",
