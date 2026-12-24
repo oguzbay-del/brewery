@@ -581,9 +581,10 @@ fn sync_error(e: &SyncError) -> ApiError {
     };
     match e {
         SyncError::Workspace => conflict("workspace_mismatch"),
-        // The caller answers this one before.
-        SyncError::Upgraded => issue("invalid_transaction"),
-        SyncError::Jws(_) | SyncError::Field(_) => issue("invalid_transaction"),
+        // The caller answers `Upgraded` before this call.
+        SyncError::Jws(_) | SyncError::Field(_) | SyncError::Upgraded => {
+            issue("invalid_transaction")
+        }
         SyncError::Bundle | SyncError::Environment => issue("wrong_app"),
         SyncError::Product => issue("product_not_allowed"),
     }
