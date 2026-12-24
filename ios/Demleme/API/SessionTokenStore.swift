@@ -11,13 +11,18 @@ public protocol SessionTokenStore: Sendable {
     /// Removes the token. The next request is unauthenticated.
     func clear()
     /// Removes the token only when it is still `expected`. A late 401 for a request that sent
-    /// an old token must not remove the token of a newer sign-in.
-    func clear(ifToken expected: String)
+    /// an old token must not remove the token of a newer sign-in. Returns `true` when it
+    /// removed the token.
+    @discardableResult
+    func clear(ifToken expected: String) -> Bool
 }
 
 public extension SessionTokenStore {
-    func clear(ifToken expected: String) {
-        if token() == expected { clear() }
+    @discardableResult
+    func clear(ifToken expected: String) -> Bool {
+        guard token() == expected else { return false }
+        clear()
+        return true
     }
 }
 
@@ -98,7 +103,12 @@ public final class InMemorySessionTokenStore: SessionTokenStore, @unchecked Send
         stored.withLock { $0 = nil }
     }
 
-    public func clear(ifToken expected: String) {
-        stored.withLock { if $0 == expected { $0 = nil } }
+    @discardableResult
+    public func clear(ifToken expected: String) -> Bool {
+        stored.withLock { value in
+            guard value == expected else { return false }
+            value = nil
+            return true
+        }
     }
 }

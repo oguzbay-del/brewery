@@ -261,8 +261,8 @@ private struct IPadE08Route: View {
 /// E62 (`pane-sec`): sign-in methods, passkeys and sessions with the live account services.
 /// The E48 account deletion link of the iPad account route (`pane-ac`).
 ///
-/// The link pushes the E48 screen inside the navigation stack that `IPadRouteDestination`
-/// gives the account route. There is one deletion flow only; the link adds no second flow.
+/// The link pushes `AccountDeletionView` inside the navigation stack that
+/// `IPadRouteDestination` gives the account route. There is one deletion flow only.
 enum IPadAccountDeletionLink {
     /// The screen key of the E48 screen.
     static let screenKey = "E48"
@@ -312,13 +312,16 @@ private struct IPadE62Route: View {
             startPasskey: {
                 Task { await store.addPasskey(ceremonies: ceremonies, name: UIDevice.current.name) }
             },
+            removePasskey: { passkey in
+                Task { await store.removePasskey(passkey, ceremonies: ceremonies) }
+            },
             // The app has no Google sign-in (no client id, no SDK), so it offers no Google link.
             providers: [.apple]
         )
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 NavigationLink {
-                    PhoneE48CompactView(makeClient: { api })
+                    AccountDeletionView(store: .live(api: api))
                 } label: {
                     Label(
                         IPadAccountDeletionLink.title(),

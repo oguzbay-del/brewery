@@ -3,8 +3,8 @@ import OpenAPIRuntime
 
 /// Passkey registration and the passkey second step through the generated client.
 ///
-/// Both finish calls answer with a replacement session (the old token stops working). The
-/// app keeps no token yet; issue #1799 adds the store that must save the new one.
+/// Both finish calls answer with a replacement session and the server closes the old one.
+/// The service saves the new token before it returns, so the next request uses it.
 extension LiveAccountAccessService {
     func startPasskeyRegistration() async throws -> PasskeyCeremony {
         let capture = APIResponseCapture()
@@ -28,6 +28,7 @@ extension LiveAccountAccessService {
             )
         }
         guard case .created = output else { throw APIError.unexpected(status: 0) }
+        tokenStore.save(try PasskeyWire.replacementToken(from: capture.data))
         return try PasskeyWire.registeredPasskey(from: capture.data)
     }
 
@@ -42,10 +43,14 @@ extension LiveAccountAccessService {
 
     func finishStepUp(challengeID: String, answer: PasskeyAssertionAnswer) async throws {
         let credential = try PasskeyWire.credential(answer)
-        let output = try await api.client.me_stepup_finish(
-            .init(body: .json(.init(challenge_id: challengeID, credential: credential)))
-        )
+        let capture = APIResponseCapture()
+        let output = try await APIClient.capturing(capture) {
+            try await api.client.me_stepup_finish(
+                .init(body: .json(.init(challenge_id: challengeID, credential: credential)))
+            )
+        }
         guard case .ok = output else { throw APIError.unexpected(status: 0) }
+        tokenStore.save(try PasskeyWire.replacementToken(from: capture.data))
     }
 }
 
@@ -75,6 +80,15 @@ private struct EntityWire: Decodable {
     let name: String?
 }
 
+/// The replacement session of `RegistrationDone` and `StepUpDone`.
+private struct ReplacementSessionWire: Decodable {
+    struct Session: Decodable {
+        let token: String?
+    }
+
+    let session: Session
+}
+
 private struct RegistrationDoneWire: Decodable {
     let passkey: RegisteredPasskeyWire
 }
@@ -102,6 +116,14 @@ private enum PasskeyWire {
             userName: key.user?.name ?? "",
             allowedCredentialIDs: (key.allowCredentials ?? []).compactMap { Base64URL.decode($0.id) }
         )
+    }
+
+    static func replacementToken(from data: Data?) throws -> String {
+        let session = try decode(ReplacementSessionWire.self, from: data).session
+        guard let token = session.token, !token.isEmpty else {
+            throw AccountAccessServiceError.noIOSSessionToken
+        }
+        return token
     }
 
     static func registeredPasskey(from data: Data?) throws -> AccountPasskey {

@@ -69,7 +69,7 @@ public struct APIHeadersMiddleware: ClientMiddleware {
             KeychainSessionTokenStore.shared.token()
         },
         clearToken: @escaping @Sendable (String) -> Void = { sent in
-            KeychainSessionTokenStore.shared.clear(ifToken: sent)
+            APIHeadersMiddleware.endSavedSession(token: sent)
         }
     ) {
         self.languageProvider = languageProvider
@@ -119,6 +119,14 @@ public struct APIHeadersMiddleware: ClientMiddleware {
             body: data,
             headerRequestId: response.headerFields[Self.requestIdName]
         )
+    }
+
+    /// Removes the saved token when it is still `token`, and tells the app shell that the
+    /// session ended.
+    public static func endSavedSession(token: String) {
+        if KeychainSessionTokenStore.shared.clear(ifToken: token) {
+            SessionMonitor.tokenCleared()
+        }
     }
 
     /// True when a 401 answer means that the session token itself is not valid any more.
