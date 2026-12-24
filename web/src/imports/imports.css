@@ -1,4 +1,5 @@
 .imports {
+  container-type: inline-size;
   --imports-border: var(--sep);
   --imports-surface: var(--card);
   --imports-background: var(--bg);
@@ -327,7 +328,10 @@
   .imports {
     padding: 1rem;
   }
+}
 
+/* The width of the content column, not of the window: the file field must show its button. */
+@container (max-width: 40rem) {
   .imports__form {
     grid-template-columns: minmax(0, 1fr);
   }

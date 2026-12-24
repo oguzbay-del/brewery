@@ -6,6 +6,8 @@ import * as api from './api';
 import { setLocale } from '../i18n/locale';
 
 vi.mock('./api');
+const moduleAccess = vi.hoisted(() => ({ value: 'on' }));
+vi.mock('../modules/ModulesProvider', () => ({ useModuleAccess: () => moduleAccess.value }));
 
 const labels: InventoryLabels = {
   inventory: 'Inventory',
@@ -87,6 +89,7 @@ const totals: api.Totals = {
 };
 
 beforeEach(() => {
+  moduleAccess.value = 'on';
   vi.resetAllMocks();
   vi.mocked(api.getTotals).mockResolvedValue(totals);
   vi.mocked(api.listLots).mockResolvedValue({
@@ -158,6 +161,22 @@ describe('InventoryReadView', () => {
     expect(within(detail).getByText('Liquid')).toBeInTheDocument();
     expect(within(detail).getByText('No')).toBeInTheDocument();
     expect(within(detail).queryByText('12')).not.toBeInTheDocument();
+  });
+
+  it('links each lot to its traceability screen', async () => {
+    setLocale('en');
+    render(<InventoryReadView workspaceId="workspace-a" canRead labels={labels} />);
+    expect(await screen.findByRole('link', { name: 'Trace lot L1' })).toHaveAttribute(
+      'href',
+      '#/lots/lot-1/traceability?name=L1',
+    );
+  });
+
+  it('hides the traceability link when the production module is off', async () => {
+    moduleAccess.value = 'off';
+    render(<InventoryReadView workspaceId="workspace-a" canRead labels={labels} />);
+    await screen.findByText('Cascade — L1: -2 kg');
+    expect(screen.queryByRole('link', { name: /Trace lot/ })).not.toBeInTheDocument();
   });
 
   it('submits filters and follows the lot cursor', async () => {

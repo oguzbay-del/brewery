@@ -70,7 +70,7 @@ export function DataTable<T extends { id: string | number }>({
     columns.find((column) => column.isRowHeader)?.id ?? (selectable ? undefined : columns[0]?.id);
 
   return (
-    <div className="kit-data-table-wrap">
+    <div className="kit-data-table-wrap" data-scroll-region>
       <Table
         aria-label={props['aria-label']}
         className="kit-data-table"

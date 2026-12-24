@@ -2,7 +2,12 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useText } from '../i18n/useText';
 import { navGateAllows } from '../shell/navigation';
 import { useNavigationProfile } from '../shell/NavigationProfile';
-import { fermentationHash, qualityHash } from '../shell/screenLinks';
+import {
+  batchDeviationsHash,
+  fermentationHash,
+  paperTransferHash,
+  qualityHash,
+} from '../shell/screenLinks';
 import { getBatchSummary, listBatches, type Batch, type BatchSummaryData } from './api';
 import ActualAmounts from './ActualAmounts';
 import BatchStageAction from './BatchStageAction';
@@ -69,6 +74,8 @@ function BatchSummaryRequest({
   const summaryRef = useRef<HTMLDivElement>(null);
   const fermentationTitle = useText('ui.fermentation.title');
   const qualityTitle = useText('ui.batch_links.quality');
+  const paperTitle = useText('ui.batch_links.paper');
+  const deviationsTitle = useText('ui.batch_links.deviations');
   // Quality and release (E21) is a Business mode screen in the concept.
   const showQuality = navGateAllows({ mode: 'business' }, useNavigationProfile());
 
@@ -116,6 +123,8 @@ function BatchSummaryRequest({
         </button>
         <a href={fermentationHash(batchId)}>{fermentationTitle}</a>
         {showQuality && <a href={qualityHash(batchId)}>{qualityTitle}</a>}
+        <a href={paperTransferHash(batchId)}>{paperTitle}</a>
+        <a href={batchDeviationsHash(batchId)}>{deviationsTitle}</a>
       </div>
     );
   }
