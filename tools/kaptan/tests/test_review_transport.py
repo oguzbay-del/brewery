@@ -52,6 +52,10 @@ class TransportTests(unittest.TestCase):
     def invoke(self, client, provider="kaptan", context="bounded diff"):
         return request_review(provider, context, self.lines, self.key, client)
 
+    def test_output_limit_has_its_own_label(self):
+        with self.assertRaisesRegex(ReviewError, "output limit reached"):
+            self.invoke(Client(envelope(finish="length")), "deepseek")
+
     def test_fixed_provider_and_single_request(self):
         for actor, endpoint, model in [
             ("kaptan", "https://kaptanprod.isnet.net.tr/api/v1/inference/v1/chat/completions",
@@ -67,7 +71,9 @@ class TransportTests(unittest.TestCase):
             self.assertEqual(request.get_header("Authorization"), "Bearer " + self.key)
             payload = json.loads(request.data)
             self.assertEqual(payload["model"], model)
-            self.assertEqual(timeout, 90)
+            self.assertEqual(timeout, {"kaptan": 90, "deepseek": 200}[actor])
+            self.assertEqual(json.loads(request.data)["max_tokens"],
+                             {"kaptan": 4096, "deepseek": 16384}[actor])
             self.assertNotIn(self.key, request.data.decode())
             self.assertEqual("chat_template_kwargs" in payload, actor == "kaptan")
 

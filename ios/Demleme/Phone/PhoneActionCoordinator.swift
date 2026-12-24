@@ -58,8 +58,9 @@ final class PhoneActionCoordinator {
         pending = nil
     }
 
-    /// Shows the server suggestion from the last three batches.
-    /// The host calls `equipment_calibrate` only after the user confirms.
+    /// Asks the user to confirm the server suggestion (`batch_calibration_suggestion`). The
+    /// server decides whether there is one. The host calls `equipment_update` only after the
+    /// user confirms.
     func requestCalibrationAcceptance(
         for screen: PhoneScreenKey,
         suggestion: PhoneCalibrationSuggestion,
@@ -68,7 +69,7 @@ final class PhoneActionCoordinator {
         calibrate: @escaping () async throws -> Void
     ) {
         guard PhoneScreenScope.allows(.acceptCalibration, for: screen),
-              suggestion.batchCount >= 3 else { return }
+              suggestion.canSuggest else { return }
         requestConfirmation(
             id: suggestion.id,
             title: title,
@@ -99,7 +100,8 @@ struct PhoneConfirmation: Sendable, Equatable {
 struct PhoneCalibrationSuggestion: Sendable, Equatable {
     let id: String
     let summary: String
-    let batchCount: Int
+    /// `can_suggest` of the server.
+    let canSuggest: Bool
 }
 
 private struct PendingConfirmation {

@@ -4,6 +4,7 @@ import { createPackageType, listPackageTypes } from './api';
 import type { CreatePackageType, PackageType } from './api';
 import { ApiState, FormError } from './ApiState';
 import { formatLitres, web06Text } from './text';
+import './web06.css';
 
 export interface PackageTypesScreenProps {
   workspaceId: string;

@@ -35,7 +35,8 @@ struct SessionRotationTests {
             provider: "google",
             idToken: "id",
             nonce: "n",
-            emailToken: nil
+            emailToken: nil,
+            expectedEmail: nil
         )
 
         #expect(identity.provider == "google")

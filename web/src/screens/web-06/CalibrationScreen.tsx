@@ -11,6 +11,7 @@ import {
 } from './api';
 import { ApiState, FormError } from './ApiState';
 import { formatPercent, web06Text } from './text';
+import './web06.css';
 
 interface Observation {
   wort_volume_l: string;

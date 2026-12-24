@@ -427,6 +427,51 @@ function measure(page: Page): Promise<string[]> {
   });
 }
 
+/** Screens whose native controls must be at least 44 px high (`--tap-min`). */
+const tapRoutes = new Set([
+  '/',
+  '/stock',
+  '/settings/devices',
+  '/settings/equipment',
+  '/settings/alert-rules',
+  '/settings/package-types',
+  '/settings/notifications',
+  '/calendar',
+  `/recipes/${id}/start-batch`,
+  '/calibration',
+  '/operator',
+  '/ingredients/new',
+]);
+
+/** Buttons and fields of the open screen that are lower than a tap target. */
+function lowControls(page: Page): Promise<string[]> {
+  return page.evaluate(() =>
+    [
+      ...document.querySelectorAll(
+        'main :is(button, select, textarea, input:not([type="checkbox"], [type="radio"], [type="hidden"]))',
+      ),
+    ]
+      .filter((element) => {
+        const box = element.getBoundingClientRect();
+        return (
+          box.width > 1 &&
+          box.height > 1 &&
+          box.height < 43.5 &&
+          !element.closest('[data-testid="hidden-select-container"]')
+        );
+      })
+      .map(
+        (element) =>
+          `lower than 44px: ${element.tagName.toLowerCase()} "${(
+            element.textContent ||
+            (element.getAttribute('type') ?? '')
+          )
+            .trim()
+            .slice(0, 40)}"`,
+      ),
+  );
+}
+
 const shots = process.env['LAYOUT_SHOTS'];
 
 for (const variant of variants) {
@@ -446,7 +491,10 @@ for (const variant of variants) {
           await page.goto(`/#${route}`);
           await expect.soft(page.locator('main h1, main h2').first(), route).toBeVisible();
           await page.waitForLoadState('networkidle');
-          const defects = await measure(page);
+          const defects = [
+            ...(await measure(page)),
+            ...(tapRoutes.has(route) ? await lowControls(page) : []),
+          ];
           expect.soft(defects, `${route} at ${variant.name}`).toEqual([]);
           expect.soft(errors.splice(0), `${route} page errors`).toEqual([]);
           if (shots) {

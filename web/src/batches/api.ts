@@ -97,15 +97,23 @@ export function updateTastingNote(
 
 export type BatchStage = Batch['stage'];
 
-/** Moves a batch to its next stage, or cancels it (`batch_transition` with `If-Match`). */
+/**
+ * Moves a batch to its next stage, or cancels it (`batch_transition` with `If-Match`).
+ * `emptiedAt` says when the tank was emptied; only with `completed` or `cancelled`.
+ */
 export function transitionBatch(
   workspaceId: string,
   batchId: string,
   toStage: BatchStage,
   version: number,
+  emptiedAt?: string,
 ): Promise<Batch> {
   return apiFetch<Batch>(
     `${base(workspaceId)}/batches/${encodeURIComponent(batchId)}/transitions`,
-    { method: 'POST', ifMatch: `"${version}"`, body: { to_stage: toStage } },
+    {
+      method: 'POST',
+      ifMatch: `"${version}"`,
+      body: { to_stage: toStage, ...(emptiedAt && { emptied_at: emptiedAt }) },
+    },
   );
 }

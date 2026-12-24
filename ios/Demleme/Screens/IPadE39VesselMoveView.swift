@@ -26,6 +26,13 @@ struct IPadE39VesselMoveView: View {
                 .frame(maxWidth: .infinity)
             }
             .navigationTitle(UiText.text(Keys.title))
+            .alert(
+                UiText.text("e39.repeat.title"),
+                isPresented: asksRepeat,
+                presenting: store.repeatQuestion,
+                actions: { request in repeatActions(request) },
+                message: { _ in Text(UiText.text("e39.repeat.message")) }
+            )
         }
         .task {
             await store.load()
@@ -277,6 +284,34 @@ private extension IPadE39VesselMoveView {
                 .font(.footnote)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    var asksRepeat: Binding<Bool> {
+        Binding(
+            get: { store.repeatQuestion != nil },
+            set: { isShown in
+                if !isShown { store.cancelRepeat() }
+            }
+        )
+    }
+
+    @ViewBuilder
+    func repeatActions(_ request: IPadE39VesselMoveRequest) -> some View {
+        Button(UiText.text(Keys.retry)) { answer(request, .retry) }
+        Button(UiText.text("e39.repeat.new")) { answer(request, .newMovement) }
+        Button(UiText.text("common.cancel"), role: .cancel) {}
+    }
+
+    func answer(_ request: IPadE39VesselMoveRequest, _ choice: IPadE39VesselRepeat) {
+        Task {
+            await store.transfer(
+                from: request.fromVesselID,
+                to: request.toVesselID,
+                amountL: request.amountL,
+                kind: request.kind,
+                repeating: choice
+            )
         }
     }
 

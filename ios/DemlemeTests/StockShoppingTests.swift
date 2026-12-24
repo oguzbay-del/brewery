@@ -108,6 +108,8 @@ struct PhoneProductionBoardRowTests {
     @Test("The iPhone board row is in İşletme mode only")
     func boardMode() {
         #expect(PhoneDailyScreensSection.showsBoard(mode: "business"))
+        #expect(OperatorView.Copy.productionBoard.title.key == "production_board.title")
+        #expect(OperatorView.Copy().title.key == "operator.title")
         #expect(!PhoneDailyScreensSection.showsBoard(mode: "home"))
         #expect(!PhoneDailyScreensSection.showsBoard(mode: nil))
     }

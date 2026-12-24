@@ -1,5 +1,7 @@
 {
   "en": {
+    "select.placeholder": "Select an item",
+    "notification.alert.threshold": "{rule_name}: {value} (limit {threshold})",
     "shell.actions": "Shell controls",
     "shell.more": "More",
     "shell.open_navigation": "Open navigation",
@@ -338,6 +340,8 @@
     "data.more_error": "More records could not be loaded."
   },
   "tr": {
+    "select.placeholder": "Seçin",
+    "notification.alert.threshold": "{rule_name}: {value} (eşik {threshold})",
     "shell.actions": "Uygulama kontrolleri",
     "shell.more": "Diğer",
     "shell.open_navigation": "Gezinmeyi aç",

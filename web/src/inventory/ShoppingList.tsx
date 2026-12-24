@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ApiError } from '../api/errors';
 import { listShoppingItems, updateShoppingItem, type ShoppingPage } from './shoppingListApi';
+import './shoppingList.css';
 
 export interface ShoppingListLabels {
   title: string;
@@ -86,7 +87,7 @@ function ShoppingListContent({
     }
   }
   return (
-    <section aria-label={labels.title}>
+    <section className="shopping-list" aria-label={labels.title}>
       <h2>{labels.title}</h2>
       {!current ? (
         <p role="status">{labels.loading}</p>

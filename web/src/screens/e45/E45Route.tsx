@@ -31,6 +31,7 @@ function tourDate(value: string, locale: ReturnType<typeof resolveLocale>) {
 }
 
 function rows(tour: TankTour, locale: ReturnType<typeof resolveLocale>): E45TankTourRow[] {
+  const text = e45Text(locale);
   const formatter = new Intl.DateTimeFormat(locale, {
     year: 'numeric',
     month: 'short',
@@ -42,11 +43,14 @@ function rows(tour: TankTour, locale: ReturnType<typeof resolveLocale>): E45Tank
   return tour.items.map((item) => ({
     id: item.vessel_id,
     vesselName: item.vessel_name,
-    status: item.status,
+    status: text.statuses[item.status] ?? item.status,
     batchName: item.batch_name,
     daysInVessel: item.days_in_vessel,
     lastMeasurement: item.last_measurement,
-    alerts: item.alerts,
+    alerts: item.alerts.map((alert) => ({
+      code: text.alertCodes[alert.code] ?? alert.code,
+      severity: text.severities[alert.severity] ?? alert.severity,
+    })),
     nextTask: item.next_task
       ? {
           name: batchStepName(item.next_task),

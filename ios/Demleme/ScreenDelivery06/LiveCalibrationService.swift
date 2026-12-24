@@ -28,20 +28,18 @@ struct CalibrationAnswer: Decodable, Equatable, Sendable {
         let basedOn: Int?
     }
 
-    let currentEfficiencyPct: Double
     let observations: [Observation]
     let proposal: Proposal?
     let reason: String?
 }
 
-/// The live E54 service for one set of measured brews: `equipment_list`, `equipment_get`,
-/// `equipment_calibrate` and `equipment_update`.
+/// The live E54 service for one set of measured brews: `equipment_list`, `equipment_get` and
+/// `equipment_calibrate`. The answer is the brewhouse yield (spec 08 §4.2), not the recipe
+/// efficiency of the profile, so this service never writes to the profile (K62, K63).
 actor LiveCalibrationService: CalibrationServicing {
     private let api: APIClient
     private let workspace: WorkspaceResolver
     private let observations: [CalibrationObservationInput]
-    private var equipment: CalibrationEquipment?
-    private var proposedPct: Double?
 
     init(api: APIClient, workspace: WorkspaceResolver, observations: [CalibrationObservationInput] = []) {
         self.api = api
@@ -77,37 +75,12 @@ actor LiveCalibrationService: CalibrationServicing {
                 .init(path: .init(workspace_id: workspaceID, id: equipmentID), body: .json(body))
             )
         }
-        equipment = current
-        proposedPct = answer.proposal?.efficiencyPct
         return Self.snapshot(equipment: current, answer: answer)
     }
 
-    /// Writes the proposed efficiency to the profile. `If-Match` protects a changed profile.
-    func apply(suggestion _: CalibrationSuggestion, equipmentID: String) async throws -> CalibrationSnapshot {
-        guard let equipment, let proposedPct else {
-            throw CalibrationServiceError.unavailable(requestID: nil)
-        }
-        let workspaceID = try await requireWorkspace()
-        let etag = "\"\(equipment.version)\""
-        let patch = try JSONDecoder().decode(
-            Components.Schemas.EquipmentPatch.self,
-            from: try JSONEncoder().encode(["efficiency_pct": proposedPct])
-        )
-        let client = api.client
-        let updated: CalibrationEquipment = try await read {
-            _ = try await APIClient.withHeaders(ifMatch: etag) {
-                try await client.equipment_update(
-                    .init(
-                        path: .init(workspace_id: workspaceID, id: equipmentID),
-                        headers: .init(If_hyphen_Match: etag),
-                        body: .application_merge_hyphen_patch_plus_json(patch)
-                    )
-                )
-            }
-        }
-        self.equipment = updated
-        self.proposedPct = nil
-        return Self.updatedSnapshot(equipment: updated)
+    /// The measured brews give information only. There is no suggestion to apply.
+    func apply(suggestion _: CalibrationSuggestion, equipmentID _: String) async throws -> CalibrationSnapshot {
+        throw CalibrationServiceError.unavailable(requestID: nil)
     }
 
     private func requireWorkspace() async throws -> String {
@@ -136,59 +109,27 @@ extension LiveCalibrationService {
         return "\(UiText.number(value)) %"
     }
 
-    private static let title = DeliveryText(key: "calibration.efficiency", fallback: "Brewhouse efficiency")
+    private static let title = DeliveryText(key: "calibration.brewhouse_yield", fallback: "Brewhouse yield")
 
     static func snapshot(equipment: CalibrationEquipment, answer: CalibrationAnswer) -> CalibrationSnapshot {
         let metric = CalibrationMetric(
-            id: "efficiency",
+            id: "brewhouse_yield",
             title: title,
-            currentValue: percent(answer.currentEfficiencyPct),
+            currentValue: percent(answer.proposal?.efficiencyPct),
             observations: answer.observations.map { percent($0.brewhouseYieldPct) },
             status: status(answer),
-            included: answer.proposal != nil
-        )
-        return CalibrationSnapshot(
-            equipmentName: equipment.name ?? "",
-            metrics: [metric],
-            suggestions: answer.proposal.map { [suggestion($0, current: answer.currentEfficiencyPct)] } ?? []
-        )
-    }
-
-    static func updatedSnapshot(equipment: CalibrationEquipment) -> CalibrationSnapshot {
-        let metric = CalibrationMetric(
-            id: "efficiency",
-            title: title,
-            currentValue: percent(equipment.efficiencyPct),
-            observations: [],
-            status: DeliveryText(key: "calibration.updated", fallback: "Profile updated"),
-            included: true
+            included: answer.proposal != nil,
+            valueTitle: DeliveryText(key: "calibration.brewhouse_average", fallback: "Average")
         )
         return CalibrationSnapshot(equipmentName: equipment.name ?? "", metrics: [metric], suggestions: [])
     }
 
     private static func status(_ answer: CalibrationAnswer) -> DeliveryText {
         if answer.proposal != nil {
-            return DeliveryText(key: "calibration.suggested", fallback: "Suggestion ready")
+            return DeliveryText(key: "calibration.information", fallback: "Information")
         }
         return answer.reason == "too_few_observations"
             ? DeliveryText(key: "calibration.too_few", fallback: "Too few brews for a suggestion")
             : DeliveryText(key: "calibration.inconsistent", fallback: "The brews do not agree")
-    }
-
-    private static func suggestion(_ proposal: CalibrationAnswer.Proposal, current: Double) -> CalibrationSuggestion {
-        CalibrationSuggestion(
-            id: "efficiency",
-            title: title,
-            summary: UiText.text(
-                "calibration.summary",
-                [
-                    "count": proposal.basedOn.map(String.init) ?? "—",
-                    "spread": percent(proposal.spreadPct),
-                ]
-            ),
-            currentValue: percent(current),
-            suggestedValue: percent(proposal.efficiencyPct),
-            effects: []
-        )
     }
 }

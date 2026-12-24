@@ -295,7 +295,8 @@ private struct FakeAccountAccessService: AccountAccessService {
         provider: String,
         idToken: String?,
         nonce: String?,
-        emailToken: String?
+        emailToken: String?,
+        expectedEmail: String?
     ) async throws -> AccountIdentity {
         throw APIError.unexpected(status: 0)
     }
