@@ -169,6 +169,8 @@ function E39RouteContent({ workspaceId, scope }: { workspaceId: string; scope: s
     const [source] = request.sourceIds;
     const [target] = request.destinationIds;
     const volume = Number(request.volumeLiters.replace(',', '.'));
+    const lossText = request.lossLiters.trim();
+    const loss = lossText === '' ? undefined : Number(lossText.replace(',', '.'));
     if (
       request.sourceIds.length !== 1 ||
       request.destinationIds.length !== 1 ||
@@ -177,6 +179,7 @@ function E39RouteContent({ workspaceId, scope }: { workspaceId: string; scope: s
       source === target ||
       !Number.isFinite(volume) ||
       volume <= 0 ||
+      (loss !== undefined && (!Number.isFinite(loss) || loss < 0 || loss > volume)) ||
       ![source, target].every((id) => load.vessels.some((vessel) => vessel.id === id))
     ) {
       setNotice(text.requestError);
@@ -192,6 +195,7 @@ function E39RouteContent({ workspaceId, scope }: { workspaceId: string; scope: s
         volume_l: volume,
         occurred_at: new Date().toISOString(),
         note: request.note.trim() || undefined,
+        ...(loss === undefined ? {} : { loss_l: loss }),
       },
     });
   }

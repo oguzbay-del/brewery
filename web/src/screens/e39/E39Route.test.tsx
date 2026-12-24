@@ -40,6 +40,12 @@ async function fill() {
   fillReady();
 }
 
+function setLoss(value: string) {
+  fireEvent.change(screen.getByRole('textbox', { name: text.lossLabel }), {
+    target: { value },
+  });
+}
+
 describe('E39Route', () => {
   beforeEach(() => vi.resetAllMocks());
   afterEach(() => {
@@ -243,6 +249,41 @@ describe('E39Route', () => {
     fireEvent.click(screen.getByRole('button', { name: text.submit }));
     expect(await screen.findByText(text.fieldErrors[code]!)).toBeVisible();
     expect(screen.queryByText(/Server title/)).not.toBeInTheDocument();
+  });
+
+  it('sends no loss_l when the loss field is empty', async () => {
+    list.mockResolvedValue(page);
+    move.mockResolvedValueOnce(result);
+    render(<E39Route actorId="operator" workspaceId="w" />);
+    await fill();
+    fireEvent.click(screen.getByRole('button', { name: text.submit }));
+    expect(await screen.findByText(text.successTitle)).toBeVisible();
+    expect(move).toHaveBeenCalledTimes(1);
+    expect(move.mock.calls[0]?.[2]).not.toHaveProperty('loss_l');
+  });
+
+  it('sends loss_l with a comma decimal', async () => {
+    list.mockResolvedValue(page);
+    move.mockResolvedValueOnce(result);
+    render(<E39Route actorId="operator" workspaceId="w" />);
+    await fill();
+    setLoss('1,5');
+    fireEvent.click(screen.getByRole('button', { name: text.submit }));
+    expect(await screen.findByText(text.successTitle)).toBeVisible();
+    expect(move).toHaveBeenCalledTimes(1);
+    expect(move.mock.calls[0]?.[2]).toMatchObject({ volume_l: 5.5, loss_l: 1.5 });
+  });
+
+  it('shows the loss error and sends nothing when the loss is larger than the volume', async () => {
+    list.mockResolvedValue(page);
+    render(<E39Route actorId="operator" workspaceId="w" />);
+    await fill();
+    setLoss('6');
+    const button = screen.getByRole('button', { name: text.submit });
+    expect(button).toBeDisabled();
+    fireEvent.submit(button.closest('form') as HTMLFormElement);
+    expect(await screen.findByText(text.lossError)).toBeVisible();
+    expect(move).not.toHaveBeenCalled();
   });
 
   it('shows list error and retries into the empty state', async () => {
