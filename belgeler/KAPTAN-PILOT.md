@@ -4,7 +4,7 @@ Refs #1488. Owner selected the endpoint and model in direct conversation on 2026
 
 | Setting | Value |
 | --- | --- |
-| Base URL | `https://kaptan.isnet.net.tr/api/v1/inference/v1` |
+| Base URL | `https://kaptanprod.isnet.net.tr/api/v1/inference/v1` |
 | Model | `Qwen/Qwen4-35B-A3B-FP8` |
 | Secret | `KAPTAN_API_KEY` |
 | Transport | OpenAI-compatible `POST /chat/completions` |
