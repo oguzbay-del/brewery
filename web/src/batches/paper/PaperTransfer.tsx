@@ -1,8 +1,11 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { ApiError, StaleVersionError } from '../../api/errors';
+import { useTranslate } from '../../i18n/useText';
+import { brewSheetHash } from '../../shell/screenLinks';
 import { batchStepName } from '../stepNames';
 import { Callout, StateView } from '../../kit';
 import { listPaperSteps, updatePaperStep, type PaperStep } from './api';
+import { ScanUpload, type ScanCallbacks } from './ScanUpload';
 import './paperTransfer.css';
 
 const STEP_STATUSES = ['pending', 'running', 'done', 'skipped'] as const;
@@ -39,6 +42,7 @@ export interface PaperTransferProps {
     listSteps: typeof listPaperSteps;
     updateStep: typeof updatePaperStep;
   };
+  scanCallbacks?: ScanCallbacks;
 }
 
 type Edit = {
@@ -86,7 +90,9 @@ export function PaperTransfer({
   labels,
   locale,
   callbacks,
+  scanCallbacks,
 }: PaperTransferProps) {
+  const translate = useTranslate();
   const listSteps = callbacks?.listSteps ?? listPaperSteps;
   const updateStep = callbacks?.updateStep ?? updatePaperStep;
   const titleId = useId();
@@ -215,6 +221,9 @@ export function PaperTransfer({
   return (
     <section className="paper-transfer" aria-labelledby={titleId} data-state={current?.status}>
       <h1 id={titleId}>{labels.title}</h1>
+      <a className="paper-transfer__sheet-link" href={brewSheetHash(batchId)}>
+        {translate('ui.brew_sheet.open')}
+      </a>
       {!current && <StateView kind="loading" title={labels.loading} />}
       {current?.status === 'error' && (
         <StateView kind="error" title={labels.error} action={retry} />
@@ -225,6 +234,14 @@ export function PaperTransfer({
           {!canRecord && <Callout tone="warning" title={labels.readOnly} />}
           {notice === 'error' && <Callout tone="error" title={labels.actionError} />}
           {notice === 'stale' && <Callout tone="warning" title={labels.stale} action={retry} />}
+          {canRecord && (
+            <ScanUpload
+              key={batchId}
+              workspaceId={workspaceId}
+              batchId={batchId}
+              callbacks={scanCallbacks}
+            />
+          )}
           {ready.steps.length === 0 ? (
             <StateView kind="empty" title={labels.empty} />
           ) : (

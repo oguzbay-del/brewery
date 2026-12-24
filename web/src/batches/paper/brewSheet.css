@@ -1,0 +1,205 @@
+.brew-sheet,
+.brew-sheet-status {
+  display: grid;
+  gap: var(--space-4);
+  min-inline-size: 0;
+}
+
+.brew-sheet-status button,
+.brew-sheet__toolbar button,
+.brew-sheet__toolbar a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--tap-min);
+  padding-inline: var(--space-3);
+}
+
+.brew-sheet__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.brew-sheet__toolbar p {
+  margin: 0;
+  color: var(--label2);
+}
+
+/* Paper is black on white in every theme (plan › Baskı): the system colors of the light scheme. */
+.brew-sheet__paper {
+  color-scheme: light;
+  color: CanvasText;
+  background: Canvas;
+  border: 1px solid var(--sep);
+  padding: var(--space-4);
+  display: grid;
+  gap: var(--space-3);
+  min-inline-size: 0;
+}
+
+.brew-sheet__paper h1,
+.brew-sheet__paper p,
+.brew-sheet__paper dd,
+.brew-sheet__paper dl {
+  margin: 0;
+}
+
+.brew-sheet__paper h1 {
+  overflow-wrap: anywhere;
+}
+
+.brew-sheet__facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: var(--space-2) var(--space-3);
+}
+
+.brew-sheet__facts dt {
+  font-weight: 600;
+}
+
+.brew-sheet__line {
+  min-block-size: var(--space-6);
+  border-block-end: 1px solid;
+}
+
+.brew-sheet table {
+  border-collapse: collapse;
+  inline-size: 100%;
+  table-layout: fixed;
+  overflow-wrap: anywhere;
+}
+
+.brew-sheet th,
+.brew-sheet td {
+  border: 1px solid;
+  padding: var(--space-1) var(--space-2);
+  text-align: start;
+  vertical-align: top;
+  block-size: var(--row-regular);
+}
+
+.brew-sheet__done {
+  inline-size: 11%;
+}
+
+.brew-sheet__step {
+  inline-size: 22%;
+}
+
+.brew-sheet__actual {
+  inline-size: 24%;
+}
+
+.brew-sheet__sub th {
+  font-weight: 400;
+  padding-inline-start: var(--space-4);
+}
+
+.brew-sheet__box {
+  display: inline-block;
+  inline-size: var(--space-4);
+  block-size: var(--space-4);
+  border: 1px solid;
+}
+
+.brew-sheet__sr {
+  block-size: 1px;
+  clip-path: inset(50%);
+  inline-size: 1px;
+  position: absolute;
+  white-space: nowrap;
+}
+
+.brew-sheet__measures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: var(--space-2);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.brew-sheet__measures li {
+  border: 1px solid;
+  padding: var(--space-2);
+  min-block-size: calc(var(--row-regular) * 2);
+}
+
+/* On a narrow screen the table becomes one block for each row; paper keeps the table. */
+@media screen and (max-width: 40rem) {
+  .brew-sheet__paper {
+    padding: var(--space-2);
+  }
+
+  .brew-sheet table,
+  .brew-sheet tbody,
+  .brew-sheet tr {
+    display: block;
+  }
+
+  .brew-sheet thead {
+    block-size: 1px;
+    clip-path: inset(50%);
+    inline-size: 1px;
+    position: absolute;
+  }
+
+  .brew-sheet tr {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr);
+    border-block-end: 1px solid;
+    padding-block: var(--space-2);
+  }
+
+  .brew-sheet th,
+  .brew-sheet td {
+    border: 0;
+    block-size: auto;
+  }
+
+  .brew-sheet td:nth-child(n + 4) {
+    display: none;
+  }
+}
+
+@media print {
+  @page {
+    margin: 10mm;
+  }
+
+  /* Only the sheet prints: the app shell and the toolbar go away. */
+  :root:has(.brew-sheet),
+  body:has(.brew-sheet) {
+    color-scheme: light;
+    background: Canvas;
+  }
+
+  body:has(.brew-sheet) :not(:has(.brew-sheet), .brew-sheet, .brew-sheet *),
+  .brew-sheet__toolbar {
+    display: none !important;
+  }
+
+  body :has(.brew-sheet) {
+    display: block !important;
+    inline-size: auto !important;
+    max-inline-size: none !important;
+    min-block-size: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important; /* allowed: paper has no scroll area */
+    background: Canvas;
+  }
+
+  .brew-sheet__paper {
+    border: 0;
+    padding: 0;
+    font-size: 10pt;
+  }
+
+  .brew-sheet tr,
+  .brew-sheet__measures li {
+    break-inside: avoid;
+  }
+}
