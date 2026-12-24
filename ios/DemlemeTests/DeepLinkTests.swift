@@ -18,6 +18,12 @@ final class DeepLinkTests: XCTestCase {
         XCTAssertEqual(DeepLink(url: url), .brewDay(batchID: batchID))
     }
 
+    func testPaperSheetCodeGivesTheBatch() throws {
+        let url = try XCTUnwrap(URL(string: DeepLink.paper(batchID: batchID).url))
+
+        XCTAssertEqual(DeepLink(url: url), .paper(batchID: batchID))
+    }
+
     func testOtherURLsGiveNil() throws {
         let others = [
             "gristora://recipe/\(batchID)",
@@ -25,6 +31,7 @@ final class DeepLinkTests: XCTestCase {
             "gristora://brew-day/",
             "gristora://brew-day/not-a-uuid",
             "gristora://brew-day/\(batchID)/extra",
+            "gristora://paper/not-a-uuid",
             "https://brew-day/\(batchID)"
         ]
         for text in others {
