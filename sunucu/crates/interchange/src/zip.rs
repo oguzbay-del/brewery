@@ -142,4 +142,52 @@ mod tests {
         let bytes = z.finish().unwrap_or_default();
         assert_eq!(&bytes[..4], b"PK\x03\x04");
     }
+
+    #[test]
+    fn u16le_known_value() {
+        let mut v = Vec::new();
+        u16le(&mut v, 0x0102);
+        assert_eq!(v, vec![0x02, 0x01]);
+    }
+
+    #[test]
+    fn u16le_middle_offset() {
+        let mut v = vec![0xFF, 0xFF, 0xFF];
+        u16le(&mut v, 0x0304);
+        assert_eq!(v, vec![0xFF, 0xFF, 0xFF, 0x04, 0x03]);
+    }
+
+    #[test]
+    fn u16le_offset_after_end() {
+        let mut v = vec![0xAA, 0xBB];
+        let len_before = v.len();
+        u16le(&mut v, 0x0506);
+        assert_eq!(v[len_before], 0x06);
+        assert_eq!(v[len_before + 1], 0x05);
+    }
+
+    #[test]
+    fn u32le_known_value() {
+        let mut v = Vec::new();
+        u32le(&mut v, 0x0102_0304);
+        assert_eq!(v, vec![0x04, 0x03, 0x02, 0x01]);
+    }
+
+    #[test]
+    fn u32le_middle_offset() {
+        let mut v = vec![0xFF, 0xFF];
+        u32le(&mut v, 0x0708_090A);
+        assert_eq!(v, vec![0xFF, 0xFF, 0x0A, 0x09, 0x08, 0x07]);
+    }
+
+    #[test]
+    fn u32le_offset_after_end() {
+        let mut v = vec![0xAA];
+        let len_before = v.len();
+        u32le(&mut v, 0x0B0C_0D0E);
+        assert_eq!(v[len_before], 0x0E);
+        assert_eq!(v[len_before + 1], 0x0D);
+        assert_eq!(v[len_before + 2], 0x0C);
+        assert_eq!(v[len_before + 3], 0x0B);
+    }
 }

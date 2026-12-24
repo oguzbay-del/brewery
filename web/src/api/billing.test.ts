@@ -5,7 +5,7 @@ vi.mock('./client', () => ({
 }));
 
 import { apiFetch } from './client';
-import { createCheckout, fetchBilling } from './billing';
+import { createCheckout, createPortal, fetchBilling } from './billing';
 import type { BillingView } from './billing';
 
 const apiFetchMock = vi.mocked(apiFetch);
@@ -49,5 +49,25 @@ describe('createCheckout', () => {
       headers: { 'X-CSRF-Token': 'csrf-token' },
       body: { workspace_id: 'ws-1', plan: 'business', seats: 5 },
     });
+  });
+});
+describe('createPortal', () => {
+  it('posts to /v1/billing/portal with the workspace id and the CSRF header', async () => {
+    apiFetchMock.mockResolvedValueOnce({ portal_url: 'https://billing.example/portal' });
+
+    await createPortal('ws-1', 'csrf-token');
+
+    expect(apiFetchMock).toHaveBeenCalledTimes(1);
+    expect(apiFetchMock).toHaveBeenCalledWith('/v1/billing/portal', {
+      method: 'POST',
+      headers: { 'X-CSRF-Token': 'csrf-token' },
+      body: { workspace_id: 'ws-1' },
+    });
+  });
+
+  it('propagates a 403 rejection from the server', async () => {
+    apiFetchMock.mockRejectedValueOnce(new Error('Forbidden'));
+
+    await expect(createPortal('ws-1', 'bad-csrf')).rejects.toThrow('Forbidden');
   });
 });
