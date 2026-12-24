@@ -1,4 +1,4 @@
-import { useId, type FormEvent } from 'react';
+import { useId, useRef, useState, type FormEvent } from 'react';
 import { Dialog } from '../kit';
 import type { StageActionText } from './text';
 import './batches.css';
@@ -17,14 +17,22 @@ interface Props {
 
 /** Completes a batch with the time at which its tank was emptied (`emptied_at`). */
 export default function EmptiedDialog(props: Props) {
-  const { text, value, fieldError, error, pending } = props;
+  const { text, value, error, pending } = props;
+  const input = useRef<HTMLInputElement>(null);
+  const [invalid, setInvalid] = useState(false);
+  const fieldError = invalid ? text.emptiedInvalid : props.fieldError;
   const inputId = useId();
   const hintId = useId();
   const errorId = useId();
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    props.onSubmit();
+    // A half-filled field has the value '', and that must not read as "no time".
+    const bad =
+      input.current?.validity.badInput === true ||
+      (value !== '' && Number.isNaN(Date.parse(value)));
+    setInvalid(bad);
+    if (!bad) props.onSubmit();
   }
 
   return (
@@ -39,13 +47,17 @@ export default function EmptiedDialog(props: Props) {
       <form className="batches__handoff-form" noValidate onSubmit={submit}>
         <label htmlFor={inputId}>{text.emptiedLabel}</label>
         <input
+          ref={input}
           id={inputId}
           type="datetime-local"
           value={value}
           readOnly={pending}
           aria-invalid={fieldError !== null}
           aria-describedby={fieldError === null ? hintId : `${errorId} ${hintId}`}
-          onChange={(event) => props.onChange(event.target.value)}
+          onChange={(event) => {
+            setInvalid(false);
+            props.onChange(event.target.value);
+          }}
         />
         {fieldError !== null && (
           <p id={errorId} role="alert">
@@ -53,7 +65,15 @@ export default function EmptiedDialog(props: Props) {
           </p>
         )}
         <p id={hintId}>{text.emptiedHint}</p>
-        <button type="button" onClick={() => props.onChange('')}>
+        <button
+          type="button"
+          onClick={() => {
+            // React does not empty a half-filled field: its value is '' already.
+            if (input.current) input.current.value = '';
+            setInvalid(false);
+            props.onChange('');
+          }}
+        >
           {text.emptiedClear}
         </button>
         {error !== null && <p role="alert">{error}</p>}

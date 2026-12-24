@@ -97,6 +97,20 @@ describe('BatchStageAction completion with a cleaned tank', () => {
     expect(body().emptied_at).toBe(at('2026-12-20T13:15'));
   });
 
+  it('does not send a half-filled time as no time', async () => {
+    serve([run(cleanedAt)]);
+    complete();
+    const input = await field();
+    // jsdom has no half-filled date field: set the state that a browser gives.
+    fireEvent.change(input, { target: { value: '' } });
+    const validity = { badInput: true } as ValidityState;
+    Object.defineProperty(input, 'validity', { configurable: true, value: validity });
+    submit();
+    expect(await screen.findByText(/Enter the full date and time/)).toBeVisible();
+    expect(input).toHaveAttribute('aria-invalid', 'true');
+    expect(writes()).toHaveLength(0);
+  });
+
   it('sends no time after the user clears it', async () => {
     serve([run(cleanedAt)]);
     complete();

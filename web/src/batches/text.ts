@@ -421,6 +421,7 @@ export interface StageActionText {
   emptiedHint: string;
   emptiedClear: string;
   emptiedBack: string;
+  emptiedInvalid: string;
   emptiedInFuture: string;
   emptiedBeforeStart: string;
   emptiedRejected: string;
@@ -451,6 +452,7 @@ const stageActionEn: StageActionText = {
     'This time comes from the cleaning record of the tank. You can change it or clear it. Without a time, the present time applies.',
   emptiedClear: 'Clear the time',
   emptiedBack: 'Go back',
+  emptiedInvalid: 'Enter the full date and time, or clear the time.',
   emptiedInFuture: 'The time cannot be in the future.',
   emptiedBeforeStart: 'The time cannot be before the batch went into the tank.',
   emptiedRejected: 'The server did not accept this time.',
@@ -481,6 +483,7 @@ const stageActionTr: StageActionText = {
     'Bu zaman tankın temizlik kaydından gelir. Değiştirebilir veya silebilirsiniz. Boş bırakılırsa şimdiki zaman geçerli olur.',
   emptiedClear: 'Zamanı sil',
   emptiedBack: 'Geri dön',
+  emptiedInvalid: 'Tarihi ve saati tam girin ya da zamanı silin.',
   emptiedInFuture: 'Zaman gelecekte olamaz.',
   emptiedBeforeStart: 'Zaman, partinin tanka girdiği zamandan önce olamaz.',
   emptiedRejected: 'Sunucu bu zamanı kabul etmedi.',
