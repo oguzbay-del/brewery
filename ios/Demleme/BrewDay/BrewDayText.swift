@@ -54,7 +54,7 @@ enum BrewDayText {
     }
 
     static func minutes(_ value: Double) -> String {
-        "\(Int(value.rounded())) \(UiText.unitSymbol("min"))"
+        "\(Int(value.rounded()))\u{00A0}\(UiText.unitSymbol("min"))"
     }
 
     static var readings: String { local("readings") }
@@ -64,7 +64,7 @@ enum BrewDayText {
 
     static var pause: String { local("pause") }
     static var resume: String { local("resume") }
-    static var addMinute: String { "+1 \(UiText.unitSymbol("min"))" }
+    static var addMinute: String { "+1\u{00A0}\(UiText.unitSymbol("min"))" }
     static var remaining: String { local("remaining") }
     static var paused: String { local("paused") }
     static var nextAddition: String { local("next_addition") }

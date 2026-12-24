@@ -49,6 +49,7 @@ const OWNER_LOOKUP: &[&str] = &[
     "notifications",
     "reminders",
     "notification_preferences",
+    "alert_escalations",
     "support_requests",
     "export_jobs",
     "oauth_clients",

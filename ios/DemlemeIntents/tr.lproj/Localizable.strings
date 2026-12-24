@@ -1,0 +1,3 @@
+/* Texts of App Intents and the control. They are equal to the text catalog. */
+"shortcut.scan_title" = "Tara";
+"shortcut.scan_description" = "Tank, lot veya fıçı kodu için tarama ekranını açar.";

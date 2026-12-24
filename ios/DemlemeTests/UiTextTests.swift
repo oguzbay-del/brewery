@@ -50,8 +50,8 @@ struct UiTextTests {
     }
 
     @Test func quantityCombinesNumberAndCatalogUnitSymbol() {
-        #expect(UiText.quantity(1.5, unitCode: "l", locale: .en) == "1\(Self.decimalSeparator(for: .en))5 L")
-        #expect(UiText.quantity(1.5, unitCode: "l", locale: .tr) == "1\(Self.decimalSeparator(for: .tr))5 L")
+        #expect(UiText.quantity(1.5, unitCode: "l", locale: .en) == "1\(Self.decimalSeparator(for: .en))5\u{00A0}L")
+        #expect(UiText.quantity(1.5, unitCode: "l", locale: .tr) == "1\(Self.decimalSeparator(for: .tr))5\u{00A0}L")
     }
 
     /// Separator that Foundation uses when it formats a number with the locale of `locale`.

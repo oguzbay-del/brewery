@@ -3,8 +3,12 @@
 //! Rules:
 //! - Quiet hours defer priority 2 and 3 to the end of the quiet time. Priority 1 ignores them.
 //! - Priority 3 with the daily summary on is not pushed. It stays in the inbox and in the summary.
-//! - E-mail goes out only for the kinds in [`EMAIL_KINDS`]. Alerts never go out by e-mail.
+//! - E-mail goes out only for the kinds in [`EMAIL_KINDS`] and for an escalation level with the
+//!   channel `email`. Such a level sends no push; a `push` level sends no mail.
 //! - A dead APNs token is deleted.
+//! - A notification of an alert that was answered (its escalation chain has `stopped_at`), and one
+//!   of a member who is no longer active, is not sent. It is marked as handled. A chain that ended
+//!   because its last level ran has no `stopped_at`, so that level still goes out.
 //!
 //! Retry: `notification_events` holds each final answer (a push target, or the mail). A
 //! notification with an open target stays due (`delivered_at` is null), and the next attempt
@@ -42,7 +46,8 @@ pub const RETRY_WINDOW: chrono::TimeDelta = chrono::TimeDelta::hours(1);
 /// What [`deliver_one`] did.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Outcome {
-    /// The row is not open, already delivered, not due or locked by another worker.
+    /// The row is not open, already delivered, not due or locked by another worker; or it must
+    /// not be sent any more (then it is marked as delivered).
     Skipped,
     /// Quiet hours: delivery moved to this time.
     Deferred(DateTime<Utc>),
@@ -157,7 +162,16 @@ impl Deliverer {
     }
 }
 
-type Row = (Uuid, i16, String, String, Value, Uuid);
+type Row = (
+    Uuid,
+    i16,
+    String,
+    String,
+    Value,
+    Uuid,
+    Option<String>,
+    Option<String>,
+);
 
 async fn record(
     conn: &mut PgConnection,
@@ -249,7 +263,13 @@ pub async fn deliver_one(
     now: DateTime<Utc>,
 ) -> Result<Outcome> {
     let row: Option<Row> = sqlx::query_as(
-        "SELECT n.id, n.priority, n.kind, n.text_key, n.params, m.user_id
+        "SELECT n.id, n.priority, n.kind, n.text_key, n.params, m.user_id, n.channel,
+                CASE WHEN m.status <> 'active' OR m.deleted_at IS NOT NULL THEN 'member_inactive'
+                     WHEN EXISTS (SELECT 1 FROM alert_escalations e
+                                  WHERE e.workspace_id = n.workspace_id
+                                    AND e.id = n.alert_escalation_id
+                                    AND e.stopped_at IS NOT NULL) THEN 'alert_answered'
+                END
          FROM notifications n
          JOIN workspace_members m ON m.workspace_id = n.workspace_id AND m.id = n.recipient_member_id
          WHERE n.id = $1 AND n.status = 'open' AND n.delivered_at IS NULL AND n.deleted_at IS NULL
@@ -260,9 +280,26 @@ pub async fn deliver_one(
     .bind(now)
     .fetch_optional(&mut *conn)
     .await?;
-    let Some((id, priority, kind, text_key, params, user_id)) = row else {
+    let Some((id, priority, kind, text_key, params, user_id, channel, obsolete)) = row else {
         return Ok(Outcome::Skipped);
     };
+    if let Some(reason) = obsolete {
+        record(
+            conn,
+            workspace_id,
+            id,
+            "suppressed",
+            None,
+            Some(&reason),
+            now,
+        )
+        .await?;
+        sqlx::query("UPDATE notifications SET delivered_at = now() WHERE id = $1")
+            .bind(id)
+            .execute(&mut *conn)
+            .await?;
+        return Ok(Outcome::Skipped);
+    }
     db::set_user_id(conn, user_id).await?;
     let (push_enabled, email_enabled, summary, quiet_until): (
         bool,
@@ -301,6 +338,7 @@ pub async fn deliver_one(
     let mut progress = false;
     // Why the notification stays due: the last failure that a retry can fix.
     let mut open: Option<String> = None;
+    let by_mail = channel.as_deref() == Some("email");
     let summary_only = priority == 3 && summary;
     if summary_only {
         record(
@@ -313,7 +351,7 @@ pub async fn deliver_one(
             now,
         )
         .await?;
-    } else if let (true, Some(cfg)) = (push_enabled, &d.apns) {
+    } else if let (true, Some(cfg)) = (push_enabled && !by_mail, &d.apns) {
         let last_attempt = round.since.is_some_and(|since| now >= since + RETRY_WINDOW);
         let targets: Vec<(Uuid, String, String)> =
             sqlx::query_as("SELECT id, environment, token FROM push_targets WHERE user_id = $1")
@@ -392,7 +430,7 @@ pub async fn deliver_one(
     if email_enabled
         && !summary_only
         && !round.emailed
-        && EMAIL_KINDS.contains(&kind.as_str())
+        && (by_mail || EMAIL_KINDS.contains(&kind.as_str()))
         && d.can_mail()
     {
         let to: Option<Option<String>> = sqlx::query_scalar(
@@ -446,6 +484,10 @@ fn mail_text(kind: &str, params: &Value) -> (String, String) {
                 "Our support team replied to your request.\nOpen the app and go to Help and support to read the reply.\n".to_owned(),
             )
         }
+        "alert.threshold" => (
+            "An alert waits for an answer".to_owned(),
+            "Nobody acknowledged an alert in your workspace.\nOpen the app and go to Notifications to see it.\n".to_owned(),
+        ),
         _ => (
             "Support access to your workspace".to_owned(),
             "Support staff opened emergency access to your workspace.\nOpen the app and go to Help and support, then Support access history, for details.\n".to_owned(),

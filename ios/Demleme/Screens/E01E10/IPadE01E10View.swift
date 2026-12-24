@@ -17,9 +17,10 @@ struct IPadE01E10View: View {
         self.templateFlow = templateFlow
         self.live = live
         _store = State(initialValue: IPadE01E10Store(service: service))
+        // One key for each entry: a restored selection of one entry must not open another screen.
         _screenRaw = SceneStorage(
             wrappedValue: initialScreen.rawValue,
-            "ipad.e01e10.screen"
+            "ipad.e01e10.screen.\(initialScreen.rawValue)"
         )
     }
 
@@ -38,9 +39,15 @@ struct IPadE01E10View: View {
         NavigationSplitView {
             List(selection: selectedScreenBinding) {
                 ForEach(IPadScreenKey.allCases) { screen in
-                    Label(screen.title, systemImage: screen.systemImage)
-                        .tag(screen.rawValue)
-                        .accessibilityIdentifier("ipad.screen.\(screen.rawValue)")
+                    // The selected row has a grey background: the tint text gets only 4.07:1 there.
+                    Label {
+                        Text(screen.title)
+                            .foregroundStyle(DemlemeColor.label)
+                    } icon: {
+                        Image(systemName: screen.systemImage)
+                    }
+                    .tag(screen.rawValue)
+                    .accessibilityIdentifier("ipad.screen.\(screen.rawValue)")
                 }
             }
             .navigationTitle(IPadText.state("screen"))
