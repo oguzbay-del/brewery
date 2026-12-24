@@ -33,6 +33,8 @@ export const staticEnglishRoutes = [
   "features/",
   "contact/",
   "legal/",
+  "privacy/",
+  "terms/",
 ] as const;
 
 export const staticTurkishRoutes = staticEnglishRoutes.map((route) => `tr/${route}`);

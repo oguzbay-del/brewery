@@ -1,0 +1,91 @@
+---
+// Shared page for the app privacy policy and the app terms (EN and TR).
+// The text lives in src/data/legal/*.md. The website has its own notice on /legal/.
+import FontPreload from "./FontPreload.astro";
+import SiteHeader from "./SiteHeader.astro";
+import SiteFooter from "./SiteFooter.astro";
+import Breadcrumbs from "./Breadcrumbs.astro";
+import { buildBreadcrumbList } from "../data/breadcrumbs";
+import "../styles/global.css";
+import "../styles/learning-pages.css";
+import "../styles/stitch-layout.css";
+import "../styles/site-info.css";
+
+interface Props {
+  lang: "en" | "tr";
+  route: "privacy/" | "terms/";
+  title: string;
+  description: string;
+  eyebrow: string;
+  heading: string;
+  intro: string;
+}
+
+const { lang, route, title, description, eyebrow, heading, intro } = Astro.props;
+const tr = lang === "tr";
+const base = import.meta.env.BASE_URL;
+const root = tr ? `${base}tr/` : base;
+const allowIndexing = new URL(import.meta.env.SITE).hostname === "gristora.com";
+const canonicalUrl = new URL(`${root}${route}`, import.meta.env.SITE).href;
+const homeUrl = new URL(root, import.meta.env.SITE).href;
+const structuredData = {
+  "@context": "https://schema.org",
+  "@type": "WebPage",
+  name: title,
+  description,
+  url: canonicalUrl,
+  inLanguage: lang,
+  isPartOf: { "@type": "WebSite", name: "GRISTORA", url: homeUrl },
+};
+const breadcrumbItems = [{ name: tr ? "Ana sayfa" : "Home", url: homeUrl }, { name: heading, url: canonicalUrl }];
+const breadcrumbData = buildBreadcrumbList(breadcrumbItems);
+---
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="UTF-8" />
+    <FontPreload />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#F7F6F3" />
+    <meta name="robots" content={allowIndexing ? "index, follow" : "noindex, nofollow"} />
+    <link rel="canonical" href={canonicalUrl} />
+    <link rel="icon" type="image/svg+xml" href={`${base}favicon.svg`} />
+    <meta name="description" content={description} />
+    <title>{title}</title>
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="GRISTORA" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:locale" content={tr ? "tr_TR" : "en_US"} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta property="og:image" content={new URL(`${base}${tr ? "social-card-tr.png" : "social-card.png"}`, import.meta.env.SITE).href} />
+    <meta property="og:image:alt" content={tr ? "GRISTORA — Brewing Intelligence · Bira üretim yazılımı" : "GRISTORA — Brewing Intelligence"} />
+    <meta name="twitter:image" content={new URL(`${base}${tr ? "social-card-tr.png" : "social-card.png"}`, import.meta.env.SITE).href} />
+    <meta name="twitter:image:alt" content={tr ? "GRISTORA — Brewing Intelligence · Bira üretim yazılımı" : "GRISTORA — Brewing Intelligence"} />
+    <script type="application/ld+json" set:html={JSON.stringify(structuredData)} />
+    <script type="application/ld+json" set:html={JSON.stringify(breadcrumbData)} />
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">{tr ? "Ana içeriğe geç" : "Skip to main content"}</a>
+    <SiteHeader lang={lang} />
+    <main id="main-content" class="site-info-page">
+      <Breadcrumbs items={breadcrumbItems} />
+      <section class="shell explain-page-hero">
+        <p class="eyebrow"><span class="eyebrow-line"></span> {eyebrow}</p>
+        <h1>{heading}</h1>
+        <p>{intro}</p>
+      </section>
+      <section class="site-info-body section-pad">
+        <div class="shell">
+          <div class="site-info-sections legal-document">
+            <slot />
+          </div>
+        </div>
+      </section>
+    </main>
+    <SiteFooter lang={lang} />
+  </body>
+</html>
