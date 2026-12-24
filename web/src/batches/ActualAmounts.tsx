@@ -347,9 +347,15 @@ function StockDeduction({
 export default function ActualAmounts({
   workspaceId,
   batchId,
+  canRecord,
+  canMoveStock,
 }: {
   workspaceId: string;
   batchId: string;
+  /** Permission `batch.record`: the amounts are editable. */
+  canRecord: boolean;
+  /** Permission `stock.move`: the stock deduction shows. */
+  canMoveStock: boolean;
 }) {
   const text = actualsText();
   const stockAccess = useModuleAccess('stock');
@@ -451,7 +457,7 @@ export default function ActualAmounts({
                     actual={state.actuals.find(
                       (item) => item.line_kind === line.kind && item.line_id === line.id,
                     )}
-                    closed={closed}
+                    closed={closed || !canRecord}
                     text={text}
                     onSaved={keep}
                   />
@@ -459,7 +465,7 @@ export default function ActualAmounts({
               </tbody>
             </table>
           )}
-          {stockAccess === 'on' && state.batch.stage !== 'cancelled' && (
+          {canMoveStock && stockAccess === 'on' && state.batch.stage !== 'cancelled' && (
             <StockDeduction
               workspaceId={workspaceId}
               batchId={batchId}

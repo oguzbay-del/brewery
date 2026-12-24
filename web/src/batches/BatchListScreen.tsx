@@ -20,17 +20,21 @@ type State =
 export interface BatchListScreenProps {
   workspaceId: string;
   workspaceCanRecord?: boolean;
+  /** Permission `stock.move`: shows the stock deduction. */
+  workspaceCanMoveStock?: boolean;
 }
 
 export default function BatchListScreen({
   workspaceId,
   workspaceCanRecord = false,
+  workspaceCanMoveStock = false,
 }: BatchListScreenProps) {
   return (
     <BatchListForWorkspace
       key={workspaceId}
       workspaceId={workspaceId}
       workspaceCanRecord={workspaceCanRecord}
+      workspaceCanMoveStock={workspaceCanMoveStock}
     />
   );
 }
@@ -42,6 +46,7 @@ function BatchSummaryRequest({
   strings,
   onClose,
   onOpenBrewDay,
+  onVersionChanged,
 }: {
   workspaceId: string;
   batchId: string;
@@ -50,6 +55,7 @@ function BatchSummaryRequest({
   strings: ReturnType<typeof batchText>;
   onClose: () => void;
   onOpenBrewDay: () => void;
+  onVersionChanged: (version: number) => void;
 }) {
   const [state, setState] = useState<
     { kind: 'loading' } | { kind: 'error' } | { kind: 'ready'; summary: BatchSummaryData }
@@ -91,6 +97,7 @@ function BatchSummaryRequest({
           onClose={onClose}
           workspaceId={workspaceId}
           batchId={batchId}
+          onVersionChanged={onVersionChanged}
         />
         <ExportAction workspaceId={workspaceId} scope="batch" scopeId={batchId} />
         <button className="batches__open-brew-day" type="button" onClick={onOpenBrewDay}>
@@ -132,7 +139,14 @@ function BatchSummaryRequest({
   );
 }
 
-function BatchListForWorkspace({ workspaceId, workspaceCanRecord = false }: BatchListScreenProps) {
+function BatchListForWorkspace({
+  workspaceId,
+  workspaceCanRecord = false,
+  workspaceCanMoveStock = false,
+}: BatchListScreenProps) {
+  // A saved tasting note raises the batch version. The list keeps the old record, so the open
+  // summary does not load again; the stage action uses this newer version.
+  const [noteVersion, setNoteVersion] = useState<{ batchId: string; version: number } | null>(null);
   const strings = batchText();
   const [state, setState] = useState<State>({ kind: 'loading' });
   const [reload, setReload] = useState(0);
@@ -208,6 +222,11 @@ function BatchListForWorkspace({ workspaceId, workspaceCanRecord = false }: Batc
     completed: strings.completed,
     cancelled: strings.cancelled,
   };
+
+  const stageBatch =
+    selected && noteVersion?.batchId === selected.id && noteVersion.version > selected.version
+      ? { ...selected, version: noteVersion.version }
+      : selected;
 
   if (selected && selectedView === 'brew-day') {
     return (
@@ -320,13 +339,14 @@ function BatchListForWorkspace({ workspaceId, workspaceCanRecord = false }: Batc
           strings={strings}
           onClose={() => setSelected(null)}
           onOpenBrewDay={() => setSelectedView('brew-day')}
+          onVersionChanged={(version) => setNoteVersion({ batchId: selected.id, version })}
         />
       )}
       {selected && (
         <BatchStageAction
           key={`stage-${selected.id}`}
           workspaceId={workspaceId}
-          batch={selected}
+          batch={stageBatch ?? selected}
           stageName={stageLabel[selected.stage] ?? selected.stage}
           canRecord={workspaceCanRecord}
           onChanged={replaceBatch}
@@ -337,6 +357,8 @@ function BatchListForWorkspace({ workspaceId, workspaceCanRecord = false }: Batc
           key={`actuals-${selected.id}-${selected.stage}`}
           workspaceId={workspaceId}
           batchId={selected.id}
+          canRecord={workspaceCanRecord}
+          canMoveStock={workspaceCanMoveStock}
         />
       )}
     </section>
