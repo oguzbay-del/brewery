@@ -234,14 +234,19 @@ export function PaperTransfer({
           {!canRecord && <Callout tone="warning" title={labels.readOnly} />}
           {notice === 'error' && <Callout tone="error" title={labels.actionError} />}
           {notice === 'stale' && <Callout tone="warning" title={labels.stale} action={retry} />}
-          {canRecord && (
-            <ScanUpload
-              key={batchId}
-              workspaceId={workspaceId}
-              batchId={batchId}
-              callbacks={scanCallbacks}
-            />
-          )}
+        </>
+      )}
+      {/* Not in the ready block: a new read of the steps must not remove the upload preview. */}
+      {canRecord && current?.status !== 'denied' && (
+        <ScanUpload
+          key={batchId}
+          workspaceId={workspaceId}
+          batchId={batchId}
+          callbacks={scanCallbacks}
+        />
+      )}
+      {ready && (
+        <>
           {ready.steps.length === 0 ? (
             <StateView kind="empty" title={labels.empty} />
           ) : (

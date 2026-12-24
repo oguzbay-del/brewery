@@ -44,7 +44,7 @@ resource "google_storage_bucket" "objects" {
     content {
       origin          = var.cors_origins
       method          = ["GET", "PUT", "HEAD"]
-      response_header = ["Content-Type", "Content-MD5", "x-goog-content-length-range"]
+      response_header = ["Content-Type", "Content-MD5", "x-goog-content-length-range", "x-amz-checksum-sha256"]
       max_age_seconds = 3600
     }
   }

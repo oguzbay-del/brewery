@@ -47,8 +47,13 @@ function format(value: number): string {
   return new Intl.NumberFormat(e12Locale(), { maximumFractionDigits: 2 }).format(value);
 }
 
+/** The salt fields round to three decimals when they lose focus; that is not a changed amount. */
+const SALT_TOLERANCE = 0.0005 + 1e-9;
+
 function sameSalts(a: Salts, b: Salts): boolean {
-  return [...Object.keys(a), ...Object.keys(b)].every((id) => (a[id] ?? 0) === (b[id] ?? 0));
+  return [...Object.keys(a), ...Object.keys(b)].every(
+    (id) => Math.abs((a[id] ?? 0) - (b[id] ?? 0)) <= SALT_TOLERANCE,
+  );
 }
 
 /** The label of a refused field path of the server, for example `/waters/0/ph`. */

@@ -41,6 +41,57 @@ describe('BrewSheet', () => {
     expect(screen.queryByText(/recipe volume/)).not.toBeInTheDocument();
   });
 
+  it('shows hop extracts in milliliters', async () => {
+    const data = sheetFixture();
+    data.version.hops = [
+      { id: 'h1', name: 'CO2', amount_kg: 0.012, form: 'co2_extract', usage: 'boil' },
+      { id: 'h2', name: 'Iso', amount_kg: 0.004, form: 'isomerized_extract', usage: 'boil' },
+      { id: 'h3', name: 'Magnum', amount_kg: 0.019, form: 'pellet', usage: 'boil' },
+    ];
+    render(<BrewSheet workspaceId="w" batchId="b1" load={vi.fn().mockResolvedValue(data)} />);
+
+    expect(await screen.findByText('12\u00A0mL', { normalizer: (v) => v })).toBeVisible();
+    expect(screen.getByText('4\u00A0mL', { normalizer: (v) => v })).toBeVisible();
+    expect(screen.getByText('19\u00A0g', { normalizer: (v) => v })).toBeVisible();
+  });
+
+  it('lists the sparge additions and the water additions below their stage', async () => {
+    const data = sheetFixture();
+    data.version.miscs = [{ id: 'm1', name: 'Rice hulls', amount: 0.2, usage: 'sparge' }];
+    data.version.water_additions = [
+      { id: 'w1', agent: 'gypsum', stage: null, amount_kg: 0.00345 },
+      { id: 'w2', agent: 'lactic_acid', stage: 'sparge', amount_kg: 0.002, concentration_pct: 88 },
+      { id: 'w3', agent: 'new_salt', stage: 'boil', amount_kg: 0.001 },
+    ];
+    render(<BrewSheet workspaceId="w" batchId="b1" load={vi.fn().mockResolvedValue(data)} />);
+
+    await screen.findByRole('table');
+    expect(rowNames().slice(1, 8)).toEqual([
+      '2 · Mash step 1: 66 °C',
+      'Gypsum',
+      'Sparge',
+      'Lactic acid',
+      'Rice hulls',
+      '3 · Boil',
+      'new salt',
+    ]);
+    expect(screen.getByText('3.45\u00A0g', { normalizer: (v) => v })).toBeVisible();
+    expect(screen.getByText('2\u00A0g · 88\u00A0%', { normalizer: (v) => v })).toBeVisible();
+  });
+
+  it('keeps the mash and sparge additions of a recipe without a mash step', async () => {
+    const data = sheetFixture();
+    data.steps = data.steps.filter((step) => step.kind !== 'mash_step');
+    data.version.water_additions = [
+      { id: 'w1', agent: 'gypsum', stage: 'mash', amount_kg: 0.003 },
+      { id: 'w2', agent: 'chalk', stage: 'sparge', amount_kg: 0.001 },
+    ];
+    render(<BrewSheet workspaceId="w" batchId="b1" load={vi.fn().mockResolvedValue(data)} />);
+
+    await screen.findByRole('table');
+    expect(rowNames().slice(0, 3)).toEqual(['1 · Prepare equipment', 'Gypsum', 'Chalk']);
+  });
+
   it('prints with the browser', async () => {
     const print = vi.spyOn(window, 'print').mockImplementation(() => undefined);
     render(
@@ -58,7 +109,9 @@ describe('BrewSheet', () => {
     render(<BrewSheet workspaceId="w" batchId="b1" load={vi.fn().mockResolvedValue(data)} />);
 
     expect(
-      await screen.findByText('Ingredient amounts are for the recipe volume: 23 L.'),
+      await screen.findByText(
+        'Ingredient and water amounts and the pre-boil volume are for the recipe volume: 23 L.',
+      ),
     ).toBeInTheDocument();
   });
 

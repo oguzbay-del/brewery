@@ -7,7 +7,12 @@ function callbacks(): ScanCallbacks {
   return {
     create: vi.fn().mockResolvedValue({
       document: { id: 'doc-1' },
-      upload: { method: 'PUT', url: 'https://files.example.com/o', headers: {} },
+      upload: {
+        method: 'PUT',
+        url: 'https://files.example.com/o',
+        headers: {},
+        expires_at: '2999-01-01T00:00:00Z',
+      },
     }),
     put: vi.fn().mockResolvedValue(undefined),
     complete: vi.fn().mockResolvedValue({ id: 'doc-1' }),
@@ -95,6 +100,33 @@ describe('ScanUpload', () => {
     const keys = vi.mocked(calls.create).mock.calls.map((call) => call[2]);
     expect(keys).toHaveLength(2);
     expect(keys[0]).toBe(keys[1]);
+  });
+
+  it('uses a new idempotency key when the presigned URL is expired', async () => {
+    const calls = callbacks();
+    const created = (expiresAt: string) => ({
+      document: { id: 'doc-1' },
+      upload: {
+        method: 'PUT',
+        url: 'https://files.example.com/o',
+        headers: {},
+        expires_at: expiresAt,
+      },
+    });
+    calls.create = vi
+      .fn()
+      .mockResolvedValueOnce(created('2000-01-01T00:00:00Z'))
+      .mockResolvedValue(created('2999-01-01T00:00:00Z'));
+    calls.put = vi.fn().mockRejectedValueOnce(new Error('expired')).mockResolvedValue(undefined);
+    render(<ScanUpload workspaceId="w" batchId="b" callbacks={calls} />);
+
+    choose(picture());
+    fireEvent.click(await screen.findByRole('button', { name: 'Try the upload again' }));
+
+    expect(await screen.findByText(/The scan is added to the batch/)).toBeInTheDocument();
+    const keys = vi.mocked(calls.create).mock.calls.map((call) => call[2]);
+    expect(keys).toHaveLength(2);
+    expect(keys[0]).not.toBe(keys[1]);
   });
 
   it('says that the permission is missing', async () => {

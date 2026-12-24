@@ -59,6 +59,18 @@ const type = (label: string, value: string) =>
 const find = () => fireEvent.click(screen.getByRole('button', { name: text.matchAction }));
 
 describe('WaterMatch', () => {
+  it('keeps the result when a salt field rounds the amount, not when the user changes it', async () => {
+    apiFetch.mockResolvedValue({ ...answer, mash: [{ salt: 'gypsum', amount_g: 3.45678 }] });
+    const { onApply, rerender } = setup();
+    type(text.matchMashWater, '15');
+    find();
+    await waitFor(() => expect(onApply).toHaveBeenCalledWith({ gypsum: 3.45678 }));
+    rerender({ gypsum: 3.457 });
+    expect(screen.getByText(text.matchApplied)).toBeTruthy();
+    rerender({ gypsum: 3.46 });
+    expect(screen.queryByText(text.matchApplied)).toBeNull();
+  });
+
   it('sends the iPad inputs, applies the mash salts and shows the server results', async () => {
     const { onApply, rerender } = setup();
     type(text.matchMashWater, '15,5');

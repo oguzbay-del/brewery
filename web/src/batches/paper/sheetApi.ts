@@ -9,8 +9,21 @@ interface AdditionLine {
   time_min?: number | null;
 }
 
-export type SheetHop = AdditionLine & { amount_kg: number; whirlpool_temp_c?: number | null };
+/** `amount_kg` is in liters for the extract forms (`co2_extract`, `isomerized_extract`). */
+export type SheetHop = AdditionLine & {
+  amount_kg: number;
+  form?: string | null;
+  whirlpool_temp_c?: number | null;
+};
 export type SheetMisc = AdditionLine & { amount: number; is_liquid?: boolean | null };
+export interface SheetWaterAddition {
+  id?: string | null;
+  agent: string;
+  /** `mash` (default), `sparge`, `boil`. */
+  stage?: string | null;
+  amount_kg: number;
+  concentration_pct?: number | null;
+}
 export type SheetYeast = AdditionLine & { packs?: number | null };
 
 /** The fields of `recipe_version_get` that the sheet shows. The server calculates the figures. */
@@ -35,6 +48,7 @@ export interface SheetVersion {
   hops?: SheetHop[];
   miscs?: SheetMisc[];
   yeasts?: SheetYeast[];
+  water_additions?: SheetWaterAddition[];
 }
 
 export interface SheetData {

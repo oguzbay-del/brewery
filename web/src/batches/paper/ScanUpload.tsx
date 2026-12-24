@@ -47,8 +47,9 @@ export function ScanUpload({
   const inputId = useId();
   const helpId = useId();
   const [phase, setPhase] = useState<Phase>({ kind: 'idle' });
-  // One key for each selected file, so that a second try does not make a second record.
-  const keys = useRef(new WeakMap<File, string>());
+  // One key for each selected file, so that a second try does not make a second record. The same
+  // key gives the same presigned URL again, so a new key is necessary after that URL expires.
+  const keys = useRef(new WeakMap<File, { value: string; expiresAt?: number }>());
   const previewUrl = phase.kind === 'saved' ? phase.url : null;
 
   useEffect(() => {
@@ -63,8 +64,11 @@ export function ScanUpload({
       return;
     }
     setPhase({ kind: 'uploading', percent: 0 });
-    const key = keys.current.get(file) ?? newUuid();
-    keys.current.set(file, key);
+    let key = keys.current.get(file);
+    if (!key || (key.expiresAt !== undefined && key.expiresAt <= Date.now())) {
+      key = { value: newUuid() };
+      keys.current.set(file, key);
+    }
     try {
       const created = await callbacks.create(
         workspaceId,
@@ -75,8 +79,9 @@ export function ScanUpload({
           sha256: await sha256Hex(file),
           size_bytes: file.size,
         },
-        key,
+        key.value,
       );
+      key.expiresAt = Date.parse(created.upload.expires_at);
       await callbacks.put(created.upload, file, (percent) =>
         setPhase({ kind: 'uploading', percent }),
       );
