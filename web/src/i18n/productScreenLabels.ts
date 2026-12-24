@@ -604,6 +604,7 @@ export function productionBoardLabels(translate: Translate): ProductionBoardLabe
     more: translate('ui.production_board.more'),
     cleaningStatus: translate('ui.production_board.cleaning_status'),
     unknownStatus: translate('ui.production_board.unknown_status'),
+    dataStale: (time) => translate('ui.production_board.data_stale', { time }),
     batchStages: {
       planned: translate('ui.production_board.batch_stage_planned'),
       brewing: translate('ui.production_board.batch_stage_brewing'),
