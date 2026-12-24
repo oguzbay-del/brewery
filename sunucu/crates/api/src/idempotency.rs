@@ -279,6 +279,16 @@ fn replay(status: i32, stored: &[u8]) -> Response {
     response
 }
 
+/// [`layer`] for routes whose clients do not have to send a key: a request without
+/// `Idempotency-Key` runs as usual, a request with a key has the replay safety of [`layer`].
+pub async fn optional_layer(State(state): State<AppState>, req: Request, next: Next) -> Response {
+    if req.headers().contains_key(&IDEMPOTENCY_KEY) {
+        layer(State(state), req, next).await
+    } else {
+        next.run(req).await
+    }
+}
+
 /// The middleware (see the module documentation).
 pub async fn layer(State(state): State<AppState>, req: Request, next: Next) -> Response {
     match handle(state, req, next).await {

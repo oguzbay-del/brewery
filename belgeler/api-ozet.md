@@ -107,9 +107,9 @@ Web checkout, customer portal and billing state
 | Yöntem | Yol | Açıklama | Yetki / ek adım | Idempotency-Key | If-Match |
 |---|---|---|---|---|---|
 | GET | `/v1/billing` | Billing state: access, plan, seats, subscriptions and the live source. |  |  |  |
-| POST | `/v1/billing/apple/sync` | Syncs a `StoreKit` 2 transaction after a purchase or a restore. The worker applies the change. | billing.manage |  |  |
-| POST | `/v1/billing/checkout` | Starts a web checkout (Paddle). Clients on iOS use `StoreKit` instead. | billing.manage |  |  |
-| POST | `/v1/billing/portal` | Opens a Paddle customer portal session for the web subscription of the workspace. | billing.manage |  |  |
+| POST | `/v1/billing/apple/sync` | Syncs a `StoreKit` 2 transaction after a purchase or a restore. The worker applies the change. | billing.manage | optional |  |
+| POST | `/v1/billing/checkout` | Starts a web checkout (Paddle). Clients on iOS use `StoreKit` instead. | billing.manage | optional |  |
+| POST | `/v1/billing/portal` | Opens a Paddle customer portal session for the web subscription of the workspace. | billing.manage | optional |  |
 
 ## containers
 
@@ -555,7 +555,7 @@ Hata gövdesi RFC 9457 ProblemDetails biçimindedir. Zorunlu alanlar: type, titl
 | Başlık | Kullanım |
 |---|---|
 | `ETag` | Strong entity tag: the record version (yanıt başlığı) |
-| `Idempotency-Key` | Client generated key (ADR-0008 rule 6); the server returns 428 without it (bazı operasyonlarda zorunlu, bazılarında isteğe bağlı) |
+| `Idempotency-Key` | Client generated key (ADR-0008 rule 6); with it, the server replays the first answer for 24 hours (bazı operasyonlarda zorunlu, bazılarında isteğe bağlı) |
 | `If-Match` | Version `ETag` of the batch (bazı operasyonlarda zorunlu, bazılarında isteğe bağlı) |
 | `If-None-Match` | Version `ETag` the client holds (isteğe bağlı) |
 | `Last-Event-ID` | Last event id the client saw; the server replays what followed (one hour) (isteğe bağlı) |

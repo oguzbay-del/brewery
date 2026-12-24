@@ -213,6 +213,65 @@ async fn checkout_returns_the_provider_address(pool: PgPool) {
     assert_eq!(sent["custom_data"]["workspace_id"], w.ws.to_string());
 }
 
+async fn post_keyed(w: &World, path: &str, body: &Value, key: &str) -> support::Reply {
+    let mut r = json_post(path, w.user, None, body);
+    r.headers_mut()
+        .insert("idempotency-key", key.parse().unwrap());
+    send(&w.app, r).await
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn billing_posts_replay_the_answer_of_a_key(pool: PgPool) {
+    let w = world(pool, true, &["billing.manage"]).await;
+    let body = json!({"workspace_id": w.ws, "plan": "home"});
+
+    let first = post_keyed(&w, "/v1/billing/checkout", &body, "k-checkout").await;
+    let again = post_keyed(&w, "/v1/billing/checkout", &body, "k-checkout").await;
+    assert_eq!(first.status, StatusCode::OK, "{}", first.body);
+    assert_eq!(again.status, StatusCode::OK);
+    assert_eq!(again.body, first.body);
+    assert_eq!(again.header("idempotent-replayed"), "true");
+    assert_eq!(w.seen.lock().unwrap().len(), 1, "one call to the provider");
+
+    // The same key with another request is refused, also on the other billing routes.
+    let other = json!({"workspace_id": w.ws, "plan": "business"});
+    for (path, body) in [
+        ("/v1/billing/checkout", other),
+        ("/v1/billing/portal", json!({"workspace_id": w.ws})),
+        (
+            "/v1/billing/apple/sync",
+            json!({"workspace_id": w.ws, "signed_transaction": "a.b.c"}),
+        ),
+    ] {
+        let r = post_keyed(&w, path, &body, "k-checkout").await;
+        assert_eq!(r.status, StatusCode::UNPROCESSABLE_ENTITY, "{path}");
+        assert_eq!(r.body["code"], "idempotency_mismatch", "{path}");
+    }
+
+    add_subscription(&w, "web", Some("ctm_9")).await;
+    let portal = json!({"workspace_id": w.ws});
+    let first = post_keyed(&w, "/v1/billing/portal", &portal, "k-portal").await;
+    let again = post_keyed(&w, "/v1/billing/portal", &portal, "k-portal").await;
+    assert_eq!(again.body, first.body);
+    assert_eq!(again.header("idempotent-replayed"), "true");
+    assert_eq!(w.seen.lock().unwrap().len(), 2);
+
+    // A refused request releases its key; a client without a key continues to work.
+    let refused = post_keyed(&w, "/v1/billing/checkout", &body, "k-refused").await;
+    assert_eq!(refused.status, StatusCode::CONFLICT);
+    let keys: i64 = sqlx::query_scalar("SELECT count(*) FROM idempotency_keys WHERE key = $1")
+        .bind("k-refused")
+        .fetch_one(&w.pool)
+        .await
+        .unwrap();
+    assert_eq!(keys, 0);
+    for _ in 0..2 {
+        let r = post_json(&w, "/v1/billing/portal", &portal).await;
+        assert_eq!(r.status, StatusCode::OK);
+    }
+    assert_eq!(w.seen.lock().unwrap().len(), 4);
+}
+
 #[sqlx::test(migrator = "db::MIGRATOR")]
 async fn checkout_rules(pool: PgPool) {
     let w = world(pool, true, &["billing.manage"]).await;

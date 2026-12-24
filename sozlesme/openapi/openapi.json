@@ -18953,6 +18953,20 @@
     "/v1/billing/apple/sync": {
       "post": {
         "operationId": "billing_apple_sync",
+        "parameters": [
+          {
+            "description": "Client generated key (ADR-0008 rule 6); with it, the server replays the first answer for 24 hours",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -19084,6 +19098,16 @@
                       "title": "Conflict",
                       "type": "/errors/conflict"
                     }
+                  },
+                  "idempotency_in_progress": {
+                    "summary": "Request with this idempotency key is in progress",
+                    "value": {
+                      "code": "idempotency_in_progress",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 409,
+                      "title": "Request with this idempotency key is in progress",
+                      "type": "/errors/idempotency_in_progress"
+                    }
                   }
                 },
                 "schema": {
@@ -19091,7 +19115,16 @@
                 }
               }
             },
-            "description": "Conflict"
+            "description": "Conflict; Request with this idempotency key is in progress",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying",
+                "schema": {
+                  "minimum": 0,
+                  "type": "integer"
+                }
+              }
+            }
           },
           "415": {
             "content": {
@@ -19119,6 +19152,16 @@
             "content": {
               "application/problem+json": {
                 "examples": {
+                  "idempotency_mismatch": {
+                    "summary": "Idempotency key reused with a different request",
+                    "value": {
+                      "code": "idempotency_mismatch",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 422,
+                      "title": "Idempotency key reused with a different request",
+                      "type": "/errors/idempotency_mismatch"
+                    }
+                  },
                   "validation_failed": {
                     "summary": "Validation failed",
                     "value": {
@@ -19145,7 +19188,7 @@
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Idempotency key reused with a different request; Validation failed"
           },
           "426": {
             "content": {
@@ -19284,6 +19327,20 @@
     "/v1/billing/checkout": {
       "post": {
         "operationId": "billing_checkout",
+        "parameters": [
+          {
+            "description": "Client generated key (ADR-0008 rule 6); with it, the server replays the first answer for 24 hours",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -19415,6 +19472,16 @@
                       "title": "Conflict",
                       "type": "/errors/conflict"
                     }
+                  },
+                  "idempotency_in_progress": {
+                    "summary": "Request with this idempotency key is in progress",
+                    "value": {
+                      "code": "idempotency_in_progress",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 409,
+                      "title": "Request with this idempotency key is in progress",
+                      "type": "/errors/idempotency_in_progress"
+                    }
                   }
                 },
                 "schema": {
@@ -19422,7 +19489,16 @@
                 }
               }
             },
-            "description": "Conflict"
+            "description": "Conflict; Request with this idempotency key is in progress",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying",
+                "schema": {
+                  "minimum": 0,
+                  "type": "integer"
+                }
+              }
+            }
           },
           "415": {
             "content": {
@@ -19450,6 +19526,16 @@
             "content": {
               "application/problem+json": {
                 "examples": {
+                  "idempotency_mismatch": {
+                    "summary": "Idempotency key reused with a different request",
+                    "value": {
+                      "code": "idempotency_mismatch",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 422,
+                      "title": "Idempotency key reused with a different request",
+                      "type": "/errors/idempotency_mismatch"
+                    }
+                  },
                   "validation_failed": {
                     "summary": "Validation failed",
                     "value": {
@@ -19476,7 +19562,7 @@
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Idempotency key reused with a different request; Validation failed"
           },
           "426": {
             "content": {
@@ -19615,6 +19701,20 @@
     "/v1/billing/portal": {
       "post": {
         "operationId": "billing_portal",
+        "parameters": [
+          {
+            "description": "Client generated key (ADR-0008 rule 6); with it, the server replays the first answer for 24 hours",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -19746,6 +19846,16 @@
                       "title": "Conflict",
                       "type": "/errors/conflict"
                     }
+                  },
+                  "idempotency_in_progress": {
+                    "summary": "Request with this idempotency key is in progress",
+                    "value": {
+                      "code": "idempotency_in_progress",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 409,
+                      "title": "Request with this idempotency key is in progress",
+                      "type": "/errors/idempotency_in_progress"
+                    }
                   }
                 },
                 "schema": {
@@ -19753,7 +19863,16 @@
                 }
               }
             },
-            "description": "Conflict"
+            "description": "Conflict; Request with this idempotency key is in progress",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying",
+                "schema": {
+                  "minimum": 0,
+                  "type": "integer"
+                }
+              }
+            }
           },
           "415": {
             "content": {
@@ -19776,6 +19895,28 @@
               }
             },
             "description": "Unsupported media type"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "idempotency_mismatch": {
+                    "summary": "Idempotency key reused with a different request",
+                    "value": {
+                      "code": "idempotency_mismatch",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 422,
+                      "title": "Idempotency key reused with a different request",
+                      "type": "/errors/idempotency_mismatch"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Idempotency key reused with a different request"
           },
           "426": {
             "content": {

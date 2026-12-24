@@ -30,6 +30,7 @@ use uuid::Uuid;
 use crate::{
     AppState, RequestContext, authenticated,
     error::{ApiError, ApiJson, ApiQuery, ApiResult, ErrorCode, FieldIssue},
+    idempotent_if_keyed,
     subscription::{SubscriptionState, state_view},
 };
 
@@ -293,13 +294,18 @@ pub struct AppleSyncView {
 
 /// Routes of this module.
 pub fn routes(state: &AppState) -> Router<AppState> {
-    authenticated(
+    // The key is optional: the clients of these routes do not send it yet. These routes have
+    // no workspace in the path, so a key belongs to the user (ADR-0008 rule 6).
+    let keyed = idempotent_if_keyed(
         state,
         Router::new()
-            .route("/v1/billing", get(billing_get))
             .route("/v1/billing/checkout", post(billing_checkout))
             .route("/v1/billing/portal", post(billing_portal))
             .route("/v1/billing/apple/sync", post(billing_apple_sync)),
+    );
+    authenticated(
+        state,
+        keyed.merge(Router::new().route("/v1/billing", get(billing_get))),
     )
 }
 
@@ -358,6 +364,7 @@ pub async fn billing_get(
     path = "/v1/billing/checkout",
     tag = "billing",
     operation_id = "billing_checkout",
+    params(("Idempotency-Key" = Option<String>, Header, description = "Client generated key (ADR-0008 rule 6); with it, the server replays the first answer for 24 hours")),
     request_body = CheckoutRequest,
     responses((
         status = 200,
@@ -409,6 +416,7 @@ pub async fn billing_checkout(
     path = "/v1/billing/portal",
     tag = "billing",
     operation_id = "billing_portal",
+    params(("Idempotency-Key" = Option<String>, Header, description = "Client generated key (ADR-0008 rule 6); with it, the server replays the first answer for 24 hours")),
     request_body = PortalRequest,
     responses((
         status = 200,
@@ -453,6 +461,7 @@ pub async fn billing_portal(
     path = "/v1/billing/apple/sync",
     tag = "billing",
     operation_id = "billing_apple_sync",
+    params(("Idempotency-Key" = Option<String>, Header, description = "Client generated key (ADR-0008 rule 6); with it, the server replays the first answer for 24 hours")),
     request_body = AppleSyncRequest,
     responses((
         status = 200,
@@ -509,8 +518,9 @@ fn sync_error(e: &SyncError) -> ApiError {
 
 mod spec {
     use crate::error::ErrorCode::{
-        BillingUnavailable, Conflict, Forbidden, Internal, MalformedRequest, NotFound, RateLimited,
-        Unauthenticated, Unavailable, UnsupportedMediaType, UpgradeRequired, ValidationFailed,
+        BillingUnavailable, Conflict, Forbidden, IdempotencyInProgress, IdempotencyMismatch,
+        Internal, MalformedRequest, NotFound, RateLimited, Unauthenticated, Unavailable,
+        UnsupportedMediaType, UpgradeRequired, ValidationFailed,
     };
     use crate::openapi::{OperationSpec, op};
 
@@ -539,6 +549,8 @@ mod spec {
                 Forbidden,
                 NotFound,
                 Conflict,
+                IdempotencyInProgress,
+                IdempotencyMismatch,
                 UnsupportedMediaType,
                 ValidationFailed,
                 UpgradeRequired,
@@ -558,6 +570,8 @@ mod spec {
                 Forbidden,
                 NotFound,
                 Conflict,
+                IdempotencyInProgress,
+                IdempotencyMismatch,
                 UnsupportedMediaType,
                 UpgradeRequired,
                 RateLimited,
@@ -576,6 +590,8 @@ mod spec {
                 Forbidden,
                 NotFound,
                 Conflict,
+                IdempotencyInProgress,
+                IdempotencyMismatch,
                 UnsupportedMediaType,
                 ValidationFailed,
                 UpgradeRequired,

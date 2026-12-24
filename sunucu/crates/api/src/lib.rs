@@ -191,6 +191,14 @@ pub fn idempotent(state: &AppState, routes: Router<AppState>) -> Router<AppState
     routes.route_layer(from_fn_with_state(state.clone(), idempotency::layer))
 }
 
+/// [`idempotent`] for `POST` routes that accept a request without `Idempotency-Key`.
+pub fn idempotent_if_keyed(state: &AppState, routes: Router<AppState>) -> Router<AppState> {
+    routes.route_layer(from_fn_with_state(
+        state.clone(),
+        idempotency::optional_layer,
+    ))
+}
+
 /// Builds the service router: the routes of every module in [`modules::MODULES`] plus `extra`
 /// (more routes already wrapped with [`authenticated`] / [`idempotent`]), under the shared layers:
 /// request id and trace, rate limit, minimum app version and the 1 MiB body limit.
