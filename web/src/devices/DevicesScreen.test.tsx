@@ -44,6 +44,17 @@ describe('DevicesScreen', () => {
     expect(await screen.findByText('No devices.')).toBeInTheDocument();
   });
 
+  it('shows the name of the device kind, not its code', async () => {
+    api.listDevices.mockResolvedValue({
+      items: [{ id: 'd-1', name: 'Tank one', kind: 'ispindel', version: 1 }],
+      next_cursor: null,
+    });
+    render(<DevicesScreen workspaceId="ws-1" />);
+    const row = (await screen.findByText('Tank one')).closest('li');
+    expect(row).toHaveTextContent('iSpindel');
+    expect(row?.textContent).not.toContain('ispindel');
+  });
+
   it('shows ready devices', async () => {
     api.listDevices.mockResolvedValue({
       items: [{ id: 'd-1', name: 'Tank one', kind: 'ispindel', version: 1 }],

@@ -60,6 +60,14 @@ export function scanResolve(workspaceId: string, code: string): Promise<ScanReso
   });
 }
 
+/** `scan_status`: `code` is the scanned text. The same status again is a no-op on the server. */
+export function changeStatus(
+  workspaceId: string,
+  body: components['schemas']['ScanStatusBody'],
+): Promise<Container> {
+  return apiFetch<Container>(`${base(workspaceId)}/scan/status`, { method: 'POST', body });
+}
+
 export function createContainers(
   workspaceId: string,
   body: components['schemas']['CreateContainers'],

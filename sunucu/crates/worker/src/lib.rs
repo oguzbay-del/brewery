@@ -7,6 +7,7 @@ pub mod audit_anchor;
 pub mod background;
 pub mod export;
 pub mod maintenance;
+pub mod paddle_api;
 pub mod report;
 pub mod retention;
 pub mod support_anonymize;
