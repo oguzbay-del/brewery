@@ -191,3 +191,100 @@ pub async fn build(
     };
     Ok((built, widgets))
 }
+
+#[cfg(test)]
+mod tests {
+    #[allow(clippy::unwrap_used)]
+    use super::*;
+
+    fn summary() -> ProductionSummary {
+        ProductionSummary {
+            from: NaiveDate::from_ymd_opt(2025, 1, 1).unwrap(),
+            to: NaiveDate::from_ymd_opt(2025, 3, 31).unwrap(),
+            batch_count: 42,
+            total_volume_l: 1234.5,
+            stage_counts: vec![
+                ("planned".to_owned(), 5),
+                ("brewing".to_owned(), 3),
+                ("fermenting".to_owned(), 7),
+                ("conditioning".to_owned(), 4),
+                ("packaging".to_owned(), 6),
+                ("completed".to_owned(), 15),
+                ("cancelled".to_owned(), 2),
+            ],
+        }
+    }
+
+    #[test]
+    fn day_returns_date_for_valid_string() {
+        let params = json!({"from": "2025-01-15"});
+        let result = day(&params, "from").unwrap();
+        assert_eq!(result, NaiveDate::from_ymd_opt(2025, 1, 15).unwrap());
+    }
+
+    #[test]
+    fn day_returns_error_when_key_is_missing() {
+        let params = json!({});
+        let result = day(&params, "from");
+        assert!(result.is_err());
+        let msg = result.unwrap_err().to_string();
+        assert!(msg.contains("from"));
+    }
+
+    #[test]
+    fn day_returns_error_for_invalid_text() {
+        let params = json!({"from": "not-a-date"});
+        let result = day(&params, "from");
+        assert!(result.is_err());
+        let msg = result.unwrap_err().to_string();
+        assert!(msg.contains("from"));
+    }
+
+    #[test]
+    fn widgets_with_empty_summary() {
+        let s = ProductionSummary {
+            from: NaiveDate::from_ymd_opt(2025, 1, 1).unwrap(),
+            to: NaiveDate::from_ymd_opt(2025, 1, 1).unwrap(),
+            batch_count: 0,
+            total_volume_l: 0.0,
+            stage_counts: vec![],
+        };
+        let w = widgets(&s);
+        assert_eq!(w.len(), 3);
+        assert_eq!(w[0]["value"], json!(0));
+        assert_eq!(w[1]["value"], json!(0.0));
+        assert_eq!(w[2]["items"], json!([]));
+    }
+
+    #[test]
+    fn widgets_with_filled_summary() {
+        let s = summary();
+        let w = widgets(&s);
+        assert_eq!(w.len(), 3);
+        assert_eq!(w[0]["id"], json!("batch_count"));
+        assert_eq!(w[0]["value"], json!(42));
+        assert_eq!(w[1]["id"], json!("total_volume_l"));
+        assert_eq!(w[1]["value"], json!(1234.5));
+        assert_eq!(w[2]["id"], json!("status_counts"));
+        assert_eq!(w[2]["items"].as_array().unwrap().len(), 7);
+        assert_eq!(w[2]["items"][0], json!({"status": "planned", "count": 5}));
+    }
+
+    #[test]
+    fn summary_csv_has_header_and_range_lines() {
+        let s = summary();
+        let csv_text = summary_csv(&s);
+        assert!(csv_text.starts_with("section,key,value\n"));
+        assert!(csv_text.contains("range,from,2025-01-01\n"));
+        assert!(csv_text.contains("range,to,2025-03-31\n"));
+    }
+
+    #[test]
+    fn summary_csv_has_summary_and_status_lines() {
+        let s = summary();
+        let csv_text = summary_csv(&s);
+        assert!(csv_text.contains("summary,batch_count,42\n"));
+        assert!(csv_text.contains("status,planned,5\n"));
+        assert!(csv_text.contains("status,cancelled,2\n"));
+    }
+}
