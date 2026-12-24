@@ -907,7 +907,8 @@ export interface paths {
         head?: never;
         /**
          * Changes an alert rule. An escalation chain also requires `workspace.manage`; a chain with
-         *     steps also requires Business mode.
+         *     steps also requires Business mode. `If-Match` is optional; a stale version gives `412` with the
+         *     current rule.
          */
         patch: operations["alertrule_update"];
         trace?: never;
@@ -2309,7 +2310,8 @@ export interface paths {
         get: operations["notificationshift_list"];
         /**
          * Replaces the full list of on-call shift windows. A stored shift that is not in the list is
-         *     deleted. Business mode only. `If-Match` must hold the list version of `notificationshift_list`
+         *     deleted; a shift that an escalation step of a rule names cannot be deleted (`409`). Business
+         *     mode only. `If-Match` must hold the list version of `notificationshift_list`
          *     (`428` without it, `412` with the current list when another write came first).
          */
         put: operations["notificationshift_put"];
@@ -17747,7 +17749,10 @@ export interface operations {
     alertrule_update: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Version `ETag` of the rule */
+                "If-Match"?: string | null;
+            };
             path: {
                 /** @description Workspace */
                 workspace_id: string;
@@ -17829,6 +17834,15 @@ export interface operations {
             };
             /** @description Conflict */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Version mismatch */
+            412: {
                 headers: {
                     [name: string]: unknown;
                 };

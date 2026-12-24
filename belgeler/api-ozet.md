@@ -258,11 +258,11 @@ Notification inbox, preferences and alert rules
 | GET | `/v1/workspaces/{workspace_id}/alert-rules` | The alert rules of the workspace. | recipe.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/alert-rules` | Creates an alert rule. An escalation chain also requires `workspace.manage` and Business mode. The worker sends each step `after_minutes` after the alert, until a notification of the alert is approved, ignored or closed. | batch.record | required |  |
 | DELETE | `/v1/workspaces/{workspace_id}/alert-rules/{id}` | Deletes an alert rule. | batch.record |  |  |
-| PATCH | `/v1/workspaces/{workspace_id}/alert-rules/{id}` | Changes an alert rule. An escalation chain also requires `workspace.manage`; a chain with steps also requires Business mode. | batch.record |  |  |
+| PATCH | `/v1/workspaces/{workspace_id}/alert-rules/{id}` | Changes an alert rule. An escalation chain also requires `workspace.manage`; a chain with steps also requires Business mode. `If-Match` is optional; a stale version gives `412` with the current rule. | batch.record |  | optional |
 | GET | `/v1/workspaces/{workspace_id}/me/notification-preferences` | The notification preferences of the caller. Defaults when nothing is saved. |  |  |  |
 | PUT | `/v1/workspaces/{workspace_id}/me/notification-preferences` | Changes the notification preferences of the caller. |  |  |  |
 | GET | `/v1/workspaces/{workspace_id}/notification-shifts` | The on-call shift windows of the workspace, oldest first. |  |  |  |
-| PUT | `/v1/workspaces/{workspace_id}/notification-shifts` | Replaces the full list of on-call shift windows. A stored shift that is not in the list is deleted. Business mode only. `If-Match` must hold the list version of `notificationshift_list` (`428` without it, `412` with the current list when another write came first). | workspace.manage | required | required |
+| PUT | `/v1/workspaces/{workspace_id}/notification-shifts` | Replaces the full list of on-call shift windows. A stored shift that is not in the list is deleted; a shift that an escalation step of a rule names cannot be deleted (`409`). Business mode only. `If-Match` must hold the list version of `notificationshift_list` (`428` without it, `412` with the current list when another write came first). | workspace.manage | required | required |
 | GET | `/v1/workspaces/{workspace_id}/notifications` | The inbox of the caller, newest first. |  |  |  |
 | POST | `/v1/workspaces/{workspace_id}/notifications/{id}/actions` | Approves, postpones or ignores a notification. |  |  |  |
 
@@ -556,7 +556,7 @@ Hata gövdesi RFC 9457 ProblemDetails biçimindedir. Zorunlu alanlar: type, titl
 |---|---|
 | `ETag` | Strong entity tag: the record version (yanıt başlığı) |
 | `Idempotency-Key` | Client generated key (ADR-0008 rule 6); with it, the server replays the first answer for 24 hours (bazı operasyonlarda zorunlu, bazılarında isteğe bağlı) |
-| `If-Match` | Version `ETag` of the batch (bazı operasyonlarda zorunlu, bazılarında isteğe bağlı) |
+| `If-Match` | Version `ETag` of the rule (bazı operasyonlarda zorunlu, bazılarında isteğe bağlı) |
 | `If-None-Match` | Version `ETag` the client holds (isteğe bağlı) |
 | `Last-Event-ID` | Last event id the client saw; the server replays what followed (one hour) (isteğe bağlı) |
 | `Location` | Web app address (yanıt başlığı) |

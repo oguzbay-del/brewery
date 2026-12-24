@@ -28705,6 +28705,18 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "description": "Version `ETag` of the rule",
+            "in": "header",
+            "name": "If-Match",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
           }
         ],
         "requestBody": {
@@ -28861,6 +28873,32 @@
               }
             },
             "description": "Conflict"
+          },
+          "412": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "version_mismatch": {
+                    "summary": "Version mismatch",
+                    "value": {
+                      "code": "version_mismatch",
+                      "current": {
+                        "id": "…",
+                        "version": 5
+                      },
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 412,
+                      "title": "Version mismatch",
+                      "type": "/errors/version_mismatch"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Version mismatch"
           },
           "413": {
             "content": {
@@ -29053,7 +29091,7 @@
             "bearer": []
           }
         ],
-        "summary": "Changes an alert rule. An escalation chain also requires `workspace.manage`; a chain with\nsteps also requires Business mode.",
+        "summary": "Changes an alert rule. An escalation chain also requires `workspace.manage`; a chain with\nsteps also requires Business mode. `If-Match` is optional; a stale version gives `412` with the\ncurrent rule.",
         "tags": [
           "notifications"
         ],
@@ -68243,7 +68281,7 @@
             "bearer": []
           }
         ],
-        "summary": "Replaces the full list of on-call shift windows. A stored shift that is not in the list is\ndeleted. Business mode only. `If-Match` must hold the list version of `notificationshift_list`\n(`428` without it, `412` with the current list when another write came first).",
+        "summary": "Replaces the full list of on-call shift windows. A stored shift that is not in the list is\ndeleted; a shift that an escalation step of a rule names cannot be deleted (`409`). Business\nmode only. `If-Match` must hold the list version of `notificationshift_list`\n(`428` without it, `412` with the current list when another write came first).",
         "tags": [
           "notifications"
         ],

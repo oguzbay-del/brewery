@@ -98,12 +98,6 @@ impl Condition {
         }
     }
 
-    /// Start of the cooldown window that holds `now`.
-    #[must_use]
-    pub fn window_start(&self, now: DateTime<Utc>) -> DateTime<Utc> {
-        DateTime::from_timestamp(self.window(now) * self.cooldown_min * 60, 0).unwrap_or(now)
-    }
-
     /// Number of the cooldown window that holds `now`. Notifications of one rule in one window
     /// share a dedupe key.
     #[must_use]
@@ -173,7 +167,11 @@ pub async fn evaluate_batch(
             "value": value,
         });
         let ids = (workspace_id, rule_id, batch_id);
-        let chain = escalation::open(conn, ids, rule_cond.window_start(now)).await?;
+        let cooldown = escalation::Cooldown {
+            number: window,
+            minutes: rule_cond.cooldown_min,
+        };
+        let chain = escalation::open(conn, ids, cooldown).await?;
         let mut alerted = 0;
         for member in &members {
             let n = NewNotification {
