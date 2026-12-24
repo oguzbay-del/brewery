@@ -1,7 +1,14 @@
 import { resolveLocale } from '../../i18n/catalog';
 import type { E45Text } from './E45Screen';
 
-const text: Record<'tr' | 'en', E45Text> = {
+/** Names of the server codes of a tour row. An unknown code shows as it is. */
+export interface E45RouteText extends E45Text {
+  statuses: Record<string, string>;
+  alertCodes: Record<string, string>;
+  severities: Record<string, string>;
+}
+
+const text: Record<'tr' | 'en', E45RouteText> = {
   en: {
     title: 'Daily tank tour',
     description: 'Review tank occupancy, recent measurements and alerts.',
@@ -22,6 +29,26 @@ const text: Record<'tr' | 'en', E45Text> = {
     errorTitle: 'The tank tour could not be loaded.',
     retryLabel: 'Try again',
     permissionTitle: 'You do not have permission to view the tank tour.',
+    statuses: {
+      empty: 'Empty',
+      planned: 'Planned',
+      brewing: 'Brewing',
+      fermenting: 'Fermenting',
+      conditioning: 'Conditioning',
+      packaging: 'Packaging',
+      completed: 'Completed',
+      cancelled: 'Cancelled',
+    },
+    alertCodes: {
+      stale_measurement: 'Old measurement',
+      temperature_out_of_range: 'Temperature out of range',
+      overdue_task: 'Task overdue',
+    },
+    severities: {
+      info: 'Information',
+      warning: 'Warning',
+      critical: 'Critical',
+    },
   },
   tr: {
     title: 'Günlük tank turu',
@@ -43,9 +70,29 @@ const text: Record<'tr' | 'en', E45Text> = {
     errorTitle: 'Tank turu yüklenemedi.',
     retryLabel: 'Tekrar dene',
     permissionTitle: 'Tank turunu görme yetkiniz yok.',
+    statuses: {
+      empty: 'Boş',
+      planned: 'Planlı',
+      brewing: 'Demlemede',
+      fermenting: 'Fermantasyonda',
+      conditioning: 'Olgunlaşmada',
+      packaging: 'Paketlemede',
+      completed: 'Tamamlandı',
+      cancelled: 'İptal',
+    },
+    alertCodes: {
+      stale_measurement: 'Ölçüm eski',
+      temperature_out_of_range: 'Sıcaklık sınır dışında',
+      overdue_task: 'Görev gecikti',
+    },
+    severities: {
+      info: 'Bilgi',
+      warning: 'Uyarı',
+      critical: 'Kritik',
+    },
   },
 };
 
-export function e45Text(locale = resolveLocale()): E45Text {
+export function e45Text(locale = resolveLocale()): E45RouteText {
   return text[locale];
 }

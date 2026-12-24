@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ApiError } from '../../api/errors';
+import { formatDateTime } from '../../i18n/dates';
+import { useLocale } from '../../i18n/locale';
 import { Callout, StateView } from '../../kit';
 import { listRecallContainers, type RecallContainerPage } from './api';
 import './traceability.css';
@@ -22,6 +24,8 @@ export interface LotTraceabilityLabels {
   note: string;
   unknown: string;
   volumeUnit: string;
+  /** Names of the container status codes. An unknown code shows as it is. */
+  statuses?: Record<string, string>;
 }
 
 export interface LotTraceabilityProps {
@@ -47,6 +51,7 @@ export default function LotTraceability({
   canRead,
   labels,
 }: LotTraceabilityProps) {
+  const locale = useLocale();
   const resource = JSON.stringify([workspaceId, lotId]);
   const [pagination, setPagination] = useState<{
     resource: string;
@@ -129,13 +134,15 @@ export default function LotTraceability({
                 <tr key={container.id}>
                   <td>{container.serial_number}</td>
                   <td>{container.package_type_name}</td>
-                  <td>{container.status}</td>
+                  <td>{labels.statuses?.[container.status] ?? container.status}</td>
                   <td>
                     {numberValue(container.volume_l, labels.unknown)} {labels.volumeUnit}
                   </td>
                   <td>
                     {container.filled_at ? (
-                      <time dateTime={container.filled_at}>{container.filled_at}</time>
+                      <time dateTime={container.filled_at}>
+                        {formatDateTime(container.filled_at, locale)}
+                      </time>
                     ) : (
                       labels.unknown
                     )}

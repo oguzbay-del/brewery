@@ -36,3 +36,8 @@
   border-radius: var(--radius-md);
   background: var(--card);
 }
+
+/* The step list and "Add step" each take the full row; side by side the button moves away. */
+.screen-e27 .kit-field-group-fields {
+  grid-template-columns: minmax(0, 1fr);
+}
