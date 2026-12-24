@@ -14,7 +14,7 @@ type RouteText = E39Text & {
 const text: Record<'tr' | 'en', RouteText> = {
   en: {
     title: 'Tank movements',
-    description: 'Record a transfer or split between two tanks.',
+    description: 'Record a transfer, split or merge between two tanks.',
     modeLabel: 'Movement',
     modeOptions: { transfer: 'Transfer', split: 'Split', merge: 'Merge' },
     sourceLabel: 'Source tank',
@@ -40,7 +40,7 @@ const text: Record<'tr' | 'en', RouteText> = {
     blockedDescription: 'The server operation is not connected.',
     successTitle: 'Tank movement recorded.',
     limits:
-      'A split leaves some liquid in the source and moves the rest to one empty, clean tank. Merging is not available yet.',
+      'Transfer and split need an empty, clean destination tank. Merge needs a destination tank that holds a batch of the same recipe version: that batch stays, and the source batch closes as merged when its last liquid moves.',
     requestError: 'The movement could not be recorded.',
     uncertain:
       'The server may have received this movement. Check the same request before starting another.',
@@ -50,13 +50,26 @@ const text: Record<'tr' | 'en', RouteText> = {
     check: 'Check the same request',
     fieldErrors: {
       split_needs_remaining_volume: 'A split must leave liquid in the source tank.',
+      same_vessel: 'Choose different source and destination tanks.',
+      out_of_range: 'Enter a positive volume.',
+      in_future: 'The time cannot be in the future.',
+      source_batch_mismatch: 'The source tank now holds a different batch.',
+      source_occupancy_unavailable: 'The source tank holds no batch at this time.',
+      below_volume_precision: 'The volume is too small to record.',
+      vessel_occupied: 'The destination tank is not empty.',
+      vessel_not_clean: 'The destination tank is not clean. Record its cleaning first.',
+      target_occupancy_unavailable:
+        'The destination tank holds no batch at this time. A merge needs an occupied tank.',
+      recipe_version_mismatch:
+        'The destination tank holds a batch of a different recipe version. Only batches of the same recipe version can merge.',
+      batch_closed: 'The batch is closed.',
       source_volume_exceeded: 'The source tank does not have that much liquid.',
       target_capacity_exceeded: 'The destination tank cannot hold that volume.',
     },
   },
   tr: {
     title: 'Tank hareketleri',
-    description: 'İki tank arasında transfer veya bölme kaydedin.',
+    description: 'İki tank arasında transfer, bölme veya birleştirme kaydedin.',
     modeLabel: 'Hareket',
     modeOptions: { transfer: 'Transfer', split: 'Bölme', merge: 'Birleştirme' },
     sourceLabel: 'Kaynak tank',
@@ -82,7 +95,7 @@ const text: Record<'tr' | 'en', RouteText> = {
     blockedDescription: 'Sunucu işlemi bağlı değil.',
     successTitle: 'Tank hareketi kaydedildi.',
     limits:
-      'Bölmede sıvının bir kısmı kaynakta kalır, diğer kısmı tek bir boş ve temiz tanka gider. Birleştirme henüz kullanılamıyor.',
+      'Transfer ve bölme için boş ve temiz bir hedef tank gerekir. Birleştirme için hedef tankta aynı tarif sürümünden bir parti olmalıdır: o parti kalır, kaynak parti son sıvısı taşındığında birleştirilmiş olarak kapanır.',
     requestError: 'Hareket kaydedilemedi.',
     uncertain:
       'İstek sunucuya ulaşmış olabilir. Yeni hareket başlatmadan önce aynı isteği kontrol edin.',
@@ -91,6 +104,19 @@ const text: Record<'tr' | 'en', RouteText> = {
     check: 'Aynı isteği kontrol et',
     fieldErrors: {
       split_needs_remaining_volume: 'Bölmede kaynak tankta sıvı kalmalıdır.',
+      same_vessel: 'Kaynak ve hedef için farklı tanklar seçin.',
+      out_of_range: 'Sıfırdan büyük bir hacim girin.',
+      in_future: 'Zaman gelecekte olamaz.',
+      source_batch_mismatch: 'Kaynak tankta artık başka bir parti var.',
+      source_occupancy_unavailable: 'Kaynak tankta bu zamanda parti yok.',
+      below_volume_precision: 'Hacim kaydedilemeyecek kadar küçük.',
+      vessel_occupied: 'Hedef tank boş değil.',
+      vessel_not_clean: 'Hedef tank temiz değil. Önce temizliğini kaydedin.',
+      target_occupancy_unavailable:
+        'Hedef tankta bu zamanda parti yok. Birleştirme için dolu bir tank gerekir.',
+      recipe_version_mismatch:
+        'Hedef tanktaki parti farklı bir tarif sürümünden. Yalnız aynı tarif sürümündeki partiler birleştirilebilir.',
+      batch_closed: 'Parti kapalı.',
       source_volume_exceeded: 'Kaynak tankta bu kadar sıvı yok.',
       target_capacity_exceeded: 'Hedef tank bu hacmi alamaz.',
     },

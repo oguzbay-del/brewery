@@ -182,3 +182,14 @@
     inline-size: 100%;
   }
 }
+
+/* The thin share fill of a fermentable row. It does not sit behind text. */
+.recipe-version-reader__share {
+  display: flex;
+  block-size: var(--space-1);
+}
+
+.recipe-version-reader__share span {
+  border-radius: var(--radius-pill);
+  background: var(--tint);
+}

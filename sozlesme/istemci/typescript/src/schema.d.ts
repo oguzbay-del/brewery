@@ -1002,7 +1002,7 @@ export interface paths {
         /** Lists the batches of the workspace. */
         get: operations["batch_list"];
         put?: never;
-        /** Starts a batch from an approved recipe version and writes its steps. */
+        /** Starts a batch from an approved or released recipe version and writes its steps. */
         post: operations["batch_create"];
         delete?: never;
         options?: never;
@@ -1112,7 +1112,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Lists the deviation records of a batch. */
+        /** Lists the deviation records of a batch. Business mode only. */
         get: operations["batchdeviation_list"];
         put?: never;
         post?: never;
@@ -1135,7 +1135,10 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Changes the status or the note of a deviation record. A resolved record cannot be reopened. */
+        /**
+         * Changes the status or the note of a deviation record. A resolved record cannot be reopened.
+         *     Business mode only.
+         */
         patch: operations["batchdeviation_update"];
         trace?: never;
     };
@@ -2621,6 +2624,26 @@ export interface paths {
         get: operations["recipe_version_compare"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/recipe-versions/{id}/cost": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Calculates the cost of a recipe version with the engine batch cost: FIFO stock lots, the last
+         *     purchase price for the part that the stock does not cover, cost per litre of the batch volume.
+         */
+        post: operations["recipe_version_cost"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4944,7 +4967,7 @@ export interface components {
              */
             resolved_by?: string | null;
             /** @description `open` or `resolved`. */
-            status: string;
+            status: components["schemas"]["DeviationStatus"];
         };
         /** @description The deviation records of a batch. */
         BatchDeviationList: {
@@ -5110,8 +5133,20 @@ export interface components {
              * @description When the next step is due.
              */
             due_at?: string | null;
+            /**
+             * Format: date-time
+             * @description Time of the last measurement of the batch (device, manual or paper). `null` when the
+             *     batch has no measurement.
+             */
+            last_reading_at?: string | null;
             /** @description Name of the next step. */
             next_step?: string | null;
+            /**
+             * @description True when the batch has a measurement and the last one is older than 24 hours (the
+             *     `stale_measurement` rule of the tank tour). The card then shows "data is old" with the
+             *     time of `last_reading_at`, without an alarm colour.
+             */
+            reading_stale: boolean;
             /** @description Name of the recipe. */
             recipe_name: string;
             vessel?: components["schemas"]["BoardVessel"] | null;
@@ -5875,6 +5910,11 @@ export interface components {
             /** @description `negative_stock` for each lot below zero. */
             warnings: components["schemas"]["StockWarning"][];
         };
+        /**
+         * @description State of a deviation record.
+         * @enum {string}
+         */
+        DeviationStatus: "open" | "resolved";
         /** @description A device. The key digest never leaves the server. */
         Device: {
             /**
@@ -7426,7 +7466,7 @@ export interface components {
             ready_date?: string | null;
             /**
              * Format: uuid
-             * @description An `approved` version.
+             * @description An `approved` or `released` version.
              */
             recipe_version_id: string;
             /**
@@ -7764,10 +7804,20 @@ export interface components {
             /** @description Notes. */
             notes?: string | null;
             /**
+             * Format: uuid
+             * @description The harvest that the pitched yeast came from. Default: the most recent one.
+             */
+            parent_harvest_id?: string | null;
+            /**
              * Format: int32
              * @description Generation of the yeast that was pitched into the batch.
              */
             source_generation: number;
+            /**
+             * Format: uuid
+             * @description The yeast. Necessary when the recipe does not have exactly one linked yeast.
+             */
+            strain_id?: string | null;
             /**
              * Format: double
              * @description Viability, percent.
@@ -9544,6 +9594,80 @@ export interface components {
              * @description Record version (`ETag`).
              */
             version: number;
+        };
+        /** @description Cost of one recipe version. */
+        RecipeCost: {
+            /** @description Cost per litre of the batch volume, decimal text with 3 decimals. */
+            cost_per_l?: string | null;
+            /** @description ISO 4217 currency of the money values; `null` when no line has a price. */
+            currency?: string | null;
+            /** @description Engine version; `null` when no line has a price (no engine call). */
+            engine_version?: string | null;
+            /** @description True when one or more lines use a last purchase price. */
+            estimated: boolean;
+            /** @description Sum of the line costs, decimal text with 2 decimals; `null` when no line has a price. */
+            ingredients_cost?: string | null;
+            /** @description The priced lines, in recipe order (fermentables, hops, yeasts, others). */
+            lines: components["schemas"]["RecipeCostLine"][];
+            /**
+             * @description `engine`, `redis` or `database` (where the engine result came from); `null` without an
+             *     engine call.
+             */
+            source?: string | null;
+            /** @description Total cost (ingredients only: water, energy and packaging are off), decimal text. */
+            total_cost?: string | null;
+            /** @description The lines without a cost. */
+            unpriced: components["schemas"]["RecipeCostSkipped"][];
+            /**
+             * Format: double
+             * @description Batch volume of the version, L: the divisor of `cost_per_l`.
+             */
+            volume_l: number;
+        };
+        /** @description One priced line of the recipe cost. */
+        RecipeCostLine: {
+            /** @description Cost of the line, decimal text with 2 decimals (sum of the rounded FIFO rows). */
+            cost: string;
+            /** @description True when a part uses the last purchase price instead of a stock lot. */
+            estimated: boolean;
+            /** @description `fermentable`, `hop`, `yeast` or `misc`. */
+            kind: string;
+            /**
+             * Format: uuid
+             * @description The recipe line.
+             */
+            line_id: string;
+            /**
+             * @description Quantity that neither the stock nor a last purchase price covers, decimal text (`0` when
+             *     covered). This part has no cost.
+             */
+            missing: string;
+            /** @description Name of the line. */
+            name: string;
+            /**
+             * Format: double
+             * @description Quantity of the line in `unit`.
+             */
+            quantity: number;
+            /** @description `kg`, `l` or `count`. */
+            unit: string;
+        };
+        /** @description A recipe line without a cost. */
+        RecipeCostSkipped: {
+            /** @description `fermentable`, `hop`, `yeast` or `misc`. */
+            kind: string;
+            /**
+             * Format: uuid
+             * @description The recipe line.
+             */
+            line_id: string;
+            /** @description Name of the line. */
+            name: string;
+            /**
+             * @description `no_ingredient` (no library or workspace ingredient), `no_price` (no lot cost and no
+             *     ingredient price) or `other_currency` (the price is in another currency).
+             */
+            reason: string;
         };
         /** @description Merge patch of a recipe. */
         RecipePatch: {
@@ -34907,7 +35031,9 @@ export interface operations {
                      *               "batch_id": "0192f1c07a3b7000800000000000000c",
                      *               "day": 3,
                      *               "due_at": "2026-11-30T09:00:00Z",
+                     *               "last_reading_at": "2026-11-29T08:20:00Z",
                      *               "next_step": "Dry hop",
+                     *               "reading_stale": true,
                      *               "recipe_name": "Pale Ale",
                      *               "vessel": {
                      *                 "id": "0192f1c07a3b7000800000000000000e",
@@ -36458,7 +36584,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description The calculation summary. `water` is the water plan (B9): `preboil_l`, `boil_off_l`, `postboil_l`, `cool_loss_l`, `cold_wort_l`, `pretrub_l`, `evap_pct_per_h`, `bottle_l`, `mash_grain_kg`, `absorption_l`, `biab_volume_l`, `mash_water_l`, `sparge_l` (negative: more mash water than the pre-boil volume needs), `total_water_l`, `strike_c` and `mash_steps` (per step: `infusion_l`, `tun_addition_l`, `total_infusion_l`, `start_volume_l`, `start_c`, `infusion_c`, `decoction_l`, `above_boiling`, `no_water`); `null` when the plan was not available. The volumes come from the equipment snapshot; a version without `boil_volume_l` uses the planned pre-boil volume. `yeast` is the pitch plan of the yeast lines (`cells_needed_billion`, `cells_available_billion`, `pitched_m_per_ml`, `pitch_rate_m_ml_p`, `pitch_min_m_ml_p`, `pitch_max_m_ml_p`, `pack_count`, `pack_viability_pct`, `packs_needed`, `dry_by_weight`, `dry_needed_g`, `dry_packs_11_5g`, `dry_packs_5g`, `dry_in_recipe_g`, `rehydrate_water_ml`); `null` without yeast lines. `carbonation` is the priming plan for `target_co2_vols` (`co2_volumes`, `temp_c`, `volume_l`, `agent`, `residual_co2_volumes`, `priming_g` (negative: the target is below the residual CO2), `corn_sugar_g`, `dme_g`, `table_sugar_g`, `keg_pressure_bar`); `null` without a target CO2 or a temperature. `water_profile` is the water chemistry of the source water in `water_snapshot` with the water additions: the fields of `tool_water_calculate` (`base`, `water_ph`, `mash`, `sparge`, `mash_and_sparge`, `boil`, `beer`, `boil_scale`, `mash_stats` with `residual_alkalinity_ppm`, `mash_ph` with `estimated_ph` and `adjusted_ph`, `warnings`) and `inputs` (`source`, `salts`, `acids` (mash acids change the mash pH: `in_mash_ph`), `ignored` (`acid_malt` additions, acids without a concentration, acid malt grains without an `acid_pct`: reason `no_acid_pct`), `mash_water_l`, `sparge_l`, `mash_thickness_l_per_kg` (engine main mash thickness), `target_ph`, `ph_model`); `null` without a source water or a water plan. `mash_ph` is `null` for kinds without a mash */
+            /** @description The calculation summary. `water` is the water plan (B9): `preboil_l`, `boil_off_l`, `postboil_l`, `cool_loss_l`, `cold_wort_l`, `pretrub_l`, `evap_pct_per_h`, `bottle_l`, `mash_grain_kg`, `absorption_l`, `biab_volume_l`, `mash_water_l`, `sparge_l` (negative: more mash water than the pre-boil volume needs), `total_water_l`, `strike_c` and `mash_steps` (per step: `infusion_l`, `tun_addition_l`, `total_infusion_l`, `start_volume_l`, `start_c`, `infusion_c`, `decoction_l`, `above_boiling`, `no_water`); `null` when the plan was not available. The volumes come from the equipment snapshot; a version without `boil_volume_l` uses the planned pre-boil volume. `yeast` is the pitch plan of the yeast lines (`cells_needed_billion`, `cells_available_billion`, `pitched_m_per_ml`, `pitch_rate_m_ml_p`, `pitch_min_m_ml_p`, `pitch_max_m_ml_p`, `pack_count`, `pack_viability_pct`, `packs_needed`, `dry_by_weight`, `dry_needed_g`, `dry_packs_11_5g`, `dry_packs_5g`, `dry_in_recipe_g`, `rehydrate_water_ml`); `null` without yeast lines. `carbonation` is the priming plan for `target_co2_vols` (`co2_volumes`, `temp_c`, `volume_l`, `agent`, `residual_co2_volumes`, `priming_g` (negative: the target is below the residual CO2), `corn_sugar_g`, `dme_g`, `table_sugar_g`, `keg_pressure_bar`); `null` without a target CO2 or a temperature. `water_profile` is the water chemistry of the source water in `water_snapshot` with the water additions: the fields of `tool_water_calculate` (`base`, `water_ph`, `mash`, `sparge`, `mash_and_sparge`, `boil`, `beer`, `boil_scale`, `mash_stats` with `residual_alkalinity_ppm`, `mash_ph` with `estimated_ph` and `adjusted_ph`, `warnings`) and `inputs` (`source`, `salts`, `acids` (mash acids change the mash pH: `in_mash_ph`), `ignored` (`acid_malt` additions, acids without a concentration, acid malt grains without an `acid_pct`: reason `no_acid_pct`), `mash_water_l`, `sparge_l`, `mash_thickness_l_per_kg` (engine main mash thickness), `target_ph`, `ph_model`); `null` without a source water or a water plan. `mash_ph` is `null` for kinds without a mash. `fermentable_shares` is the share of each fermentable line in the grain bill by weight (`line_id`, `share_pct`), in line order; a stored summary from before #1878 does not have it */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -36470,6 +36596,12 @@ export interface operations {
                      *       "color_srm": 8,
                      *       "engine_version": "0.1.0",
                      *       "est_cells_ml": 0,
+                     *       "fermentable_shares": [
+                     *         {
+                     *           "line_id": "0192f1c07a3b7000800000000000000a",
+                     *           "share_pct": 85.71
+                     *         }
+                     *       ],
                      *       "fg_sg": 1.012,
                      *       "honey_pct": null,
                      *       "ibu": 40,
@@ -36848,6 +36980,139 @@ export interface operations {
             };
             /** @description Not found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    recipe_version_cost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+                /** @description Recipe version */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The cost of the version (engine `BatchCost`, spec 08 §1). Needs `recipe.view` and `cost.view`. Money values are decimal text */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "cost_per_l": "1.841",
+                     *       "currency": "USD",
+                     *       "engine_version": "0.1.1",
+                     *       "estimated": true,
+                     *       "ingredients_cost": "42.35",
+                     *       "lines": [
+                     *         {
+                     *           "cost": "9.00",
+                     *           "estimated": false,
+                     *           "kind": "fermentable",
+                     *           "line_id": "0192f1c07a3b7000800000000000000a",
+                     *           "missing": "0",
+                     *           "name": "Pale Ale malt",
+                     *           "quantity": 4.5,
+                     *           "unit": "kg"
+                     *         }
+                     *       ],
+                     *       "source": "engine",
+                     *       "total_cost": "42.35",
+                     *       "unpriced": [
+                     *         {
+                     *           "kind": "misc",
+                     *           "line_id": "0192f1c07a3b7000800000000000000b",
+                     *           "name": "Irish moss",
+                     *           "reason": "no_price"
+                     *         }
+                     *       ],
+                     *       "volume_l": 23
+                     *     }
+                     */
+                    "application/json": components["schemas"]["RecipeCost"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed; Calculation failed */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

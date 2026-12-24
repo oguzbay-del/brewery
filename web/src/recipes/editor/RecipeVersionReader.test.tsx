@@ -63,6 +63,8 @@ const labels: RecipeVersionReaderLabels = {
   colorChip: (srm, ebc) => (ebc == null ? `SRM ${srm}` : `SRM ${srm} · EBC ${ebc}`),
   scaleChip: (volumeL) => (volumeL == null ? 'Scale' : `Scale ${volumeL} L`),
   stockBadge: (amount) => `In stock: ${amount}`,
+  share: 'Share',
+  formatShare: (sharePct) => `${sharePct.toFixed(1)}%`,
 };
 
 const recipe: Recipe = {
@@ -370,6 +372,35 @@ describe('RecipeVersionReader', () => {
 
     await screen.findByText(recipe.name);
     expect(screen.queryByText(/In stock/)).not.toBeInTheDocument();
+  });
+
+  it('shows the server share of each fermentable with a fill', async () => {
+    api.getRecipeVersion.mockResolvedValue(
+      version({
+        calc_summary: {
+          ...calcSummary,
+          fermentable_shares: [{ line_id: 'line-1', share_pct: 85.7 }],
+        },
+      }),
+    );
+    const view = render(
+      <RecipeVersionReader workspaceId="ws-1" recipeId="recipe-1" labels={labels} />,
+    );
+
+    expect(await screen.findByText('85.7%')).toBeInTheDocument();
+    expect(screen.getByText('Share')).toBeInTheDocument();
+    const fill = view.container.querySelector('.recipe-version-reader__share span');
+    expect(fill).toHaveStyle({ inlineSize: '85.7%' });
+  });
+
+  it('shows no share and no fill for a stored summary without shares', async () => {
+    const view = render(
+      <RecipeVersionReader workspaceId="ws-1" recipeId="recipe-1" labels={labels} />,
+    );
+
+    expect(await screen.findByText('Pale Ale malt')).toBeInTheDocument();
+    expect(screen.queryByText('Share')).not.toBeInTheDocument();
+    expect(view.container.querySelector('.recipe-version-reader__share')).toBeNull();
   });
 
   it('shows an error and retries', async () => {

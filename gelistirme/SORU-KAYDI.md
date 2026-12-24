@@ -107,6 +107,7 @@ Her konuda birinci seçenek önerilendir. Hiçbiri henüz uygulanmadı.
 | K55 | `grain_absorption_l_per_kg` hesapta etkisiz (spec 1,0014, varsayılan 1,04) | (1) Alanı motora bağla, BIAB sabit kalsın. (2) Alanı arayüzden kaldır | cevap (23.12.2026, sahip: "Hesaba bağla"): (1) uygulandı, #1925; motor 0.1.3 |
 | K56 | Asit malt asit yüzdesi tarif ve kütüphanede yok | (1) Varsayılan %3 kalsın, sonra alan ekle. (2) Şimdi alan ekle | kapandı: #1894 malzeme satırına `acid_pct` ekledi |
 | K57 | Ekipmansız ve verimsiz tarif taslağı (#1890, sunucu `422 /efficiency_pct`) | (1) Sunucu varsayılan %72 kullanır (BeerSmith varsayılanı, formuller/01 örneklerinin verimi); gönderilen değer ve ekipman değeri önce gelir. (2) Bugünkü gibi `422` | kapandı (2026-12-23, sahibin tam yetkisiyle önerilen seçenek): (1) uygulandı |
+| K58 | #1878 pano son okuma ve malt payı tanımı | (1) Son okuma: partinin bütün ölçümlerinin (cihaz, elle, kâğıt) en yenisi; `reading_stale` tank turu kuralıyla (24 saat) sunucuda, ölçümü olmayan parti eski sayılmaz. Malt payı: bütün fermente edilebilir satırların ağırlık payı (01 §8.3 `A/TOT_GRAINS`), motorda (07 §9), motor sürümü 0.1.2. (2) Yalnız cihaz ölçümü; payı istemci hesaplar | otomatik kabul (23.12.2026, tam yetki)
 
 ## 2026-12-22: Owner decision (Oğuz): "From your agent" box on Home
 
@@ -125,3 +126,8 @@ Her konuda birinci seçenek önerilendir. Hiçbiri henüz uygulanmadı.
 ## 2026-12-24: Grain absorption of existing equipment (#1925, migration 0280)
 
 - **Decision:** Equipment with a grain absorption of exactly 1.04 changes to the new default 1.0014. A value of 1.04 that a user typed by hand changes too, because the data does not show the difference. Source: recommended option, automatic acceptance (owner message of 2026-12-24, "Sorunca otomatik onayla", relayed by another session). The app is not in production.
+
+## 2026-12-23: K59, tarif litre maliyeti API'si (#1878, E02 maliyet satırı)
+
+- **Karar (otomatik kabul, tam yetki 23.12.2026):** (1) Yeni işlem `recipe_version_cost` (`POST …/recipe-versions/{id}/cost`), motorun `BreweryService.BatchCost` işlevini tarif satırlarıyla çağırır. Fiyat: stok lotlarından FIFO (kabul sırası); stokun karşılamadığı kısım son alış fiyatıyla (en yeni lotun birim maliyeti, yoksa malzeme fiyatı, kg başına) ve "tahmini" işaretli (spec 08 §1.2). Tek para birimi: satırların çoğunun para birimi; öteki satırlar `unpriced`. Su, enerji, ambalaj kapalı (08 §1.3 varsayılanı). Litre bölüneni tarifin parti hacmi. Yetki: `recipe.view` ve `cost.view`; OAuth listesine eklenmedi. (2) Genel `tools/batch-cost` aracı; lot ve fiyatları istemci toplar.
+- **Geri alınabilir:** parti hacmi yerine ambalajlanan hacim (05 §5 su planı `bottle_l`) sonra seçilebilir.

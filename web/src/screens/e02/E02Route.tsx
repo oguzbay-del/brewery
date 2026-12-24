@@ -34,6 +34,7 @@ import { scaleHash, startBatchHash } from '../../shell/screenLinks';
 const APPROVALS_HASH = '#/approvals';
 import { useWorkspace } from '../../workspace/useWorkspace';
 import { createDraft, getVersionWithEtag } from './api';
+import { CostLine } from './CostLine';
 import { PublishPanel, type PublishOutcome } from './PublishPanel';
 import { StyleRanges } from './StyleRanges';
 import { e02Text, type E02Text } from './text';
@@ -308,6 +309,13 @@ function DraftPanel({ workspaceId, recipeId, text, onChanged }: DraftPanelProps)
       {current.kind === 'no-draft' && (
         <div className="e02__no-draft">
           <p>{text.noDraft}</p>
+          {current.recipe.approved_version_id && (
+            <CostLine
+              workspaceId={workspaceId}
+              versionId={current.recipe.approved_version_id}
+              permissions={permissions}
+            />
+          )}
           {creating === 'failed' && (
             <Callout tone="error" title={text.newDraftFailed}>
               {null}
@@ -354,6 +362,12 @@ function DraftPanel({ workspaceId, recipeId, text, onChanged }: DraftPanelProps)
               onChanged();
             }}
             onCancel={reload}
+          />
+          <CostLine
+            workspaceId={workspaceId}
+            versionId={current.version.id}
+            permissions={permissions}
+            refreshKey={savedEtag?.key === key ? savedEtag.etag : current.etag}
           />
           {permission === 'allowed' && (
             <TargetAdjustPanel

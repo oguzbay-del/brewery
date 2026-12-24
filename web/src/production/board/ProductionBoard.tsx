@@ -3,6 +3,7 @@ import type { components } from '../../../../sozlesme/istemci/typescript/src/sch
 import { apiFetch } from '../../api/client';
 import { ApiError } from '../../api/errors';
 import { batchStepName } from '../../batches/stepNames';
+import { useLocale } from '../../i18n/locale';
 import { StateView } from '../../kit';
 import './productionBoard.css';
 
@@ -23,6 +24,8 @@ export interface ProductionBoardLabels {
   more: string;
   cleaningStatus: string;
   unknownStatus: string;
+  /** The hint of a batch with an old reading. `time` is the time of the last reading. */
+  dataStale: (time: string) => string;
   batchStages: Record<string, string>;
   cleaningStatuses: Record<string, string>;
 }
@@ -33,6 +36,27 @@ export interface ProductionBoardProps {
   labels: ProductionBoardLabels;
   /** The link of one vessel. Without it, the names are plain text. */
   vesselHref?: (vesselId: string) => string;
+}
+
+/** The "data is old" hint. The server decides when a reading is old. */
+function StaleReading({ at, labels }: { at: string; labels: ProductionBoardLabels }) {
+  const locale = useLocale();
+  const read = new Date(at);
+  // A reading from an earlier day also shows the date, or it looks like a reading of today.
+  const today = read.toDateString() === new Date().toDateString();
+  const time = new Intl.DateTimeFormat(locale, {
+    ...(today ? {} : { dateStyle: 'medium' as const }),
+    timeStyle: 'short',
+  }).format(read);
+  return (
+    <span className="production-board__stale">
+      <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+        <circle cx="8" cy="8" r="6.5" />
+        <path d="M8 4.5V8l2.5 1.5" />
+      </svg>
+      {labels.dataStale(time)}
+    </span>
+  );
 }
 
 function BoardContent({ workspaceId, labels, vesselHref }: Omit<ProductionBoardProps, 'allowed'>) {
@@ -98,6 +122,9 @@ function BoardContent({ workspaceId, labels, vesselHref }: Omit<ProductionBoardP
                       <strong>{batch.recipe_name}</strong>
                       {batch.vessel && <span>{vesselName(batch.vessel)}</span>}
                       {batch.next_step && <span>{batchStepName({ name: batch.next_step })}</span>}
+                      {batch.reading_stale && batch.last_reading_at && (
+                        <StaleReading at={batch.last_reading_at} labels={labels} />
+                      )}
                     </li>
                   ))}
                 </ul>

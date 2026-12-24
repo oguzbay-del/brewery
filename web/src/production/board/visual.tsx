@@ -24,6 +24,7 @@ const labels: ProductionBoardLabels =
         more: 'Daha fazla',
         cleaningStatus: 'Kayıtlı yıkama durumu:',
         unknownStatus: 'Bilinmeyen',
+        dataStale: (time) => `Veri eski · ${time}`,
         batchStages: {
           fermenting: 'Fermantasyon',
           conditioning: 'Dinlendirme',
@@ -47,6 +48,7 @@ const labels: ProductionBoardLabels =
         more: 'Load more',
         cleaningStatus: 'Recorded cleaning status:',
         unknownStatus: 'Unknown',
+        dataStale: (time) => `Data is old · ${time}`,
         batchStages: {
           fermenting: 'Fermenting',
           conditioning: 'Conditioning',
