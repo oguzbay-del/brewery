@@ -1,8 +1,6 @@
 //! Plain SMTP client (no TLS, no authentication) for mailpit and trusted in-cluster relays.
 //! The API has its own copy for sign-in mail (`api::auth::email`).
 
-#![allow(clippy::unwrap_used, clippy::expect_used)]
-
 use std::time::Duration;
 
 use tokio::{
@@ -130,6 +128,8 @@ async fn expect<R: AsyncBufReadExt + Unpin>(read: &mut R, ok: u16) -> std::io::R
 
 #[cfg(test)]
 mod tests {
+    #![allow(clippy::unwrap_used)]
+
     use std::io;
 
     use tokio::{
@@ -197,7 +197,7 @@ mod tests {
                 break;
             }
             if let Some(reply) = replies.next() {
-                writer.write_all(reply.as_bytes()).await?;
+                writer.write_all(format!("{reply}\r\n").as_bytes()).await?;
             } else {
                 break;
             }
@@ -208,7 +208,7 @@ mod tests {
                 break;
             }
             if let Some(reply) = replies.next() {
-                writer.write_all(reply.as_bytes()).await?;
+                writer.write_all(format!("{reply}\r\n").as_bytes()).await?;
             } else {
                 break;
             }

@@ -55,9 +55,15 @@ async fn handle(State(capture): State<Arc<Capture>>, request: Request<Body>) -> 
     let method = request.method().as_str().to_owned();
     let path = request.uri().path().to_owned();
     let body = request.into_body();
-    let bytes = axum::body::to_bytes(body, usize::MAX).await.unwrap_or_default();
+    let bytes = axum::body::to_bytes(body, usize::MAX)
+        .await
+        .unwrap_or_default();
     let payload = serde_json::from_slice(&bytes).unwrap_or(Value::Null);
-    let record = Recorded { method, path, body: payload };
+    let record = Recorded {
+        method,
+        path,
+        body: payload,
+    };
     capture.requests.lock().unwrap().push(record);
     let (status, value) = capture.next_reply();
     (status, axum::Json(value)).into_response()
@@ -114,7 +120,10 @@ async fn add_comment_returns_the_id() {
 
 #[tokio::test]
 async fn a_server_error_is_an_unavailable_error() {
-    let reply = (StatusCode::INTERNAL_SERVER_ERROR, serde_json::json!({"message": "boom"}));
+    let reply = (
+        StatusCode::INTERNAL_SERVER_ERROR,
+        serde_json::json!({"message": "boom"}),
+    );
     let (url, _capture) = start(vec![reply]).await;
     let error = client(&url)
         .create_issue("Cannot save a recipe", "The save button does nothing", &[])
