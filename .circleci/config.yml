@@ -173,7 +173,7 @@ workflows:
       - web: &linux-filtre
           filters:
             branches:
-              only: [main, /is\/.*/, circleci-project-setup]
+              only: [main, /is\/.*/]
       - sunucu: *linux-filtre
       - denetimler: *linux-filtre
   mac:
@@ -181,4 +181,4 @@ workflows:
       - ios:
           filters:
             branches:
-              only: [/mac\/.*/, circleci-project-setup]
+              only: [/mac\/.*/]

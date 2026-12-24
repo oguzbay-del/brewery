@@ -124,6 +124,18 @@ The branch name also shows the actor: `claude/...`, `chatgpt/...`, `codex/...`.
 - Red CI on a Claude PR: the Claude loop session gets the CI event and fixes it on its branch in the same run.
 - Red CI on `main`: Claude opens one issue with the label `assigned-claude`, `status:ready` and the title `CI red on main: <workflow>`, if no such issue is open.
 
+### 6.5 CircleCI, the second CI (owner decision, 2026-12-24)
+
+GitHub Actions stays the required CI. CircleCI (`.circleci/config.yml`) uses the free plan. Do not buy credits or change the plan.
+
+- **Linux jobs** (`web`, `sunucu`, `denetimler`) run on each push to `main` and `is/**`.
+- **iOS job** (`ios`) runs only on a `mac/**` branch. It has the same steps as the GitHub `ios` job. The free plan gives about 150 macOS minutes each month and runs one macOS job at a time. The first run used about 8 minutes.
+- **When to use the Mac lane:** the GitHub `ios` job of an open PR waits for a runner for more than 15 minutes. The PR branch must contain `.circleci/config.yml`; merge `main` into it if it does not.
+  `git push origin <head-sha>:refs/heads/mac/pr-<N>`
+- **Merge:** a green `ci/circleci: ios` status on the current head SHA counts as the GitHub check `xcodegen, validate, test`. A red status stops the merge. The iPad visual report stays on GitHub.
+- Push one head SHA only one time. Do not push a SHA that does not change the iOS app.
+- When CircleCI has no credits, wait for GitHub.
+
 ## 7. Merge, production and security (unchanged)
 
 - Merge permission follows the permission classes A, B and C (`marketing-site/CHATGPT-SCOPE.md` › Permission classes). Class A and class B pull requests, from ChatGPT, DeepSeek or Claude: ChatGPT merges them after its own review of the full diff, when the checks, the guard, the conflict check and the stop-label check pass on the current head SHA (owner decision, 29 November 2026). Class C pull requests: only Claude or the owner merges them, after review.
