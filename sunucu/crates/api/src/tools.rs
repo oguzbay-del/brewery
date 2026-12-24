@@ -1215,8 +1215,9 @@ pub async fn yeast_starter_calculate(
     if body.quantity == 0 {
         issues.push(FieldIssue::new("/quantity", "out_of_range"));
     }
-    if let Some(c) = body.cells_per_pack_billion
-        && (!c.is_finite() || c <= 0.0)
+    // The catalog allows 0; a pack without cells is no pack.
+    if body.cells_per_pack_billion.is_some_and(|c| c <= 0.0)
+        && !issues.iter().any(|i| i.field == "/cells_per_pack_billion")
     {
         issues.push(FieldIssue::new("/cells_per_pack_billion", "out_of_range"));
     }
@@ -1234,6 +1235,11 @@ pub async fn yeast_starter_calculate(
     for (field, limit, value) in [
         ("volume_l", "tool.volume_l", body.volume_l),
         ("og_sg", "measurement.og_sg", body.og_sg),
+        (
+            "cells_per_pack_billion",
+            "yeast.cells_per_pack_billion",
+            body.cells_per_pack_billion,
+        ),
     ] {
         if let Some(v) = value
             && let Err(e) = common::catalog::validate(limit, v, None)
@@ -1273,7 +1279,9 @@ pub async fn yeast_starter_calculate(
     let (Some(volume_l), Some(og_sg)) = (volume_l, og_sg) else {
         return Err(ApiError::validation(missing));
     };
-    let Some(cells_per_pack) = body.cells_per_pack_billion.or(yeast.total_cells_billion) else {
+    // A stored value of 0 or less counts as missing.
+    let stored = yeast.total_cells_billion.filter(|c| *c > 0.0);
+    let Some(cells_per_pack) = body.cells_per_pack_billion.or(stored) else {
         return Err(ApiError::validation(vec![FieldIssue::new(
             "/yeast_id",
             "yeast_cells_missing",

@@ -1,5 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react';
 import { ApiError } from '../../api/errors';
+import { FIELDS } from '../../../../sozlesme/istemci/typescript/src/katalog';
 import { StateView } from '../../kit/StateView/StateView';
 import {
   calculateYeastStarter,
@@ -127,10 +128,12 @@ export function YeastStarter({ workspaceId, labels, locale, today }: YeastStarte
 
   const selected =
     yeasts.kind === 'ready' ? yeasts.items.find((item) => item.id === yeastId) : undefined;
-  /** The library has no cell count for this yeast: the user reads it from the package. */
-  const needsCells =
-    selected !== undefined &&
-    typeof (selected.detail as Record<string, unknown>).total_cells_billion !== 'number';
+  /**
+   * The library has no usable cell count for this yeast (absent, or 0 or less): the user reads it
+   * from the package.
+   */
+  const stored = (selected?.detail as Record<string, unknown> | undefined)?.total_cells_billion;
+  const needsCells = selected !== undefined && !(typeof stored === 'number' && stored > 0);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -219,6 +222,7 @@ export function YeastStarter({ workspaceId, labels, locale, today }: YeastStarte
                   <input
                     type="number"
                     min="0"
+                    max={FIELDS['yeast.cells_per_pack_billion'].max}
                     step="any"
                     required
                     value={cellsPerPack}

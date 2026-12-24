@@ -215,6 +215,16 @@ async fn cells_per_pack_of_the_request_cover_a_yeast_without_a_value(pool: PgPoo
     let ok = post(&w, PATH, request(json!(100.0))).await;
     assert_eq!(ok.status, StatusCode::OK, "{}", ok.body);
 
+    // Above the limit of the catalog.
+    let huge = post(&w, PATH, request(json!(10_001.0))).await;
+    assert_eq!(
+        huge.status,
+        StatusCode::UNPROCESSABLE_ENTITY,
+        "{}",
+        huge.body
+    );
+    assert_eq!(huge.body["errors"][0]["field"], "/cells_per_pack_billion");
+
     // The value of the request has priority over the value of the yeast (100 on this line).
     let (_, line) = make(&w, Some(1.060)).await;
     let own = post(&w, PATH, body(&line, json!({}))).await;

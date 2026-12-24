@@ -67,9 +67,9 @@ describe('YeastStarter', () => {
     expect(screen.getByText('Target not reached')).toBeInTheDocument();
   });
 
-  it('asks for the cells per pack when the yeast has no value and sends them', async () => {
+  it.each([null, 0, -5])('asks for the cells per pack for a stored value of %s', async (stored) => {
     api.listYeasts.mockResolvedValue({
-      items: [{ ...yeast, detail: { total_cells_billion: null } }],
+      items: [{ ...yeast, detail: { total_cells_billion: stored } }],
       next_cursor: null,
     });
     api.calculateYeastStarter.mockResolvedValue(plan);
