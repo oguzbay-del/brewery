@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { ApiError, type ApiFieldIssue } from '../../api/errors';
-import { Callout, StateView } from '../../kit';
+import { Button, Callout, StateView } from '../../kit';
 import {
   countStock,
   listStockLots,
@@ -142,9 +142,9 @@ function StockReceivingInstance({
           kind="error"
           title={labels.loadError}
           action={
-            <button type="button" onClick={retryLots}>
+            <Button variant="secondary" onPress={retryLots}>
               {labels.retry}
-            </button>
+            </Button>
           }
         />
       )}
@@ -153,9 +153,9 @@ function StockReceivingInstance({
           tone="warning"
           title={labels.staleWorkspace}
           action={
-            <button type="button" onClick={onWorkspaceStale}>
+            <Button variant="secondary" onPress={onWorkspaceStale}>
               {labels.changeWorkspace}
-            </button>
+            </Button>
           }
         />
       )}

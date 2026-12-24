@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ApiError } from '../../api/errors';
+import { Button } from '../../kit';
 import { E12Screen, type E12Result, type E12ScreenProps, type E12ScreenState } from './E12Screen';
 import { listWaterProfiles, type WaterProfile } from './api';
 import {
@@ -305,9 +306,9 @@ export function E12RecipeRoute({ workspaceId, versionId, canWrite }: E12RecipeRo
         kind: 'error',
         title: text.versionErrorTitle,
         action: (
-          <button type="button" onClick={retry}>
+          <Button variant="secondary" onPress={retry}>
             {text.retry}
-          </button>
+          </Button>
         ),
       };
     }

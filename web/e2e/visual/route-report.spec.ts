@@ -166,11 +166,10 @@ test.describe('UIQ-10C product screen report', () => {
     expect(SCREEN_COVERAGE.map((screen) => screen.screenKey)).toEqual(
       Array.from({ length: 64 }, (_, index) => `E${String(index + 1).padStart(2, '0')}`),
     );
-    expect(
-      SCREEN_COVERAGE.filter((screen) => screen.status === 'reported').map(
-        (screen) => screen.screenKey,
-      ),
-    ).toEqual(['E11', 'E15']);
+    // `screen-report.spec.ts` proves that the list of reported screens matches its cases.
+    for (const screen of SCREEN_COVERAGE) {
+      expect(screen.evidence, `${screen.screenKey} evidence or reason`).toBeTruthy();
+    }
     expect(SCREEN_COVERAGE.find((screen) => screen.screenKey === 'E37')?.status).toBe(
       'not-applicable',
     );

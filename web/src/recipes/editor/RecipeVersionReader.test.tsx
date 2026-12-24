@@ -418,12 +418,19 @@ describe('RecipeVersionReader', () => {
     expect(view.container.querySelector('.recipe-version-reader__share')).toBeNull();
   });
 
-  it('shows an error and retries', async () => {
+  it('shows an error with a heading and retries', async () => {
     api.getRecipe.mockRejectedValueOnce(new Error('failed'));
     api.getRecipe.mockResolvedValue(recipe);
-    render(<RecipeVersionReader workspaceId="ws-1" recipeId="recipe-1" labels={labels} />);
+    render(
+      <RecipeVersionReader
+        workspaceId="ws-1"
+        recipeId="recipe-1"
+        labels={{ ...labels, title: 'Recipe' }}
+      />,
+    );
 
     expect(await screen.findByRole('alert')).toHaveTextContent(labels.loadError);
+    expect(screen.getByRole('heading', { level: 1, name: 'Recipe' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: labels.retry }));
     expect(await screen.findByText(recipe.name)).toBeInTheDocument();
     expect(api.getRecipe).toHaveBeenCalledTimes(2);

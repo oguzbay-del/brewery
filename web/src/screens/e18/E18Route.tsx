@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ApiError } from '../../api/errors';
+import { Button } from '../../kit';
 import { useTranslate } from '../../i18n/useText';
 import { E18Screen, type E18DiffRow, type E18ScreenState } from './E18Screen';
 import { compareRecipeVersions, type CompareFieldDiff, type RecipeCompare } from './api';
@@ -171,9 +172,9 @@ function E18RouteContent({ workspaceId, versionId, otherVersionId }: E18RoutePro
   if (load.kind === 'loading') state = { kind: 'loading', title: text.loading };
   else if (load.kind === 'failed') {
     const action = (
-      <button type="button" onClick={retry}>
+      <Button variant="secondary" onPress={retry}>
         {text.retry}
-      </button>
+      </Button>
     );
     if (load.status === 403) state = { kind: 'forbidden', title: text.forbiddenTitle };
     else if (load.status === 404) state = { kind: 'error', title: text.notFoundTitle };
