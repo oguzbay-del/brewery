@@ -91,6 +91,9 @@ function stubApi(options: ApiOptions = {}) {
           new Response('%PDF-1.4', { headers: { 'Content-Type': 'application/pdf' } }),
       );
     }
+    if (url.includes('/scan/status')) {
+      return Promise.resolve(json({ ...container, status: 'dirty' }));
+    }
     if (url.includes('/scan/resolve')) {
       return Promise.resolve(options.scan?.() ?? json(scanResult));
     }
@@ -450,7 +453,7 @@ describe('containers screen', () => {
   it('opens the container card for a scanned code', async () => {
     const fetchMock = stubApi();
     render(<App />);
-    const input = await screen.findByLabelText('Serial number or QR code');
+    const input = await screen.findByLabelText('Text of the QR code');
     fireEvent.change(input, { target: { value: ' KEG-0001 ' } });
     fireEvent.click(screen.getByRole('button', { name: 'Look up' }));
 
@@ -465,10 +468,35 @@ describe('containers screen', () => {
     expect(JSON.parse(String(call?.[1]?.body))).toEqual({ code: 'KEG-0001' });
   });
 
+  it('changes the status of the scanned keg with the scanned code', async () => {
+    const fetchMock = stubApi();
+    render(<App />);
+    const input = await screen.findByLabelText('Text of the QR code');
+    fireEvent.change(input, { target: { value: ' QR-TOKEN ' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Look up' }));
+    const card = await screen.findByRole('region', { name: 'Scanned item' });
+    fireEvent.change(within(card).getByLabelText('New status'), { target: { value: 'dirty' } });
+    fireEvent.click(within(card).getByRole('button', { name: 'Change status' }));
+
+    expect(await within(card).findByText('The status is changed.')).toBeInTheDocument();
+    const call = fetchMock.mock.calls.find(([url]) => String(url).includes('/scan/status'));
+    expect(JSON.parse(String(call?.[1]?.body))).toEqual({ code: 'QR-TOKEN', status: 'dirty' });
+  });
+
+  it('shows no status form without the server action', async () => {
+    stubApi({ scan: () => json({ ...scanResult, actions: ['view'] }) });
+    render(<App />);
+    const input = await screen.findByLabelText('Text of the QR code');
+    fireEvent.change(input, { target: { value: 'QR-TOKEN' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Look up' }));
+    await screen.findByRole('region', { name: 'Scanned item' });
+    expect(screen.queryByLabelText('New status')).not.toBeInTheDocument();
+  });
+
   it('looks up the code when the user presses Enter', async () => {
     const fetchMock = stubApi();
     render(<App />);
-    const input = await screen.findByLabelText('Serial number or QR code');
+    const input = await screen.findByLabelText('Text of the QR code');
     fireEvent.change(input, { target: { value: 'KEG-0001' } });
     fireEvent.keyDown(input, { key: 'Enter' });
 
@@ -494,7 +522,7 @@ describe('containers screen', () => {
         }),
     });
     render(<App />);
-    const input = await screen.findByLabelText('Serial number or QR code');
+    const input = await screen.findByLabelText('Text of the QR code');
     fireEvent.change(input, { target: { value: 'KEG-0001' } });
     fireEvent.click(screen.getByRole('button', { name: 'Look up' }));
     expect(await screen.findByText('Looking up the code')).toBeInTheDocument();
@@ -520,7 +548,7 @@ describe('containers screen', () => {
         ),
     });
     render(<App />);
-    fireEvent.change(await screen.findByLabelText('Serial number or QR code'), {
+    fireEvent.change(await screen.findByLabelText('Text of the QR code'), {
       target: { value: 'NOPE' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Look up' }));
@@ -542,7 +570,7 @@ describe('containers screen', () => {
         }),
     });
     render(<App />);
-    fireEvent.change(await screen.findByLabelText('Serial number or QR code'), {
+    fireEvent.change(await screen.findByLabelText('Text of the QR code'), {
       target: { value: 'FV-1' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Look up' }));
@@ -556,7 +584,7 @@ describe('containers screen', () => {
   it('reports a failed lookup', async () => {
     stubApi({ scan: () => json({ code: 'internal', status: 500, title: 'x', type: 'x' }, 500) });
     render(<App />);
-    fireEvent.change(await screen.findByLabelText('Serial number or QR code'), {
+    fireEvent.change(await screen.findByLabelText('Text of the QR code'), {
       target: { value: 'KEG-0001' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Look up' }));
@@ -571,7 +599,7 @@ describe('containers screen', () => {
       Object.assign(URL, { createObjectURL: () => 'blob:x', revokeObjectURL: () => {} }),
     );
     render(<App />);
-    fireEvent.change(await screen.findByLabelText('Serial number or QR code'), {
+    fireEvent.change(await screen.findByLabelText('Text of the QR code'), {
       target: { value: 'KEG-0001' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Look up' }));
