@@ -38,6 +38,7 @@ export interface ImportText {
   matchFirst: string;
   matchChosen: string;
   matchFile: string;
+  lineGone: string;
   change: string;
   changeLine: string;
   search: string;
@@ -88,6 +89,7 @@ export const text: Record<Locale, ImportText> = {
     matchFirst: 'Kütüphane: {name} (bu adda birden çok kayıt var)',
     matchChosen: 'Seçimin: {name}',
     matchFile: 'Kütüphane bağı yok; dosyadaki değerler kullanılır.',
+    lineGone: 'Bu malzeme artık yok. Bu satırı kontrol edin.',
     change: 'Değiştir',
     changeLine: 'Değiştir: {name}',
     search: 'Kütüphanede ara',
@@ -148,6 +150,7 @@ export const text: Record<Locale, ImportText> = {
     matchFirst: 'Library: {name} (more than one record has this name)',
     matchChosen: 'Your choice: {name}',
     matchFile: 'No library link; the values of the file are used.',
+    lineGone: 'This ingredient no longer exists. Check this line.',
     change: 'Change',
     changeLine: 'Change: {name}',
     search: 'Search the library',

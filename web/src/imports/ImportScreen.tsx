@@ -3,7 +3,14 @@ import type { ChangeEvent, FormEvent } from 'react';
 
 import { ApiError } from '../api/errors';
 import './imports.css';
-import { applyImport, createImport, errorMessage, IMPORT_FORMATS, newIdempotencyKey } from './api';
+import {
+  applyImport,
+  createImport,
+  errorMessage,
+  getImport,
+  IMPORT_FORMATS,
+  newIdempotencyKey,
+} from './api';
 import type {
   ApplyBody,
   ApplyResult,
@@ -47,6 +54,22 @@ function applyBody(preview: ImportPreviewData, choices: LineChoices): ApplyBody 
   };
 }
 
+/**
+ * The line of an apply body whose ingredient the server does not find: it was deleted after the
+ * preview. `null` for every other error.
+ */
+function goneLine(error: unknown, body: ApplyBody): string | null {
+  if (!(error instanceof ApiError) || error.status !== 422) return null;
+  for (const issue of error.errors) {
+    const at = /^\/recipes\/(\d+)\/ingredients\/(\d+)\/ingredient_id$/.exec(issue.field);
+    if (issue.code !== 'not_found' || !at) continue;
+    const recipe = body.recipes?.[Number(at[1])];
+    const line = recipe?.ingredients?.[Number(at[2])];
+    if (recipe && line) return lineKey(recipe.index, line);
+  }
+  return null;
+}
+
 export default function ImportScreen({ workspaceId, canWrite = true }: ImportScreenProps) {
   const strings = importText();
 
@@ -60,6 +83,8 @@ export default function ImportScreen({ workspaceId, canWrite = true }: ImportScr
   const [retryOp, setRetryOp] = useState<'upload' | 'apply'>('upload');
 
   const [choices, setChoices] = useState<LineChoices>({});
+  /** Lines whose record was deleted after the preview, until the user chooses again. */
+  const [gone, setGone] = useState<ReadonlySet<string>>(new Set());
 
   const createKeyRef = useRef<string | null>(null);
   const applyKeyRef = useRef<string | null>(null);
@@ -78,6 +103,7 @@ export default function ImportScreen({ workspaceId, canWrite = true }: ImportScr
     setError(null);
     setPreview(null);
     setChoices({});
+    setGone(new Set());
     setApplyResult(null);
     applyKeyRef.current = null;
     setRetryOp('upload');
@@ -108,16 +134,30 @@ export default function ImportScreen({ workspaceId, canWrite = true }: ImportScr
     setError(null);
     setRetryOp('apply');
     setState('applying');
+    const body = applyBody(preview, choices);
     try {
-      const result = await applyImport(
-        workspaceId,
-        preview.id,
-        applyKey,
-        applyBody(preview, choices),
-      );
+      const result = await applyImport(workspaceId, preview.id, applyKey, body);
       setApplyResult(result);
       setState('done');
     } catch (caught) {
+      const line = goneLine(caught, body);
+      try {
+        if (line !== null) {
+          // The same body would fail again: read the matches again and mark the line.
+          setPreview(await getImport(workspaceId, preview.id));
+          applyKeyRef.current = null;
+          setChoices((old) => {
+            const next = { ...old };
+            delete next[line];
+            return next;
+          });
+          setGone((old) => new Set(old).add(line));
+          setState('preview');
+          return;
+        }
+      } catch {
+        // The preview could not be read: show the failure of the apply.
+      }
       setError(failureText(caught, strings));
       setState('error');
     }
@@ -126,6 +166,11 @@ export default function ImportScreen({ workspaceId, canWrite = true }: ImportScr
   const choose = useCallback((key: string, choice: LineChoice | undefined) => {
     // Another body is another request, so it needs its own key.
     applyKeyRef.current = null;
+    setGone((old) => {
+      const next = new Set(old);
+      next.delete(key);
+      return next;
+    });
     setChoices((old) => {
       const next = { ...old };
       if (choice === undefined) delete next[key];
@@ -284,6 +329,7 @@ export default function ImportScreen({ workspaceId, canWrite = true }: ImportScr
         <ImportPreview
           workspaceId={workspaceId}
           choices={choices}
+          gone={gone}
           onChoose={choose}
           preview={preview}
           strings={strings}

@@ -637,6 +637,17 @@ async fn check_choices(
     recipe: &Recipe,
     choices: &[ApplyIngredient],
 ) -> ApiResult<HashMap<(&'static str, usize), Option<Uuid>>> {
+    // One query for all lines. RLS limits the ingredients to the shared library and the
+    // workspace.
+    let ids: Vec<Uuid> = choices.iter().filter_map(|c| c.ingredient_id).collect();
+    let known: HashSet<(Uuid, String)> = sqlx::query_as(
+        "SELECT id, kind FROM ingredients WHERE id = ANY($1) AND deleted_at IS NULL",
+    )
+    .bind(&ids)
+    .fetch_all(&mut *tx)
+    .await?
+    .into_iter()
+    .collect();
     let names = line_names(recipe);
     let mut out = HashMap::new();
     for (j, c) in choices.iter().enumerate() {
@@ -649,19 +660,10 @@ async fn check_choices(
         if c.index >= lines.len() {
             return Err(issue(&at("index"), "not_found"));
         }
-        if let Some(id) = c.ingredient_id {
-            // RLS limits the ingredients to the shared library and the workspace.
-            let known: bool = sqlx::query_scalar(
-                "SELECT EXISTS (SELECT 1 FROM ingredients \
-                                WHERE id = $1 AND kind = $2 AND deleted_at IS NULL)",
-            )
-            .bind(id)
-            .bind(kind)
-            .fetch_one(&mut *tx)
-            .await?;
-            if !known {
-                return Err(issue(&at("ingredient_id"), "not_found"));
-            }
+        if let Some(id) = c.ingredient_id
+            && !known.contains(&(id, (*kind).to_owned()))
+        {
+            return Err(issue(&at("ingredient_id"), "not_found"));
         }
         if out.insert((*section, c.index), c.ingredient_id).is_some() {
             return Err(issue(&at("index"), "duplicate"));

@@ -8,7 +8,10 @@ import { formatTemplate, type ImportText } from './text';
 export type LineChoice = { id: string; name: string } | null;
 export type LineChoices = Record<string, LineChoice>;
 
-export function lineKey(recipeIndex: number, line: ImportLineMatch): string {
+export function lineKey(
+  recipeIndex: number,
+  line: Pick<ImportLineMatch, 'section' | 'index'>,
+): string {
   return `${recipeIndex}:${line.section}:${line.index}`;
 }
 
@@ -24,6 +27,8 @@ export interface ImportMatchesProps {
   workspaceId: string;
   recipes: ImportRecipe[];
   choices: LineChoices;
+  /** Lines whose record was deleted after the preview. */
+  gone: ReadonlySet<string>;
   strings: ImportText;
   /** False while the apply runs, after it, and without the permission. */
   editable: boolean;
@@ -35,6 +40,7 @@ export default function ImportMatches({
   workspaceId,
   recipes,
   choices,
+  gone,
   strings,
   editable,
   onChoose,
@@ -67,6 +73,7 @@ export default function ImportMatches({
                   workspaceId={workspaceId}
                   line={line}
                   choice={choices[key]}
+                  gone={gone.has(key)}
                   strings={strings}
                   editable={editable}
                   open={editable && open === key}
@@ -104,6 +111,7 @@ function Line({
   workspaceId,
   line,
   choice,
+  gone,
   strings,
   editable,
   open,
@@ -113,13 +121,14 @@ function Line({
   workspaceId: string;
   line: ImportLineMatch;
   choice: LineChoice | undefined;
+  gone: boolean;
   strings: ImportText;
   editable: boolean;
   open: boolean;
   onToggle: () => void;
   onChoose: (choice: LineChoice | undefined) => void;
 }) {
-  const check = choice === undefined && line.decision !== 'matched';
+  const check = gone || (choice === undefined && line.decision !== 'matched');
   return (
     <li className="imports__match" data-check={check}>
       <div className="imports__match-row">
@@ -128,6 +137,11 @@ function Line({
           <span className="imports__recipe-meta">
             {strings.sections[line.section] ?? line.section} · {matchText(strings, line, choice)}
           </span>
+          {gone && (
+            <span className="imports__error-message" role="alert">
+              {strings.lineGone}
+            </span>
+          )}
         </span>
         {editable && (
           <button

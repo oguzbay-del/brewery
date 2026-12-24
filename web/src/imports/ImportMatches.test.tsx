@@ -9,12 +9,14 @@ const imports = vi.hoisted(() => ({
   IMPORT_FORMATS: ['BeerXML'],
   createImport: vi.fn(),
   applyImport: vi.fn(),
+  getImport: vi.fn(),
   newIdempotencyKey: vi.fn(),
   errorMessage: () => '',
 }));
 vi.mock('./api', () => imports);
 vi.mock('../i18n/catalog', () => ({ resolveLocale: () => 'en' }));
 
+import { ApiError } from '../api/errors';
 import ImportScreen from './ImportScreen';
 
 const recipe: ImportRecipe = {
@@ -110,6 +112,63 @@ describe('ImportScreen ingredient matching', () => {
         },
       ],
     });
+  });
+
+  it('reads the preview again when a shown record is gone, and keeps the other choices', async () => {
+    imports.applyImport.mockRejectedValueOnce(
+      new ApiError(422, {
+        code: 'validation_failed',
+        errors: [{ field: '/recipes/0/ingredients/0/ingredient_id', code: 'not_found' }],
+      } as never),
+    );
+    imports.getImport.mockResolvedValue({
+      id: 'imp-1',
+      format: 'beerxml',
+      status: 'parsed',
+      recipes: [
+        {
+          ...recipe,
+          matches: [
+            {
+              section: 'fermentables',
+              index: 0,
+              name: 'Pilsner malt',
+              decision: 'kept_file_values',
+            },
+            recipe.matches[1],
+          ],
+        },
+      ],
+      equipment: [],
+      warnings: [],
+    });
+    await upload();
+    fireEvent.click(screen.getByRole('button', { name: 'Change: Mosaic Cryo' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Mosaic' }));
+    fireEvent.click(screen.getByTestId('import-apply'));
+
+    expect(
+      await screen.findByText('This ingredient no longer exists. Check this line.'),
+    ).toBeTruthy();
+    expect(imports.getImport).toHaveBeenCalledWith('ws-1', 'imp-1');
+    expect(screen.getByText(/Your choice: Mosaic/)).toBeTruthy();
+
+    fireEvent.click(screen.getByTestId('import-apply'));
+    await waitFor(() => expect(imports.applyImport).toHaveBeenCalledTimes(2));
+    expect(imports.applyImport.mock.calls[1]?.[3]).toEqual({
+      recipes: [
+        {
+          index: 0,
+          ingredients: [
+            { section: 'fermentables', index: 0, ingredient_id: null },
+            { section: 'hops', index: 0, ingredient_id: 'hop-2' },
+          ],
+        },
+      ],
+    });
+    expect(imports.applyImport.mock.calls[1]?.[2]).not.toBe(
+      imports.applyImport.mock.calls[0]?.[2],
+    );
   });
 
   it('goes back to the proposed match', async () => {
