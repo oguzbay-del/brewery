@@ -157,6 +157,7 @@ Her konuda birinci seçenek önerilendir. Hiçbiri henüz uygulanmadı.
 - **Karar (otomatik kabul, tam yetki 24.12.2026):** iPhone giriş yöntemlerini (e-posta, Apple, bağlı yöntemler, geçiş anahtarları) Daha fazla listesinde ayrı bir satırda gösterir; E48 yalnız oturumları gösterir. E-posta bağlantısı hesaba yalnız bu cihazda oturum açıkken istenen adres için eklenir: istemci adresi `expected_email` ile gönderir, sunucu belirtecin adresiyle karşılaştırır ve uyuşmazsa hiçbir şey yazmaz (422 `email_mismatch`).
 - **Geri alınabilir:** iPhone satırı kaldırılabilir; `expected_email` sözleşmede isteğe bağlıdır.
 
+
 ## 2026-12-24: K34 güncellemesi, hesap silme iPhone'da da var
 
 - **Karar (Oğuz, 24.12.2026, Claude oturumu):** "K34: hesap silmeyi iPhone'a da ekle ve gelistirme/SORU-KAYDI.md'ye yaz." K34'ün "hesap silme iPhone'da yok" kısmı geçersizdir. Oturum listesi ve oturum kapatma kısmı aynı kalır.
