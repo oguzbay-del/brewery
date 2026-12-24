@@ -1,0 +1,3 @@
+/* Siri phrases. They are equal to the text catalog. */
+"Scan keg in ${applicationName}" = "${applicationName} ile fıçı tara";
+"Open scan in ${applicationName}" = "${applicationName} taramayı aç";

@@ -45,6 +45,6 @@ enum UiText {
 
     /// A value with the symbol of its catalog unit, as the server sent it (no conversion).
     static func quantity(_ value: Double, unitCode: String, locale: KatalogLocale = .device) -> String {
-        "\(number(value, locale: locale)) \(unitSymbol(unitCode, locale: locale))"
+        "\(number(value, locale: locale))\u{00A0}\(unitSymbol(unitCode, locale: locale))"
     }
 }

@@ -48,7 +48,7 @@ struct BoilProgramTests {
         let hop = BoilHop(
             id: "a", name: "Cascade", usage: "boil", timeMin: nil, amountKg: 0.03, alphaPct: 6, temperatureC: nil
         )
-        #expect(BoilProgramView.detail(hop, locale: .en) == "0.03 kg · Alpha 6%")
+        #expect(BoilProgramView.detail(hop, locale: .en) == "0.03\u{00A0}kg · Alpha 6%")
         #expect(BoilProgramView.text(nil, unit: "min", locale: .en) == "Not available")
     }
 }
