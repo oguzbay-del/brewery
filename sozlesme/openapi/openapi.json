@@ -356,11 +356,11 @@
             "type": "boolean"
           },
           "escalation": {
-            "description": "Escalation chain, at most 3 steps (contract only; not stored yet).",
+            "description": "Escalation chain, in the order of the levels; empty (`null`) without a chain.",
             "items": {
               "$ref": "#/components/schemas/EscalationStep"
             },
-            "maxItems": 3,
+            "maxItems": 5,
             "type": [
               "array",
               "null"
@@ -437,11 +437,11 @@
             ]
           },
           "escalation": {
-            "description": "Escalation chain, at most 3 steps. Replaces the stored chain.",
+            "description": "Escalation chain, at most 5 steps. Replaces the stored chain; an empty list removes it.\nA chain that already runs for an alert does not change.",
             "items": {
               "$ref": "#/components/schemas/EscalationStep"
             },
-            "maxItems": 3,
+            "maxItems": 5,
             "type": [
               "array",
               "null"
@@ -1906,6 +1906,71 @@
           "proposal",
           "reason",
           "engine_version"
+        ],
+        "type": "object"
+      },
+      "CalibrationSuggestion": {
+        "description": "The calibration suggestion of the equipment of one batch.",
+        "properties": {
+          "batches_used": {
+            "description": "Completed batches with measurements that were used (0 to 3).",
+            "format": "int64",
+            "type": "integer"
+          },
+          "can_suggest": {
+            "description": "True when `suggested_efficiency_pct` is set.",
+            "type": "boolean"
+          },
+          "current_efficiency_pct": {
+            "description": "Efficiency of the equipment now, percent.",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "engine_version": {
+            "description": "Engine version; `null` without an engine call.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "equipment_id": {
+            "description": "Equipment of the batch; `null` when the batch has none.",
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "equipment_version": {
+            "description": "Version of the equipment, for `If-Match` of `equipment_update`.",
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "reason": {
+            "description": "Why no suggestion is possible: `no_equipment`, `split_efficiency` (the profile uses\nconversion and lauter efficiency), `not_enough_batches`, `inconsistent_batches` or\n`no_consistent_difference`; `null` with a suggestion.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "suggested_efficiency_pct": {
+            "description": "New efficiency, percent; `null` when no suggestion is possible.",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "batches_used",
+          "can_suggest"
         ],
         "type": "object"
       },
@@ -4314,8 +4379,10 @@
         "description": "One step of the escalation chain of an alert rule.",
         "properties": {
           "after_minutes": {
-            "description": "Minutes after the alert starts, when the step runs.",
+            "description": "Minutes after the alert starts, when the step runs: 1 to 1440, larger than in the step\nbefore.",
             "format": "int32",
+            "maximum": 1440,
+            "minimum": 1,
             "type": "integer"
           },
           "channel": {
@@ -6337,6 +6404,13 @@
             },
             "type": "array"
           },
+          "display_name": {
+            "description": "Name that the user shows; `null` when the user has none.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "id": {
             "description": "Member id.",
             "format": "uuid",
@@ -6680,11 +6754,11 @@
             "type": "object"
           },
           "escalation": {
-            "description": "Escalation chain, at most 3 steps.",
+            "description": "Escalation chain, at most 5 steps. Business mode only.",
             "items": {
               "$ref": "#/components/schemas/EscalationStep"
             },
-            "maxItems": 3,
+            "maxItems": 5,
             "type": [
               "array",
               "null"
@@ -7516,6 +7590,11 @@
           "kind": {
             "$ref": "#/components/schemas/VesselTransferKind",
             "description": "Kind of the transfer."
+          },
+          "loss_l": {
+            "description": "Volume lost in the transfer, in litres (0 to `volume_l`; 0 when absent). The source vessel\ngoes down by `volume_l + loss_l`; the target vessel goes up by `volume_l`.",
+            "format": "double",
+            "type": "number"
           },
           "note": {
             "description": "Free-text note.",
@@ -15115,6 +15194,11 @@
       "VesselTransfer": {
         "description": "Result of a vessel transfer.",
         "properties": {
+          "loss_l": {
+            "description": "Volume lost in the transfer, in litres.",
+            "format": "double",
+            "type": "number"
+          },
           "source": {
             "$ref": "#/components/schemas/VesselTransferSource",
             "description": "Source vessel after the transfer."
@@ -15131,6 +15215,7 @@
         },
         "required": [
           "transfer_id",
+          "loss_l",
           "source",
           "target"
         ],
@@ -18868,6 +18953,20 @@
     "/v1/billing/apple/sync": {
       "post": {
         "operationId": "billing_apple_sync",
+        "parameters": [
+          {
+            "description": "Client generated key (ADR-0008 rule 6); with it, the server replays the first answer for 24 hours",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -18999,6 +19098,16 @@
                       "title": "Conflict",
                       "type": "/errors/conflict"
                     }
+                  },
+                  "idempotency_in_progress": {
+                    "summary": "Request with this idempotency key is in progress",
+                    "value": {
+                      "code": "idempotency_in_progress",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 409,
+                      "title": "Request with this idempotency key is in progress",
+                      "type": "/errors/idempotency_in_progress"
+                    }
                   }
                 },
                 "schema": {
@@ -19006,7 +19115,16 @@
                 }
               }
             },
-            "description": "Conflict"
+            "description": "Conflict; Request with this idempotency key is in progress",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying",
+                "schema": {
+                  "minimum": 0,
+                  "type": "integer"
+                }
+              }
+            }
           },
           "415": {
             "content": {
@@ -19034,6 +19152,16 @@
             "content": {
               "application/problem+json": {
                 "examples": {
+                  "idempotency_mismatch": {
+                    "summary": "Idempotency key reused with a different request",
+                    "value": {
+                      "code": "idempotency_mismatch",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 422,
+                      "title": "Idempotency key reused with a different request",
+                      "type": "/errors/idempotency_mismatch"
+                    }
+                  },
                   "validation_failed": {
                     "summary": "Validation failed",
                     "value": {
@@ -19060,7 +19188,7 @@
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Idempotency key reused with a different request; Validation failed"
           },
           "426": {
             "content": {
@@ -19199,6 +19327,20 @@
     "/v1/billing/checkout": {
       "post": {
         "operationId": "billing_checkout",
+        "parameters": [
+          {
+            "description": "Client generated key (ADR-0008 rule 6); with it, the server replays the first answer for 24 hours",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -19330,6 +19472,16 @@
                       "title": "Conflict",
                       "type": "/errors/conflict"
                     }
+                  },
+                  "idempotency_in_progress": {
+                    "summary": "Request with this idempotency key is in progress",
+                    "value": {
+                      "code": "idempotency_in_progress",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 409,
+                      "title": "Request with this idempotency key is in progress",
+                      "type": "/errors/idempotency_in_progress"
+                    }
                   }
                 },
                 "schema": {
@@ -19337,7 +19489,16 @@
                 }
               }
             },
-            "description": "Conflict"
+            "description": "Conflict; Request with this idempotency key is in progress",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying",
+                "schema": {
+                  "minimum": 0,
+                  "type": "integer"
+                }
+              }
+            }
           },
           "415": {
             "content": {
@@ -19365,6 +19526,16 @@
             "content": {
               "application/problem+json": {
                 "examples": {
+                  "idempotency_mismatch": {
+                    "summary": "Idempotency key reused with a different request",
+                    "value": {
+                      "code": "idempotency_mismatch",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 422,
+                      "title": "Idempotency key reused with a different request",
+                      "type": "/errors/idempotency_mismatch"
+                    }
+                  },
                   "validation_failed": {
                     "summary": "Validation failed",
                     "value": {
@@ -19391,7 +19562,7 @@
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Idempotency key reused with a different request; Validation failed"
           },
           "426": {
             "content": {
@@ -19530,6 +19701,20 @@
     "/v1/billing/portal": {
       "post": {
         "operationId": "billing_portal",
+        "parameters": [
+          {
+            "description": "Client generated key (ADR-0008 rule 6); with it, the server replays the first answer for 24 hours",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -19661,6 +19846,16 @@
                       "title": "Conflict",
                       "type": "/errors/conflict"
                     }
+                  },
+                  "idempotency_in_progress": {
+                    "summary": "Request with this idempotency key is in progress",
+                    "value": {
+                      "code": "idempotency_in_progress",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 409,
+                      "title": "Request with this idempotency key is in progress",
+                      "type": "/errors/idempotency_in_progress"
+                    }
                   }
                 },
                 "schema": {
@@ -19668,7 +19863,16 @@
                 }
               }
             },
-            "description": "Conflict"
+            "description": "Conflict; Request with this idempotency key is in progress",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying",
+                "schema": {
+                  "minimum": 0,
+                  "type": "integer"
+                }
+              }
+            }
           },
           "415": {
             "content": {
@@ -19691,6 +19895,28 @@
               }
             },
             "description": "Unsupported media type"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "idempotency_mismatch": {
+                    "summary": "Idempotency key reused with a different request",
+                    "value": {
+                      "code": "idempotency_mismatch",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 422,
+                      "title": "Idempotency key reused with a different request",
+                      "type": "/errors/idempotency_mismatch"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Idempotency key reused with a different request"
           },
           "426": {
             "content": {
@@ -28104,7 +28330,7 @@
             "bearer": []
           }
         ],
-        "summary": "Creates an alert rule. An escalation chain also requires `workspace.manage`.",
+        "summary": "Creates an alert rule. An escalation chain also requires `workspace.manage` and Business mode.\nThe worker sends each step `after_minutes` after the alert, until a notification of the alert\nis approved, ignored or closed.",
         "tags": [
           "notifications"
         ],
@@ -28827,7 +29053,7 @@
             "bearer": []
           }
         ],
-        "summary": "Changes an alert rule. An escalation chain also requires `workspace.manage`.",
+        "summary": "Changes an alert rule. An escalation chain also requires `workspace.manage`; a chain with\nsteps also requires Business mode.",
         "tags": [
           "notifications"
         ],
@@ -35004,6 +35230,284 @@
         "x-concurrency": "append",
         "x-module": "core",
         "x-permission": "batch.plan"
+      }
+    },
+    "/v1/workspaces/{workspace_id}/batches/{id}/calibration-suggestion": {
+      "get": {
+        "operationId": "batch_calibration_suggestion",
+        "parameters": [
+          {
+            "description": "Workspace",
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Batch",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "batches_used": 3,
+                  "can_suggest": true,
+                  "current_efficiency_pct": 72.0,
+                  "engine_version": "0.1.0",
+                  "equipment_id": "0192f1c07a3b7000800000000000000d",
+                  "equipment_version": 3,
+                  "reason": null,
+                  "suggested_efficiency_pct": 68.4
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/CalibrationSuggestion"
+                }
+              }
+            },
+            "description": "The suggestion"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "unauthenticated": {
+                    "summary": "Unauthenticated",
+                    "value": {
+                      "code": "unauthenticated",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 401,
+                      "title": "Unauthenticated",
+                      "type": "/errors/unauthenticated"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Unauthenticated"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "forbidden": {
+                    "summary": "Forbidden",
+                    "value": {
+                      "code": "forbidden",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 403,
+                      "title": "Forbidden",
+                      "type": "/errors/forbidden"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "not_found": {
+                    "summary": "Not found",
+                    "value": {
+                      "code": "not_found",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 404,
+                      "title": "Not found",
+                      "type": "/errors/not_found"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "calculation_failed": {
+                    "summary": "Calculation failed",
+                    "value": {
+                      "code": "calculation_failed",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 422,
+                      "title": "Calculation failed",
+                      "type": "/errors/calculation_failed"
+                    }
+                  },
+                  "validation_failed": {
+                    "summary": "Validation failed",
+                    "value": {
+                      "code": "validation_failed",
+                      "errors": [
+                        {
+                          "code": "out_of_range",
+                          "field": "/fermentables/0/amount_kg",
+                          "params": {
+                            "max": 1000,
+                            "min": 0
+                          }
+                        }
+                      ],
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 422,
+                      "title": "Validation failed",
+                      "type": "/errors/validation_failed"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Validation failed; Calculation failed"
+          },
+          "426": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "upgrade_required": {
+                    "summary": "Upgrade required",
+                    "value": {
+                      "code": "upgrade_required",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 426,
+                      "title": "Upgrade required",
+                      "type": "/errors/upgrade_required"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Upgrade required"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "rate_limited": {
+                    "summary": "Rate limited",
+                    "value": {
+                      "code": "rate_limited",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 429,
+                      "title": "Rate limited",
+                      "type": "/errors/rate_limited"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Rate limited",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying",
+                "schema": {
+                  "minimum": 0,
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "internal": {
+                    "summary": "Internal error",
+                    "value": {
+                      "code": "internal",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 500,
+                      "title": "Internal error",
+                      "type": "/errors/internal"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Internal error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "unavailable": {
+                    "summary": "Service unavailable",
+                    "value": {
+                      "code": "unavailable",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 503,
+                      "title": "Service unavailable",
+                      "type": "/errors/unavailable"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Service unavailable",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying",
+                "schema": {
+                  "minimum": 0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Reads the calibration suggestion for the equipment of a batch, from the last 3 completed\nbatches of that equipment. Less data gives `can_suggest` false with a reason, not an error.",
+        "tags": [
+          "batches"
+        ],
+        "x-concurrency": "none",
+        "x-module": "core",
+        "x-permission": "recipe.view"
       }
     },
     "/v1/workspaces/{workspace_id}/batches/{id}/deviations": {
@@ -65495,6 +65999,7 @@
                           "scope_kind": null
                         }
                       ],
+                      "display_name": "Ada Brewer",
                       "id": "0192f1c07a3b70008000000000000010",
                       "joined_at": "2026-11-14T10:00:00Z",
                       "status": "active",
@@ -65988,6 +66493,7 @@
               "application/json": {
                 "example": {
                   "assignments": [],
+                  "display_name": null,
                   "id": "0192f1c07a3b70008000000000000010",
                   "joined_at": "2026-11-14T10:00:00Z",
                   "status": "disabled",
@@ -110805,7 +111311,7 @@
     },
     "/v1/workspaces/{workspace_id}/vessels/{id}/transfers": {
       "post": {
-        "description": "`transfer` and `split` need an empty and clean target vessel. `merge` needs a target vessel\nthat holds a batch of the same recipe version. The target batch stays. The source batch closes\nas `completed` with `merged_into_batch_id` when no vessel holds a volume of it.",
+        "description": "`volume_l + loss_l` must not be more than the source vessel holds. `loss_l` must not be more\nthan `volume_l`. A gain cannot be recorded.\n`transfer` and `split` need an empty and clean target vessel. `merge` needs a target vessel\nthat holds a batch of the same recipe version. The target batch stays. The source batch closes\nas `completed` with `merged_into_batch_id` when no vessel holds a volume of it.",
         "operationId": "vessels_transfer",
         "parameters": [
           {
@@ -110853,8 +111359,9 @@
             "content": {
               "application/json": {
                 "example": {
+                  "loss_l": 0.5,
                   "source": {
-                    "remaining_volume_l": 5.0,
+                    "remaining_volume_l": 4.5,
                     "vessel_id": "0192f1c07a3b7000800000000000000a"
                   },
                   "target": {
@@ -111241,7 +111748,7 @@
             "bearer": []
           }
         ],
-        "summary": "Records a transfer, split or merge without loss.",
+        "summary": "Records a transfer, split or merge, with an optional loss.",
         "tags": [
           "settings"
         ],

@@ -484,3 +484,197 @@ async fn concurrent_shift_writes_give_one_success_and_one_412(pool: PgPool) {
         b.body
     );
 }
+
+/// Chain of an alert rule (#1908): stored, returned, validated, Business mode only, and stopped by
+/// the inbox action.
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn escalation_is_stored_validated_and_stopped_by_an_action(pool: PgPool) {
+    let w = world(pool).await;
+    let auth = Arc::new(FakeAuth::default());
+    auth.add(
+        w.user,
+        w.ws,
+        &["workspace.manage", "batch.record", "recipe.view"],
+    );
+    let state = state_with(
+        &w.pool,
+        Redis::disabled(),
+        auth,
+        config("postgres://unused"),
+    )
+    .await;
+    let app = api::build(state, axum::Router::new());
+    let path = format!("/v1/workspaces/{}/alert-rules", w.ws);
+    let create = |escalation: Value| {
+        let body = json!({"name": "Too warm",
+            "condition": {"schema_version": 1, "measurement": "temp_c", "op": "gt", "value": 22.0},
+            "escalation": escalation});
+        let mut r = call("POST", &path, w.user, Some(&body));
+        r.headers_mut().insert(
+            "idempotency-key",
+            Uuid::now_v7().to_string().parse().unwrap(),
+        );
+        r
+    };
+    let step = |after: i32, user: Uuid| json!({"after_minutes": after, "notify": "user", "target_id": user, "channel": "push"});
+
+    sqlx::query("UPDATE workspaces SET mode = 'home' WHERE id = $1")
+        .bind(w.ws)
+        .execute(&w.pool)
+        .await
+        .unwrap();
+    let r = send(&app, create(json!([step(10, w.other)]))).await;
+    assert_eq!(r.status, StatusCode::FORBIDDEN, "{}", r.body);
+    assert_eq!(r.body["errors"][0]["code"], "business_only");
+    sqlx::query("UPDATE workspaces SET mode = 'business' WHERE id = $1")
+        .bind(w.ws)
+        .execute(&w.pool)
+        .await
+        .unwrap();
+
+    let six: Vec<Value> = (1..=6).map(|m| step(m, w.other)).collect();
+    let cases = [
+        (json!(six), "/escalation", "too_many_items"),
+        (
+            json!([step(0, w.other)]),
+            "/escalation/0/after_minutes",
+            "out_of_range",
+        ),
+        (
+            json!([step(1441, w.other)]),
+            "/escalation/0/after_minutes",
+            "out_of_range",
+        ),
+        (
+            json!([step(10, w.other), step(10, w.user)]),
+            "/escalation/1/after_minutes",
+            "invalid_value",
+        ),
+        (
+            json!([step(10, w.other), step(20, Uuid::now_v7())]),
+            "/escalation/1/target_id",
+            "reference_not_found",
+        ),
+        (
+            json!([{"after_minutes": 5, "notify": "role", "target_id": "brewer",
+                "channel": "email"}]),
+            "/escalation/0/target_id",
+            "reference_not_found",
+        ),
+        (
+            json!([{"after_minutes": 5, "notify": "group", "target_id": Uuid::now_v7(),
+                "channel": "push"}]),
+            "/escalation/0/target_id",
+            "reference_not_found",
+        ),
+    ];
+    for (escalation, field, code) in cases {
+        let r = send(&app, create(escalation)).await;
+        assert_eq!(r.status, StatusCode::UNPROCESSABLE_ENTITY, "{}", r.body);
+        assert_eq!(r.body["errors"][0]["field"], field, "{}", r.body);
+        assert_eq!(r.body["errors"][0]["code"], code, "{}", r.body);
+    }
+    // A refused chain stores no rule.
+    let r = send(&app, call("GET", &path, w.user, None)).await;
+    assert_eq!(r.body, json!([]));
+
+    let chain = json!([step(10, w.other), step(30, w.user)]);
+    let r = send(&app, create(chain.clone())).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+    assert_eq!(r.body["escalation"], chain);
+    let id = r.body["id"].as_str().unwrap().to_owned();
+    let r = send(&app, call("GET", &path, w.user, None)).await;
+    assert_eq!(r.body[0]["escalation"], chain);
+    let change = |body: Value| call("PATCH", &format!("{path}/{id}"), w.user, Some(&body));
+    let r = send(&app, change(json!({"name": "Warm"}))).await;
+    assert_eq!(
+        r.body["escalation"], chain,
+        "an absent field keeps the chain"
+    );
+    let version = r.body["version"].as_i64().unwrap();
+    let r = send(&app, change(json!({"escalation": [step(45, w.user)]}))).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    assert_eq!(r.body["escalation"], json!([step(45, w.user)]));
+    assert_eq!(r.body["version"], version + 1);
+    let r = send(&app, change(json!({"escalation": []}))).await;
+    assert_eq!(r.body["escalation"], Value::Null);
+
+    // The inbox actions run as `app_api`; each one stops the chain of its alert.
+    for (action, stops) in [("postpone", false), ("approve", true), ("ignore", true)] {
+        let escalation = Uuid::now_v7();
+        let notification = notify(&w, w.user, 2).await;
+        let batch = batch_row(&w).await;
+        sqlx::query(
+            "INSERT INTO alert_escalations (id, workspace_id, rule_id, batch_id, levels, params,
+                 priority, started_at, due_at)
+             VALUES ($1, $2, $3, $4, '[]', '{}', 2, now(), now())",
+        )
+        .bind(escalation)
+        .bind(w.ws)
+        .bind(id.parse::<Uuid>().unwrap())
+        .bind(batch)
+        .execute(&w.pool)
+        .await
+        .unwrap();
+        sqlx::query("UPDATE notifications SET alert_escalation_id = $2 WHERE id = $1")
+            .bind(notification)
+            .bind(escalation)
+            .execute(&w.pool)
+            .await
+            .unwrap();
+        let url = format!(
+            "/v1/workspaces/{}/notifications/{notification}/actions",
+            w.ws
+        );
+        let r = send(
+            &app,
+            call("POST", &url, w.user, Some(&json!({"action": action}))),
+        )
+        .await;
+        assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+        let stopped: bool = sqlx::query_scalar(
+            "SELECT stopped_at IS NOT NULL AND due_at IS NULL FROM alert_escalations
+             WHERE id = $1",
+        )
+        .bind(escalation)
+        .fetch_one(&w.pool)
+        .await
+        .unwrap();
+        assert_eq!(stopped, stops, "{action}");
+    }
+}
+
+/// A batch row for the chain state.
+async fn batch_row(w: &World) -> Uuid {
+    let (recipe, version, batch) = (Uuid::now_v7(), Uuid::now_v7(), Uuid::now_v7());
+    sqlx::query("INSERT INTO recipes (id, workspace_id, name) VALUES ($1, $2, 'Pale Ale')")
+        .bind(recipe)
+        .bind(w.ws)
+        .execute(&w.pool)
+        .await
+        .unwrap();
+    sqlx::query(
+        "INSERT INTO recipe_versions (id, workspace_id, recipe_id, number, status, batch_volume_l,
+                                      efficiency_pct, approved_by, approved_at)
+         VALUES ($1, $2, $3, 1, 'approved', 20, 72, $4, now())",
+    )
+    .bind(version)
+    .bind(w.ws)
+    .bind(recipe)
+    .bind(w.user)
+    .execute(&w.pool)
+    .await
+    .unwrap();
+    sqlx::query(
+        "INSERT INTO batches (id, workspace_id, code, recipe_version_id)
+         VALUES ($1, $2, $3, $4)",
+    )
+    .bind(batch)
+    .bind(w.ws)
+    .bind(batch.to_string())
+    .bind(version)
+    .execute(&w.pool)
+    .await
+    .unwrap();
+    batch
+}

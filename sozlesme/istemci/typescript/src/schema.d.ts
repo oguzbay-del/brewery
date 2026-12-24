@@ -879,7 +879,11 @@ export interface paths {
         /** The alert rules of the workspace. */
         get: operations["alertrule_list"];
         put?: never;
-        /** Creates an alert rule. An escalation chain also requires `workspace.manage`. */
+        /**
+         * Creates an alert rule. An escalation chain also requires `workspace.manage` and Business mode.
+         *     The worker sends each step `after_minutes` after the alert, until a notification of the alert
+         *     is approved, ignored or closed.
+         */
         post: operations["alertrule_create"];
         delete?: never;
         options?: never;
@@ -901,7 +905,10 @@ export interface paths {
         delete: operations["alertrule_delete"];
         options?: never;
         head?: never;
-        /** Changes an alert rule. An escalation chain also requires `workspace.manage`. */
+        /**
+         * Changes an alert rule. An escalation chain also requires `workspace.manage`; a chain with
+         *     steps also requires Business mode.
+         */
         patch: operations["alertrule_update"];
         trace?: never;
     };
@@ -1099,6 +1106,26 @@ export interface paths {
         put?: never;
         /** Creates a signed brew day package for a batch. */
         post: operations["brewdaypackage_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/batches/{id}/calibration-suggestion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Reads the calibration suggestion for the equipment of a batch, from the last 3 completed
+         *     batches of that equipment. Less data gives `can_suggest` false with a reason, not an error.
+         */
+        get: operations["batch_calibration_suggestion"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -4109,8 +4136,10 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Records a transfer, split or merge without loss.
-         * @description `transfer` and `split` need an empty and clean target vessel. `merge` needs a target vessel
+         * Records a transfer, split or merge, with an optional loss.
+         * @description `volume_l + loss_l` must not be more than the source vessel holds. `loss_l` must not be more
+         *     than `volume_l`. A gain cannot be recorded.
+         *     `transfer` and `split` need an empty and clean target vessel. `merge` needs a target vessel
          *     that holds a batch of the same recipe version. The target batch stays. The source batch closes
          *     as `completed` with `merged_into_batch_id` when no vessel holds a volume of it.
          */
@@ -4539,7 +4568,7 @@ export interface components {
             condition: Record<string, never>;
             /** @description On. */
             enabled: boolean;
-            /** @description Escalation chain, at most 3 steps (contract only; not stored yet). */
+            /** @description Escalation chain, in the order of the levels; empty (`null`) without a chain. */
             escalation?: components["schemas"]["EscalationStep"][] | null;
             /**
              * Format: uuid
@@ -4577,7 +4606,10 @@ export interface components {
             condition?: Record<string, never> | null;
             /** @description On or off. */
             enabled?: boolean | null;
-            /** @description Escalation chain, at most 3 steps. Replaces the stored chain. */
+            /**
+             * @description Escalation chain, at most 5 steps. Replaces the stored chain; an empty list removes it.
+             *     A chain that already runs for an alert does not change.
+             */
             escalation?: components["schemas"]["EscalationStep"][] | null;
             /**
              * Format: date-time
@@ -5285,6 +5317,44 @@ export interface components {
             } | null;
             /** @enum {string|null} */
             reason: "too_few_observations" | "inconsistent_observations" | null;
+        };
+        /** @description The calibration suggestion of the equipment of one batch. */
+        CalibrationSuggestion: {
+            /**
+             * Format: int64
+             * @description Completed batches with measurements that were used (0 to 3).
+             */
+            batches_used: number;
+            /** @description True when `suggested_efficiency_pct` is set. */
+            can_suggest: boolean;
+            /**
+             * Format: double
+             * @description Efficiency of the equipment now, percent.
+             */
+            current_efficiency_pct?: number | null;
+            /** @description Engine version; `null` without an engine call. */
+            engine_version?: string | null;
+            /**
+             * Format: uuid
+             * @description Equipment of the batch; `null` when the batch has none.
+             */
+            equipment_id?: string | null;
+            /**
+             * Format: int64
+             * @description Version of the equipment, for `If-Match` of `equipment_update`.
+             */
+            equipment_version?: number | null;
+            /**
+             * @description Why no suggestion is possible: `no_equipment`, `split_efficiency` (the profile uses
+             *     conversion and lauter efficiency), `not_enough_batches`, `inconsistent_batches` or
+             *     `no_consistent_difference`; `null` with a suggestion.
+             */
+            reason?: string | null;
+            /**
+             * Format: double
+             * @description New efficiency, percent; `null` when no suggestion is possible.
+             */
+            suggested_efficiency_pct?: number | null;
         };
         /**
          * @description Carbonation profile: method and target CO2 volumes
@@ -6284,7 +6354,8 @@ export interface components {
         EscalationStep: {
             /**
              * Format: int32
-             * @description Minutes after the alert starts, when the step runs.
+             * @description Minutes after the alert starts, when the step runs: 1 to 1440, larger than in the step
+             *     before.
              */
             after_minutes: number;
             /** @description Channel. */
@@ -7214,6 +7285,8 @@ export interface components {
         MemberResponse: {
             /** @description Role assignments. */
             assignments: components["schemas"]["AssignmentResponse"][];
+            /** @description Name that the user shows; `null` when the user has none. */
+            display_name?: string | null;
             /**
              * Format: uuid
              * @description Member id.
@@ -7388,7 +7461,7 @@ export interface components {
         NewAlertRule: {
             /** @description Condition. */
             condition: Record<string, never>;
-            /** @description Escalation chain, at most 3 steps. */
+            /** @description Escalation chain, at most 5 steps. Business mode only. */
             escalation?: components["schemas"]["EscalationStep"][] | null;
             /** @description Name, 1..=200 characters. */
             name: string;
@@ -7771,6 +7844,12 @@ export interface components {
             batch_id?: string | null;
             /** @description Kind of the transfer. */
             kind: components["schemas"]["VesselTransferKind"];
+            /**
+             * Format: double
+             * @description Volume lost in the transfer, in litres (0 to `volume_l`; 0 when absent). The source vessel
+             *     goes down by `volume_l + loss_l`; the target vessel goes up by `volume_l`.
+             */
+            loss_l?: number;
             /** @description Free-text note. */
             note?: string | null;
             /**
@@ -11496,6 +11575,11 @@ export interface components {
         };
         /** @description Result of a vessel transfer. */
         VesselTransfer: {
+            /**
+             * Format: double
+             * @description Volume lost in the transfer, in litres.
+             */
+            loss_l: number;
             /** @description Source vessel after the transfer. */
             source: components["schemas"]["VesselTransferSource"];
             /** @description Target vessel after the transfer. */
@@ -13386,7 +13470,10 @@ export interface operations {
     billing_apple_sync: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Client generated key (ADR-0008 rule 6); with it, the server replays the first answer for 24 hours */
+                "Idempotency-Key"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -13446,9 +13533,11 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Conflict */
+            /** @description Conflict; Request with this idempotency key is in progress */
             409: {
                 headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
                     [name: string]: unknown;
                 };
                 content: {
@@ -13464,7 +13553,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Validation failed */
+            /** @description Idempotency key reused with a different request; Validation failed */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -13518,7 +13607,10 @@ export interface operations {
     billing_checkout: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Client generated key (ADR-0008 rule 6); with it, the server replays the first answer for 24 hours */
+                "Idempotency-Key"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -13578,9 +13670,11 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Conflict */
+            /** @description Conflict; Request with this idempotency key is in progress */
             409: {
                 headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
                     [name: string]: unknown;
                 };
                 content: {
@@ -13596,7 +13690,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Validation failed */
+            /** @description Idempotency key reused with a different request; Validation failed */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -13650,7 +13744,10 @@ export interface operations {
     billing_portal: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Client generated key (ADR-0008 rule 6); with it, the server replays the first answer for 24 hours */
+                "Idempotency-Key"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -13710,9 +13807,11 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Conflict */
+            /** @description Conflict; Request with this idempotency key is in progress */
             409: {
                 headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
                     [name: string]: unknown;
                 };
                 content: {
@@ -13721,6 +13820,15 @@ export interface operations {
             };
             /** @description Unsupported media type */
             415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Idempotency key reused with a different request */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -20326,6 +20434,119 @@ export interface operations {
                 };
             };
             /** @description Validation failed; Idempotency key reused with a different request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    batch_calibration_suggestion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+                /** @description Batch */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The suggestion */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "batches_used": 3,
+                     *       "can_suggest": true,
+                     *       "current_efficiency_pct": 72,
+                     *       "engine_version": "0.1.0",
+                     *       "equipment_id": "0192f1c07a3b7000800000000000000d",
+                     *       "equipment_version": 3,
+                     *       "reason": null,
+                     *       "suggested_efficiency_pct": 68.4
+                     *     }
+                     */
+                    "application/json": components["schemas"]["CalibrationSuggestion"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed; Calculation failed */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -33257,6 +33478,7 @@ export interface operations {
                      *               "scope_kind": null
                      *             }
                      *           ],
+                     *           "display_name": "Ada Brewer",
                      *           "id": "0192f1c07a3b70008000000000000010",
                      *           "joined_at": "2026-11-14T10:00:00Z",
                      *           "status": "active",
@@ -33460,6 +33682,7 @@ export interface operations {
                     /**
                      * @example {
                      *       "assignments": [],
+                     *       "display_name": null,
                      *       "id": "0192f1c07a3b70008000000000000010",
                      *       "joined_at": "2026-11-14T10:00:00Z",
                      *       "status": "disabled",
@@ -52186,8 +52409,9 @@ export interface operations {
                 content: {
                     /**
                      * @example {
+                     *       "loss_l": 0.5,
                      *       "source": {
-                     *         "remaining_volume_l": 5,
+                     *         "remaining_volume_l": 4.5,
                      *         "vessel_id": "0192f1c07a3b7000800000000000000a"
                      *       },
                      *       "target": {

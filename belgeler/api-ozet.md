@@ -2,7 +2,7 @@
 
 Bu dosya sozlesme/openapi/openapi.json kaynağından belgeler/uret-api-ozet.py ile üretilir. Kaynak sözleşmeyi değiştirin; bu dosyayı elle düzenlemeyin.
 
-Toplam **314** operasyon. Yetki ve adım bilgisi yalnız OpenAPI operasyon alanlarından alınır. Boş hücre, sözleşmede ilgili bilgi bulunmadığını gösterir.
+Toplam **315** operasyon. Yetki ve adım bilgisi yalnız OpenAPI operasyon alanlarından alınır. Boş hücre, sözleşmede ilgili bilgi bulunmadığını gösterir.
 
 ## access
 
@@ -78,6 +78,7 @@ Batches, steps, actual amounts, measurements, the brew day package and the calen
 | PUT | `/v1/workspaces/{workspace_id}/batches/{id}/actuals/{line_kind}/{line_id}` | Records the actual amount of a recipe line (create or replace). A deviation of 5 percent or more opens a deviation record (`ingredient_amount`). | batch.record |  |  |
 | GET | `/v1/workspaces/{workspace_id}/batches/{id}/brew-day-package` | Reads the newest package of a batch. | recipe.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/batches/{id}/brew-day-package` | Creates a signed brew day package for a batch. | batch.plan | required |  |
+| GET | `/v1/workspaces/{workspace_id}/batches/{id}/calibration-suggestion` | Reads the calibration suggestion for the equipment of a batch, from the last 3 completed batches of that equipment. Less data gives `can_suggest` false with a reason, not an error. | recipe.view |  |  |
 | GET | `/v1/workspaces/{workspace_id}/batches/{id}/deviations` | Lists the deviation records of a batch. Business mode only. | recipe.view |  |  |
 | PATCH | `/v1/workspaces/{workspace_id}/batches/{id}/deviations/{deviation_id}` | Changes the status or the note of a deviation record. A resolved record cannot be reopened. Business mode only. | batch.record |  |  |
 | GET | `/v1/workspaces/{workspace_id}/batches/{id}/measurements` | Lists the measurements of a batch in time order. | recipe.view |  |  |
@@ -106,9 +107,9 @@ Web checkout, customer portal and billing state
 | Yöntem | Yol | Açıklama | Yetki / ek adım | Idempotency-Key | If-Match |
 |---|---|---|---|---|---|
 | GET | `/v1/billing` | Billing state: access, plan, seats, subscriptions and the live source. |  |  |  |
-| POST | `/v1/billing/apple/sync` | Syncs a `StoreKit` 2 transaction after a purchase or a restore. The worker applies the change. | billing.manage |  |  |
-| POST | `/v1/billing/checkout` | Starts a web checkout (Paddle). Clients on iOS use `StoreKit` instead. | billing.manage |  |  |
-| POST | `/v1/billing/portal` | Opens a Paddle customer portal session for the web subscription of the workspace. | billing.manage |  |  |
+| POST | `/v1/billing/apple/sync` | Syncs a `StoreKit` 2 transaction after a purchase or a restore. The worker applies the change. | billing.manage | optional |  |
+| POST | `/v1/billing/checkout` | Starts a web checkout (Paddle). Clients on iOS use `StoreKit` instead. | billing.manage | optional |  |
+| POST | `/v1/billing/portal` | Opens a Paddle customer portal session for the web subscription of the workspace. | billing.manage | optional |  |
 
 ## containers
 
@@ -255,9 +256,9 @@ Notification inbox, preferences and alert rules
 | Yöntem | Yol | Açıklama | Yetki / ek adım | Idempotency-Key | If-Match |
 |---|---|---|---|---|---|
 | GET | `/v1/workspaces/{workspace_id}/alert-rules` | The alert rules of the workspace. | recipe.view |  |  |
-| POST | `/v1/workspaces/{workspace_id}/alert-rules` | Creates an alert rule. An escalation chain also requires `workspace.manage`. | batch.record | required |  |
+| POST | `/v1/workspaces/{workspace_id}/alert-rules` | Creates an alert rule. An escalation chain also requires `workspace.manage` and Business mode. The worker sends each step `after_minutes` after the alert, until a notification of the alert is approved, ignored or closed. | batch.record | required |  |
 | DELETE | `/v1/workspaces/{workspace_id}/alert-rules/{id}` | Deletes an alert rule. | batch.record |  |  |
-| PATCH | `/v1/workspaces/{workspace_id}/alert-rules/{id}` | Changes an alert rule. An escalation chain also requires `workspace.manage`. | batch.record |  |  |
+| PATCH | `/v1/workspaces/{workspace_id}/alert-rules/{id}` | Changes an alert rule. An escalation chain also requires `workspace.manage`; a chain with steps also requires Business mode. | batch.record |  |  |
 | GET | `/v1/workspaces/{workspace_id}/me/notification-preferences` | The notification preferences of the caller. Defaults when nothing is saved. |  |  |  |
 | PUT | `/v1/workspaces/{workspace_id}/me/notification-preferences` | Changes the notification preferences of the caller. |  |  |  |
 | GET | `/v1/workspaces/{workspace_id}/notification-shifts` | The on-call shift windows of the workspace, oldest first. |  |  |  |
@@ -401,7 +402,7 @@ Equipment, profiles, vessels, workspace and user settings (last writer wins for 
 | GET | `/v1/workspaces/{workspace_id}/vessels/{id}/history` | Change history of a record, newest first. `previous_value` holds the replaced values of the changed fields | recipe.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/vessels/{id}/history/{history_id}/restore` | Writes the values of a history row back (a new change with its own history row) | settings.equipment |  |  |
 | POST | `/v1/workspaces/{workspace_id}/vessels/{id}/placements` | Records the first placement of a batch: from `occurred_at`, the empty and clean vessel holds the volume of the batch. | batch.record | required |  |
-| POST | `/v1/workspaces/{workspace_id}/vessels/{id}/transfers` | Records a transfer, split or merge without loss. | batch.record | required |  |
+| POST | `/v1/workspaces/{workspace_id}/vessels/{id}/transfers` | Records a transfer, split or merge, with an optional loss. | batch.record | required |  |
 | GET | `/v1/workspaces/{workspace_id}/water-profiles` | Lists records: Source or target water profile; `source_document_id` links the lab water analysis report (a scanned document) | recipe.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/water-profiles` | Creates a record: Source or target water profile; `source_document_id` links the lab water analysis report (a scanned document) | settings.equipment | required |  |
 | DELETE | `/v1/workspaces/{workspace_id}/water-profiles/{id}` | Deletes a record (soft delete; the history can restore it) | settings.equipment |  | optional |
@@ -554,7 +555,7 @@ Hata gövdesi RFC 9457 ProblemDetails biçimindedir. Zorunlu alanlar: type, titl
 | Başlık | Kullanım |
 |---|---|
 | `ETag` | Strong entity tag: the record version (yanıt başlığı) |
-| `Idempotency-Key` | Client generated key (ADR-0008 rule 6); the server returns 428 without it (bazı operasyonlarda zorunlu, bazılarında isteğe bağlı) |
+| `Idempotency-Key` | Client generated key (ADR-0008 rule 6); with it, the server replays the first answer for 24 hours (bazı operasyonlarda zorunlu, bazılarında isteğe bağlı) |
 | `If-Match` | Version `ETag` of the batch (bazı operasyonlarda zorunlu, bazılarında isteğe bağlı) |
 | `If-None-Match` | Version `ETag` the client holds (isteğe bağlı) |
 | `Last-Event-ID` | Last event id the client saw; the server replays what followed (one hour) (isteğe bağlı) |

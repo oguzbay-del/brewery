@@ -13,7 +13,7 @@ use axum::{
     routing::{get, patch, post, put},
 };
 use chrono::{DateTime, Duration, NaiveTime, Utc};
-use notifier::alert::Condition;
+use notifier::{alert::Condition, escalation::MAX_LEVELS};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sqlx::{FromRow, PgConnection};
@@ -149,9 +149,9 @@ pub struct AlertRule {
     pub muted_until: Option<DateTime<Utc>>,
     /// Record version.
     pub version: i64,
-    /// Escalation chain, at most 3 steps (contract only; not stored yet).
-    #[schema(max_items = 3)]
-    #[sqlx(skip)]
+    /// Escalation chain, in the order of the levels; empty (`null`) without a chain.
+    #[schema(max_items = 5)]
+    #[sqlx(json(nullable))]
     pub escalation: Option<Vec<EscalationStep>>,
 }
 
@@ -161,7 +161,7 @@ pub struct AlertRule {
 pub enum EscalationTarget {
     /// One member (`target_id` is the user id).
     User,
-    /// Every member of a role (`target_id` is the role code).
+    /// Every member of a role (`target_id` is the role code, `roles.template_key`).
     Role,
     /// Every member on call in one shift window of the workspace schedule
     /// (`target_id` is the shift id).
@@ -181,7 +181,9 @@ pub enum EscalationChannel {
 /// One step of the escalation chain of an alert rule.
 #[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
 pub struct EscalationStep {
-    /// Minutes after the alert starts, when the step runs.
+    /// Minutes after the alert starts, when the step runs: 1 to 1440, larger than in the step
+    /// before.
+    #[schema(minimum = 1, maximum = 1440)]
     pub after_minutes: i32,
     /// Kind of the target.
     pub notify: EscalationTarget,
@@ -237,8 +239,10 @@ pub struct NotificationShiftsBody {
     pub shifts: Vec<NotificationShiftInput>,
 }
 
-const RULE_COLUMNS: &str =
-    "id, name, condition, priority, scope_kind, scope_id, enabled, muted_until, version";
+const RULE_COLUMNS: &str = "id, name, condition, priority, scope_kind, scope_id, enabled, \
+    muted_until, version, (SELECT jsonb_agg(jsonb_build_object('after_minutes', e.after_minutes, \
+    'notify', e.notify, 'target_id', e.target_id, 'channel', e.channel) ORDER BY e.level) \
+    FROM alert_rule_escalations e WHERE e.rule_id = alert_rules.id) AS escalation";
 
 /// A new alert rule.
 #[derive(Debug, Deserialize, ToSchema)]
@@ -254,8 +258,8 @@ pub struct NewAlertRule {
     pub scope_kind: Option<String>,
     /// Batch or device.
     pub scope_id: Option<Uuid>,
-    /// Escalation chain, at most 3 steps.
-    #[schema(max_items = 3)]
+    /// Escalation chain, at most 5 steps. Business mode only.
+    #[schema(max_items = 5)]
     pub escalation: Option<Vec<EscalationStep>>,
 }
 
@@ -273,8 +277,9 @@ pub struct AlertRulePatch {
     pub enabled: Option<bool>,
     /// Mute until; the time must be in the future.
     pub muted_until: Option<DateTime<Utc>>,
-    /// Escalation chain, at most 3 steps. Replaces the stored chain.
-    #[schema(max_items = 3)]
+    /// Escalation chain, at most 5 steps. Replaces the stored chain; an empty list removes it.
+    /// A chain that already runs for an alert does not change.
+    #[schema(max_items = 5)]
     pub escalation: Option<Vec<EscalationStep>>,
 }
 
@@ -587,9 +592,22 @@ fn rule_example() -> Value {
         "muted_until": null, "version": 1, "escalation": null})
 }
 
-/// TODO: store the escalation chain and run it in the worker. The shifts are stored
-/// (`notificationshift_*`). Until then a request that sets an escalation fails.
-fn reject_unavailable_escalation(
+/// Shifts and escalation are Business only (owner decision 2026-12-12, #1007).
+async fn require_business(tx: &mut PgConnection, ws: Uuid) -> ApiResult<()> {
+    let mode: String = sqlx::query_scalar("SELECT mode FROM workspaces WHERE id = $1")
+        .bind(ws)
+        .fetch_optional(tx)
+        .await?
+        .ok_or_else(not_found)?;
+    if mode != "business" {
+        return Err(ApiError::new(ErrorCode::Forbidden)
+            .with_errors(vec![crate::error::FieldIssue::new("/", "business_only")]));
+    }
+    Ok(())
+}
+
+/// Checks the parts of an escalation chain that need no database.
+fn check_escalation_fields(
     ctx: &RequestContext,
     steps: Option<&[EscalationStep]>,
 ) -> ApiResult<()> {
@@ -597,10 +615,97 @@ fn reject_unavailable_escalation(
         return Ok(());
     };
     ctx.require(SHIFT_PERMISSION)?;
-    if steps.len() > 3 {
+    if steps.len() > MAX_LEVELS {
         return Err(issue("/escalation", "too_many_items"));
     }
-    Err(issue("/escalation", "not_supported_yet"))
+    let mut before = 0;
+    for (i, step) in steps.iter().enumerate() {
+        let field = format!("/escalation/{i}/after_minutes");
+        if !(1..=1440).contains(&step.after_minutes) {
+            return Err(issue(&field, "out_of_range"));
+        }
+        if step.after_minutes <= before {
+            return Err(issue(&field, "invalid_value"));
+        }
+        before = step.after_minutes;
+    }
+    Ok(())
+}
+
+/// Replaces the chain of a rule. Each target must exist in the workspace.
+async fn store_escalation(
+    tx: &mut PgConnection,
+    ctx: &RequestContext,
+    ws: Uuid,
+    rule: Uuid,
+    steps: &[EscalationStep],
+) -> ApiResult<()> {
+    if !steps.is_empty() {
+        require_business(tx, ws).await?;
+    }
+    sqlx::query("DELETE FROM alert_rule_escalations WHERE rule_id = $1")
+        .bind(rule)
+        .execute(&mut *tx)
+        .await?;
+    for (level, (i, step)) in (1_i16..).zip(steps.iter().enumerate()) {
+        let (notify, sql) = match step.notify {
+            EscalationTarget::User => (
+                "user",
+                "SELECT EXISTS (SELECT 1 FROM workspace_members WHERE workspace_id = $1
+                     AND user_id::text = $2 AND status = 'active' AND deleted_at IS NULL)",
+            ),
+            EscalationTarget::Role => (
+                "role",
+                "SELECT EXISTS (SELECT 1 FROM roles WHERE workspace_id = $1
+                     AND template_key = $2 AND deleted_at IS NULL)",
+            ),
+            EscalationTarget::Group => (
+                "group",
+                "SELECT EXISTS (SELECT 1 FROM notification_shifts WHERE workspace_id = $1
+                     AND id::text = $2 AND deleted_at IS NULL)",
+            ),
+        };
+        // Ids are stored in the canonical form, which the worker compares.
+        let target = Uuid::parse_str(&step.target_id)
+            .map_or_else(|_| step.target_id.clone(), |id| id.to_string());
+        let known: bool = sqlx::query_scalar(sql)
+            .bind(ws)
+            .bind(&target)
+            .fetch_one(&mut *tx)
+            .await?;
+        if !known {
+            let field = format!("/escalation/{i}/target_id");
+            return Err(issue(&field, "reference_not_found"));
+        }
+        let channel = match step.channel {
+            EscalationChannel::Push => "push",
+            EscalationChannel::Email => "email",
+        };
+        sqlx::query(
+            "INSERT INTO alert_rule_escalations
+                 (workspace_id, rule_id, level, after_minutes, notify, target_id, channel,
+                  created_by)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
+        )
+        .bind(ws)
+        .bind(rule)
+        .bind(level)
+        .bind(step.after_minutes)
+        .bind(notify)
+        .bind(&target)
+        .bind(channel)
+        .bind(ctx.identity.user_id)
+        .execute(&mut *tx)
+        .await?;
+    }
+    Ok(())
+}
+
+async fn read_rule(tx: &mut PgConnection, id: Uuid) -> ApiResult<AlertRule> {
+    let sql = sqlx::AssertSqlSafe(format!(
+        "SELECT {RULE_COLUMNS} FROM alert_rules WHERE id = $1"
+    ));
+    Ok(sqlx::query_as(sql).bind(id).fetch_one(tx).await?)
 }
 
 fn check_priority(p: i16) -> ApiResult<()> {
@@ -639,7 +744,9 @@ pub async fn alertrule_list(
     Ok(Json(sqlx::query_as(sql).fetch_all(&mut *tx).await?))
 }
 
-/// Creates an alert rule. An escalation chain also requires `workspace.manage`.
+/// Creates an alert rule. An escalation chain also requires `workspace.manage` and Business mode.
+/// The worker sends each step `after_minutes` after the alert, until a notification of the alert
+/// is approved, ignored or closed.
 #[utoipa::path(
     post,
     path = "/v1/workspaces/{workspace_id}/alert-rules",
@@ -659,7 +766,7 @@ pub async fn alertrule_create(
 ) -> ApiResult<Response> {
     ctx.require(RULE_PERMISSION)?;
     let ws = workspace(&ctx)?;
-    reject_unavailable_escalation(&ctx, new.escalation.as_deref())?;
+    check_escalation_fields(&ctx, new.escalation.as_deref())?;
     if !(1..=200).contains(&new.name.chars().count()) {
         return Err(issue("/name", "length_out_of_range"));
     }
@@ -674,30 +781,34 @@ pub async fn alertrule_create(
     {
         return Err(issue("/scope_kind", "invalid_value"));
     }
-    let sql = sqlx::AssertSqlSafe(format!(
+    let mut tx = ctx.begin(&state.db).await?;
+    let id = Uuid::now_v7();
+    sqlx::query(
         "INSERT INTO alert_rules (id, workspace_id, name, condition, priority, scope_kind,
              scope_id, created_by, updated_by)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $8) RETURNING {RULE_COLUMNS}"
-    ));
-    let mut tx = ctx.begin(&state.db).await?;
-    let rule: AlertRule = sqlx::query_as(sql)
-        .bind(Uuid::now_v7())
-        .bind(ws)
-        .bind(&new.name)
-        .bind(&new.condition)
-        .bind(priority)
-        .bind(&new.scope_kind)
-        .bind(new.scope_id)
-        .bind(ctx.identity.user_id)
-        .fetch_one(&mut *tx)
-        .await
-        .map_err(|e| {
-            if crate::library::sqlstate(&e).as_deref() == Some("23503") {
-                issue("/scope_id", "not_found")
-            } else {
-                e.into()
-            }
-        })?;
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $8)",
+    )
+    .bind(id)
+    .bind(ws)
+    .bind(&new.name)
+    .bind(&new.condition)
+    .bind(priority)
+    .bind(&new.scope_kind)
+    .bind(new.scope_id)
+    .bind(ctx.identity.user_id)
+    .execute(&mut *tx)
+    .await
+    .map_err(|e| {
+        if crate::library::sqlstate(&e).as_deref() == Some("23503") {
+            issue("/scope_id", "not_found")
+        } else {
+            e.into()
+        }
+    })?;
+    if let Some(steps) = &new.escalation {
+        store_escalation(&mut tx, &ctx, ws, id, steps).await?;
+    }
+    let rule = read_rule(&mut tx, id).await?;
     tx.commit().await?;
     let location = format!("/v1/workspaces/{ws}/alert-rules/{}", rule.id);
     Ok(crate::library::created_response(
@@ -707,7 +818,8 @@ pub async fn alertrule_create(
     ))
 }
 
-/// Changes an alert rule. An escalation chain also requires `workspace.manage`.
+/// Changes an alert rule. An escalation chain also requires `workspace.manage`; a chain with
+/// steps also requires Business mode.
 #[utoipa::path(
     patch,
     path = "/v1/workspaces/{workspace_id}/alert-rules/{id}",
@@ -723,11 +835,11 @@ pub async fn alertrule_create(
 pub async fn alertrule_update(
     State(state): State<AppState>,
     ctx: RequestContext,
-    Path((_ws, id)): Path<(Uuid, Uuid)>,
+    Path((ws, id)): Path<(Uuid, Uuid)>,
     ApiJson(patch): ApiJson<AlertRulePatch>,
 ) -> ApiResult<Json<AlertRule>> {
     ctx.require(RULE_PERMISSION)?;
-    reject_unavailable_escalation(&ctx, patch.escalation.as_deref())?;
+    check_escalation_fields(&ctx, patch.escalation.as_deref())?;
     if let Some(name) = &patch.name
         && !(1..=200).contains(&name.chars().count())
     {
@@ -742,24 +854,30 @@ pub async fn alertrule_update(
     if patch.muted_until.is_some_and(|t| t <= Utc::now()) {
         return Err(issue("/muted_until", "must_be_in_the_future"));
     }
-    let sql = sqlx::AssertSqlSafe(format!(
+    let mut tx = ctx.begin(&state.db).await?;
+    let found = sqlx::query(
         "UPDATE alert_rules SET name = COALESCE($2, name), condition = COALESCE($3, condition),
              priority = COALESCE($4, priority), enabled = COALESCE($5, enabled),
              muted_until = COALESCE($6, muted_until), updated_by = $7
-         WHERE id = $1 AND deleted_at IS NULL RETURNING {RULE_COLUMNS}"
-    ));
-    let mut tx = ctx.begin(&state.db).await?;
-    let rule: AlertRule = sqlx::query_as(sql)
-        .bind(id)
-        .bind(&patch.name)
-        .bind(&patch.condition)
-        .bind(patch.priority)
-        .bind(patch.enabled)
-        .bind(patch.muted_until)
-        .bind(ctx.identity.user_id)
-        .fetch_optional(&mut *tx)
-        .await?
-        .ok_or_else(not_found)?;
+         WHERE id = $1 AND deleted_at IS NULL",
+    )
+    .bind(id)
+    .bind(&patch.name)
+    .bind(&patch.condition)
+    .bind(patch.priority)
+    .bind(patch.enabled)
+    .bind(patch.muted_until)
+    .bind(ctx.identity.user_id)
+    .execute(&mut *tx)
+    .await?
+    .rows_affected();
+    if found == 0 {
+        return Err(not_found());
+    }
+    if let Some(steps) = &patch.escalation {
+        store_escalation(&mut tx, &ctx, ws, id, steps).await?;
+    }
+    let rule = read_rule(&mut tx, id).await?;
     tx.commit().await?;
     Ok(Json(rule))
 }
@@ -979,16 +1097,7 @@ pub async fn notificationshift_put(
     check_shift_fields(&body.shifts)?;
     let user = ctx.identity.user_id;
     let mut tx = ctx.begin(&state.db).await?;
-    // Shifts and escalation are Business only (owner decision 2026-12-12, #1007).
-    let mode: String = sqlx::query_scalar("SELECT mode FROM workspaces WHERE id = $1")
-        .bind(ws)
-        .fetch_optional(&mut *tx)
-        .await?
-        .ok_or_else(not_found)?;
-    if mode != "business" {
-        return Err(ApiError::new(ErrorCode::Forbidden)
-            .with_errors(vec![crate::error::FieldIssue::new("/", "business_only")]));
-    }
+    require_business(&mut tx, ws).await?;
     // The list row serializes the writers of one workspace: a second PUT waits here and then
     // reads the new version (412), so two writers never insert the same member rows.
     sqlx::query(

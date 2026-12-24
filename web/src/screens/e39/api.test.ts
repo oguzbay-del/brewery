@@ -13,6 +13,7 @@ import type { NewVesselTransfer, VesselTransfer } from './api';
 const apiFetchMock = vi.mocked(apiFetch);
 
 const transferResult: VesselTransfer = {
+  loss_l: 0,
   source: { remaining_volume_l: 5, vessel_id: 'src-1' },
   target: { batch_ids: ['batch-1'], vessel_id: 'dst-1', volume_l: 10 },
   transfer_id: 'transfer-1',
