@@ -3,13 +3,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../api/errors';
 import { useModuleAccess } from '../modules/ModulesProvider';
 import TankPlacement from './TankPlacement';
-import { getTanksToday, placeBatch, type TankTour } from './tankPlacementApi';
+import { getTanksNow, placeBatch, type TankTour } from './tankPlacementApi';
 import { tankPlacementText } from './tankPlacementText';
 
 vi.mock('./tankPlacementApi');
 vi.mock('../modules/ModulesProvider', () => ({ useModuleAccess: vi.fn() }));
 
-const tanks = vi.mocked(getTanksToday);
+const tanks = vi.mocked(getTanksNow);
 const place = vi.mocked(placeBatch);
 const moduleAccess = vi.mocked(useModuleAccess);
 const text = tankPlacementText();
@@ -118,6 +118,19 @@ describe('TankPlacement', () => {
     const keys = place.mock.calls.map((call) => call[3]);
     expect(keys[0]).toBe(keys[1]);
     expect(keys[2]).not.toBe(keys[1]);
+  });
+
+  it('reads the tanks again after a conflict', async () => {
+    place.mockRejectedValue(problem(409, 'vessel_occupied'));
+    renderEntry();
+    await openDialog();
+    fill();
+    tanks.mockResolvedValue({ ...tour, items: [tank('v9', 'FV-9', null)] });
+    submit();
+    expect(await screen.findByRole('alert')).toHaveTextContent(text.errors['vessel_occupied']!);
+    await vi.waitFor(() =>
+      expect(screen.getByRole('button', { name: text.submit })).toBeDisabled(),
+    );
   });
 
   it('does not send an invalid volume', async () => {

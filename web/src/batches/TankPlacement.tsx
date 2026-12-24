@@ -3,7 +3,7 @@ import { newUuid } from '../api/client';
 import { ApiError } from '../api/errors';
 import { Button, Callout, Dialog, SelectField, TextField } from '../kit';
 import { useModuleAccess } from '../modules/ModulesProvider';
-import { getTanksToday, placeBatch, type TankTour } from './tankPlacementApi';
+import { getTanksNow, placeBatch, type TankTour } from './tankPlacementApi';
 import { tankPlacementText, type TankPlacementText } from './tankPlacementText';
 import './TankPlacement.css';
 
@@ -35,7 +35,7 @@ function Placement({ workspaceId, batchId }: { workspaceId: string; batchId: str
 
   useEffect(() => {
     const controller = new AbortController();
-    getTanksToday(workspaceId, controller.signal).then(
+    getTanksNow(workspaceId, controller.signal).then(
       (tour) => {
         if (!controller.signal.aborted) setLoad({ kind: 'ready', tour });
       },
@@ -93,6 +93,7 @@ function Placement({ workspaceId, batchId }: { workspaceId: string; batchId: str
           workspaceId={workspaceId}
           batchId={batchId}
           tanks={empty.map((item) => ({ value: item.vessel_id, label: item.vessel_name }))}
+          onRefused={() => setAttempt((value) => value + 1)}
           onPlaced={(name) => {
             setOpen(false);
             setPlacedIn(name);
@@ -121,15 +122,20 @@ function PlacementForm({
   workspaceId,
   batchId,
   tanks,
+  onRefused,
   onPlaced,
 }: {
   text: TankPlacementText;
   workspaceId: string;
   batchId: string;
   tanks: { value: string; label: string }[];
+  /** The server refused the placement: the tank list can be old. */
+  onRefused: () => void;
   onPlaced: (tankName: string) => void;
 }) {
-  const [tank, setTank] = useState<string | null>(null);
+  const [chosen, setTank] = useState<string | null>(null);
+  // A tank that is no longer empty leaves the list.
+  const tank = tanks.some((item) => item.value === chosen) ? chosen : null;
   const [volume, setVolume] = useState('');
   const [time, setTime] = useState(localNow);
   const [attempted, setAttempted] = useState(false);
@@ -175,6 +181,7 @@ function PlacementForm({
         request.current = null;
       }
       setError(errorText(cause, text));
+      if (cause instanceof ApiError && cause.status === 409) onRefused();
     } finally {
       busy.current = false;
       setPending(false);

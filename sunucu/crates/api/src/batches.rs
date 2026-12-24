@@ -1498,14 +1498,14 @@ fn measurement_issues(i: usize, m: &NewMeasurement, now: DateTime<Utc>) -> Vec<F
     if let Err(e) = db::validate_measured_at(m.measured_at, now) {
         out.push(FieldIssue::new(
             format!("/items/{i}/measured_at"),
-            measured_at_code(&e),
+            measured_at_code(e),
         ));
     }
     out
 }
 
 /// The field error code of a time outside the accepted range.
-fn measured_at_code(e: &db::MeasuredAtError) -> &'static str {
+fn measured_at_code(e: db::MeasuredAtError) -> &'static str {
     match e {
         db::MeasuredAtError::TooOld => "too_old",
         db::MeasuredAtError::InFuture => "in_future",
@@ -2480,7 +2480,7 @@ pub async fn yeast_harvest_create(
         .filter(|_| body.source_generation >= 0)
         .ok_or_else(|| issue("/source_generation", "out_of_range"))?;
     if let Err(e) = db::validate_measured_at(body.harvested_at, Utc::now()) {
-        return Err(issue("/harvested_at", measured_at_code(&e)));
+        return Err(issue("/harvested_at", measured_at_code(e)));
     }
     let mut tx = ctx.begin(&state.db).await?;
     // Yeast harvests are for Business workspaces only (owner decision, 06.12.2026).

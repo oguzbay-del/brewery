@@ -115,7 +115,10 @@ function StartBatchFormInstance({
     listVersions(workspaceId, recipeId, controller.signal).then(
       (versions) => {
         if (controller.signal.aborted) return;
-        const approved = versions.filter((version) => version.status === 'approved');
+        // The server starts a batch from an approved or a released version (#1837).
+        const approved = versions.filter(
+          (version) => version.status === 'approved' || version.status === 'released',
+        );
         setSelected(approved[0]?.id ?? '');
         setLoad({ kind: 'ready', versions: approved });
       },
