@@ -2266,7 +2266,7 @@ struct TankTourRow {
 
 /// Hours after the last measurement that give a `stale_measurement` alert (owner decision on
 /// #993, 11.12.2026: 24 hours by default). A setting for each workspace needs a later contract.
-const TOUR_STALE_HOURS: i64 = 24;
+const TOUR_STALE_HOURS: i64 = notifier::alert::STALE_READING_HOURS;
 /// Priority of a tour alert that no alert rule gives: the `alert_rules.priority` default (2).
 const TOUR_DEFAULT_PRIORITY: i16 = 2;
 
