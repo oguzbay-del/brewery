@@ -17,6 +17,8 @@
 	<string>$(GRISTORA_API_BASE_URL)</string>
 	<key>GRISTORA_APP_LINK_DOMAIN</key>
 	<string>$(GRISTORA_APP_LINK_DOMAIN)</string>
+	<key>GRISTORA_SUBSCRIPTION_PRODUCT_IDS</key>
+	<string>$(GRISTORA_SUBSCRIPTION_PRODUCT_IDS)</string>
 	<key>UILaunchScreen</key>
 	<dict>
 		<key>UIColorName</key>

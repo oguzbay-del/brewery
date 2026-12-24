@@ -64,10 +64,13 @@ struct DemlemeApp: App {
         do {
             let api = try APIClient()
             let workspace = WorkspaceResolver(api: api)
+            let live = AppLive(api: api, workspace: workspace)
+            // App Store transactions can arrive at any time, so the listener starts with the app.
+            Task { await live.subscriptionSync.start() }
             return AppServices(
                 modules: LiveModulesService(api: api, workspace: workspace),
                 scan: LiveScanService(api: api, workspace: workspace),
-                live: AppLive(api: api, workspace: workspace)
+                live: live
             )
         } catch {
             return AppServices(
