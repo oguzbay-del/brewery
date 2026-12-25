@@ -179,3 +179,8 @@ Her konuda birinci seçenek önerilendir. Hiçbiri henüz uygulanmadı.
 - **Karar (otomatik kabul, tam yetki 24.12.2026):** Doğrulanmış işlem yeni çalışma alanını adlandırır. Eski abonelik canlı değilse (`active`/`grace` değil ya da dönem bitmiş) kayıt yeni çalışma alanına geçer: eski satır silinmiş işaretlenir ve mağaza kimliğini bırakır, eski alan o aboneliğin hakkını kaybeder, iki alanda denetim satırı yazılır. Canlıysa `billing_apple_sync` hiçbir şey saklamadan `409` (`subscription_in_other_workspace`) döner; yanıt öteki alanı adlandırmaz. Canlı çakışmada iki yol da (uygulama ve mağaza bildirimi) mağaza aboneliği başına bir destek talebi açar. Ödenen güncelleme kendiliğinden uygulanmaz: eski abonelik sonra bitse de yeniden işlenmez, destek elle düzeltmelidir. Aynı işte: App Store'da eski dönem daha yeni etkin dönemin yerini almaz (plan değişikliği dışında); eski bir işlemin iadesi de güncel dönemi bitirmez.
 - **Geri alınabilir:** canlı abonelik için kullanıcı onaylı taşıma sonra eklenebilir; taşınan eski satır denetim kaydındaki mağaza kimliğiyle geri getirilebilir.
 - **Sahip onayı (24.12.2026):** Oğuz kuralı iş kuyruğu oturumunda onayladı (kaynak: #1914, o oturumun 24.12.2026 raporu).
+
+## 2026-12-25: K66, iPad görsel testinde kenar çubuğunun adsız sistem kutuları (#1964)
+
+- **Karar (sahip, 25.12.2026, "Evet, muaf tut"):** Uygulama kenar çubuğunun adsız ve kimliksiz sistem kutuları, boyları ne olursa olsun, "pencere içinde" yerleşim kontrolünden muaftır. Düğme, yazı, satır ve diğer bütün öğelerin kontrolü aynen kalır.
+- **Gerekçe:** Bu kutuları uygulama değil sistem çizer. XCTest dokunma noktasını bulamayınca `testMainScreens` yatay ana ekranda duruyordu; Ayarlar ve dikey ekran hiç denetlenmiyordu.
