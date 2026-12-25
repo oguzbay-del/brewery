@@ -460,7 +460,7 @@ mod tests {
     use uuid::Uuid;
 
     use super::{backoff, comment_text, labels};
-    use crate::WAITING_LABEL;
+    use crate::{MARKER, WAITING_LABEL};
 
     #[test]
     fn labels_business_mode_maps_to_isletme() {
@@ -477,10 +477,7 @@ mod tests {
     #[test]
     fn labels_answered_status_appends_waiting_label() {
         let result = labels("fatura", "business", "answered");
-        assert_eq!(
-            result,
-            vec!["konu:fatura", "mod:isletme", WAITING_LABEL],
-        );
+        assert_eq!(result, vec!["konu:fatura", "mod:isletme", WAITING_LABEL],);
     }
 
     #[test]
@@ -494,7 +491,7 @@ mod tests {
     fn comment_text_customer_zero_attachments() {
         let id = Uuid::nil();
         let text = comment_text(id, "customer", "public", "Hello", 0);
-        assert!(text.starts_with("<!-- support:"));
+        assert!(text.starts_with(MARKER));
         assert!(text.contains("**Müşteri**"));
         assert!(text.contains("Hello"));
         assert!(!text.contains("Ekler:"));
@@ -504,7 +501,7 @@ mod tests {
     fn comment_text_internal_note_with_attachments() {
         let id = Uuid::nil();
         let text = comment_text(id, "staff", "internal", "Note", 2);
-        assert!(text.starts_with("<!-- support:"));
+        assert!(text.starts_with(MARKER));
         assert!(text.contains("**İç not (destek paneli)**"));
         assert!(text.contains("Ekler: 2"));
     }
