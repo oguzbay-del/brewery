@@ -238,3 +238,87 @@ pub const MODULE: crate::modules::Module = crate::modules::Module {
     operations: spec::OPERATIONS,
     openapi: <ModuleDoc as utoipa::OpenApi>::openapi,
 };
+#[cfg(test)]
+mod tests {
+    use super::OAuthConfig;
+
+    #[allow(clippy::unwrap_used)]
+    #[test]
+    fn from_lookup_defaults_when_none() {
+        let cfg = OAuthConfig::from_lookup(
+            |_name: &str| None,
+            "https://app.gristora.com",
+        );
+        assert_eq!(cfg.issuer, "https://auth.gristora.com");
+        assert_eq!(cfg.consent_url, "https://app.gristora.com/oauth/consent");
+        assert!(!cfg.allow_insecure_cimd);
+    }
+
+    #[test]
+    fn from_lookup_no_double_slash_consent_url() {
+        let cfg = OAuthConfig::from_lookup(
+            |_name: &str| None,
+            "https://app.gristora.com/",
+        );
+        assert_eq!(cfg.consent_url, "https://app.gristora.com/oauth/consent");
+    }
+
+    #[allow(clippy::unwrap_used)]
+    #[test]
+    fn from_lookup_trims_spaces() {
+        let cfg = OAuthConfig::from_lookup(
+            |name: &str| {
+                if name == "OAUTH_ISSUER" {
+                    Some("  https://custom.issuer  ".to_owned())
+                } else {
+                    None
+                }
+            },
+            "https://app.gristora.com",
+        );
+        assert_eq!(cfg.issuer, "https://custom.issuer");
+    }
+
+    #[allow(clippy::unwrap_used)]
+    #[test]
+    fn from_lookup_allow_insecure_one_gives_true() {
+        let cfg = OAuthConfig::from_lookup(
+            |name: &str| {
+                if name == "OAUTH_CIMD_ALLOW_INSECURE" {
+                    Some("1".to_owned())
+                } else {
+                    None
+                }
+            },
+            "https://app.gristora.com",
+        );
+        assert!(cfg.allow_insecure_cimd);
+    }
+
+    #[allow(clippy::unwrap_used)]
+    #[test]
+    fn from_lookup_allow_insecure_no_gives_false() {
+        let cfg = OAuthConfig::from_lookup(
+            |name: &str| {
+                if name == "OAUTH_CIMD_ALLOW_INSECURE" {
+                    Some("no".to_owned())
+                } else {
+                    None
+                }
+            },
+            "https://app.gristora.com",
+        );
+        assert!(!cfg.allow_insecure_cimd);
+    }
+
+    #[test]
+    fn resource_known_matches_two_resources() {
+        let cfg = OAuthConfig::from_lookup(
+            |_name: &str| None,
+            "https://app.gristora.com",
+        );
+        assert!(cfg.resource_known("https://api.gristora.com/v1"));
+        assert!(cfg.resource_known("https://api.gristora.com/mcp"));
+        assert!(!cfg.resource_known("https://evil.example.com"));
+    }
+}
