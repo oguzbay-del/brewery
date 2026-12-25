@@ -38,6 +38,12 @@ enum UiText {
         return table[unitCode] ?? unitCode
     }
 
+    /// Name of an input field of the catalog.
+    static func fieldLabel(_ field: KatalogField, locale: KatalogLocale = .device) -> String {
+        let table = locale == .tr ? Katalog.trFieldLabels : Katalog.enFieldLabels
+        return table[field.rawValue] ?? field.rawValue
+    }
+
     /// A number as text in the device format. This is display only; no calculation.
     static func number(_ value: Double, locale: KatalogLocale = .device) -> String {
         value.formatted(.number.locale(Locale(identifier: locale.rawValue)))
