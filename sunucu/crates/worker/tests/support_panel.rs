@@ -518,3 +518,113 @@ async fn the_store_client_follows_the_source_and_a_bad_answer_ends_the_request(b
     );
     assert_eq!(correction_status(&base, id).await, "applied");
 }
+
+/// An open `other_workspace` request of `ws`, as the refused sync leaves it.
+async fn waiting_request(base: &PgPool, ws: Uuid, external_id: &str) -> Uuid {
+    let id = Uuid::now_v7();
+    sqlx::query(
+        "INSERT INTO support_requests (id, workspace_id, topic, title, diagnostics)
+         VALUES ($1, $2, 'subscription', 'Subscription is live in another workspace', $3)",
+    )
+    .bind(id)
+    .bind(ws)
+    .bind(
+        json!({"schema_version": 1, "kind": "other_workspace", "source": "app_store",
+                 "external_id": external_id}),
+    )
+    .execute(base)
+    .await
+    .unwrap();
+    id
+}
+
+async fn request_status(base: &PgPool, id: Uuid) -> String {
+    sqlx::query_scalar("SELECT status FROM support_requests WHERE id = $1")
+        .bind(id)
+        .fetch_one(base)
+        .await
+        .unwrap()
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn a_waiting_subscription_is_applied_when_the_other_workspace_ends(base: PgPool) {
+    let s = seed(&base).await;
+    let other = seed(&base).await;
+    let worker = worker_pool(&base).await;
+    let held = subscription(&worker, other.ws, "tx-wait").await;
+    let request = waiting_request(&base, s.ws, "tx-wait").await;
+    let answer = from_store(s.ws, "tx-wait", chrono::Utc::now());
+
+    // A member's own request with the same diagnostics is not in the queue.
+    let forged = waiting_request(&base, s.ws, "tx-wait").await;
+    sqlx::query("UPDATE support_requests SET created_by = $2 WHERE id = $1")
+        .bind(forged)
+        .bind(s.user)
+        .execute(&base)
+        .await
+        .unwrap();
+
+    // Live in the other workspace: the store is not asked.
+    let none = FakeStore::default();
+    assert_eq!(
+        billing::apply::apply_waiting(&worker, &none).await.unwrap(),
+        0
+    );
+    assert_eq!(request_status(&base, request).await, "open");
+
+    sqlx::query("UPDATE subscriptions SET status = 'expired' WHERE id = $1")
+        .bind(held)
+        .execute(&base)
+        .await
+        .unwrap();
+
+    // The token of another workspace changes nothing.
+    let wrong = from_store(other.ws, "tx-wait", chrono::Utc::now());
+    let store = FakeStore::new(vec![Ok(wrong)]);
+    assert_eq!(
+        billing::apply::apply_waiting(&worker, &store)
+            .await
+            .unwrap(),
+        0
+    );
+    assert_eq!(request_status(&base, request).await, "open");
+
+    let store = FakeStore::new(vec![Ok(answer)]);
+    assert_eq!(
+        billing::apply::apply_waiting(&worker, &store)
+            .await
+            .unwrap(),
+        1
+    );
+    assert_eq!(request_status(&base, request).await, "resolved");
+    let live: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM subscriptions
+         WHERE workspace_id = $1 AND external_id = 'tx-wait' AND status = 'active'",
+    )
+    .bind(s.ws)
+    .fetch_one(&base)
+    .await
+    .unwrap();
+    assert_eq!(live, 1);
+    let messages: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM support_messages WHERE request_id = $1 AND author_kind = 'system'",
+    )
+    .bind(request)
+    .fetch_one(&base)
+    .await
+    .unwrap();
+    assert_eq!(messages, 1);
+
+    // A reopened request is not applied again.
+    sqlx::query("UPDATE support_requests SET status = 'open' WHERE id = $1")
+        .bind(request)
+        .execute(&base)
+        .await
+        .unwrap();
+
+    // A second run finds no waiting request.
+    assert_eq!(
+        billing::apply::apply_waiting(&worker, &none).await.unwrap(),
+        0
+    );
+}

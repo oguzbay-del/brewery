@@ -8,7 +8,7 @@ use std::time::Duration;
 use billing::{
     Source,
     app_store_token::TokenSigner,
-    apple_sync::{AppleStoreClient, AppleSyncSettings, StoreClients},
+    apple_sync::{AppleStoreClient, AppleSyncSettings, StoreClient, StoreClients},
     paddle::PaddleProvider,
 };
 use events::{consumer, relay};
@@ -136,6 +136,16 @@ where
     clients
 }
 
+/// The App Store client of the hourly job that applies waiting subscriptions. `None` without
+/// the settings; a bad setting is reported by [`store_clients`].
+fn waiting_subscription_client<F>(lookup: F) -> Option<std::sync::Arc<dyn StoreClient>>
+where
+    F: Fn(&str) -> Option<String>,
+{
+    let client = app_store_client(lookup).ok().flatten()?;
+    Some(std::sync::Arc::new(client))
+}
+
 /// The consumer of `subscription.reverify_requested`. It always runs: a request must end in a
 /// final state, also when no store client is configured.
 #[must_use]
@@ -174,6 +184,7 @@ pub async fn run(stop: watch::Receiver<bool>) {
         pool.clone(),
         crate::maintenance::digest_store_from_env(),
         file_store.clone(),
+        waiting_subscription_client(|name| std::env::var(name).ok()),
         stop.clone(),
     ));
     // Export jobs (T2.26) and account deletion use the normal workspace object store.
