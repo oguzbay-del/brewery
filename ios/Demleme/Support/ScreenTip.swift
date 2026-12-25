@@ -67,3 +67,14 @@ struct ScreenTipView: View {
         }
     }
 }
+
+#Preview("Screen tips") {
+    VStack(spacing: DemlemeMetric.space3) {
+        // A separate store, so the preview does not read or change the closed tips of the app.
+        ForEach(ScreenTip.allCases, id: \.self) { tip in
+            ScreenTipView(tip, store: UserDefaults(suiteName: "preview.tips"))
+        }
+    }
+    .padding()
+    .background(DemlemeColor.bg)
+}

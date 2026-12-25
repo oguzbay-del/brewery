@@ -38,3 +38,7 @@ struct LegalLinksSection: View {
         }
     }
 }
+
+#Preview("Legal links") {
+    Form { LegalLinksSection() }
+}
