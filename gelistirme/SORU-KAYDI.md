@@ -179,3 +179,7 @@ Her konuda birinci seçenek önerilendir. Hiçbiri henüz uygulanmadı.
 - **Karar (otomatik kabul, tam yetki 24.12.2026):** Doğrulanmış işlem yeni çalışma alanını adlandırır. Eski abonelik canlı değilse (`active`/`grace` değil ya da dönem bitmiş) kayıt yeni çalışma alanına geçer: eski satır silinmiş işaretlenir ve mağaza kimliğini bırakır, eski alan o aboneliğin hakkını kaybeder, iki alanda denetim satırı yazılır. Canlıysa `billing_apple_sync` hiçbir şey saklamadan `409` (`subscription_in_other_workspace`) döner; yanıt öteki alanı adlandırmaz. Canlı çakışmada iki yol da (uygulama ve mağaza bildirimi) mağaza aboneliği başına bir destek talebi açar. Ödenen güncelleme kendiliğinden uygulanmaz: eski abonelik sonra bitse de yeniden işlenmez, destek elle düzeltmelidir. Aynı işte: App Store'da eski dönem daha yeni etkin dönemin yerini almaz (plan değişikliği dışında); eski bir işlemin iadesi de güncel dönemi bitirmez.
 - **Geri alınabilir:** canlı abonelik için kullanıcı onaylı taşıma sonra eklenebilir; taşınan eski satır denetim kaydındaki mağaza kimliğiyle geri getirilebilir.
 - **Sahip onayı (24.12.2026):** Oğuz kuralı iş kuyruğu oturumunda onayladı (kaynak: #1914, o oturumun 24.12.2026 raporu).
+
+## 2026-12-25: K79, deneme süresi ve mod değişimi (E58)
+
+- **Karar (Oğuz, 25.12.2026):** "İlk seçilen mod". Deneme süresi (Ev 3 ay, İşletme 1 ay) çalışma alanının ilk moduna göre sayılır; mod değişince bitiş tarihi değişmez. Uygulama: göç 0293 (`workspaces.trial_mode`).

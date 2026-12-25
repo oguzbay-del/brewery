@@ -9,7 +9,7 @@
 //!
 //! Members and their roles stay. The subscription does not change here: the plan and the mode
 //! together decide which modules can write (`crate::modules::module_access_for_plan`), and a mode
-//! change does not restart the trial (`billing::access::trial_end`).
+//! change does not move the end of the trial: the first mode sets it (`workspaces.trial_mode`).
 
 use std::sync::Arc;
 
