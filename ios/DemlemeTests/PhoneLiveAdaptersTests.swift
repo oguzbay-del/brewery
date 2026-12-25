@@ -88,7 +88,9 @@ private actor PhoneLiveTransport: ClientTransport {
         """
         {"items":[{"id":"c1","target_kind":"container","target_ids":["t1"],"program":"caustic-rinse",\
         "chemical":"PBW","concentration":1.0,"temperature":60.0,"started_at":"2026-12-03T08:00:00Z",\
-        "ended_at":"2026-12-03T08:30:00Z","result":"pass","note":null,"created_by":"u1"}],"next_cursor":null}
+        "ended_at":"2026-12-03T08:30:00Z","result":"pass","note":null,"created_by":"u1",\
+        "steps":[{"kind":"caustic","started_at":"2026-12-03T08:00:00Z",\
+        "ended_at":"2026-12-03T08:20:00Z","temperature":75}]}],"next_cursor":null}
         """
     }
 
@@ -195,6 +197,7 @@ struct PhoneLiveAdaptersTests {
         #expect(presentation.screen == .e22)
         let field = try #require(presentation.sections.first?.fields.first)
         #expect(field.label == "Caustic rinse · PBW")
+        #expect(field.value.hasSuffix(CipStep.name("caustic")))
         #expect(presentation.permittedActions.isEmpty)
     }
 

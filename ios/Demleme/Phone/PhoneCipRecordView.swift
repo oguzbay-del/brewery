@@ -27,26 +27,46 @@ struct PhoneCipDraft: Equatable, Sendable {
     var concentration = ""
     var temperature = ""
     var note = ""
+    /// The steps that the operator did with the app. When there are steps, the run starts with the
+    /// first one and ends with the last one.
+    var steps: [CipStepDraft] = []
 
-    /// `nil` until the program is typed and each number field is a number or empty.
+    var runningStep: CipStepDraft? { steps.first { $0.endedAt == nil } }
+
+    mutating func startStep(_ kind: String, at now: Date = Date()) {
+        guard runningStep == nil, steps.count < CipStep.limit else { return }
+        // A change of the device clock must not put a step before the end of the last one.
+        let start = max(now, steps.last?.endedAt ?? now)
+        steps.append(CipStepDraft(id: UUID(), kind: kind, startedAt: start))
+    }
+
+    mutating func finishStep(at now: Date = Date()) {
+        guard let index = steps.firstIndex(where: { $0.endedAt == nil }) else { return }
+        steps[index].endedAt = max(now, steps[index].startedAt)
+    }
+
+    /// `nil` until the program is typed, each number field is a number or empty, and each step
+    /// is finished.
     @MainActor
     func request(target: PhoneCipTarget) -> CipLogCreateRequest? {
         let program = program.trimmingCharacters(in: .whitespacesAndNewlines)
         let unreadable = IPadE22CipLogCreateSheet.unreadableLabel(
             concentration: concentration, temperature: temperature
         )
-        guard !program.isEmpty, unreadable == nil else { return nil }
+        let done = steps.compactMap(\.step)
+        guard !program.isEmpty, unreadable == nil, done.count == steps.count else { return nil }
         return CipLogCreateRequest(
             targetKind: target.kind,
             targetIDs: [target.id],
             program: program,
-            startedAt: startedAt,
-            endedAt: endedAt,
+            startedAt: done.first?.startedAt ?? startedAt,
+            endedAt: done.last?.endedAt ?? endedAt,
             result: result,
             chemical: chemical.isEmpty ? nil : chemical,
             concentration: DailyInput.amount(concentration),
             temperature: DailyInput.number(temperature),
-            note: note.isEmpty ? nil : note
+            note: note.isEmpty ? nil : note,
+            steps: done
         )
     }
 }
@@ -166,6 +186,7 @@ struct PhoneCipRecordView: View {
                 }
                 targetSection
                 runSection
+                PhoneCipStepSection(draft: $store.draft)
                 detailSection
             }
             .navigationTitle(IPadE22CipPackagingText.text("create_cip_title"))
@@ -188,6 +209,8 @@ struct PhoneCipRecordView: View {
                 confirmButtons
             }
         }
+        // A swipe must not drop the steps that the operator did.
+        .interactiveDismissDisabled(!store.draft.steps.isEmpty)
         .sheet(isPresented: $scans) {
             BarcodeCaptureView { code in
                 Task { await store.resolve(code) }
@@ -226,8 +249,10 @@ struct PhoneCipRecordView: View {
         Section {
             TextField(IPadE22CipPackagingText.text("program_label"), text: $store.draft.program)
                 .autocorrectionDisabled()
-            DatePicker(IPadE22CipPackagingText.text("started_at_label"), selection: $store.draft.startedAt)
-            DatePicker(IPadE22CipPackagingText.text("ended_at_label"), selection: $store.draft.endedAt)
+            if store.draft.steps.isEmpty {
+                DatePicker(IPadE22CipPackagingText.text("started_at_label"), selection: $store.draft.startedAt)
+                DatePicker(IPadE22CipPackagingText.text("ended_at_label"), selection: $store.draft.endedAt)
+            }
             Picker(IPadE22CipPackagingText.text("result_label"), selection: $store.draft.result) {
                 Text(IPadE22CipPackagingText.text("result_pass")).tag("pass")
                 Text(IPadE22CipPackagingText.text("result_fail")).tag("fail")
@@ -251,6 +276,54 @@ struct PhoneCipRecordView: View {
         guard await store.save(repeating: repeating) else { return }
         await onSaved()
         dismiss()
+    }
+}
+
+/// The steps of a CIP: start one, see its time, type its values and finish it.
+private struct PhoneCipStepSection: View {
+    @Binding var draft: PhoneCipDraft
+
+    var body: some View {
+        Section(UiText.text("cip.step")) {
+            ForEach($draft.steps) { $step in
+                if step.endedAt == nil {
+                    running($step)
+                } else {
+                    Text(step.step?.summary ?? CipStep.name(step.kind))
+                }
+            }
+            .onDelete { draft.steps.remove(atOffsets: $0) }
+            if draft.runningStep == nil, draft.steps.count < CipStep.limit {
+                Menu {
+                    ForEach(CipStep.kinds, id: \.self) { kind in
+                        Button(CipStep.name(kind)) { draft.startStep(kind) }
+                    }
+                } label: {
+                    Label(UiText.text("cip.step"), systemImage: "play.fill")
+                }
+                .accessibilityIdentifier("cip.step.start")
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func running(_ step: Binding<CipStepDraft>) -> some View {
+        LabeledContent(CipStep.name(step.wrappedValue.kind)) {
+            Text(step.wrappedValue.startedAt, style: .timer)
+                .monospacedDigit()
+        }
+        TextField(IPadE22CipPackagingText.text("concentration_label"), text: step.concentration)
+            .keyboardType(.decimalPad)
+        TextField(IPadE22CipPackagingText.text("temperature_label"), text: step.temperature)
+            .keyboardType(.decimalPad)
+        Button(UiText.text("cip.finish_step")) { draft.finishStep() }
+            .disabled(isUnreadable(step.wrappedValue))
+            .accessibilityIdentifier("cip.step.finish")
+    }
+
+    /// A finished step has no fields, so its numbers must be readable before.
+    private func isUnreadable(_ step: CipStepDraft) -> Bool {
+        DailyInput.isUnreadableAmount(step.concentration) || DailyInput.isUnreadable(step.temperature)
     }
 }
 

@@ -76,15 +76,16 @@ final class IPadVisualUITests: XCTestCase {
         add(attachment)
     }
 
-    /// Ignore only the anonymous, oversized SwiftUI/UIKit accessibility container exposed by
-    /// `NavigationSplitView` sidebars. Its real cells and all other hittable elements are checked.
+    /// Ignore only the anonymous SwiftUI/UIKit accessibility containers of the sidebars. The
+    /// containers of the app sidebar have no height limit (owner decision K66, #1964). The one of
+    /// the module list must be higher than three windows. The real cells, buttons and texts in them,
+    /// and all other hittable elements, are checked.
     @MainActor
-    private func isOversizedSystemContainer(_ element: XCUIElement, in window: CGRect) -> Bool {
+    private func isAnonymousSystemContainer(_ element: XCUIElement, in window: CGRect) -> Bool {
         let frame = element.frame
         guard element.elementType == .other,
               element.identifier.isEmpty,
               element.label.isEmpty,
-              frame.height > window.height * 3,
               !window.contains(frame) else {
             return false
         }
@@ -92,6 +93,7 @@ final class IPadVisualUITests: XCTestCase {
             && (280...400).contains(frame.width)
         let isModuleListContainer = abs(frame.minX - 274) < 2
             && (300...420).contains(frame.width)
+            && frame.height > window.height * 3
         return isAppNavigationContainer || isModuleListContainer
     }
 
@@ -117,7 +119,8 @@ final class IPadVisualUITests: XCTestCase {
     ) {
         let window = app.windows.firstMatch.frame
         for element in app.descendants(matching: .any).allElementsBoundByIndex
-            where element.isHittable && !isOversizedSystemContainer(element, in: window) {
+            // `isHittable` is second: for such a container it can fail and stop the test.
+            where !isAnonymousSystemContainer(element, in: window) && element.isHittable {
             let frame = element.frame
             XCTAssertTrue(
                 window.insetBy(dx: -1, dy: -1).contains(frame),

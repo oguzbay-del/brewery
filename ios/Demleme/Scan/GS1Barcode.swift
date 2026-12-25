@@ -1,22 +1,28 @@
 import Foundation
 
 /// The fields of a supplier barcode that a receipt and a count use. It reads the text of the
-/// GS1 elements (10 lot, 15 and 17 best before). It does not convert a quantity.
+/// GS1 elements (01 and 02 product, 10 lot, 15 and 17 best before). It does not convert a quantity.
 struct SupplierBarcode: Equatable, Sendable {
     let lotCode: String?
     /// Best-before day, `YYYY-MM-DD`.
     let expiresOn: String?
+    /// The product number (GTIN) as scanned. The server checks it.
+    var gtin: String?
 
     /// A barcode without GS1 elements is a lot code, unless it is a retail product number.
     static func read(_ raw: String, currentYear: Int = SupplierBarcode.currentYear) -> SupplierBarcode {
         let code = raw.trimmingCharacters(in: .whitespacesAndNewlines.union(CharacterSet(charactersIn: "\u{1D}")))
         guard let elements = GS1.elements(raw.trimmingCharacters(in: .whitespacesAndNewlines)) else {
             let isProductNumber = [8, 12, 13, 14].contains(code.count) && GS1.isDigits(code[...])
-            return SupplierBarcode(lotCode: code.isEmpty || isProductNumber ? nil : code, expiresOn: nil)
+            return SupplierBarcode(
+                lotCode: code.isEmpty || isProductNumber ? nil : code,
+                expiresOn: nil,
+                gtin: isProductNumber ? code : nil
+            )
         }
         let day = elements["17"] ?? elements["15"]
         let expiresOn = day.flatMap { GS1.day($0, currentYear: currentYear) }
-        return SupplierBarcode(lotCode: elements["10"], expiresOn: expiresOn)
+        return SupplierBarcode(lotCode: elements["10"], expiresOn: expiresOn, gtin: elements["01"] ?? elements["02"])
     }
 
     static var currentYear: Int {

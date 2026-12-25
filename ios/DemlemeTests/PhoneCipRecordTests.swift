@@ -8,7 +8,7 @@ struct PhoneCipRecordTests {
     private static let run = """
     {"id":"r1","target_kind":"vessel","target_ids":["0192f1c0-7a3b-7000-8000-0000000000d1"],"program":"caustic",\
     "started_at":"2026-11-20T10:00:00Z","ended_at":"2026-11-20T10:30:00Z","result":"pass",\
-    "created_by":"0192f1c0-7a3b-7000-8000-00000000000a"}
+    "created_by":"0192f1c0-7a3b-7000-8000-00000000000a","steps":[]}
     """
 
     private func model(
@@ -112,6 +112,45 @@ struct PhoneCipRecordTests {
         #expect(!saved)
         #expect(store.failureKey == "cip.container_in_use")
         #expect(!store.isUnanswered)
+    }
+
+    @Test("The run has the time of its steps, and a running step stops the save")
+    func steps() async throws {
+        let transport = DailyTransport(["cip_log_create": (201, Self.run)])
+        let store = model(transport)
+        let start = Date(timeIntervalSince1970: 1_700_000_000)
+
+        store.draft.startStep("pre_rinse", at: start)
+        store.draft.startStep("caustic", at: start)
+        #expect(store.draft.steps.map(\.kind) == ["pre_rinse"])
+        #expect(!store.canSave)
+        store.draft.finishStep(at: start + 300)
+        store.draft.startStep("caustic", at: start + 360)
+        store.draft.steps[1].temperature = "75"
+        store.draft.finishStep(at: start + 1560)
+        #expect(store.canSave)
+
+        let saved = await store.save()
+
+        #expect(saved)
+        let body = try #require(await transport.requests("cip_log_create").first?.body)
+        let json = try #require(try JSONSerialization.jsonObject(with: Data(body.utf8)) as? [String: Any])
+        let steps = try #require(json["steps"] as? [[String: Any]])
+        #expect(steps.compactMap { $0["kind"] as? String } == ["pre_rinse", "caustic"])
+        #expect(steps[1]["temperature"] as? Double == 75)
+        #expect(json["started_at"] as? String == steps[0]["started_at"] as? String)
+        #expect(json["ended_at"] as? String == steps[1]["ended_at"] as? String)
+    }
+
+    @Test("A step never ends before its start, and an unreadable number stops the save")
+    func stepLimits() {
+        let store = model(DailyTransport())
+        let start = Date(timeIntervalSince1970: 1_700_000_000)
+        store.draft.startStep("acid", at: start)
+        store.draft.finishStep(at: start - 60)
+        #expect(store.draft.steps.first?.endedAt == start)
+        store.draft.steps[0].concentration = "abc"
+        #expect(!store.canSave)
     }
 
     @Test("A lot has no CIP and an empty program cannot be saved")

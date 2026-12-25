@@ -13,7 +13,10 @@ struct SupplierBarcodeTests {
         "]d217260600\u{1D}10AB-12",
     ])
     func gs1(code: String) {
-        #expect(SupplierBarcode.read(code) == SupplierBarcode(lotCode: "AB-12", expiresOn: "2026-06-30"))
+        let barcode = SupplierBarcode.read(code)
+        #expect(barcode.lotCode == "AB-12")
+        #expect(barcode.expiresOn == "2026-06-30")
+        #expect(barcode.gtin == (code.contains("09506000134352") ? "09506000134352" : nil))
     }
 
     @Test("A code without GS1 elements is a lot code, a product number is not")
@@ -21,7 +24,9 @@ struct SupplierBarcodeTests {
         #expect(SupplierBarcode.read(" L-2026-7 ") == SupplierBarcode(lotCode: "L-2026-7", expiresOn: nil))
         #expect(SupplierBarcode.read("10023").lotCode == "10023")
         #expect(SupplierBarcode.read("4006381333931").lotCode == nil)
+        #expect(SupplierBarcode.read("4006381333931").gtin == "4006381333931")
         #expect(SupplierBarcode.read("0109506000134352").lotCode == nil)
+        #expect(SupplierBarcode.read("0109506000134352").gtin == "09506000134352")
     }
 
     @Test("The year of a date follows the GS1 century window", arguments: [
@@ -57,6 +62,36 @@ struct SupplierBarcodeTests {
         await transport.answer("stock_lot_list", status: 403, json: "{}")
         #expect(await store.lots(barcode: "AB-12") == nil)
         #expect(store.failureMessage == UiText.text("daily.denied"))
+    }
+
+    @Test("A product number gives the lots of its ingredient, and an unknown one gives no lot")
+    func productNumber() async throws {
+        let link = #"{"gtin":"04006381333931","ingredient_id":"g1"}"#
+        let transport = DailyTransport([
+            "ingredient_barcode_get": (200, link),
+            "stock_lot_list": (200, #"{"items":[{"id":"l1","quantity":1,"unit":"kg","lot_code":"A"}]}"#),
+        ])
+        let services = DailyTransport.services(transport)
+        let store = StockShoppingStore(
+            service: LiveStockShoppingService(api: services.api, workspace: services.workspace)
+        )
+
+        #expect(await store.lots(barcode: "4006381333931")?.map(\.id) == ["l1"])
+        let lookup = try #require(await transport.requests("ingredient_barcode_get").first)
+        #expect(lookup.path.hasSuffix("/ingredient-barcodes/4006381333931"))
+        let search = try #require(await transport.requests("stock_lot_list").first)
+        #expect(search.path.contains("ingredient_id=g1"))
+
+        await transport.answer("ingredient_barcode_get", status: 404, json: "{}")
+        #expect(await store.lots(barcode: "4006381333931") == [])
+        #expect(store.failureMessage == nil)
+        await transport.answer("ingredient_barcode_get", status: 403, json: "{}")
+        #expect(await store.lots(barcode: "4006381333931") == nil)
+
+        await transport.answer("ingredient_barcode_set", json: link)
+        await store.link(gtin: "4006381333931", ingredientID: "g1")
+        let sent = try #require(await transport.requests("ingredient_barcode_set").first)
+        #expect(sent.body.contains("\"ingredient_id\":\"g1\""))
     }
 
     @Test("The title of a count shows the lot code")

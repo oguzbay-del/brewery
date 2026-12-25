@@ -46,12 +46,12 @@ struct StockShoppingView: View {
                 content: { BarcodeCaptureView { scannedCode = $0 } }
             )
             .confirmationDialog(
-                UiText.text("scan.barcode_choose"),
+                chooseTitle,
                 isPresented: $choosesLot,
                 titleVisibility: .visible
             ) {
                 ForEach(lotChoices) { row in
-                    Button("\(row.name) · \(Self.amount(row.quantity, row.unit))") { openCount(row) }
+                    Button(Self.choice(row)) { openCount(row) }
                 }
             }
             .sheet(item: $form) { form in
@@ -102,6 +102,17 @@ struct StockShoppingView: View {
             lotChoices = rows
             choosesLot = true
         }
+    }
+
+    /// A lot code can name more than one lot. A product number names the lots of one ingredient.
+    private var chooseTitle: String {
+        guard let first = lotChoices.first else { return "" }
+        let sameCode = lotChoices.allSatisfy { $0.lotCode.caseInsensitiveCompare(first.lotCode) == .orderedSame }
+        return sameCode ? UiText.text("scan.barcode_choose") : first.name
+    }
+
+    private static func choice(_ row: StockLotRow) -> String {
+        [row.name, row.lotCode, amount(row.quantity, row.unit)].filter { !$0.isEmpty }.joined(separator: " · ")
     }
 
     private func openCount(_ row: StockLotRow) {
@@ -257,6 +268,8 @@ struct StockFormView: View {
     @State private var scansBarcode = false
     @State private var expiresOn: String?
     @State private var barcodeHasNoLot = false
+    /// The product number of the scanned barcode. A saved receipt names its ingredient.
+    @State private var gtin: String?
 
     init(form: StockForm, store: StockShoppingStore, onSaved: @escaping @MainActor () async -> Void = {}) {
         self.form = form
@@ -324,6 +337,7 @@ struct StockFormView: View {
         barcodeHasNoLot = barcode.lotCode == nil
         if let lotCode = barcode.lotCode { note = lotCode }
         expiresOn = barcode.expiresOn
+        gtin = barcode.gtin
     }
 
     @ViewBuilder
@@ -349,6 +363,7 @@ struct StockFormView: View {
             failureMessage = store.failureMessage ?? UiText.text("daily.save_failed")
             return
         }
+        if form.kind == .receive, let gtin { await store.link(gtin: gtin, ingredientID: form.targetID) }
         await onSaved()
         dismiss()
     }

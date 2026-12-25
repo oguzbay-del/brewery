@@ -59,6 +59,10 @@ protocol StockShoppingService: Sendable {
     func write(_ write: StockWrite, idempotencyKey: String) async throws
     /// All lots with this lot code.
     func lots(code: String) async throws -> [StockLotRow]
+    /// All lots of the ingredient that this product number names; empty for an unknown number.
+    func lots(gtin: String) async throws -> [StockLotRow]
+    /// Names the ingredient of a product number.
+    func link(gtin: String, ingredientID: String) async throws
 }
 
 /// `shopping_list`, `shopping_update`, `stock_totals` and `stock_lot_list`. A receipt and a count
@@ -143,14 +147,54 @@ struct LiveStockShoppingService: StockShoppingService {
 
     /// `q` of `stock_lot_list` also matches names and suppliers, so only an equal lot code counts.
     func lots(code: String) async throws -> [StockLotRow] {
+        var query = Operations.stock_lot_list.Input.Query()
+        query.q = code
+        return try await allLots(query).filter { $0.lotCode.caseInsensitiveCompare(code) == .orderedSame }
+    }
+
+    func lots(gtin: String) async throws -> [StockLotRow] {
+        let workspaceID = try await PhoneLiveRead.workspaceID(workspace)
+        let data: Data
+        do {
+            data = try await PhoneLiveRead.capture {
+                let output = try await api.client.ingredient_barcode_get(
+                    .init(path: .init(workspace_id: workspaceID, gtin: gtin))
+                )
+                guard case .ok = output else { throw APIError.unexpected(status: 0) }
+            }
+        } catch {
+            // 404: no ingredient has this number. 422: its check digit is wrong.
+            guard let status = APIError.unwrap(error)?.status, status == 404 || status == 422 else { throw error }
+            return []
+        }
+        guard let ingredientID = try PhoneLiveRead.object(data)["ingredient_id"] as? String else {
+            throw PhoneLiveAdapterError.unreadableResponse
+        }
+        var query = Operations.stock_lot_list.Input.Query()
+        query.ingredient_id = ingredientID
+        return try await allLots(query)
+    }
+
+    func link(gtin: String, ingredientID: String) async throws {
+        let workspaceID = try await PhoneLiveRead.workspaceID(workspace)
+        let output = try await api.client.ingredient_barcode_set(
+            .init(
+                path: .init(workspace_id: workspaceID, gtin: gtin),
+                body: .json(.init(ingredient_id: ingredientID))
+            )
+        )
+        guard case .ok = output else { throw APIError.unexpected(status: 0) }
+    }
+
+    /// Reads all pages of a lot search.
+    private func allLots(_ search: Operations.stock_lot_list.Input.Query) async throws -> [StockLotRow] {
         let workspaceID = try await PhoneLiveRead.workspaceID(workspace)
         var found: [StockLotRow] = []
         var cursor: String?
         repeat {
             let current = cursor
             let data = try await PhoneLiveRead.capture {
-                var query = Operations.stock_lot_list.Input.Query()
-                query.q = code
+                var query = search
                 query.limit = 200
                 query.cursor = current
                 let output = try await api.client.stock_lot_list(
@@ -159,7 +203,6 @@ struct LiveStockShoppingService: StockShoppingService {
                 guard case .ok = output else { throw APIError.unexpected(status: 0) }
             }
             found += try PhoneLiveRead.items(data).compactMap(Self.lotRow)
-                .filter { $0.lotCode.caseInsensitiveCompare(code) == .orderedSame }
             let next = try PhoneLiveRead.object(data)["next_cursor"] as? String
             cursor = next == current ? nil : next
         } while cursor != nil
@@ -301,12 +344,21 @@ final class StockShoppingStore {
         return true
     }
 
-    /// The lots that a barcode names; `nil` when the read failed (`failureMessage`).
+    /// Remembers the product number of a saved receipt. The receipt is complete without it, so a
+    /// failure shows no message; the next receipt with this barcode sends it again.
+    func link(gtin: String, ingredientID: String) async {
+        try? await service.link(gtin: gtin, ingredientID: ingredientID)
+    }
+
+    /// The lots that a barcode names; `nil` when the read failed (`failureMessage`). A lot code
+    /// has priority. A code with only a product number gives all lots of its ingredient.
     func lots(barcode: String) async -> [StockLotRow]? {
         failureMessage = nil
-        guard let code = SupplierBarcode.read(barcode).lotCode else { return [] }
+        let read = SupplierBarcode.read(barcode)
         do {
-            return try await service.lots(code: code)
+            if let code = read.lotCode { return try await service.lots(code: code) }
+            if let gtin = read.gtin { return try await service.lots(gtin: gtin) }
+            return []
         } catch {
             failureMessage = LoadFailureText.message(error)
             return nil
