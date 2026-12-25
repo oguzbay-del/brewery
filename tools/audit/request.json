@@ -1,0 +1,32 @@
+{
+ "sha": "a9fff8b2425c3a5dabeee5e256740c7623e0e155",
+ "jobs": [
+  {
+   "id": "09-infrastructure",
+   "focus": "Infrastructure and CI technical debt: workflow duplication, scripts, configuration.",
+   "per_chunk": 5,
+   "max_chunks": 14,
+   "globs": [
+    ".github/workflows/*.yml",
+    ".github/scripts/*.py",
+    "tools/kaptan/*.py",
+    ".circleci/*",
+    "Makefile",
+    "altyapi/scripts/*.sh",
+    "altyapi/compose/*.yaml",
+    "altyapi/compose/*.sh",
+    "altyapi/compose/*.py",
+    "altyapi/k8s/*.sh",
+    "altyapi/k8s/*.yaml",
+    "altyapi/k8s/*.env",
+    "altyapi/terraform/*.tf",
+    "araclar/*.py"
+   ],
+   "exclude": [
+    "*/test_*.py",
+    "*/tests/*",
+    "*/kaptan-audit.yml"
+   ]
+  }
+ ]
+}
