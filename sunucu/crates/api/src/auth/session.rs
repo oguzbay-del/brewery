@@ -293,7 +293,8 @@ impl SessionStore {
     }
 
     /// Writes the activity time (at most once per [`SessionRecord::activity_write_every`]) and
-    /// refreshes the cached record. A failure only means a later retry.
+    /// refreshes the cached record. A failure only means a later retry. When the session is
+    /// already closed, the cached record is dropped and the returned record has `revoked_at`.
     pub async fn touch(
         &self,
         record: &SessionRecord,
@@ -305,18 +306,26 @@ impl SessionStore {
         }
         let result = async {
             let mut tx = db::begin(&self.db, &db::DbContext::user(record.user_id, None)).await?;
-            sqlx::query(
+            let written = sqlx::query(
                 "UPDATE sessions SET last_activity_at = $2 WHERE id = $1 AND revoked_at IS NULL",
             )
             .bind(record.id)
             .bind(now)
             .execute(&mut *tx)
-            .await?;
-            tx.commit().await.map_err(db::Error::from)
+            .await?
+            .rows_affected();
+            tx.commit().await?;
+            Ok::<_, db::Error>(written)
         }
         .await;
         match result {
-            Ok(()) => {
+            Ok(0) => {
+                self.forget(hash).await;
+                let mut closed = record.clone();
+                closed.revoked_at = Some(now);
+                closed
+            }
+            Ok(_) => {
                 let mut updated = record.clone();
                 updated.last_activity_at = now;
                 self.cache_put(hash, &updated).await;

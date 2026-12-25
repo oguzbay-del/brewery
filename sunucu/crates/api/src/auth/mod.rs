@@ -239,6 +239,9 @@ impl crate::Authenticator for AuthServices {
                 return Err(unauthenticated());
             }
             let record = self.sessions.touch(&record, &hash, now).await;
+            if record.revoked_at.is_some() {
+                return Err(unauthenticated());
+            }
             Ok(Identity {
                 user_id: record.user_id,
                 session_id: Some(record.id),
