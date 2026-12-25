@@ -40,6 +40,21 @@ struct BrewSheetBuilder {
     /// These stages come after brew day; the paper transfer keeps their numbers.
     private static let afterBrewDay = ["ferment", "package"]
     private static let boilUsages = ["first_wort", "boil", "whirlpool"]
+    /// The server keeps the amount of these hop forms in liters.
+    private static let hopExtracts = ["co2_extract", "isomerized_extract"]
+    /// Text of a water addition agent. An agent that is not here shows its server name.
+    private static let waterAgents = [
+        "gypsum": "e12.salt.gypsum",
+        "calcium_chloride": "e12.salt.calcium_chloride",
+        "epsom_salt": "e12.salt.epsom",
+        "table_salt": "e12.salt.table_salt",
+        "baking_soda": "e12.salt.baking_soda",
+        "chalk": "e12.salt.chalk",
+        "magnesium_chloride": "e12.salt.magnesium_chloride",
+        "slaked_lime": "e12.salt.pickling_lime",
+        "lactic_acid": "brew_sheet.lactic_acid",
+        "phosphoric_acid": "brew_sheet.phosphoric_acid",
+    ]
 
     func content(batchID: String, preparedAt: Date) -> BrewSheetContent {
         let name = source.batch["name"] as? String ?? ""
@@ -72,8 +87,13 @@ struct BrewSheetBuilder {
         double(value)?.formatted(.number.precision(.fractionLength(3)))
     }
 
-    private static func measure(_ value: Any?, _ unit: String) -> String? {
-        number(value).map { "\($0) \(unit)" }
+    private static func measure(_ value: Any?, _ unit: String, digits: Int = 1) -> String? {
+        number(value, digits: digits).map { "\($0) \(unit)" }
+    }
+
+    /// Display unit only: the API has kilograms or liters, the sheet shows grams or milliliters.
+    private static func thousandth(_ value: Any?) -> NSNumber? {
+        double(value).map { NSNumber(value: $0 * 1000) }
     }
 
     private static func joined(_ parts: [String?]) -> String {
@@ -170,14 +190,40 @@ struct BrewSheetBuilder {
     }
 
     private func below(_ step: BrewDayStep, mashIndex: Int?, mashCount: Int) -> [BrewSheetContent.Row] {
-        if step.kind == "boil" { return additions(Self.boilUsages) }
+        if step.kind == "boil" { return waterRows("boil") + additions(Self.boilUsages) }
+        // No mash step (an extract recipe): the additions go below the preparation.
+        if step.kind == "prepare", mashCount == 0 { return stage("mash") + stage("sparge") }
         guard let mashIndex else { return [] }
-        var result = mashIndex == 0 ? additions(["mash"]) : []
-        if mashIndex == mashCount - 1, let sparge = Self.double(water["sparge_l"]), sparge > 0 {
+        var result = mashIndex == 0 ? stage("mash") : []
+        guard mashIndex == mashCount - 1 else { return result }
+        if let sparge = Self.double(water["sparge_l"]), sparge > 0 {
             let plan = Self.measure(water["sparge_l"], "L") ?? ""
             result.append(.init(number: nil, name: text("sparge"), plan: plan))
         }
-        return result
+        return result + stage("sparge")
+    }
+
+    private func stage(_ name: String) -> [BrewSheetContent.Row] {
+        waterRows(name) + additions([name])
+    }
+
+    /// The salts and acids of one stage: `mash`, `sparge` or `boil`.
+    private func waterRows(_ stage: String) -> [BrewSheetContent.Row] {
+        Self.lines(source.version["water_additions"])
+            .filter { ($0["stage"] as? String ?? "mash") == stage }
+            .map { line in
+                let agent = line["agent"] as? String ?? ""
+                let name = Self.waterAgents[agent].map { UiText.text($0, locale: locale) }
+                return .init(
+                    number: nil,
+                    name: name ?? agent.replacingOccurrences(of: "_", with: " "),
+                    plan: Self.joined([
+                        // Salts are small: two decimals.
+                        Self.measure(Self.thousandth(line["amount_kg"]), "g", digits: 2),
+                        Self.measure(line["concentration_pct"], "%"),
+                    ])
+                )
+            }
     }
 
     /// Hops, then other additions: first wort first, then by time before the end of the boil.
@@ -197,26 +243,26 @@ struct BrewSheetBuilder {
     }
 
     private func hopRow(_ hop: [String: Any]) -> BrewSheetContent.Row {
-        // Display unit only: the API has kilograms, the sheet shows grams.
-        let grams = Self.double(hop["amount_kg"]).map { NSNumber(value: $0 * 1000) }
+        let isExtract = Self.hopExtracts.contains(hop["form"] as? String ?? "")
+        let amount = Self.measure(Self.thousandth(hop["amount_kg"]), isExtract ? "mL" : "g")
         return .init(
             number: nil,
             name: hop["name"] as? String ?? text("addition"),
             plan: Self.joined([
-                Self.measure(grams, "g"), Self.measure(hop["whirlpool_temp_c"], "°C"), minutes(hop["time_min"]),
+                amount, Self.measure(hop["whirlpool_temp_c"], "°C"), minutes(hop["time_min"]),
             ])
         )
     }
 
     private func miscRow(_ misc: [String: Any]) -> BrewSheetContent.Row {
         let isLiquid = misc["is_liquid"] as? Bool ?? false
-        let grams = Self.double(misc["amount"]).map { NSNumber(value: $0 * 1000) }
+        let amount = isLiquid
+            ? Self.measure(misc["amount"], "L") : Self.measure(Self.thousandth(misc["amount"]), "g")
         return .init(
             number: nil,
             name: misc["name"] as? String ?? text("addition"),
             plan: Self.joined([
-                isLiquid ? Self.measure(misc["amount"], "L") : Self.measure(grams, "g"),
-                minutes(misc["time_min"]),
+                amount, minutes(misc["time_min"]),
             ])
         )
     }

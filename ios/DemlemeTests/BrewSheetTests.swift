@@ -53,6 +53,60 @@ struct BrewSheetTests {
         #expect(sheet.link == "gristora://paper/b1")
     }
 
+    private func rows(steps: [BrewDayStep], version: [String: Any]) -> [BrewSheetContent.Row] {
+        let source = BrewSheetSource(batch: [:], steps: steps, summary: [:], version: version)
+        return BrewSheetBuilder(source: source, locale: .en).content(batchID: "b1", preparedAt: Date()).rows
+    }
+
+    private func steps(_ json: String) async throws -> [BrewDayStep] {
+        let services = DailyTransport.services(DailyTransport(["batchstep_list": (200, json)]))
+        return try await LivePaperTransferService(api: services.api, workspace: services.workspace)
+            .steps(batchID: "b1")
+    }
+
+    @Test("The salts and acids are below the step of their stage")
+    func waterAdditions() async throws {
+        let version: [String: Any] = [
+            "calc_summary": ["water": ["sparge_l": 19]],
+            "water_additions": [
+                ["agent": "gypsum", "amount_kg": 0.004, "stage": "mash"],
+                ["agent": "lactic_acid", "amount_kg": 0.002, "stage": "sparge", "concentration_pct": 88],
+                ["agent": "new_salt", "amount_kg": 0.001, "stage": "boil"],
+            ],
+        ]
+        let result = rows(steps: try await steps(Self.steps), version: version)
+
+        let lactic = UiText.text("brew_sheet.lactic_acid", locale: .en)
+        let expected = [
+            UiText.text("e12.salt.gypsum", locale: .en),
+            UiText.text("brew_sheet.sparge", locale: .en),
+            lactic,
+            "new salt",
+        ]
+        #expect(result.filter { $0.number == nil }.map(\.name) == expected)
+        #expect(result.first { $0.name == lactic }?.plan == "2 g · 88 %")
+        #expect(result.last { $0.number != nil }?.number == 3)
+    }
+
+    @Test("A recipe without a mash step keeps its additions, and a hop extract shows milliliters")
+    func extractRecipe() async throws {
+        let json = """
+        {"items":[\
+        {"id":"s0","batch_id":"b1","position":0,"kind":"prepare","name":"Prepare equipment","status":"pending",\
+        "version":1},\
+        {"id":"s1","batch_id":"b1","position":1,"kind":"boil","name":"Boil","status":"pending","version":1}]}
+        """
+        let version: [String: Any] = [
+            "miscs": [["name": "Enzyme", "amount": 0.005, "usage": "mash"]],
+            "hops": [["name": "CO2 hop", "amount_kg": 0.003, "usage": "boil", "form": "co2_extract"]],
+        ]
+        let result = rows(steps: try await steps(json), version: version)
+
+        #expect(result.map(\.number) == [1, nil, 2, nil])
+        #expect(result[1].plan == "5 g")
+        #expect(result[3].plan == "3 mL")
+    }
+
     @Test("The PDF has at least one page")
     func pdf() async throws {
         let sheet = try await content(transport())
