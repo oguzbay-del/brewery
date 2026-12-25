@@ -290,7 +290,10 @@ private actor GoogleTransport: ClientTransport {
 
 @MainActor
 struct GoogleSignInStoreTests {
-    private func makeStore(_ transport: GoogleTransport, tokens: InMemorySessionTokenStore) throws -> AccountAccessStore {
+    private func makeStore(
+        _ transport: GoogleTransport,
+        tokens: InMemorySessionTokenStore
+    ) throws -> AccountAccessStore {
         let api = try APIClient(serverURL: #require(URL(string: "https://api.example.test")), transport: transport)
         return AccountAccessStore(
             service: LiveAccountAccessService(api: api, tokenStore: tokens),

@@ -103,7 +103,6 @@ def typescript(makaleler):
 def swift(makaleler):
     o = [
         f"// {BASLIK}",
-        "// swiftlint:disable all",
         "// swiftformat:disable all",
         "",
         "enum HelpArticlesData {",

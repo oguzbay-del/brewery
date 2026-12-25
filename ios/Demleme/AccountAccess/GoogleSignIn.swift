@@ -147,18 +147,10 @@ enum GoogleSignIn {
     /// The identity token of the token answer. The app ignores the access token.
     static func credential(from data: Data, status: Int) throws -> GoogleSignInCredential {
         guard status == 200,
-              let answer = try? JSONDecoder().decode(TokenAnswer.self, from: data),
+              let answer = try? JSONDecoder().decode(GoogleTokenAnswer.self, from: data),
               !answer.identityToken.isEmpty
         else { throw SignInCeremonyError.failed }
         return GoogleSignInCredential(identityToken: answer.identityToken)
-    }
-
-    private struct TokenAnswer: Decodable {
-        let identityToken: String
-
-        enum CodingKeys: String, CodingKey {
-            case identityToken = "id_token"
-        }
     }
 
     private static func encoded(_ fields: [(String, String)]) -> String {
@@ -166,6 +158,15 @@ enum GoogleSignIn {
             "\(name)=\(value.addingPercentEncoding(withAllowedCharacters: unreserved) ?? "")"
         }
         .joined(separator: "&")
+    }
+}
+
+/// The part of the token answer that the app reads.
+private struct GoogleTokenAnswer: Decodable {
+    let identityToken: String
+
+    enum CodingKeys: String, CodingKey {
+        case identityToken = "id_token"
     }
 }
 

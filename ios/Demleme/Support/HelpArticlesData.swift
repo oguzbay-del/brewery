@@ -1,5 +1,4 @@
 // Bu dosya sozlesme/yardim/uret.py ile yardim.json'dan üretilir; elle düzenlenmez.
-// swiftlint:disable all
 // swiftformat:disable all
 
 enum HelpArticlesData {

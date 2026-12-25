@@ -387,6 +387,10 @@ struct SupportStoreTests {
         #expect(store.requests(matching: "missing").isEmpty)
     }
 
+}
+
+/// The detail, reply and limit cases.
+extension SupportStoreTests {
     @Test func detailFailureKeepsTheListAndASecondSelectRepairsIt() async {
         let detail = SupportTestData.detail()
         let service = StubSupportService(requests: [detail])

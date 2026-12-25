@@ -5,6 +5,7 @@ included:
   - DemlemeWidgets
 excluded:
   - Demleme/Design/Tokens.swift # generated
+  - Demleme/Support/HelpArticlesData.swift # generated
 disabled_rules:
   - trailing_comma
 opt_in_rules:

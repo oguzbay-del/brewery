@@ -1,5 +1,4 @@
 import SwiftUI
-import UIKit
 import UIKit.UIGestureRecognizerSubclass
 
 /// Tells the shared device mode about touches, typing and the return to the front, for the idle
