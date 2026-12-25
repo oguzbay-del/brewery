@@ -1959,6 +1959,35 @@ async fn a_change_to_home_hides_the_business_records_and_a_change_back_shows_the
 }
 
 #[sqlx::test(migrations = "../../migrations")]
+async fn a_mode_change_does_not_move_the_end_of_the_trial(pool: PgPool) {
+    let w = world(&pool).await;
+    let owner = login(&w).await;
+    for first in ["home", "business"] {
+        let other = if first == "home" { "business" } else { "home" };
+        let ws = workspace(&w, &owner, first).await;
+        let path = format!("/v1/workspaces/{ws}/subscription");
+        let before = get_as(&w, &path, &owner).await.body["trial_ends_at"].clone();
+        assert!(before.is_string(), "{before:?}");
+        // Two changes: the second one must not replace the stored first mode.
+        for mode in [other, first, other] {
+            switch_mode(&w, ws, &owner, mode).await;
+            assert_eq!(
+                get_as(&w, &path, &owner).await.body["trial_ends_at"],
+                before,
+                "{first} -> {mode}"
+            );
+        }
+        let stored: Option<String> =
+            sqlx::query_scalar("SELECT trial_mode FROM workspaces WHERE id = $1")
+                .bind(ws)
+                .fetch_one(&pool)
+                .await
+                .unwrap();
+        assert_eq!(stored.as_deref(), Some(first));
+    }
+}
+
+#[sqlx::test(migrations = "../../migrations")]
 async fn a_mode_change_needs_the_permission_the_second_step_and_the_version(pool: PgPool) {
     let w = world(&pool).await;
     let owner = login(&w).await;

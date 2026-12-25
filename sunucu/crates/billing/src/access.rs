@@ -24,8 +24,8 @@ pub fn trial_months(mode: &str) -> u32 {
     }
 }
 
-/// End of the trial: `created_at` plus the trial length of the current mode.
-/// A mode change does not restart the trial.
+/// End of the trial: `created_at` plus the trial length of `mode`, the mode that the workspace had
+/// first (`workspaces.trial_mode`). A mode change does not change the end of the trial.
 #[must_use]
 pub fn trial_end(created_at: DateTime<Utc>, mode: &str) -> DateTime<Utc> {
     created_at
@@ -97,11 +97,12 @@ type PaidRow = (String, Option<DateTime<Utc>>, Option<String>, Option<i32>);
 /// # Errors
 /// Database errors. A workspace that the context cannot see gives `sqlx::Error::RowNotFound`.
 pub async fn access(conn: &mut PgConnection, workspace_id: Uuid) -> sqlx::Result<Access> {
-    let (created_at, mode, now): (DateTime<Utc>, String, DateTime<Utc>) =
-        sqlx::query_as("SELECT created_at, mode, now() FROM workspaces WHERE id = $1")
-            .bind(workspace_id)
-            .fetch_one(&mut *conn)
-            .await?;
+    let (created_at, mode, now): (DateTime<Utc>, String, DateTime<Utc>) = sqlx::query_as(
+        "SELECT created_at, COALESCE(trial_mode, mode), now() FROM workspaces WHERE id = $1",
+    )
+    .bind(workspace_id)
+    .fetch_one(&mut *conn)
+    .await?;
     let trial_ends_at = trial_end(created_at, &mode);
     let trial_open = trial_ends_at > now;
     let paid: Option<PaidRow> = sqlx::query_as(
