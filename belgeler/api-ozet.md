@@ -2,7 +2,7 @@
 
 Bu dosya sozlesme/openapi/openapi.json kaynağından belgeler/uret-api-ozet.py ile üretilir. Kaynak sözleşmeyi değiştirin; bu dosyayı elle düzenlemeyin.
 
-Toplam **318** operasyon. Yetki ve adım bilgisi yalnız OpenAPI operasyon alanlarından alınır. Boş hücre, sözleşmede ilgili bilgi bulunmadığını gösterir.
+Toplam **320** operasyon. Yetki ve adım bilgisi yalnız OpenAPI operasyon alanlarından alınır. Boş hücre, sözleşmede ilgili bilgi bulunmadığını gösterir.
 
 ## access
 
@@ -10,7 +10,7 @@ Roles, members, assignments, invitations and sharing
 
 | Yöntem | Yol | Açıklama | Yetki / ek adım | Idempotency-Key | If-Match |
 |---|---|---|---|---|---|
-| POST | `/v1/invitations/accept` | Accepts an invitation as the signed-in user: joins the workspace with the invited role. An unknown, used, revoked or expired token is `404`. |  |  |  |
+| POST | `/v1/invitations/accept` | Accepts an invitation as the signed-in user: joins the workspace with the invited role. An unknown, used, revoked or expired token is `404`. An invitation to the whole workspace is also `404` while the workspace is in Home mode; it works again after a change to Business. |  |  |  |
 | POST | `/v1/invitations/preview` | Shows the workspace name, role, expiry and status of an invitation to the token holder. An expired invitation answers `expired`. An unknown, used, revoked or deleted token, or one longer than 256 characters, is `404`. The token is the credential, so no permission is needed. |  |  |  |
 | GET | `/v1/workspaces/{workspace_id}/invitations` | Lists pending invitations. | users.manage |  |  |
 | POST | `/v1/workspaces/{workspace_id}/invitations` | Invites someone by mail. The link works once, for 7 days. | users.manage | required |  |
@@ -235,9 +235,9 @@ The signed-in user: session, sessions, sign-in methods
 | DELETE | `/v1/me/passkeys/{id}` | Removes a passkey. Needs the second step. | step-up |  |  |
 | DELETE | `/v1/me/session` | Signs out of the current session. |  |  |  |
 | GET | `/v1/me/session` | The current session, the user and the user's workspaces. |  |  |  |
-| DELETE | `/v1/me/sessions` | Signs out everywhere, this session included. |  |  |  |
+| DELETE | `/v1/me/sessions` | Signs out everywhere, this session included. A shared device session cannot do this. |  |  |  |
 | GET | `/v1/me/sessions` | The user's open sessions. |  |  |  |
-| DELETE | `/v1/me/sessions/{id}` | Closes one of the user's sessions. |  |  |  |
+| DELETE | `/v1/me/sessions/{id}` | Closes one of the user's sessions. A shared device session can close only itself. |  |  |  |
 | POST | `/v1/me/step-up/finish` | Finishes the second step: writes `step_up_at` and replaces the session token. | step-up |  |  |
 | POST | `/v1/me/step-up/start` | Starts the second step with a passkey. | step-up |  |  |
 
@@ -524,6 +524,8 @@ Workspaces
 | Yöntem | Yol | Açıklama | Yetki / ek adım | Idempotency-Key | If-Match |
 |---|---|---|---|---|---|
 | POST | `/v1/workspaces` | Opens a workspace; the caller becomes its first member with the administrator role. |  |  |  |
+| GET | `/v1/workspaces/{workspace_id}/mode` | Shows the workspace mode, and the members and shared devices that a mode change concerns. | workspace.manage |  |  |
+| PUT | `/v1/workspaces/{workspace_id}/mode` | Changes the workspace mode. Needs `workspace.manage` and the second step. Nothing is deleted: Business records are hidden in Home and come back with Business. A request for the current mode changes nothing and succeeds, also with a stale `If-Match`, so a retry is safe. | workspace.manage; step-up |  | required |
 
 ## Ortak hata kodları
 
