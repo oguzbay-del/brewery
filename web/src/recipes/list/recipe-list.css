@@ -67,3 +67,16 @@
   gap: var(--space-3);
   min-inline-size: 0;
 }
+
+.recipe-list__organization ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.recipe-list__organization form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-block-end: var(--space-3);
+}

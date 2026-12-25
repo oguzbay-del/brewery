@@ -60,11 +60,9 @@ describe('createFolder', () => {
     const [url, options] = vi.mocked(apiFetch).mock.calls[0]!;
     expect(url).toBe('/v1/workspaces/ws/folders');
     expect(options!.method).toBe('POST');
-    expect(options!.headers).toEqual({
-      'content-type': 'application/json',
-      'Idempotency-Key': 'key-123',
-    });
-    expect(JSON.parse(options!.body as string)).toEqual({ name: 'My Folder' });
+    expect(options!.idempotencyKey).toBe('key-123');
+    // `apiFetch` makes the JSON text: a text here is sent twice encoded.
+    expect(options!.body).toEqual({ name: 'My Folder' });
   });
 });
 
@@ -75,11 +73,9 @@ describe('updateFolder', () => {
     const [url, options] = vi.mocked(apiFetch).mock.calls[0]!;
     expect(url).toBe('/v1/workspaces/ws/folders/folder%201');
     expect(options!.method).toBe('PATCH');
-    expect(options!.headers).toEqual({
-      'content-type': 'application/merge-patch+json',
-      'If-Match': '"v1"',
-    });
-    expect(JSON.parse(options!.body as string)).toEqual({ name: 'Updated' });
+    expect(options!.contentType).toBe('application/merge-patch+json');
+    expect(options!.ifMatch).toBe('"v1"');
+    expect(options!.body).toEqual({ name: 'Updated' });
   });
 });
 
@@ -101,11 +97,9 @@ describe('createTag', () => {
     const [url, options] = vi.mocked(apiFetch).mock.calls[0]!;
     expect(url).toBe('/v1/workspaces/ws/tags');
     expect(options!.method).toBe('POST');
-    expect(options!.headers).toEqual({
-      'content-type': 'application/json',
-      'Idempotency-Key': 'key-456',
-    });
-    expect(JSON.parse(options!.body as string)).toEqual({ name: 'Sour' });
+    expect(options!.idempotencyKey).toBe('key-456');
+    // `apiFetch` makes the JSON text: a text here is sent twice encoded.
+    expect(options!.body).toEqual({ name: 'Sour' });
   });
 });
 

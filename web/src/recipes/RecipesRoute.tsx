@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslate } from '../i18n/useText';
+import { useModuleAccess } from '../modules/ModulesProvider';
 import {
   NEW_ALTERNATIVE_RECIPE_HASH,
   NEW_RECIPE_HASH,
@@ -11,6 +12,7 @@ import { WorkspaceGate } from '../workspace/WorkspaceGate';
 import { useWorkspace } from '../workspace/useWorkspace';
 import RecipeList, { type RecipeListLabels } from './list/RecipeList';
 import { listFolders, listTags } from './list/api';
+import { OrganizationManager } from './list/OrganizationManager';
 import { ResumeCard } from './wizard/ResumeCard';
 
 type Option = { id: string; label: string };
@@ -53,7 +55,10 @@ function useRecipeListLabels(): RecipeListLabels {
  * Folder and tag filters. A failed request leaves the filter empty; the list itself
  * still loads and shows its own error.
  */
-function useFilterOptions(workspaceId: string): { folders: Option[]; tags: Option[] } {
+function useFilterOptions(
+  workspaceId: string,
+  revision: number,
+): { folders: Option[]; tags: Option[] } {
   const [options, setOptions] = useState<{
     workspaceId: string;
     folders: Option[];
@@ -76,7 +81,7 @@ function useFilterOptions(workspaceId: string): { folders: Option[]; tags: Optio
       }
     });
     return () => controller.abort();
-  }, [workspaceId]);
+  }, [workspaceId, revision]);
 
   return options?.workspaceId === workspaceId ? options : { folders: [], tags: [] };
 }
@@ -95,16 +100,30 @@ function RecipeListActions() {
 
 function RecipeListForWorkspace({ workspaceId }: { workspaceId: string }) {
   const labels = useRecipeListLabels();
-  const { folders, tags } = useFilterOptions(workspaceId);
+  const [revision, setRevision] = useState(0);
+  const { folders, tags } = useFilterOptions(workspaceId, revision);
   const workspace = useWorkspace();
   const userId = workspace.status === 'ready' ? workspace.userId : undefined;
+  const permissions = workspace.status === 'ready' ? workspace.permissions : undefined;
+  const writable = useModuleAccess('core') === 'on';
+  const canEdit = writable && (!permissions || permissions.includes('recipe.edit'));
   return (
     <RecipeList
       workspaceId={workspaceId}
       labels={labels}
       folders={folders}
       tags={tags}
-      actions={<RecipeListActions />}
+      actions={
+        <>
+          <RecipeListActions />
+          {canEdit && (
+            <OrganizationManager
+              workspaceId={workspaceId}
+              onChanged={() => setRevision((value) => value + 1)}
+            />
+          )}
+        </>
+      }
       banner={<ResumeCard key={userId ?? ''} workspaceId={workspaceId} userId={userId} />}
       onSelect={(recipe) => {
         window.location.hash = recipeHash(recipe.id);

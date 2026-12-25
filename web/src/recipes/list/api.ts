@@ -66,11 +66,8 @@ export function createFolder(
 ): Promise<Folder> {
   return apiFetch(`${workspacePath(workspaceId)}/folders`, {
     method: 'POST',
-    headers: {
-      'content-type': 'application/json',
-      'Idempotency-Key': idempotencyKey,
-    },
-    body: JSON.stringify(body),
+    idempotencyKey,
+    body,
     signal,
   });
 }
@@ -82,14 +79,11 @@ export function updateFolder(
   ifMatch?: string,
   signal?: AbortSignal,
 ): Promise<Folder> {
-  const headers: Record<string, string> = {
-    'content-type': 'application/merge-patch+json',
-  };
-  if (ifMatch) headers['If-Match'] = ifMatch;
   return apiFetch(`${workspacePath(workspaceId)}/folders/${encodeURIComponent(folderId)}`, {
     method: 'PATCH',
-    headers,
-    body: JSON.stringify(body),
+    contentType: 'application/merge-patch+json',
+    ifMatch,
+    body,
     signal,
   });
 }
@@ -125,11 +119,8 @@ export function createTag(
 ): Promise<Tag> {
   return apiFetch(`${workspacePath(workspaceId)}/tags`, {
     method: 'POST',
-    headers: {
-      'content-type': 'application/json',
-      'Idempotency-Key': idempotencyKey,
-    },
-    body: JSON.stringify(body),
+    idempotencyKey,
+    body,
     signal,
   });
 }
@@ -141,14 +132,11 @@ export function updateTag(
   ifMatch?: string,
   signal?: AbortSignal,
 ): Promise<Tag> {
-  const headers: Record<string, string> = {
-    'content-type': 'application/merge-patch+json',
-  };
-  if (ifMatch) headers['If-Match'] = ifMatch;
   return apiFetch(`${workspacePath(workspaceId)}/tags/${encodeURIComponent(tagId)}`, {
     method: 'PATCH',
-    headers,
-    body: JSON.stringify(body),
+    contentType: 'application/merge-patch+json',
+    ifMatch,
+    body,
     signal,
   });
 }

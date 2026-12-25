@@ -104,10 +104,15 @@
   min-inline-size: 0;
   overflow-wrap: anywhere;
 }
+
+/* Only the summary prints: the app shell, the list and the buttons go away. The brew sheet has
+   its own print rules and takes precedence. */
 @media print {
+  body:has(.batches__summary):not(:has(.brew-sheet))
+    :not(:has(.batches__summary), .batches__summary, .batches__summary *),
   .batches__summary button,
   .batches__summary form {
-    display: none;
+    display: none !important;
   }
   .batches__summary {
     max-width: none;
