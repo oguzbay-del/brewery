@@ -10,7 +10,7 @@ GRISTORA, Ev ve İşletme modlu bir demleme uygulamasıdır. İnternet bağlant�
 
 ## 3. Deneme ve abonelik
 
-- Deneme süresi Ev için 3 ay, İşletme için 1 aydır ve ödeme bilgisi istemez.
+- Deneme süresi Ev için 3 ay, İşletme için 1 aydır ve ödeme bilgisi istemez. Süre, çalışma alanı için ilk seçtiğiniz moda göre sayılır; mod değiştirmek bitiş tarihini değiştirmez.
 - Deneme ya da abonelik bitince verileriniz silinmez; ücretli özellikler salt okunur olur ve dışa aktarma açık kalır.
 - Ev aboneliği App Store'dan ya da webden, İşletme aboneliği yalnız webden alınır. İşletme ücreti kullanıcı sayısına bağlıdır.
 - Fiyat ve dönem satın almadan önce gösterilir. Bir çalışma alanında aynı anda tek ödeme kaynağı olabilir.

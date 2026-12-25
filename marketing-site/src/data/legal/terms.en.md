@@ -10,7 +10,7 @@ GRISTORA is a brewing app with Home and Business modes. It needs an internet con
 
 ## 3. Trial and subscription
 
-- The trial lasts 3 months for Home and 1 month for Business and needs no payment details.
+- The trial lasts 3 months for Home and 1 month for Business and needs no payment details. The length follows the mode you first chose for the workspace; changing the mode does not change the end date.
 - When a trial or subscription ends, your data is not deleted; paid features become read-only and export stays available.
 - Home can be bought in the App Store or on the web; Business only on the web. The Business price depends on the number of users.
 - Price and period are shown before you buy. A workspace can have only one payment source at a time.
