@@ -4,7 +4,8 @@ export interface E63RouteText {
   helpTitle: string;
   helpSearch: string;
   helpClear: string;
-  helpUnavailable: string;
+  helpNone: string;
+  helpNoneDetail: string;
   requestsTitle: string;
   requestsEmpty: string;
   requestsEmptyDetail: string;
@@ -21,12 +22,16 @@ export interface E63RouteText {
   reply: string;
   replySend: string;
   resolve: string;
+  giveAccess: string;
   revokeAccess: string;
   accessUntil: string;
   accessUntilDetail: string;
   you: string;
   support: string;
   retracted: string;
+  edited: string;
+  closedTitle: string;
+  closedDetail: string;
   threadLoading: string;
   loadingTitle: string;
   errorTitle: string;
@@ -35,6 +40,7 @@ export interface E63RouteText {
   permissionDetail: string;
   retry: string;
   workspace: string;
+  stepUp: { title: string; detail: string; action: string; failed: string };
   failure: Record<'403' | '409' | '429' | 'other', { title: string; detail: string }>;
   topics: Record<string, string>;
   statuses: Record<string, string>;
@@ -47,7 +53,8 @@ const text: Record<'tr' | 'en', E63RouteText> = {
     helpTitle: 'Help',
     helpSearch: 'Search help',
     helpClear: 'Clear search',
-    helpUnavailable: 'Help articles are not available yet. Open a support request below.',
+    helpNone: 'No help topic matches this search',
+    helpNoneDetail: 'Use other words, or open a support request below.',
     requestsTitle: 'My requests',
     requestsEmpty: 'No support requests yet',
     requestsEmptyDetail: 'Open a request when you need help.',
@@ -64,12 +71,16 @@ const text: Record<'tr' | 'en', E63RouteText> = {
     reply: 'Reply',
     replySend: 'Send reply',
     resolve: 'Mark as resolved',
+    giveAccess: 'Give access for 72 hours',
     revokeAccess: 'Revoke access',
     accessUntil: 'Support access is open',
     accessUntilDetail: 'Until {time}',
     you: 'You',
     support: 'Support',
     retracted: 'Message removed',
+    edited: 'edited',
+    closedTitle: 'This request is closed',
+    closedDetail: 'It takes no new message. If the problem continues, open a new request.',
     threadLoading: 'Loading the request…',
     loadingTitle: 'Loading support…',
     errorTitle: 'Support could not be loaded.',
@@ -78,6 +89,12 @@ const text: Record<'tr' | 'en', E63RouteText> = {
     permissionDetail: 'Ask an owner of the workspace for access.',
     retry: 'Try again',
     workspace: 'Select a workspace first.',
+    stepUp: {
+      title: 'Confirm it is you to give access',
+      detail: 'Access was not given. If you have no passkey, sign in again and then give access.',
+      action: 'Verify with passkey',
+      failed: 'The check failed. Access was not given.',
+    },
     failure: {
       '403': {
         title: 'Support access is not allowed',
@@ -108,7 +125,8 @@ const text: Record<'tr' | 'en', E63RouteText> = {
     helpTitle: 'Yardım',
     helpSearch: 'Yardımda ara',
     helpClear: 'Aramayı temizle',
-    helpUnavailable: 'Yardım makaleleri henüz yok. Aşağıdan destek talebi açın.',
+    helpNone: 'Bu aramayla eşleşen yardım konusu yok',
+    helpNoneDetail: 'Başka sözcükler deneyin veya aşağıdan destek talebi açın.',
     requestsTitle: 'Taleplerim',
     requestsEmpty: 'Henüz destek talebi yok',
     requestsEmptyDetail: 'Yardım gerektiğinde talep açın.',
@@ -125,12 +143,16 @@ const text: Record<'tr' | 'en', E63RouteText> = {
     reply: 'Yanıt',
     replySend: 'Yanıtı gönder',
     resolve: 'Çözüldü olarak işaretle',
+    giveAccess: '72 saat erişim ver',
     revokeAccess: 'Erişimi geri al',
     accessUntil: 'Destek erişimi açık',
     accessUntilDetail: '{time} saatine kadar',
     you: 'Siz',
     support: 'Destek',
     retracted: 'Mesaj kaldırıldı',
+    edited: 'düzenlendi',
+    closedTitle: 'Bu talep kapandı',
+    closedDetail: 'Yeni mesaj almaz. Sorun sürüyorsa yeni talep açın.',
     threadLoading: 'Talep yükleniyor…',
     loadingTitle: 'Destek yükleniyor…',
     errorTitle: 'Destek yüklenemedi.',
@@ -139,6 +161,12 @@ const text: Record<'tr' | 'en', E63RouteText> = {
     permissionDetail: 'Erişim için çalışma alanı sahibine başvurun.',
     retry: 'Tekrar dene',
     workspace: 'Önce bir çalışma alanı seçin.',
+    stepUp: {
+      title: 'Erişim vermek için kimliğinizi doğrulayın',
+      detail: 'Erişim verilmedi. Passkey yoksa yeniden giriş yapıp erişimi sonra verin.',
+      action: 'Passkey ile doğrula',
+      failed: 'Doğrulama başarısız oldu. Erişim verilmedi.',
+    },
     failure: {
       '403': {
         title: 'Destek erişimine izin yok',

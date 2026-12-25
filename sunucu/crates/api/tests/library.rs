@@ -211,6 +211,77 @@ async fn workspace_ingredient_lifecycle(pool: PgPool) {
 }
 
 #[sqlx::test(migrator = "db::MIGRATOR")]
+async fn hop_profile_and_substitutes_of_the_library(pool: PgPool) {
+    let w = world(&pool).await;
+    db::library::seed_library(&pool).await.unwrap();
+    let found = get(&w, w.reader, "ingredients?kind=hop&q=fuggle%20us").await;
+    let id = found.body["items"][0]["id"].as_str().unwrap().to_owned();
+    let subs = get(&w, w.reader, &format!("ingredients/{id}/substitutes")).await;
+    assert_eq!(subs.status, StatusCode::OK, "{}", subs.body);
+    let names: Vec<_> = subs.body["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|i| i["name"].as_str().unwrap())
+        .collect();
+    assert_eq!(names, ["Willamette", "Newport"]);
+
+    // A value that the source does not give stays empty.
+    let citra = get(&w, w.reader, "ingredients?kind=hop&source=library&q=citra").await;
+    let citra = citra.body["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|i| i["name"] == "Citra")
+        .unwrap()
+        .clone();
+    assert_eq!(citra["detail"]["alpha_min_pct"], 11.0);
+    assert_eq!(citra["detail"]["total_oil_max_ml_per_100g"], 2.8);
+    assert!(citra["detail"]["total_oil_min_ml_per_100g"].is_null());
+    assert_eq!(citra["detail"]["aroma"][3], "grapefruit");
+    let id = citra["id"].as_str().unwrap();
+    let none = get(&w, w.reader, &format!("ingredients/{id}/substitutes")).await;
+    assert_eq!(none.body, json!({"items": []}));
+
+    let missing = format!("ingredients/{}/substitutes", Uuid::now_v7());
+    assert_eq!(
+        get(&w, w.reader, &missing).await.status,
+        StatusCode::NOT_FOUND
+    );
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn a_workspace_hop_keeps_its_profile_on_a_partial_update(pool: PgPool) {
+    let w = world(&pool).await;
+    let body = json!({"kind": "hop", "name": "Garden Hop", "detail": {
+        "alpha_pct": 6.0, "alpha_min_pct": 5.0, "alpha_max_pct": 7.0,
+        "total_oil_min_ml_per_100g": 1.0, "total_oil_max_ml_per_100g": 1.5,
+        "myrcene_pct": 40.0, "aroma": ["citrus", "pine"]}});
+    let made = create(&w, w.ws, w.editor, &body).await;
+    assert_eq!(made.status, StatusCode::CREATED, "{}", made.body);
+    let id = made.body["id"].as_str().unwrap().to_owned();
+    let change = json!({"detail": {"alpha_pct": 6.5, "myrcene_pct": null}});
+    let changed = patch(&w, w.editor, &id, Some("\"1\""), &change).await;
+    assert_eq!(changed.status, StatusCode::OK, "{}", changed.body);
+    let detail = &changed.body["detail"];
+    assert_eq!(detail["alpha_pct"], 6.5);
+    assert_eq!(detail["alpha_max_pct"], 7.0);
+    assert_eq!(detail["total_oil_max_ml_per_100g"], 1.5);
+    assert!(detail["myrcene_pct"].is_null());
+    assert_eq!(detail["aroma"], json!(["citrus", "pine"]));
+
+    for (detail, field) in [
+        (json!({"alpha_min_pct": 8.0}), "/detail/alpha_min_pct"),
+        (json!({"aroma": ["citrus", "nice"]}), "/detail/aroma/1"),
+        (json!({"humulene_pct": 101}), "/detail/humulene_pct"),
+    ] {
+        let r = patch(&w, w.editor, &id, Some("\"2\""), &json!({"detail": detail})).await;
+        assert_eq!(r.status, StatusCode::UNPROCESSABLE_ENTITY, "{}", r.body);
+        assert_eq!(r.body["errors"][0]["field"], field);
+    }
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
 async fn create_validates_each_kind(pool: PgPool) {
     let w = world(&pool).await;
     for (body, field) in [

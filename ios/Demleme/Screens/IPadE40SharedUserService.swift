@@ -1,111 +1,150 @@
 import Foundation
 
-struct IPadE40SharedUser: Identifiable, Equatable, Sendable {
+/// A member who has a PIN on the shared device (`MemberTile`).
+struct SharedDeviceMember: Identifiable, Equatable, Sendable {
     let id: String
     let displayName: String
-    let detail: String?
+
+    /// The first letters of the first two words, for the picture of the tile.
+    var initials: String {
+        displayName.split(separator: " ").prefix(2).map { String($0.prefix(1)) }.joined().localizedUppercase
+    }
 }
 
-enum IPadE40SharedUserServiceError: Error, Equatable, Sendable {
-    case noWorkspace
+/// The user session of a member on the shared device (`SwitchResponse`).
+struct SharedDeviceSession: Equatable, Sendable {
+    let token: String
+    let member: SharedDeviceMember
+    let idleTimeoutMin: Int
+}
+
+/// A refusal of the device endpoints. The server names it in a field issue.
+enum SharedDeviceProblem: Error, Equatable, Sendable {
+    /// `401` `device_key_invalid`: the device is revoked or its key was changed.
+    case keyInvalid
+    /// `401` `pin_invalid`.
+    case wrongPin
+    /// `429` `pin_locked`: too many wrong PINs of this member.
+    case pinLocked
+    /// `429`: too many tries on this device.
+    case tooManyAttempts
+    /// `403` `module_disabled`: the workspace is in Home mode, or its plan has no Team module.
+    case moduleOff
     case unreadableResponse
-    case invalidPin
+
+    /// The known refusal of a problem body, or the error itself.
+    static func refusal(_ error: any Error, body: Data?) -> any Error {
+        let issues = body.flatMap { try? JSONDecoder().decode(IssuesDTO.self, from: $0) }?.errors ?? []
+        for issue in issues {
+            switch issue.code {
+            case "device_key_invalid": return SharedDeviceProblem.keyInvalid
+            case "pin_invalid": return SharedDeviceProblem.wrongPin
+            case "pin_locked": return SharedDeviceProblem.pinLocked
+            default: continue
+            }
+        }
+        let problem = APIError.unwrap(error)
+        if problem?.code == "module_disabled" { return SharedDeviceProblem.moduleOff }
+        return problem?.status == 429 ? SharedDeviceProblem.tooManyAttempts : error
+    }
 }
 
-protocol IPadE40SharedUserService: Sendable {
-    func members() async throws -> [IPadE40SharedUser]
-    func switchUser(memberID: String, pin: String) async throws
+private struct IssuesDTO: Decodable {
+    struct Issue: Decodable {
+        let code: String
+    }
+
+    let errors: [Issue]?
 }
 
-struct LiveIPadE40SharedUserService: IPadE40SharedUserService {
+/// The three calls that the device makes with its own key. They need no user session.
+protocol SharedDeviceService: Sendable {
+    func members(of device: SharedDeviceIdentity) async throws -> [SharedDeviceMember]
+    func switchUser(on device: SharedDeviceIdentity, memberID: String, pin: String) async throws -> SharedDeviceSession
+    func lock(_ device: SharedDeviceIdentity) async throws
+}
+
+struct LiveSharedDeviceService: SharedDeviceService {
     let api: APIClient
-    let deviceID: String
-    let deviceKey: String
 
-    func members() async throws -> [IPadE40SharedUser] {
-        let data = try await capture {
-            let output = try await api.client.shareddevices_members(
-                .init(
-                    path: .init(id: deviceID),
-                    headers: .init(X_hyphen_Device_hyphen_Key: deviceKey)
-                )
-            )
-            guard case .ok = output else { throw APIError.unexpected(status: 0) }
+    func members(of device: SharedDeviceIdentity) async throws -> [SharedDeviceMember] {
+        let capture = APIResponseCapture()
+        try await send(capture) {
+            _ = try await api.client.shareddevices_members(.init(
+                path: .init(id: device.deviceID),
+                headers: .init(X_hyphen_Device_hyphen_Key: device.key)
+            ))
         }
-        return try decodeMembers(data)
+        return try decode([MemberDTO].self, from: capture).map(\.value)
     }
 
-    func switchUser(memberID: String, pin: String) async throws {
-        do {
-            try await perform {
-                let output = try await api.client.shareddevices_switch(
-                    .init(
-                        path: .init(id: deviceID),
-                        headers: .init(X_hyphen_Device_hyphen_Key: deviceKey),
-                        body: .json(.init(member_id: memberID, pin: pin))
-                    )
-                )
-                guard case .ok = output else { throw APIError.unexpected(status: 0) }
-            }
-        } catch {
-            if let apiError = APIError.unwrap(error),
-               apiError.status == 401 || apiError.status == 403 {
-                throw IPadE40SharedUserServiceError.invalidPin
-            }
-            throw error
+    func switchUser(
+        on device: SharedDeviceIdentity,
+        memberID: String,
+        pin: String
+    ) async throws -> SharedDeviceSession {
+        let capture = APIResponseCapture()
+        try await send(capture) {
+            _ = try await api.client.shareddevices_switch(.init(
+                path: .init(id: device.deviceID),
+                headers: .init(X_hyphen_Device_hyphen_Key: device.key),
+                body: .json(.init(member_id: memberID, pin: pin))
+            ))
         }
+        let answer = try decode(SwitchDTO.self, from: capture)
+        guard let token = answer.session.token, !token.isEmpty else {
+            throw SharedDeviceProblem.unreadableResponse
+        }
+        return SharedDeviceSession(
+            token: token,
+            member: answer.member.value,
+            idleTimeoutMin: answer.idleTimeoutMin
+        )
+    }
+
+    func lock(_ device: SharedDeviceIdentity) async throws {
+        try await send(APIResponseCapture()) {
+            _ = try await api.client.shareddevices_lock(.init(
+                path: .init(id: device.deviceID),
+                headers: .init(X_hyphen_Device_hyphen_Key: device.key)
+            ))
+        }
+    }
+
+    private func send(
+        _ capture: APIResponseCapture,
+        _ operation: @Sendable () async throws -> Void
+    ) async throws {
+        do {
+            try await APIClient.capturing(capture, operation: operation)
+        } catch {
+            throw SharedDeviceProblem.refusal(error, body: capture.errorBody)
+        }
+    }
+
+    private func decode<T: Decodable>(_ type: T.Type, from capture: APIResponseCapture) throws -> T {
+        let decoder = JSONDecoder()
+        decoder.keyDecodingStrategy = .convertFromSnakeCase
+        guard let data = capture.data, let value = try? decoder.decode(type, from: data) else {
+            throw SharedDeviceProblem.unreadableResponse
+        }
+        return value
     }
 }
 
-private extension LiveIPadE40SharedUserService {
-    private func decodeMembers(_ data: Data) throws -> [IPadE40SharedUser] {
-        let object = try JSONSerialization.jsonObject(with: data)
-        let records: [[String: Any]]
-        if let page = object as? [String: Any] {
-            if let list = page["members"] as? [[String: Any]] {
-                records = list
-            } else if let list = page["items"] as? [[String: Any]] {
-                records = list
-            } else {
-                throw IPadE40SharedUserServiceError.unreadableResponse
-            }
-        } else if let list = object as? [[String: Any]] {
-            records = list
-        } else {
-            throw IPadE40SharedUserServiceError.unreadableResponse
-        }
-        return records.compactMap(Self.member(from:))
+private struct MemberDTO: Decodable {
+    let memberId: String
+    let displayName: String
+
+    var value: SharedDeviceMember { .init(id: memberId, displayName: displayName) }
+}
+
+private struct SwitchDTO: Decodable {
+    struct Session: Decodable {
+        let token: String?
     }
 
-    private static func member(from object: [String: Any]) -> IPadE40SharedUser? {
-        guard let id = object["id"] as? String else { return nil }
-        let name = (object["display_name"] as? String)
-            ?? (object["name"] as? String)
-            ?? (object["email"] as? String)
-            ?? id
-        let detail = (object["role"] as? String) ?? (object["title"] as? String)
-        return IPadE40SharedUser(id: id, displayName: name, detail: detail)
-    }
-
-    private func capture(
-        _ operation: @escaping @Sendable () async throws -> Void
-    ) async throws -> Data {
-        let response = APIResponseCapture()
-        try await APIClient.capturing(response) {
-            try await operation()
-        }
-        guard let data = response.data else {
-            throw IPadE40SharedUserServiceError.unreadableResponse
-        }
-        return data
-    }
-
-    private func perform(
-        _ operation: @escaping @Sendable () async throws -> Void
-    ) async throws {
-        let response = APIResponseCapture()
-        try await APIClient.capturing(response) {
-            try await operation()
-        }
-    }
+    let session: Session
+    let member: MemberDTO
+    let idleTimeoutMin: Int
 }

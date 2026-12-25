@@ -10,6 +10,8 @@ export interface AuditRouteText extends E42Text {
   workspace: string;
   /** Names of the audit event codes (`AuditEvent` of the server). */
   actions: Record<string, string>;
+  /** Names of the resource codes (`record_kind` of the server). */
+  resources: Record<string, string>;
 }
 
 const actionsEn: Record<string, string> = {
@@ -50,6 +52,7 @@ const actionsEn: Record<string, string> = {
   'oauth.grant_revoke': 'App access removed',
   'oauth.refresh_reuse': 'App access stopped: old token used again',
   'mcp.switch': 'AI assistant access switched',
+  'workspace.mode_change': 'Workspace mode changed',
   'oauth.write': 'Record written by a connected app',
 };
 
@@ -91,7 +94,60 @@ const actionsTr: Record<string, string> = {
   'oauth.grant_revoke': 'Uygulama erişimi kaldırıldı',
   'oauth.refresh_reuse': 'Uygulama erişimi kesildi: eski anahtar yeniden kullanıldı',
   'mcp.switch': 'Yapay zekâ asistanı erişimi açıldı veya kapatıldı',
+  'workspace.mode_change': 'Çalışma alanı modu değiştirildi',
   'oauth.write': 'Bağlı uygulama kayıt yazdı',
+};
+
+const resourcesEn: Record<string, string> = {
+  account_deletion_request: 'Account deletion request',
+  batch: 'Batch',
+  container: 'Keg',
+  device: 'Device',
+  entitlement: 'Entitlement',
+  equipment: 'Equipment',
+  ingredient: 'Ingredient',
+  invitation: 'Invitation',
+  label: 'Label',
+  oauth_grant: 'App access',
+  package_type: 'Package type',
+  recipe: 'Recipe',
+  recipe_version: 'Recipe version',
+  role: 'Role',
+  role_assignment: 'Role assignment',
+  subscription: 'Subscription',
+  support_action: 'Support action',
+  support_correction: 'Support correction',
+  support_grant: 'Support access',
+  user: 'User',
+  workspace: 'Workspace',
+  workspace_member: 'Member',
+  yeast_generation: 'Yeast generation',
+};
+
+const resourcesTr: Record<string, string> = {
+  account_deletion_request: 'Hesap silme isteği',
+  batch: 'Parti',
+  container: 'Fıçı',
+  device: 'Cihaz',
+  entitlement: 'Kullanım hakkı',
+  equipment: 'Ekipman',
+  ingredient: 'Malzeme',
+  invitation: 'Davet',
+  label: 'Etiket',
+  oauth_grant: 'Uygulama erişimi',
+  package_type: 'Ambalaj türü',
+  recipe: 'Tarif',
+  recipe_version: 'Tarif sürümü',
+  role: 'Rol',
+  role_assignment: 'Rol ataması',
+  subscription: 'Abonelik',
+  support_action: 'Destek işlemi',
+  support_correction: 'Destek düzeltmesi',
+  support_grant: 'Destek erişimi',
+  user: 'Kullanıcı',
+  workspace: 'Çalışma alanı',
+  workspace_member: 'Üye',
+  yeast_generation: 'Maya nesli',
 };
 
 const text: Record<'tr' | 'en', AuditRouteText> = {
@@ -118,6 +174,7 @@ const text: Record<'tr' | 'en', AuditRouteText> = {
     unknownActor: 'Actor name not shown',
     workspace: 'Select a workspace to view the audit log.',
     actions: actionsEn,
+    resources: resourcesEn,
   },
   tr: {
     title: 'Denetim kaydı',
@@ -146,6 +203,7 @@ const text: Record<'tr' | 'en', AuditRouteText> = {
     unknownActor: 'Kullanıcı adı gösterilmiyor',
     workspace: 'Denetim kaydını görmek için bir çalışma alanı seçin.',
     actions: actionsTr,
+    resources: resourcesTr,
   },
 };
 

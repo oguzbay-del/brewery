@@ -10,6 +10,17 @@ struct IPadE13StarterDraft: Equatable, Sendable {
     var volume = ""
     var og = ""
     var targetCells = ""
+    /// The chosen yeast has no cell count in the library.
+    var needsCells = false
+    var cellsPerPack = ""
+
+    /// The typed count belongs to the package of one yeast, so another yeast clears it.
+    mutating func choose(_ yeast: IPadE13Yeast?) {
+        let id = yeast?.id ?? ""
+        if id != yeastID { cellsPerPack = "" }
+        yeastID = id
+        needsCells = yeast?.needsCells ?? false
+    }
 
     /// `nil` when a necessary field is empty or not a number.
     func request(locale: Locale = .current) -> IPadE13StarterRequest? {
@@ -19,6 +30,8 @@ struct IPadE13StarterDraft: Equatable, Sendable {
               let ogSG = DailyInput.number(og), ogSG > 0,
               let target = DailyInput.positiveNumber(targetCells, locale: locale)
         else { return nil }
+        let cells = needsCells ? DailyInput.positiveNumber(cellsPerPack, locale: locale) : nil
+        guard !needsCells || cells != nil else { return nil }
         return IPadE13StarterRequest(
             yeastID: yeastID,
             packs: count,
@@ -26,7 +39,8 @@ struct IPadE13StarterDraft: Equatable, Sendable {
             method: method,
             volumeL: volumeL,
             ogSG: ogSG,
-            targetCellsBillion: target
+            targetCellsBillion: target,
+            cellsPerPackBillion: cells
         )
     }
 

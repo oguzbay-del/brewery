@@ -6,7 +6,19 @@
 //! - `external_events (source, delivery_id)` is unique, so a repeated delivery is stored once.
 //! - The consumer framework records `(consumer, event id)` in `processed_events`.
 //! - `external_events.processed_at` marks the event as applied.
-//! - A change that is older than `subscriptions.last_verified_at` is skipped (store order).
+//! - A change that is older than `subscriptions.last_verified_at` is skipped (store order). One
+//!   exception: after a refund, an App Store transaction that was purchased later than the stored
+//!   one applies, also when its notification was signed before the refund (late delivery).
+//!
+//! A refund or revocation of an App Store transaction is kept in `store_refunds`, also when it
+//! changes no subscription row: a `StoreKit` transaction that was signed before the refund still
+//! verifies, and it must not give the refunded period. Only the worker reads the table. The API
+//! stores a synced transaction and answers `queued`; the refusal is here, in [`apply`].
+//!
+//! `REFUND_REVERSED` is not handled (`ingest` ignores it), so it does not clear the record. The
+//! record stops only a signature that is not later than the refund: a renewal, or the state that
+//! a staff re-verification reads after the reversal, applies. A new sync of a transaction that
+//! was synced before does not help: its delivery id is the same, so it is a duplicate.
 //!
 //! The worker also runs [`ReverifyHandler`] (`subscription.reverify_requested`): a staff member
 //! asked for a new read of the store, and the handler writes the answer through [`apply`].
@@ -15,11 +27,11 @@ use chrono::{DateTime, Utc};
 use db::outbox::{Entity, NewOutboxEvent, enqueue};
 use events::consumer::{BoxFuture, Event, Handler, HandlerError};
 use serde_json::{Value, json};
-use sqlx::PgConnection;
+use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
 
 use crate::{
-    CHANGED_TOPIC, NOTIFICATION_ENTITY, NOTIFICATION_TOPIC, PAID_FEATURE, PlanKey,
+    CHANGED_TOPIC, NOTIFICATION_ENTITY, NOTIFICATION_TOPIC, PAID_FEATURE, PlanKey, Source,
     SubscriptionUpdate, UPDATE_SCHEMA_VERSION, UpdateKind,
     apple_sync::{ReverifyRequest, StoreClient},
 };
@@ -229,19 +241,38 @@ fn is_live(update: &SubscriptionUpdate) -> bool {
         && update.period_ends_at.is_some_and(|end| end > Utc::now())
 }
 
-/// Takes a lock for the workspace, then looks for another subscription of the workspace that
-/// still gives access. A workspace has one live subscription: a second one (another source, or
-/// another id at the same source) is not applied.
-async fn has_other_live_subscription(
-    tx: &mut PgConnection,
-    workspace_id: Uuid,
-    update: &SubscriptionUpdate,
-) -> Result<bool, HandlerError> {
+/// The store transaction of an App Store update. The two App Store paths put it in the delivery
+/// id: `sync:{id}[:revoked:..]` (the app) and `{notificationUUID}:tx:{id}` (the notification).
+fn transaction_id(update: &SubscriptionUpdate) -> Option<&str> {
+    if update.source.subscription_source() != "app_store" {
+        return None;
+    }
+    let id = &update.notification_id;
+    id.strip_prefix("sync:")
+        .and_then(|rest| rest.split(':').next())
+        .or_else(|| id.split_once(":tx:").map(|(_, tx)| tx))
+        .filter(|tx| !tx.is_empty())
+}
+
+/// One subscription change of a workspace at a time. [`apply`] takes it before
+/// [`lock_store_subscription`].
+async fn lock_workspace(tx: &mut PgConnection, workspace_id: Uuid) -> Result<(), HandlerError> {
     sqlx::query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))")
         .bind(workspace_id.to_string())
         .execute(&mut *tx)
         .await
         .map_err(dberr)?;
+    Ok(())
+}
+
+/// Looks for another subscription of the workspace that still gives access. A workspace has one
+/// live subscription: a second one (another source, or another id at the same source) is not
+/// applied. The caller holds [`lock_workspace`].
+async fn has_other_live_subscription(
+    tx: &mut PgConnection,
+    workspace_id: Uuid,
+    update: &SubscriptionUpdate,
+) -> Result<bool, HandlerError> {
     let other: Option<String> = sqlx::query_scalar(
         "SELECT source FROM subscriptions
          WHERE workspace_id = $1 AND deleted_at IS NULL
@@ -259,29 +290,59 @@ async fn has_other_live_subscription(
     Ok(other.is_some())
 }
 
-/// Opens a support request for the double source, once for each incoming subscription (the
-/// actor is the system: the request has no user author). The worker syncs it to the tracker.
-async fn open_double_source_item(
+/// Why a live update is not applied: the kind and the title of its support request.
+#[derive(Debug, Clone, Copy)]
+enum Conflict {
+    /// The workspace has another live subscription.
+    DoubleSource,
+    /// The subscription is live in another workspace.
+    OtherWorkspace,
+}
+
+impl Conflict {
+    const fn request(self) -> (&'static str, &'static str) {
+        match self {
+            Self::DoubleSource => ("double_source", "Second active subscription source"),
+            Self::OtherWorkspace => (
+                "other_workspace",
+                "Subscription is live in another workspace",
+            ),
+        }
+    }
+}
+
+/// Opens a support request for a live update that is not applied (the actor is the system: the
+/// request has no user author). The worker syncs it to the tracker. A second source gets one open
+/// request for each subscription. A payment for another workspace gets one request for each
+/// transaction: a closed request stays closed, but it does not hide the next payment.
+async fn open_conflict_item(
     tx: &mut PgConnection,
     workspace_id: Uuid,
     update: &SubscriptionUpdate,
+    conflict: Conflict,
 ) -> Result<(), HandlerError> {
+    let (kind, title) = conflict.request();
     tracing::warn!(
         source = update.source.subscription_source(),
         external_id = %update.external_id,
-        "second active subscription for a workspace: not applied"
+        kind,
+        "live subscription update not applied"
     );
     let open: Option<Uuid> = sqlx::query_scalar(
         "SELECT id FROM support_requests
          WHERE workspace_id = $1 AND topic = 'subscription' AND deleted_at IS NULL
-           AND status IN ('open', 'answered')
-           AND diagnostics ->> 'kind' = 'double_source'
+           AND CASE WHEN $4 = 'other_workspace'
+                    THEN diagnostics ->> 'transaction_id' IS NOT DISTINCT FROM $5
+                    ELSE status IN ('open', 'answered') END
+           AND diagnostics ->> 'kind' = $4
            AND diagnostics ->> 'source' = $2 AND diagnostics ->> 'external_id' = $3
          LIMIT 1",
     )
     .bind(workspace_id)
     .bind(update.source.subscription_source())
     .bind(&update.external_id)
+    .bind(kind)
+    .bind(transaction_id(update))
     .fetch_optional(&mut *tx)
     .await
     .map_err(dberr)?;
@@ -295,12 +356,13 @@ async fn open_double_source_item(
     )
     .bind(id)
     .bind(workspace_id)
-    .bind("Second active subscription source")
+    .bind(title)
     .bind(json!({
         "schema_version": 1,
-        "kind": "double_source",
+        "kind": kind,
         "source": update.source.subscription_source(),
         "external_id": update.external_id,
+        "transaction_id": transaction_id(update),
         "product_key": update.product_key,
     }))
     .execute(&mut *tx)
@@ -312,9 +374,391 @@ async fn open_double_source_item(
     Ok(())
 }
 
+/// Whether the subscription of `update` gives access now in a workspace that is not
+/// `workspace_id`. The answer names no workspace. `conn` has `workspace_id` as its RLS context.
+///
+/// # Errors
+/// Database errors.
+pub async fn live_in_other_workspace(
+    conn: &mut PgConnection,
+    update: &SubscriptionUpdate,
+    workspace_id: Uuid,
+) -> db::Result<bool> {
+    Ok(
+        sqlx::query_scalar("SELECT subscription_live_elsewhere($1, $2, $3)")
+            .bind(update.source.subscription_source())
+            .bind(&update.external_id)
+            .bind(workspace_id)
+            .fetch_one(conn)
+            .await?,
+    )
+}
+
+/// One claim or report of a store subscription at a time.
+async fn lock_store_subscription(
+    tx: &mut PgConnection,
+    update: &SubscriptionUpdate,
+) -> Result<(), HandlerError> {
+    sqlx::query("SELECT pg_advisory_xact_lock(hashtextextended($1, 1))")
+        .bind(format!(
+            "{}:{}",
+            update.source.subscription_source(),
+            update.external_id
+        ))
+        .execute(&mut *tx)
+        .await
+        .map_err(dberr)?;
+    Ok(())
+}
+
+/// Keeps the refund of one store transaction. A second refund of it (after a reversal) moves the
+/// time forward. The caller holds [`lock_store_subscription`].
+async fn record_refund(
+    tx: &mut PgConnection,
+    workspace_id: Uuid,
+    update: &SubscriptionUpdate,
+) -> Result<(), HandlerError> {
+    let (UpdateKind::Refunded, Some(transaction)) = (update.kind, transaction_id(update)) else {
+        return Ok(());
+    };
+    let inserted = sqlx::query(
+        "INSERT INTO store_refunds
+             (id, workspace_id, source, external_id, store_transaction_id, refunded_at)
+         VALUES ($1, $2, $3, $4, $5, $6)
+         ON CONFLICT (source, external_id, store_transaction_id) DO NOTHING",
+    )
+    .bind(Uuid::now_v7())
+    .bind(workspace_id)
+    .bind(update.source.subscription_source())
+    .bind(&update.external_id)
+    .bind(transaction)
+    .bind(update.occurred_at)
+    .execute(&mut *tx)
+    .await
+    .map_err(dberr)?;
+    if inserted.rows_affected() == 0 {
+        sqlx::query(
+            "UPDATE store_refunds SET refunded_at = $4
+             WHERE source = $1 AND external_id = $2 AND store_transaction_id = $3
+               AND refunded_at < $4",
+        )
+        .bind(update.source.subscription_source())
+        .bind(&update.external_id)
+        .bind(transaction)
+        .bind(update.occurred_at)
+        .execute(&mut *tx)
+        .await
+        .map_err(dberr)?;
+    }
+    Ok(())
+}
+
+/// Whether the update gives access with a transaction that the store refunded at the time of its
+/// signature or later. The caller holds [`lock_store_subscription`].
+async fn is_refunded(
+    tx: &mut PgConnection,
+    update: &SubscriptionUpdate,
+) -> Result<bool, HandlerError> {
+    let (UpdateKind::Active | UpdateKind::Grace, Some(transaction)) =
+        (update.kind, transaction_id(update))
+    else {
+        return Ok(false);
+    };
+    sqlx::query_scalar(
+        "SELECT EXISTS (
+             SELECT 1 FROM store_refunds
+             WHERE source = $1 AND external_id = $2 AND store_transaction_id = $3
+               AND refunded_at >= $4)",
+    )
+    .bind(update.source.subscription_source())
+    .bind(&update.external_id)
+    .bind(transaction)
+    .bind(update.occurred_at)
+    .fetch_one(&mut *tx)
+    .await
+    .map_err(dberr)
+}
+
+/// The check of the sync path: whether the subscription is live in another workspace. A paid
+/// update is then lost for `workspace_id`, so it opens the support request of the notification
+/// path (K65). The caller commits the transaction.
+///
+/// # Errors
+/// [`HandlerError::Retry`] for a database error.
+pub async fn refuse_other_workspace(
+    tx: &mut PgConnection,
+    update: &SubscriptionUpdate,
+    workspace_id: Uuid,
+) -> Result<bool, HandlerError> {
+    if !live_in_other_workspace(tx, update, workspace_id)
+        .await
+        .map_err(|e| HandlerError::Retry(e.to_string()))?
+    {
+        return Ok(false);
+    }
+    if is_live(update) {
+        lock_store_subscription(tx, update).await?;
+        open_conflict_item(tx, workspace_id, update, Conflict::OtherWorkspace).await?;
+    }
+    Ok(true)
+}
+
+/// The stored row of a subscription that another workspace holds.
+type HeldRow = (
+    Uuid,
+    i64,
+    String,
+    Option<DateTime<Utc>>,
+    Option<DateTime<Utc>>,
+    bool,
+    bool,
+);
+
+/// What to do with a subscription that another workspace holds (K65).
+enum Held {
+    /// The old row is retired: the new workspace gets its own row.
+    Released,
+    /// The old subscription is live: nothing changes.
+    Live,
+    /// The update is older than the stored state.
+    Stale,
+}
+
+async fn use_workspace(tx: &mut PgConnection, workspace_id: Uuid) -> Result<(), HandlerError> {
+    db::set_workspace_id(tx, workspace_id)
+        .await
+        .map_err(|e| HandlerError::Retry(e.to_string()))
+}
+
+/// Retires the subscription row of `holder` when it gives no access: the workspace loses the
+/// entitlement, and its row gives up the store id. Runs in the RLS context of `holder`.
+async fn release(
+    tx: &mut PgConnection,
+    holder: Uuid,
+    update: &SubscriptionUpdate,
+) -> Result<Held, HandlerError> {
+    let row: Option<HeldRow> = sqlx::query_as(
+        "SELECT id, version, status, period_ends_at, last_verified_at,
+                deleted_at IS NULL AND status IN ('active', 'grace')
+                    AND (period_ends_at IS NULL OR period_ends_at > now()),
+                COALESCE(status = 'cancelled' AND store_purchased_at < $3, false)
+         FROM subscriptions WHERE source = $1 AND external_id = $2 FOR UPDATE",
+    )
+    .bind(update.source.subscription_source())
+    .bind(&update.external_id)
+    .bind(update.purchased_at)
+    .fetch_optional(&mut *tx)
+    .await
+    .map_err(dberr)?;
+    let Some((id, version, status, period_ends_at, verified_at, live, bought_later)) = row else {
+        return Ok(Held::Released);
+    };
+    if !bought_later && verified_at.is_some_and(|at| at > update.occurred_at) {
+        return Ok(Held::Stale);
+    }
+    if live {
+        return Ok(Held::Live);
+    }
+    sqlx::query(
+        "UPDATE subscriptions SET external_id = 'moved:' || id,
+                deleted_at = COALESCE(deleted_at, now())
+         WHERE id = $1",
+    )
+    .bind(id)
+    .execute(&mut *tx)
+    .await
+    .map_err(dberr)?;
+    sqlx::query(
+        "UPDATE entitlements SET deleted_at = now()
+         WHERE subscription_id = $1 AND deleted_at IS NULL",
+    )
+    .bind(id)
+    .execute(&mut *tx)
+    .await
+    .map_err(dberr)?;
+    // The audit row of the old workspace names no other workspace.
+    db::append_audit(
+        tx,
+        holder,
+        &db::NewAuditEntry {
+            actor_kind: db::ActorKind::System,
+            actor_id: None,
+            event: db::AuditEvent::EntitlementChange,
+            record_kind: "subscription".to_owned(),
+            record_id: Some(id),
+            previous_value: Some(json!({
+                "external_id": update.external_id,
+                "status": status,
+                "period_ends_at": period_ends_at,
+            })),
+            new_value: Some(json!({ "entitlement": null, "moved_to_another_workspace": true })),
+            reason: None,
+        },
+    )
+    .await
+    .map_err(|e| HandlerError::Retry(e.to_string()))?;
+    enqueue(
+        tx,
+        &NewOutboxEvent {
+            topic: CHANGED_TOPIC.to_owned(),
+            workspace_id: Some(holder),
+            entity: Some(Entity {
+                kind: "subscription".to_owned(),
+                id,
+                version: version + 1,
+            }),
+            data: Some(json!({ "status": "expired" })),
+        },
+    )
+    .await
+    .map_err(|e| HandlerError::Retry(e.to_string()))?;
+    Ok(Held::Released)
+}
+
+/// Makes the store id free for `workspace_id` when another workspace holds it. Returns `false`
+/// when the update must not apply. The caller holds [`lock_store_subscription`].
+async fn claim(
+    tx: &mut PgConnection,
+    workspace_id: Uuid,
+    update: &SubscriptionUpdate,
+) -> Result<bool, HandlerError> {
+    let holder: Option<Uuid> = sqlx::query_scalar("SELECT subscription_holder($1, $2)")
+        .bind(update.source.subscription_source())
+        .bind(&update.external_id)
+        .fetch_one(&mut *tx)
+        .await
+        .map_err(dberr)?;
+    let Some(holder) = holder.filter(|h| *h != workspace_id) else {
+        return Ok(true);
+    };
+    if !is_live(update) {
+        tracing::info!(
+            external_id = %update.external_id,
+            "subscription update skipped: another workspace holds the subscription"
+        );
+        return Ok(false);
+    }
+    use_workspace(tx, holder).await?;
+    let held = release(tx, holder, update).await;
+    use_workspace(tx, workspace_id).await?;
+    match held? {
+        Held::Released => Ok(true),
+        Held::Live => {
+            open_conflict_item(tx, workspace_id, update, Conflict::OtherWorkspace).await?;
+            Ok(false)
+        }
+        Held::Stale => {
+            tracing::info!(
+                external_id = %update.external_id,
+                "subscription update skipped: older than the stored state"
+            );
+            Ok(false)
+        }
+    }
+}
+
+/// Writes the subscription row. `None`: the update is older than the stored state.
+async fn upsert(
+    tx: &mut PgConnection,
+    workspace_id: Uuid,
+    update: &SubscriptionUpdate,
+) -> Result<Option<(Uuid, i64)>, HandlerError> {
+    let plan = update.plan_key.map(PlanKey::as_str);
+    let seats = update.seats.map(|n| i32::try_from(n).unwrap_or(i32::MAX));
+    sqlx::query_as(
+        "INSERT INTO subscriptions
+             (id, workspace_id, source, external_id, product_key, status, period_ends_at,
+              last_verified_at, plan_key, seats, paddle_customer_id, store_transaction_id,
+              store_purchased_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+         ON CONFLICT (source, external_id) DO UPDATE
+         SET product_key = EXCLUDED.product_key,
+             plan_key = COALESCE(EXCLUDED.plan_key, subscriptions.plan_key),
+             seats = COALESCE(EXCLUDED.seats, subscriptions.seats),
+             paddle_customer_id = COALESCE(EXCLUDED.paddle_customer_id,
+                                           subscriptions.paddle_customer_id),
+             status = EXCLUDED.status,
+             period_ends_at = EXCLUDED.period_ends_at,
+             last_verified_at = EXCLUDED.last_verified_at,
+             -- The transaction that gives the access; an end keeps it.
+             store_transaction_id = CASE WHEN EXCLUDED.status IN ('active', 'grace')
+                 THEN EXCLUDED.store_transaction_id
+                 ELSE subscriptions.store_transaction_id END,
+             store_purchased_at = CASE WHEN EXCLUDED.status IN ('active', 'grace')
+                 THEN EXCLUDED.store_purchased_at
+                 ELSE subscriptions.store_purchased_at END
+         WHERE subscriptions.workspace_id = EXCLUDED.workspace_id
+           AND (subscriptions.last_verified_at IS NULL
+                OR subscriptions.last_verified_at <= EXCLUDED.last_verified_at
+                -- App Store: a purchase that is later than the refunded one, delivered late.
+                OR COALESCE(subscriptions.source = 'app_store'
+                            AND subscriptions.status = 'cancelled'
+                            AND EXCLUDED.status IN ('active', 'grace')
+                            AND EXCLUDED.store_purchased_at > subscriptions.store_purchased_at,
+                            false))
+           -- App Store: a synced transaction has no renewal state, so its end does not end a
+           -- grace period that still runs.
+           AND NOT COALESCE(
+                   subscriptions.source = 'app_store'
+                   AND subscriptions.status = 'grace'
+                   AND subscriptions.period_ends_at > now()
+                   AND EXCLUDED.status = 'expired'
+                   AND $14,
+                   false)
+           -- App Store: two transactions of one subscription can arrive with the older period
+           -- signed later. It does not replace a newer active period; a revocation does. Another
+           -- product can have a shorter period (a change of plan).
+           AND NOT COALESCE(
+                   subscriptions.source = 'app_store'
+                   AND subscriptions.status = 'active'
+                   AND EXCLUDED.status <> 'cancelled'
+                   AND EXCLUDED.period_ends_at < subscriptions.period_ends_at
+                   AND (EXCLUDED.status = 'expired'
+                        OR EXCLUDED.product_key = subscriptions.product_key),
+                   false)
+           -- App Store: a refund names one transaction. Another one than the current does not
+           -- end the access, whatever its period (a change of plan); only a later period of the
+           -- same product is a newer transaction. Without the ids the period of an active row
+           -- decides; the end of a grace period is not the end of its transaction.
+           AND NOT COALESCE(
+                   subscriptions.source = 'app_store'
+                   AND subscriptions.status IN ('active', 'grace')
+                   AND EXCLUDED.status = 'cancelled'
+                   AND CASE
+                       WHEN subscriptions.store_transaction_id <> EXCLUDED.store_transaction_id
+                           THEN NOT (EXCLUDED.product_key = subscriptions.product_key
+                                     AND EXCLUDED.period_ends_at > subscriptions.period_ends_at)
+                       WHEN subscriptions.store_transaction_id = EXCLUDED.store_transaction_id
+                           THEN false
+                       ELSE subscriptions.status = 'active'
+                            AND EXCLUDED.period_ends_at < subscriptions.period_ends_at
+                   END,
+                   false)
+         RETURNING id, version",
+    )
+    .bind(Uuid::now_v7())
+    .bind(workspace_id)
+    .bind(update.source.subscription_source())
+    .bind(&update.external_id)
+    .bind(&update.product_key)
+    .bind(update.kind.status())
+    .bind(update.period_ends_at)
+    .bind(update.occurred_at)
+    .bind(plan)
+    .bind(seats)
+    .bind(&update.customer_id)
+    .bind(transaction_id(update))
+    .bind(update.purchased_at)
+    .bind(update.notification_id.starts_with("sync:"))
+    .fetch_optional(&mut *tx)
+    .await
+    .map_err(dberr)
+}
+
 /// Applies one update: upserts the subscription and its entitlement and writes the
 /// `subscription.changed` event. Returns `false` when the update is older than the stored state,
-/// or when another live subscription exists (a support request is opened).
+/// when the store refunded its transaction, or when another live subscription exists (a support
+/// request is opened).
 ///
 /// # Errors
 /// [`HandlerError::Permanent`] for an update that cannot apply (no workspace, unknown
@@ -346,46 +790,25 @@ pub async fn apply(
         )));
     }
 
+    lock_workspace(tx, workspace_id).await?;
+    lock_store_subscription(tx, update).await?;
+    record_refund(tx, workspace_id, update).await?;
+    if is_refunded(tx, update).await? {
+        tracing::info!(
+            external_id = %update.external_id,
+            "subscription update skipped: the store refunded the transaction"
+        );
+        return Ok(false);
+    }
     if is_live(update) && has_other_live_subscription(tx, workspace_id, update).await? {
-        open_double_source_item(tx, workspace_id, update).await?;
+        open_conflict_item(tx, workspace_id, update, Conflict::DoubleSource).await?;
+        return Ok(false);
+    }
+    if !claim(tx, workspace_id, update).await? {
         return Ok(false);
     }
 
-    let plan = update.plan_key.map(PlanKey::as_str);
-    let seats = update.seats.map(|n| i32::try_from(n).unwrap_or(i32::MAX));
-    let upserted: Option<(Uuid, i64)> = sqlx::query_as(
-        "INSERT INTO subscriptions
-             (id, workspace_id, source, external_id, product_key, status, period_ends_at,
-              last_verified_at, plan_key, seats, paddle_customer_id)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
-         ON CONFLICT (source, external_id) DO UPDATE
-         SET product_key = EXCLUDED.product_key,
-             plan_key = COALESCE(EXCLUDED.plan_key, subscriptions.plan_key),
-             seats = COALESCE(EXCLUDED.seats, subscriptions.seats),
-             paddle_customer_id = COALESCE(EXCLUDED.paddle_customer_id,
-                                           subscriptions.paddle_customer_id),
-             status = EXCLUDED.status,
-             period_ends_at = EXCLUDED.period_ends_at,
-             last_verified_at = EXCLUDED.last_verified_at
-         WHERE subscriptions.workspace_id = EXCLUDED.workspace_id
-           AND (subscriptions.last_verified_at IS NULL
-                OR subscriptions.last_verified_at <= EXCLUDED.last_verified_at)
-         RETURNING id, version",
-    )
-    .bind(Uuid::now_v7())
-    .bind(workspace_id)
-    .bind(update.source.subscription_source())
-    .bind(&update.external_id)
-    .bind(&update.product_key)
-    .bind(update.kind.status())
-    .bind(update.period_ends_at)
-    .bind(update.occurred_at)
-    .bind(plan)
-    .bind(seats)
-    .bind(&update.customer_id)
-    .fetch_optional(&mut *tx)
-    .await
-    .map_err(dberr)?;
+    let upserted = upsert(tx, workspace_id, update).await?;
     let Some((subscription_id, version)) = upserted else {
         tracing::info!(
             external_id = %update.external_id,
@@ -411,6 +834,113 @@ pub async fn apply(
     )
     .await
     .map_err(|e| HandlerError::Retry(e.to_string()))?;
+    Ok(true)
+}
+
+/// The system message that closes a request after the subscription is applied.
+const APPLIED_MESSAGE: &str = "Aboneliğiniz artık bu çalışma alanında etkin.\n\n\
+                               Your subscription is now active in this workspace.";
+
+/// Applies an App Store subscription that was refused because it was live in another workspace,
+/// for each open support request whose subscription is not live elsewhere now (#2071). The state
+/// comes from the store. It returns the number of closed requests. A request that fails stays
+/// open for the next run.
+///
+/// # Errors
+/// Database errors of the list of requests.
+pub async fn apply_waiting(pool: &PgPool, store: &dyn StoreClient) -> db::Result<u64> {
+    let waiting: Vec<(Uuid, Uuid, String)> = sqlx::query_as(
+        "SELECT workspace_id, id, external_id FROM subscription_requests_now_free()",
+    )
+    .fetch_all(pool)
+    .await?;
+    let mut closed = 0_u64;
+    for (workspace_id, request_id, external_id) in waiting {
+        match apply_one_waiting(pool, store, workspace_id, request_id, &external_id).await {
+            Ok(true) => closed += 1,
+            Ok(false) => {}
+            Err(e) => {
+                tracing::warn!(%request_id, error = ?e, "waiting subscription not applied");
+            }
+        }
+    }
+    Ok(closed)
+}
+
+/// One waiting request in its own transaction. Nothing changes and the answer is `false` when the
+/// store gives no live state of this subscription for this workspace (`appAccountToken`).
+async fn apply_one_waiting(
+    pool: &PgPool,
+    store: &dyn StoreClient,
+    workspace_id: Uuid,
+    request_id: Uuid,
+    external_id: &str,
+) -> Result<bool, HandlerError> {
+    let request = ReverifyRequest {
+        workspace_id,
+        source: Source::AppStore.subscription_source().to_owned(),
+        external_id: external_id.to_owned(),
+    };
+    // The store call is before the transaction: no lock waits for the network.
+    let update = store
+        .reverify(&request)
+        .await
+        .map_err(|e| HandlerError::Retry(e.to_string()))?;
+    if update.workspace_id != Some(workspace_id)
+        || update.external_id != external_id
+        || update.source != Source::AppStore
+        || !is_live(&update)
+    {
+        return Ok(false);
+    }
+    let mut tx = pool.begin().await.map_err(dberr)?;
+    apply(&mut tx, &update).await?;
+    // `apply` can refuse (refund, a second live source). Only a live row here closes the request.
+    let holds: bool = sqlx::query_scalar(
+        "SELECT EXISTS (
+             SELECT 1 FROM subscriptions
+             WHERE workspace_id = $1 AND source = $2 AND external_id = $3
+               AND deleted_at IS NULL AND status IN ('active', 'grace')
+               AND (period_ends_at IS NULL OR period_ends_at > now()))",
+    )
+    .bind(workspace_id)
+    .bind(&request.source)
+    .bind(external_id)
+    .fetch_one(&mut *tx)
+    .await
+    .map_err(dberr)?;
+    if !holds {
+        tx.commit().await.map_err(dberr)?;
+        return Ok(false);
+    }
+    let resolved = sqlx::query(
+        "UPDATE support_requests SET status = 'resolved', resolved_at = now(), updated_by = NULL,
+                diagnostics = diagnostics || jsonb_build_object('applied_at', now())
+         WHERE id = $1 AND deleted_at IS NULL AND status IN ('open', 'answered')",
+    )
+    .bind(request_id)
+    .execute(&mut *tx)
+    .await
+    .map_err(dberr)?;
+    if resolved.rows_affected() == 0 {
+        tx.commit().await.map_err(dberr)?;
+        return Ok(false);
+    }
+    sqlx::query(
+        "INSERT INTO support_messages (id, workspace_id, request_id, author_kind, body)
+         VALUES ($1, $2, $3, 'system', $4)",
+    )
+    .bind(Uuid::now_v7())
+    .bind(workspace_id)
+    .bind(request_id)
+    .bind(APPLIED_MESSAGE)
+    .execute(&mut *tx)
+    .await
+    .map_err(dberr)?;
+    support::reply::enqueue_sync(&mut tx, workspace_id, request_id)
+        .await
+        .map_err(|e| HandlerError::Retry(e.to_string()))?;
+    tx.commit().await.map_err(dberr)?;
     Ok(true)
 }
 

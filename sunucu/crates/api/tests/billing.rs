@@ -440,12 +440,6 @@ async fn apple_sync_rules(pool: PgPool) {
         .unwrap();
     assert_eq!(stored, 0);
 
-    // The web source is live.
-    add_subscription(&w, "web", Some("ctm_1")).await;
-    let r = post_json(&w, "/v1/billing/apple/sync", &body(w.ws)).await;
-    assert_eq!(r.status, StatusCode::CONFLICT);
-    assert_eq!(r.body["errors"][0]["code"], "other_source_active");
-
     // No settings: 503.
     let w = world(pool, true, &["billing.manage"]).await;
     let r = post_json(&w, "/v1/billing/apple/sync", &body(w.ws)).await;
@@ -564,4 +558,111 @@ async fn portal_fails_closed_when_paddle_returns_an_error(pool: PgPool) {
     .await
     .unwrap();
     assert_eq!(after_rows, before_rows);
+}
+
+/// The workspace of the signed transaction in `fixtures/`.
+const FIXTURE_WORKSPACE: Uuid = Uuid::from_u128(0x0192_f1c0_7a3b_7000_8000_0000_0000_b0b0);
+
+/// The sync path with a signed, live transaction. The chain is a test root (`fixtures/`, made
+/// once with the test PKI of `ingest`; the transaction expires in 2100).
+async fn signed_sync_world(pool: PgPool) -> World {
+    let ws = FIXTURE_WORKSPACE;
+    let user = Uuid::now_v7();
+    insert_workspace(&pool, ws).await;
+    insert_user(&pool, user).await;
+    let auth = Arc::new(FakeAuth::default());
+    auth.add(user, ws, &["billing.manage"]);
+    let hex = include_str!("fixtures/apple_root.hex").trim();
+    let root: Vec<u8> = (0..hex.len())
+        .step_by(2)
+        .map(|i| u8::from_str_radix(&hex[i..i + 2], 16).unwrap())
+        .collect();
+    let settings = billing::apple_sync::AppleSyncSettings {
+        verifier: billing::jws::JwsVerifier::with_roots(vec![root], true),
+        bundle_id: "app.demleme".to_owned(),
+        environment: "Production".to_owned(),
+        product_ids: Vec::new(),
+        plans: std::collections::HashMap::new(),
+    };
+    let state = state_with(
+        &pool,
+        Redis::disabled(),
+        auth.clone(),
+        config("postgres://unused"),
+    )
+    .await
+    .with_apple_sync(settings);
+    World {
+        app: api::build(state, Router::new()),
+        pool,
+        ws,
+        user,
+        auth,
+        seen: Arc::default(),
+    }
+}
+
+/// A live web subscription refuses a paid App Store transaction.
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn a_live_web_source_refuses_a_paid_sync(pool: PgPool) {
+    let w = signed_sync_world(pool).await;
+    add_subscription(&w, "web", Some("ctm_1")).await;
+    let body = json!({"workspace_id": w.ws,
+        "signed_transaction": include_str!("fixtures/apple_live_transaction.jws").trim()});
+    let r = post_json(&w, "/v1/billing/apple/sync", &body).await;
+    assert_eq!(r.status, StatusCode::CONFLICT, "{}", r.body);
+    assert_eq!(r.body["errors"][0]["code"], "other_source_active");
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn a_refused_sync_opens_one_support_request(pool: PgPool) {
+    let other = Uuid::now_v7();
+    insert_workspace(&pool, other).await;
+    sqlx::query(
+        "INSERT INTO subscriptions (id, workspace_id, source, external_id, product_key, status,
+                                    period_ends_at)
+         VALUES ($1, $2, 'app_store', '1000000000001', 'home.monthly', 'active',
+                 now() + interval '20 days')",
+    )
+    .bind(Uuid::now_v7())
+    .bind(other)
+    .execute(&pool)
+    .await
+    .unwrap();
+    let w = signed_sync_world(pool).await;
+    let body = json!({"workspace_id": w.ws,
+        "signed_transaction": include_str!("fixtures/apple_live_transaction.jws").trim()});
+    for _ in 0..2 {
+        let r = post_json(&w, "/v1/billing/apple/sync", &body).await;
+        assert_eq!(r.status, StatusCode::CONFLICT, "{}", r.body);
+        assert_eq!(
+            r.body["errors"][0]["code"],
+            "subscription_in_other_workspace"
+        );
+    }
+    let requests: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM support_requests WHERE workspace_id = $1
+         AND diagnostics ->> 'kind' = 'other_workspace'",
+    )
+    .bind(w.ws)
+    .fetch_one(&w.pool)
+    .await
+    .unwrap();
+    assert_eq!(requests, 1);
+    // A request that support closed is not opened again for the same transaction.
+    sqlx::query("UPDATE support_requests SET status = 'closed'")
+        .execute(&w.pool)
+        .await
+        .unwrap();
+    post_json(&w, "/v1/billing/apple/sync", &body).await;
+    let requests: i64 = sqlx::query_scalar("SELECT count(*) FROM support_requests")
+        .fetch_one(&w.pool)
+        .await
+        .unwrap();
+    assert_eq!(requests, 1);
+    let stored: i64 = sqlx::query_scalar("SELECT count(*) FROM external_events")
+        .fetch_one(&w.pool)
+        .await
+        .unwrap();
+    assert_eq!(stored, 0, "the transaction is not stored");
 }

@@ -7,7 +7,10 @@ use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 use uuid::Uuid;
 
-use super::tokens::{hex, random_bytes};
+use super::{
+    shared_device::not_for_device,
+    tokens::{hex, random_bytes},
+};
 use crate::{
     AppState,
     context::RequestContext,
@@ -101,6 +104,7 @@ pub async fn workspace_create(
     axum::extract::State(state): axum::extract::State<crate::AppState>,
     ApiJson(req): ApiJson<WorkspaceCreateRequest>,
 ) -> ApiResult<(StatusCode, Json<WorkspaceResponse>)> {
+    not_for_device(&ctx)?;
     let issues = validate(&req);
     if !issues.is_empty() {
         return Err(ApiError::validation(issues));

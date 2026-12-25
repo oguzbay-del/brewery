@@ -131,6 +131,48 @@ describe('PaperTransfer', () => {
     expect(screen.getByRole('button', { name: labels.retry })).toBeEnabled();
   });
 
+  it('keeps the uploaded scan when the steps are read again', async () => {
+    const listSteps = vi
+      .fn()
+      .mockResolvedValueOnce({ items: [step], next_cursor: null })
+      .mockRejectedValueOnce(new Error('down'))
+      .mockResolvedValue({ items: [step], next_cursor: null });
+    const updateStep = vi.fn().mockRejectedValue(new StaleVersionError(412, null));
+    const scanCallbacks = {
+      create: vi.fn().mockResolvedValue({
+        document: { id: 'doc-1' },
+        upload: { method: 'PUT', url: '/o', headers: {}, expires_at: '2999-01-01T00:00:00Z' },
+      }),
+      put: vi.fn().mockResolvedValue(undefined),
+      complete: vi.fn().mockResolvedValue({ id: 'doc-1' }),
+    };
+    render(
+      <PaperTransfer
+        workspaceId="workspace"
+        batchId="batch"
+        canRecord
+        labels={labels}
+        callbacks={{ listSteps, updateStep }}
+        scanCallbacks={scanCallbacks}
+      />,
+    );
+
+    const save = await screen.findByRole('button', { name: 'Save: Boil' });
+    fireEvent.change(screen.getByLabelText('Choose a file'), {
+      target: { files: [new File(['abc'], 'sheet.jpg', { type: 'image/jpeg' })] },
+    });
+    expect(await screen.findByText(/The scan is added to the batch/)).toBeInTheDocument();
+
+    fireEvent.click(save);
+    await screen.findByText(labels.stale);
+    fireEvent.click(screen.getByRole('button', { name: labels.retry }));
+    expect(await screen.findByText(labels.error)).toBeVisible();
+    expect(screen.getByText(/The scan is added to the batch/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: labels.retry }));
+    await screen.findByRole('button', { name: 'Save: Boil' });
+    expect(screen.getByText(/The scan is added to the batch/)).toBeInTheDocument();
+  });
+
   it('formats planned data and clears stale UI state after the batch changes', async () => {
     const listSteps = vi
       .fn()

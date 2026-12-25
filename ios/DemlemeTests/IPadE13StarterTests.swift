@@ -139,6 +139,46 @@ struct IPadE13StarterTests {
     }
 }
 
+/// A yeast without a cell count in the library (#1990).
+struct IPadE13StarterCellsTests {
+    @Test(arguments: [("{}", true), (#"{"total_cells_billion":null}"#, true),
+                      (#"{"total_cells_billion":0}"#, true), (#"{"total_cells_billion":200}"#, false)])
+    func theListTellsWhichYeastNeedsTheCount(detail: String, needsCells: Bool) async throws {
+        let page = yeastPage.replacingOccurrences(of: #""detail":{}"#, with: #""detail":"# + detail)
+        let transport = QueuedTransport([QueuedTransport.session(), .init(body: page)])
+        let yeasts = try await LiveIPadE13StarterService(api: transport.api).yeasts(query: "")
+        #expect(yeasts.map(\.needsCells) == [needsCells])
+    }
+
+    @Test func theCountIsNecessaryOnlyForAYeastWithoutOne() {
+        let english = Locale(identifier: "en_US")
+        var draft = IPadE13StarterDraft()
+        draft.volume = "20"
+        draft.og = "1.050"
+        draft.targetCells = "223"
+        draft.choose(IPadE13Yeast(id: "y1", name: "Ale", manufacturer: nil, needsCells: true))
+        #expect(draft.request(locale: english) == nil)
+        draft.cellsPerPack = "0"
+        #expect(draft.request(locale: english) == nil)
+        draft.cellsPerPack = "100"
+        #expect(draft.request(locale: english)?.cellsPerPackBillion == 100)
+
+        draft.choose(IPadE13Yeast(id: "y2", name: "Lager", manufacturer: nil))
+        #expect(draft.cellsPerPack.isEmpty)
+        #expect(draft.request(locale: english)?.cellsPerPackBillion == nil)
+        #expect(draft.request(locale: english) != nil)
+    }
+
+    @Test func theTypedCountGoesToTheServer() async throws {
+        var request = starterRequest
+        request.cellsPerPackBillion = 100
+        let transport = QueuedTransport([QueuedTransport.session(), .init(body: starterPlan)])
+        _ = try await LiveIPadE13StarterService(api: transport.api).calculate(request)
+        let body = try #require(await transport.requests.last).json()
+        #expect(body["cells_per_pack_billion"] as? Double == 100)
+    }
+}
+
 /// Answers as a cancelled request does.
 private struct CancelledStarterService: IPadE13StarterService {
     func yeasts(query _: String) async throws -> [IPadE13Yeast] {

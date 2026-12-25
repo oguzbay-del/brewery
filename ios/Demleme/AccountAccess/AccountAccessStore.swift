@@ -63,11 +63,11 @@ final class AccountAccessStore {
     private(set) var isSignedOut = false
     /// Raw nonce for the next Sign in with Apple request. Single use, valid 10 minutes.
     private(set) var appleNonce: String?
-    /// True when the Apple ceremony or the Apple sign-in call failed (not a user cancel).
-    private(set) var appleSignInFailed = false
+    /// True when the Apple or Google ceremony or sign-in call failed (not a user cancel).
+    private(set) var providerSignInFailed = false
     /// True while the store sends an e-mail link token from a universal link.
     private(set) var isVerifyingLink = false
-    /// True when a system sheet (Apple, passkey) failed. A user cancel does not set it.
+    /// True when a system sheet (Apple, Google, passkey) failed. A user cancel does not set it.
     private(set) var ceremonyFailed = false
     /// True when the server wants a new sign-in before it changes the sign-in methods.
     private(set) var needsRecentSignIn = false
@@ -277,7 +277,7 @@ final class AccountAccessStore {
     func signInWithApple(_ credential: AppleSignInCredential, deviceName: String? = nil) async -> Bool {
         guard !isSaving, let nonce = appleNonce else { return false }
         appleNonce = nil
-        appleSignInFailed = false
+        providerSignInFailed = false
         let ok = await save {
             let result = try await self.service.signInWithApple(
                 credential: credential,
@@ -288,7 +288,7 @@ final class AccountAccessStore {
             self.finishSignIn(result)
         }
         if !ok {
-            appleSignInFailed = true
+            providerSignInFailed = true
             let failure = failure
             await prepareAppleSignIn()
             self.failure = failure
@@ -299,7 +299,7 @@ final class AccountAccessStore {
     /// Records a failed Apple ceremony. A user cancel shows nothing.
     func appleCeremonyFailed(_ error: AppleSignInError) {
         guard error != .canceled else { return }
-        appleSignInFailed = true
+        providerSignInFailed = true
     }
 
     func signOut(_ session: AccountSessionSummary) async -> Bool {
@@ -353,29 +353,61 @@ final class AccountAccessStore {
     }
 }
 
-/// Linking a sign-in method, and adding and removing a passkey. The server asks for a second step here
+/// Google sign-in, linking a sign-in method, and adding and removing a passkey. The server asks for a second step here
 /// (`403 step_up_required`): with a passkey the store does it and tries again once.
 extension AccountAccessStore {
-    /// Only Apple has a sheet on iOS. The app has no Google sign-in.
+    /// Apple and Google have a sheet. An e-mail address comes with its link (`addPendingEmail`).
     func linkProvider(_ provider: SignInProvider, ceremonies: any SignInCeremonies) async -> Bool {
-        guard provider == .apple else { return false }
-        var apple: (nonce: String, credential: AppleSignInCredential)?
+        guard provider != .email else { return false }
+        var proof: (nonce: String, identityToken: String)?
         return await protected(ceremonies) {
-            if apple == nil {
+            if proof == nil {
                 let nonce = try await self.service.createSignInNonce()
-                apple = (nonce, try await ceremonies.appleCredential(rawNonce: nonce))
+                let token: String
+                if provider == .google {
+                    token = try await ceremonies.googleCredential(rawNonce: nonce).identityToken
+                } else {
+                    token = try await ceremonies.appleCredential(rawNonce: nonce).identityToken
+                }
+                proof = (nonce, token)
             }
-            guard let apple else { return }
+            guard let proof else { return }
             let identity = try await self.service.linkIdentity(
                 provider: provider.rawValue,
-                idToken: apple.credential.identityToken,
-                nonce: apple.nonce,
+                idToken: proof.identityToken,
+                nonce: proof.nonce,
                 emailToken: nil,
                 expectedEmail: nil
             )
             self.identities.removeAll { $0.id == identity.id }
             self.identities.append(identity)
         }
+    }
+
+    /// Runs the Google sheet and sends its identity token to the server. The sheet starts after
+    /// the tap, so the store gets the nonce here and not before.
+    func signInWithGoogle(ceremonies: any SignInCeremonies, deviceName: String? = nil) async -> Bool {
+        guard !isSaving else { return false }
+        providerSignInFailed = false
+        var isCanceled = false
+        let ok = await save {
+            do {
+                let nonce = try await self.service.createSignInNonce()
+                let credential = try await ceremonies.googleCredential(rawNonce: nonce)
+                let result = try await self.service.signInWithGoogle(
+                    credential: credential,
+                    nonce: nonce,
+                    deviceName: deviceName
+                )
+                self.signInResult = result
+                self.finishSignIn(result)
+            } catch SignInCeremonyError.canceled {
+                isCanceled = true
+                throw SignInCeremonyError.canceled
+            }
+        }
+        providerSignInFailed = !ok && !isCanceled
+        return ok
     }
 
     func addPasskey(ceremonies: any SignInCeremonies, name: String?) async -> Bool {

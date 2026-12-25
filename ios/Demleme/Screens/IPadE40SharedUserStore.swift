@@ -1,89 +1,124 @@
 import Foundation
 import Observation
 
-enum IPadE40SharedUserPhase: Equatable, Sendable {
-    case idle
-    case loading
-    case empty
-    case ready([IPadE40SharedUser])
-    case switching(memberID: String)
-    case switched(IPadE40SharedUser)
-    case invalidPin
-    case permission(IPadScreenFailure)
-    case failed(IPadScreenFailure)
-}
-
+/// E40 (`pane-us`): the user screen of a shared iPad. It has the member tiles and the PIN pad.
 @MainActor
 @Observable
 final class IPadE40SharedUserStore {
-    private(set) var phase: IPadE40SharedUserPhase = .idle
-    private(set) var members: [IPadE40SharedUser] = []
-
-    @ObservationIgnored private let service: any IPadE40SharedUserService
-    @ObservationIgnored private var generation = 0
-
-    init(service: any IPadE40SharedUserService) {
-        self.service = service
+    enum Phase: Equatable, Sendable {
+        case loading
+        case empty
+        case ready([SharedDeviceMember])
+        /// The workspace has no shared devices now. No PIN opens this iPad.
+        case moduleOff
+        case failed
     }
 
+    enum Entry: Equatable, Sendable {
+        case idle
+        case checking
+        case wrongPin
+        case pinLocked
+        case tooManyAttempts
+        case failed
+    }
+
+    static let pinLength = 6
+
+    private(set) var phase: Phase = .loading
+    private(set) var entry: Entry = .idle
+    private(set) var selected: SharedDeviceMember?
+    /// The typed digits. They leave this store when the request starts, also after an error.
+    private(set) var pin = ""
+
+    @ObservationIgnored private let mode: SharedDeviceMode
+
+    init(mode: SharedDeviceMode) {
+        self.mode = mode
+    }
+
+    var canType: Bool { selected != nil && entry != .checking }
+    var isPinComplete: Bool { pin.count == Self.pinLength }
+
+    /// A reload keeps the tiles and the typed digits on the screen.
     func load() async {
-        generation += 1
-        let current = generation
-        phase = .loading
+        if case .ready = phase {} else { phase = .loading }
         do {
-            let loaded = try await service.members()
-            try Task.checkCancellation()
-            guard current == generation else { return }
-            members = loaded
-            phase = loaded.isEmpty ? .empty : .ready(loaded)
+            let members = try await mode.members()
+            phase = members.isEmpty ? .empty : .ready(members)
+            if let current = selected, !members.contains(current) { clearSelection() }
+        } catch is CancellationError {
+            return
+        } catch SharedDeviceProblem.moduleOff {
+            showModuleOff()
         } catch {
-            guard current == generation else { return }
-            apply(error)
+            guard !Task.isCancelled else { return }
+            phase = .failed
         }
     }
 
-    func reload() async {
-        await load()
+    func select(_ member: SharedDeviceMember) {
+        guard entry != .checking else { return }
+        selected = member
+        pin = ""
+        entry = .idle
     }
 
-    // The PIN goes to the server unchanged. The device does not check it.
-    func switchUser(to member: IPadE40SharedUser, pin: String) async {
-        generation += 1
-        let current = generation
-        phase = .switching(memberID: member.id)
+    func enter(_ digit: Int) {
+        guard canType, !isPinComplete, (0 ... 9).contains(digit) else { return }
+        pin.append(String(digit))
+        entry = .idle
+    }
+
+    func deleteDigit() {
+        guard canType, !pin.isEmpty else { return }
+        pin.removeLast()
+    }
+
+    /// Returns `true` when the member is signed in.
+    func unlock() async -> Bool {
+        guard canType, isPinComplete, let member = selected else { return false }
+        let typed = pin
+        pin = ""
+        entry = .checking
         do {
-            try await service.switchUser(memberID: member.id, pin: pin)
-            try Task.checkCancellation()
-            guard current == generation else { return }
-            phase = .switched(member)
+            try await mode.switchUser(memberID: member.id, pin: typed)
+            entry = .idle
+            selected = nil
+            return true
+        } catch SharedDeviceProblem.moduleOff {
+            // With an expired subscription the members still load, but no one can switch.
+            entry = .idle
+            showModuleOff()
+        } catch let problem as SharedDeviceProblem {
+            entry = switch problem {
+            case .wrongPin: .wrongPin
+            case .pinLocked: .pinLocked
+            case .tooManyAttempts: .tooManyAttempts
+            case .keyInvalid, .moduleOff, .unreadableResponse: .failed
+            }
         } catch {
-            guard current == generation else { return }
-            apply(error)
+            entry = .failed
         }
+        return false
     }
 
-    private func apply(_ error: any Error) {
-        if error is CancellationError {
-            phase = .idle
-            return
-        }
-        if let serviceError = error as? IPadE40SharedUserServiceError,
-           serviceError == .invalidPin {
-            phase = .invalidPin
-            return
-        }
-        let failure: IPadScreenFailure
-        if let serviceError = error as? IPadE40SharedUserServiceError,
-           serviceError == .noWorkspace {
-            failure = .noWorkspace
-        } else {
-            failure = IPadScreenFailure.from(error)
-        }
-        switch failure {
-        case .signInRequired, .forbidden, .noWorkspace:
-            phase = .permission(failure)
-        case .unavailable, .request:
-            phase = .failed(failure)
-        }
+    /// Ends shared device mode on this iPad. The sign-in screen opens. The registration of the
+    /// device stays on the server; an administrator can remove it.
+    func turnOffHere() {
+        guard phase == .moduleOff else { return }
+        mode.turnOff()
+    }
+
+    private func showModuleOff() {
+        clearSelection()
+        phase = .moduleOff
+    }
+
+    private func clearSelection() {
+        guard entry != .checking else { return }
+        selected = nil
+        pin = ""
+        entry = .idle
     }
 }

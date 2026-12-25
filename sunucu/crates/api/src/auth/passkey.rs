@@ -30,6 +30,7 @@ use super::{
     config::AuthConfig,
     handlers::{SessionIssued, current_record, with_cookie},
     session::ClientKind,
+    shared_device::not_for_device,
     step_up::ProtectedAction,
 };
 use crate::{
@@ -147,14 +148,6 @@ fn webauthn(svc: &AuthServices) -> ApiResult<&Webauthn> {
     svc.webauthn
         .as_ref()
         .ok_or_else(|| ApiError::unavailable(60))
-}
-
-fn not_for_device(ctx: &RequestContext) -> ApiResult<()> {
-    if ctx.identity.actor_kind == db::ActorKind::Device {
-        return Err(ApiError::new(ErrorCode::Forbidden)
-            .with_errors(vec![FieldIssue::new("/", "shared_device_session")]));
-    }
-    Ok(())
 }
 
 async fn put_challenge(

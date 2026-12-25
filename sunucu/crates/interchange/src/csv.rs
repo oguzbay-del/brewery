@@ -39,3 +39,76 @@ pub fn line(cells: &[String]) -> String {
 pub fn text_line(cells: &[&str]) -> String {
     line(&cells.iter().map(|c| cell(c)).collect::<Vec<_>>())
 }
+#[cfg(test)]
+mod tests {
+    use super::{cell, line, number, text_line};
+
+    #[test]
+    fn cell_plain_text() {
+        assert_eq!(cell("hello"), "hello");
+    }
+
+    #[test]
+    fn cell_formula_prefix_equals() {
+        assert_eq!(cell("=SUM(A1)"), "'=SUM(A1)");
+    }
+
+    #[test]
+    fn cell_formula_prefix_plus() {
+        assert_eq!(cell("+1"), "'+1");
+    }
+
+    #[test]
+    fn cell_formula_prefix_minus() {
+        assert_eq!(cell("-1"), "'-1");
+    }
+
+    #[test]
+    fn cell_formula_prefix_at() {
+        assert_eq!(cell("@cmd"), "'@cmd");
+    }
+
+    #[test]
+    fn cell_comma_in_text() {
+        assert_eq!(cell("a,b"), "\"a,b\"");
+    }
+
+    #[test]
+    fn cell_quote_in_text() {
+        assert_eq!(cell("say \"hi\""), "\"say \"\"hi\"\"\"");
+    }
+
+    #[test]
+    fn cell_newline_in_text() {
+        assert_eq!(cell("a\nb"), "\"a\nb\"");
+    }
+
+    #[test]
+    fn cell_formula_and_comma_combined() {
+        assert_eq!(cell("=A,B"), "\"'=A,B\"");
+    }
+
+    #[test]
+    fn number_integer() {
+        assert_eq!(number(42.0), "42");
+    }
+
+    #[test]
+    fn number_negative() {
+        assert_eq!(number(-3.5), "-3.5");
+    }
+
+    #[test]
+    fn line_two_cells_ends_with_crlf() {
+        let cells = vec![String::from("a"), String::from("b")];
+        assert_eq!(line(&cells), "a,b\r\n");
+    }
+
+    #[test]
+    fn text_line_escapes_each_cell() {
+        assert_eq!(
+            text_line(&["=SUM", "plain", "a,b"]),
+            "'=SUM,plain,\"a,b\"\r\n",
+        );
+    }
+}

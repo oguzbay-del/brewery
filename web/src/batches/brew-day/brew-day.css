@@ -114,7 +114,7 @@
   padding-inline: var(--space-4);
   border: 1px solid var(--sep);
   border-radius: var(--radius-sm);
-  background: var(--tint);
+  background: var(--tint-fill);
   color: var(--tint-ink);
   font: inherit;
   font-weight: 600;

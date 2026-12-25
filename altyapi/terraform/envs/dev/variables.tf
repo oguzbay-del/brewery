@@ -100,7 +100,7 @@ variable "redis_memory_size_gb" {
 }
 
 variable "redis_transit_encryption_mode" {
-  description = "Memorystore aktarım şifrelemesi. Dev: DISABLED, çünkü sunucunun redis paketi TLS özelliği olmadan derlenir (rediss:// çalışmaz). TLS için paket özelliği gerekir (bağımlılık değişikliği, sahip onayı)."
+  description = "Memorystore aktarım şifrelemesi. Dev: DISABLED (yalnız özel ağ). Sunucu TLS destekler; dev'de açmak için SERVER_AUTHENTICATION ver (var olan örnek yeniden açılır)."
   type        = string
   default     = "DISABLED"
 }

@@ -69,7 +69,11 @@ fn ended_and_revoked_transactions() {
     assert_eq!(expired.kind, UpdateKind::Expired);
     let mut tx = transaction(ws, 30);
     tx["revocationDate"] = json!(Utc::now().timestamp_millis());
-    assert_eq!(parse(&pki, ws, &tx).unwrap().kind, UpdateKind::Refunded);
+    let revoked = parse(&pki, ws, &tx).unwrap();
+    assert_eq!(revoked.kind, UpdateKind::Refunded);
+    // The revocation of a synced transaction is a new delivery, not a duplicate.
+    let synced = parse(&pki, ws, &transaction(ws, 30)).unwrap();
+    assert_ne!(revoked.notification_id, synced.notification_id);
 }
 
 #[test]
@@ -137,4 +141,15 @@ async fn reverify_accepts_only_the_asked_subscription() {
         .await
         .unwrap_err();
     assert!(matches!(error, StoreError::Call(_)), "{error}");
+}
+
+#[test]
+fn an_upgraded_transaction_is_not_accepted_unless_it_is_revoked() {
+    let pki = Pki::new(true);
+    let ws = Uuid::now_v7();
+    let mut tx = transaction(ws, 30);
+    tx["isUpgraded"] = json!(true);
+    assert_eq!(parse(&pki, ws, &tx), Err(SyncError::Upgraded));
+    tx["revocationDate"] = json!(Utc::now().timestamp_millis());
+    assert_eq!(parse(&pki, ws, &tx).unwrap().kind, UpdateKind::Refunded);
 }

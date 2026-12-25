@@ -21,7 +21,7 @@ variable "network_id" {
 variable "database_version" {
   description = "PostgreSQL sürümü."
   type        = string
-  default     = "POSTGRES_16"
+  default     = "POSTGRES_17"
 }
 
 variable "tier" {

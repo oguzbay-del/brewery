@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslate } from '../../i18n/useText';
-import { StateView } from '../../kit';
+import { Button, StateView } from '../../kit';
 import {
   isAccessError,
   listStyleGuides,
@@ -89,9 +89,9 @@ function StyleGuidePairLoader({ workspaceId }: { workspaceId: string }) {
         kind="error"
         title={translate('ui.style_comparison.error')}
         action={
-          <button type="button" onClick={() => setAttempt((value) => value + 1)}>
+          <Button variant="secondary" onPress={() => setAttempt((value) => value + 1)}>
             {translate('ui.style_comparison.retry')}
-          </button>
+          </Button>
         }
       />
     );

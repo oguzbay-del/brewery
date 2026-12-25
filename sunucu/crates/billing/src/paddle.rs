@@ -339,6 +339,7 @@ impl PaddleProvider {
             seats,
             customer_id: customer_id(data),
             occurred_at,
+            purchased_at: None,
         })
     }
 }

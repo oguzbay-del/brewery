@@ -4,6 +4,7 @@ import { navGateAllows } from '../shell/navigation';
 import { useNavigationProfile } from '../shell/NavigationProfile';
 import {
   batchDeviationsHash,
+  brewSheetHash,
   fermentationHash,
   paperTransferHash,
   qualityHash,
@@ -76,6 +77,7 @@ function BatchSummaryRequest({
   const qualityTitle = useText('ui.batch_links.quality');
   const paperTitle = useText('ui.batch_links.paper');
   const deviationsTitle = useText('ui.batch_links.deviations');
+  const sheetTitle = useText('ui.brew_sheet.open');
   // Quality and release (E21) is a Business mode screen in the concept.
   const showQuality = navGateAllows({ mode: 'business' }, useNavigationProfile());
 
@@ -110,6 +112,7 @@ function BatchSummaryRequest({
           workspaceId={workspaceId}
           batchId={batchId}
           onVersionChanged={onVersionChanged}
+          canRecord={canRecord}
         />
         <TankPlacement
           workspaceId={workspaceId}
@@ -124,6 +127,7 @@ function BatchSummaryRequest({
         <a href={fermentationHash(batchId)}>{fermentationTitle}</a>
         {showQuality && <a href={qualityHash(batchId)}>{qualityTitle}</a>}
         <a href={paperTransferHash(batchId)}>{paperTitle}</a>
+        <a href={brewSheetHash(batchId)}>{sheetTitle}</a>
         <a href={batchDeviationsHash(batchId)}>{deviationsTitle}</a>
       </div>
     );

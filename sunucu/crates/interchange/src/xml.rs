@@ -273,3 +273,91 @@ pub fn escape(text: &str) -> String {
     }
     out
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{escape, html_entity, xml_char};
+
+    #[test]
+    fn escape_ampersand() {
+        assert_eq!(escape("a&b"), "a&amp;b");
+    }
+
+    #[test]
+    fn escape_lt_gt() {
+        assert_eq!(escape("<x>"), "&lt;x&gt;");
+    }
+
+    #[test]
+    fn escape_quotes() {
+        assert_eq!(
+            escape("say \"hi\" and 'bye'"),
+            "say &quot;hi&quot; and &apos;bye&apos;"
+        );
+    }
+
+    #[test]
+    fn escape_all_five_special() {
+        assert_eq!(escape("&<>\"'"), "&amp;&lt;&gt;&quot;&apos;",);
+    }
+
+    #[test]
+    fn escape_removes_control_characters() {
+        assert_eq!(escape("\u{1}\u{2}hello"), "hello");
+    }
+
+    #[test]
+    fn escape_keeps_tab_lf_cr() {
+        assert_eq!(escape("a\tb\nc\rd"), "a\tb\nc\rd");
+    }
+
+    #[test]
+    fn escape_plain_text_unchanged() {
+        assert_eq!(escape("hello world"), "hello world");
+    }
+
+    #[test]
+    fn xml_char_allows_tab_lf_cr() {
+        assert!(xml_char('\t'));
+        assert!(xml_char('\n'));
+        assert!(xml_char('\r'));
+    }
+
+    #[test]
+    fn xml_char_allows_printable() {
+        assert!(xml_char('A'));
+        assert!(xml_char('\u{e000}'));
+        assert!(xml_char('\u{10000}'));
+    }
+
+    #[test]
+    fn xml_char_rejects_control() {
+        assert!(!xml_char('\u{1}'));
+        assert!(!xml_char('\u{0}'));
+    }
+
+    #[test]
+    fn html_entity_nbsp() {
+        assert_eq!(html_entity("nbsp"), Some('\u{a0}'));
+    }
+
+    #[test]
+    fn html_entity_eacute() {
+        assert_eq!(html_entity("eacute"), Some('\u{e9}'));
+    }
+
+    #[test]
+    fn html_entity_ndash() {
+        assert_eq!(html_entity("ndash"), Some('\u{2013}'));
+    }
+
+    #[test]
+    fn html_entity_deg() {
+        assert_eq!(html_entity("deg"), Some('\u{b0}'));
+    }
+
+    #[test]
+    fn html_entity_unknown_returns_none() {
+        assert_eq!(html_entity("foobar"), None);
+    }
+}

@@ -1,4 +1,5 @@
 .connected-apps {
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
@@ -63,6 +64,7 @@
 }
 
 .connected-apps__button {
+  min-block-size: var(--tap-min);
   padding: var(--space-1) var(--space-3);
   border: 1px solid var(--sep);
   border-radius: var(--radius-sm);
@@ -80,6 +82,47 @@
 .connected-apps__button--danger {
   border-color: var(--red);
   color: var(--red);
+}
+
+/* A narrow screen shows each app as a block, so that the remove button stays in view. */
+@container (max-width: 48rem) {
+  .connected-apps__table,
+  .connected-apps__table tbody,
+  .connected-apps__table tr,
+  .connected-apps__table td {
+    display: block;
+  }
+
+  .connected-apps__table thead {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .connected-apps__table tr {
+    padding-block: var(--space-2);
+    border-bottom: 1px solid var(--sep);
+  }
+
+  .connected-apps__table td {
+    padding: var(--space-1) 0;
+    border-bottom: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .connected-apps__table td[data-label]::before {
+    display: block;
+    color: var(--label2);
+    font-size: var(--t-footnote-size);
+    line-height: var(--t-footnote-line);
+    content: attr(data-label);
+  }
+
+  .connected-apps__actions {
+    flex-wrap: wrap;
+  }
 }
 
 .connected-apps__visually-hidden {

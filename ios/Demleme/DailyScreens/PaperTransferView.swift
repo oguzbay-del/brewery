@@ -8,9 +8,13 @@ struct PaperTransferView: View {
     @State private var store: PaperTransferStore
     @State private var scan: BrewSheetScanStore
     @State private var showsCamera = false
+    @State private var showsSheet = false
+
+    private let sheetService: LiveBrewSheetService
 
     init(live: AppLive, batchID: String, allowsTransfer: Bool) {
         self.allowsTransfer = allowsTransfer
+        sheetService = LiveBrewSheetService(api: live.api, workspace: live.workspace)
         let service = LivePaperTransferService(api: live.api, workspace: live.workspace)
         _store = State(initialValue: PaperTransferStore(service: service, batchID: batchID))
         let scanService = LiveBrewSheetScanService(api: live.api, workspace: live.workspace)
@@ -20,6 +24,17 @@ struct PaperTransferView: View {
     var body: some View {
         DailyLoadView(load: store.load, retry: { Task { await store.reload() } }, content: { list($0) })
             .navigationTitle(UiText.text("paper_transfer.title"))
+            .toolbar {
+                // The sheet is printed from the iPad and the web (plan › Demleme günü).
+                if allowsTransfer {
+                    ToolbarItem(placement: .topBarTrailing) { sheetButton }
+                }
+            }
+            .sheet(isPresented: $showsSheet) {
+                NavigationStack {
+                    BrewSheetView(service: sheetService, batchID: store.batchID)
+                }
+            }
             .task { await store.reload() }
             .fullScreenCover(isPresented: $showsCamera) {
                 DocumentCameraView { pages in
@@ -50,6 +65,15 @@ struct PaperTransferView: View {
             }
         }
         .listStyle(.insetGrouped)
+    }
+
+    private var sheetButton: some View {
+        Button {
+            showsSheet = true
+        } label: {
+            Label(UiText.text("brew_sheet.open"), systemImage: "printer")
+        }
+        .accessibilityIdentifier("e05.sheet.open")
     }
 
     private var scanSection: some View {

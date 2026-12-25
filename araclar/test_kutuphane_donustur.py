@@ -78,6 +78,73 @@ class Helpers(unittest.TestCase):
         self.assertNotIn("No Alpha", rows)
         self.assertEqual((stats["hopdb_merged"], stats["hopdb_added"]), (2, 1))
 
+    def test_ranges_keep_only_what_the_source_gives(self):
+        self.assertEqual(k.limits({"min": 1, "max": 1.7}), (1, 1.7))
+        self.assertEqual(k.limits({"max": 2.8}), (None, 2.8))
+        self.assertEqual(k.limits({"typical": 1.1}), (1.1, 1.1))
+        self.assertEqual(k.limits(None), (None, None))
+        self.assertEqual(k.hopdb_limits(1.5, 0.0), (1.5, None))
+        self.assertEqual(k.alpha_range((11, None)), {})
+        self.assertEqual(
+            k.range_columns("total_oil", "ml_per_100g", (3, 2)),
+            {"total_oil_min_ml_per_100g": None, "total_oil_max_ml_per_100g": None},
+        )
+
+    def test_aroma_words_become_codes(self):
+        self.assertEqual(
+            k.aroma_codes(["Tropical", "tropical/fruit", "citrusy and floral", "hoppy"]),
+            ["tropical_fruit", "citrus", "floral"],
+        )
+        with self.assertRaises(ValueError):
+            k.aroma_codes(["a new word"])
+
+    def test_hop_oils_aroma_and_substitutes(self):
+        obd = [
+            {
+                "_id": "hops/varieties/x",
+                "name": "Xen",
+                "alpha_acid": {"min": 9, "max": 11},
+                "beta_acid": {"typical": 4},
+                "oils": {"myrcene": {"min": 40, "max": 50}, "linalool": {"typical": 1}},
+                "substitutes": ["y"],
+            },
+            {
+                "_id": "hops/varieties/y",
+                "name": "Yo",
+                "alpha_acid": {"typical": 5},
+                "beta_acid": {"typical": 4},
+                "total_oil": {"max": 2.8},
+            },
+        ]
+        hopdb = [
+            {"name": "xen", "oil_from": 1, "oil_to": 2, "notes": ["pine"]},
+            {"name": "yo", "oil_from": 5, "oil_to": 6, "notes": []},
+        ]
+        x, y = k.convert_hops(obd, hopdb, {})
+        self.assertEqual(
+            x["detail"],
+            {
+                "alpha_pct": 10.0,
+                "alpha_min_pct": 9,
+                "alpha_max_pct": 11,
+                "beta_pct": 4.0,
+                "total_oil_min_ml_per_100g": 1,
+                "total_oil_max_ml_per_100g": 2,
+                "myrcene_pct": 45.0,
+                "aroma": ["pine"],
+            },
+        )
+        self.assertEqual(
+            x["data_source"],
+            "open-brewing-data:hops/varieties/x; HopDatabase:xen (oil, aroma)",
+        )
+        self.assertEqual(x["substitutes"], ["open-brewing-data:hops/varieties/y"])
+        self.assertEqual(
+            y["detail"], {"alpha_pct": 5.0, "beta_pct": 4.0, "total_oil_max_ml_per_100g": 2.8}
+        )
+        self.assertNotIn("substitutes", y)
+        self.assertEqual(y["data_license"], "ODbL-1.0")
+
 
 if __name__ == "__main__":
     unittest.main()

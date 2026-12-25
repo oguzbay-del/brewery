@@ -1,22 +1,33 @@
 import SwiftUI
+import UIKit
 
-/// A link of the app URL scheme `gristora`. The brew-day Live Activity sends it.
+/// A link of the app URL scheme `gristora`. The brew-day Live Activity and the QR code of the
+/// paper brew sheet send it.
 enum DeepLink: Hashable, Identifiable, Sendable {
     /// `gristora://brew-day/<batch-id>`.
     case brewDay(batchID: String)
+    /// `gristora://paper/<batch-id>`.
+    case paper(batchID: String)
 
     var id: String {
         switch self {
         case .brewDay(let batchID): "brew-day/\(batchID)"
+        case .paper(let batchID): "paper/\(batchID)"
         }
     }
 
+    var url: String { "gristora://\(id)" }
+
     /// Nil for every other URL, for example a universal link.
     init?(url: URL) {
-        guard url.scheme?.lowercased() == "gristora", url.host()?.lowercased() == "brew-day" else { return nil }
+        guard url.scheme?.lowercased() == "gristora" else { return nil }
         let parts = url.pathComponents.filter { $0 != "/" }
         guard parts.count == 1, UUID(uuidString: parts[0]) != nil else { return nil }
-        self = .brewDay(batchID: parts[0])
+        switch url.host()?.lowercased() {
+        case "brew-day": self = .brewDay(batchID: parts[0])
+        case "paper": self = .paper(batchID: parts[0])
+        default: return nil
+        }
     }
 }
 
@@ -37,6 +48,7 @@ enum BrewDayPresence {
     static func isOpen(_ link: DeepLink) -> Bool {
         switch link {
         case .brewDay(let linked): linked == batchID
+        case .paper: false
         }
     }
 }
@@ -54,6 +66,7 @@ struct DeepLinkCover: ViewModifier {
         }
     }
 
+    @ViewBuilder
     private func destination(_ opened: DeepLink, live: AppLive) -> some View {
         switch opened {
         case .brewDay(let batchID):
@@ -68,6 +81,19 @@ struct DeepLinkCover: ViewModifier {
             }
             .onAppear { BrewDayPresence.batchID = batchID }
             .onDisappear { BrewDayPresence.batchID = nil }
+        case .paper(let batchID):
+            NavigationStack {
+                PaperTransferView(
+                    live: live,
+                    batchID: batchID,
+                    allowsTransfer: UIDevice.current.userInterfaceIdiom == .pad
+                )
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button(UiText.text("brew_sheet.close")) { link = nil }
+                    }
+                }
+            }
         }
     }
 }

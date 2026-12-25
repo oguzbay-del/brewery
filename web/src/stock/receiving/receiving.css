@@ -59,9 +59,9 @@
 .stock-receiving-card button {
   min-block-size: var(--tap-min);
   padding-inline: var(--space-3);
-  border: 1px solid var(--tint);
+  border: 1px solid var(--tint-fill);
   border-radius: var(--radius-xs);
-  background: var(--tint);
+  background: var(--tint-fill);
   color: var(--tint-ink);
   cursor: pointer;
 }

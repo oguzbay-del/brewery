@@ -95,6 +95,9 @@ pub fn parse_notification(
         ("SUBSCRIBED" | "DID_RENEW" | "OFFER_REDEEMED" | "RENEWAL_EXTENDED", _) => {
             UpdateKind::Active
         }
+        // An upgrade starts a new period at once, and `signedTransactionInfo` is the new
+        // transaction. A downgrade, or its cancellation (no subtype), waits for the renewal.
+        ("DID_CHANGE_RENEWAL_PREF", Some("UPGRADE")) => UpdateKind::Active,
         ("DID_FAIL_TO_RENEW", Some("GRACE_PERIOD")) => UpdateKind::Grace,
         ("DID_FAIL_TO_RENEW" | "EXPIRED" | "GRACE_PERIOD_EXPIRED", _) => UpdateKind::Expired,
         ("REFUND" | "REVOKE", _) => UpdateKind::Refunded,
@@ -142,7 +145,11 @@ pub fn parse_notification(
     Ok(Parsed::Update(Box::new(SubscriptionUpdate {
         schema_version: UPDATE_SCHEMA_VERSION,
         source: Source::AppStore,
-        notification_id,
+        // The delivery id carries the transaction: a refund ends only its own period.
+        notification_id: match tx.get("transactionId").and_then(Value::as_str) {
+            Some(transaction) => format!("{notification_id}:tx:{transaction}"),
+            None => notification_id,
+        },
         kind,
         workspace_id,
         external_id: external_id.to_owned(),
@@ -152,5 +159,6 @@ pub fn parse_notification(
         seats: None,
         customer_id: None,
         occurred_at,
+        purchased_at: millis(&tx, "purchaseDate"),
     })))
 }

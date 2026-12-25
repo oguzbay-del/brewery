@@ -11,17 +11,29 @@ extension ContentView {
         live != nil && (session.isSignedOut || store.phase == .signInRequired)
     }
 
+    /// Shared device mode of this iPad, while it is on (E40).
+    var sharedDevice: SharedDeviceMode? {
+        guard let mode = live?.sharedDevice, mode.isOn else { return nil }
+        return mode
+    }
+
     /// An unknown URL does nothing.
     func openURL(_ url: URL) {
         guard let link = DeepLink(url: url) else {
             openWebLink(url)
             return
         }
+        // A locked shared device shows no data of a brew day.
+        if sharedDevice != nil, needsSignIn { return }
         if !BrewDayPresence.isOpen(link) { deepLink = link }
     }
 
     /// A universal link of a server mail: an invitation (E64) or an e-mail sign-in (E62).
+    ///
+    /// On a shared device a member opens a session only with a PIN (ADR-0009 rule 7), so these
+    /// links do nothing there.
     func openWebLink(_ url: URL) {
+        guard sharedDevice == nil else { return }
         if let link = InvitationLink(url: url, domain: SignInLink.domain()) {
             invitation = link
         } else {
@@ -57,7 +69,7 @@ extension ContentView {
 
     /// The user confirmed the link while a session exists.
     func confirmSignInLink(_ token: String) {
-        guard let signInStore else { return }
+        guard sharedDevice == nil, let signInStore else { return }
         Task {
             let ok = await signInStore.confirmLink(token: token, deviceName: UIDevice.current.name)
             linkVerified(ok)
@@ -92,6 +104,11 @@ extension ContentView {
         DeviceSignedInUser().save(nil)
         forgetUser()
         store.signedOut()
+        if sharedDevice != nil {
+            // A link that waits must not open for the next member.
+            invitation = nil
+            signInStore?.discardPendingLink()
+        }
         // A link can start a sign-in while the old session ends. Its store stays then.
         if let signInStore, !signInStore.isVerifyingLink, signInStore.pendingLinkToken == nil {
             self.signInStore = makeSignInStore()
@@ -102,6 +119,12 @@ extension ContentView {
     /// Reads the modules and the role again for the same user.
     func reload() async {
         await store.load()
+        // The session of a shared device opens only the workspace of the device. Without it, for
+        // example after a change to Home, the user screen tells the reason.
+        if let sharedDevice, store.phase == .noWorkspace || store.phase == .notMember {
+            sharedDevice.lock()
+            return
+        }
         await loadFieldView()
     }
 
@@ -113,7 +136,10 @@ extension ContentView {
         KeychainEmailLinkRequestStore.shared.clear()
         // The alarms and the Live Activity of a brew day belong to the old user. The waiting
         // writes stay on the device for the next sign-in of that user.
-        Task { await BrewDaySessionEnd().run() }
+        // On a shared device the alarms are for the shift: a lock in the boil must not stop them.
+        if sharedDevice == nil {
+            Task { await BrewDaySessionEnd().run() }
+        }
         fieldView = false
         showsEquipmentStep = false
         deepLink = nil

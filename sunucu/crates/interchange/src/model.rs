@@ -325,3 +325,70 @@ pub fn kind_to_xml(kind: &str) -> &'static str {
         _ => "All Grain",
     }
 }
+#[cfg(test)]
+mod tests {
+    use super::{kind_from, kind_to_xml, srm_to_ebc};
+
+    // ---- srm_to_ebc ----
+
+    #[test]
+    fn srm_to_ebc_typical() {
+        let result = srm_to_ebc(10.0);
+        assert!((result - 19.7).abs() < 1e-9);
+    }
+
+    #[test]
+    fn srm_to_ebc_zero() {
+        assert!((srm_to_ebc(0.0) - 0.0).abs() < 1e-9);
+    }
+
+    #[test]
+    fn srm_to_ebc_fractional() {
+        let result = srm_to_ebc(5.5);
+        assert!((result - 5.5 * 1.97).abs() < 1e-9);
+    }
+
+    // ---- kind_from ----
+
+    #[test]
+    fn kind_from_partial_mash() {
+        assert_eq!(kind_from("partial_mash"), "partial_mash");
+    }
+
+    #[test]
+    fn kind_from_partial_mash_with_spaces() {
+        assert_eq!(kind_from(" partial-mash "), "partial_mash");
+    }
+
+    #[test]
+    fn kind_from_extract() {
+        assert_eq!(kind_from("extract"), "extract");
+    }
+
+    #[test]
+    fn kind_from_mead() {
+        assert_eq!(kind_from("mead"), "mead");
+    }
+
+    #[test]
+    fn kind_from_unknown_defaults_to_all_grain() {
+        assert_eq!(kind_from("all_grain"), "all_grain");
+    }
+
+    // ---- kind_to_xml ----
+
+    #[test]
+    fn kind_to_xml_extract() {
+        assert_eq!(kind_to_xml("extract"), "Extract");
+    }
+
+    #[test]
+    fn kind_to_xml_partial_mash() {
+        assert_eq!(kind_to_xml("partial_mash"), "Partial Mash");
+    }
+
+    #[test]
+    fn kind_to_xml_all_grain() {
+        assert_eq!(kind_to_xml("all_grain"), "All Grain");
+    }
+}

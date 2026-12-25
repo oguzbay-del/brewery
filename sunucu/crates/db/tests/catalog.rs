@@ -38,6 +38,8 @@ const OWNER_LOOKUP: &[&str] = &[
     "idempotency_keys",
     "workspaces",
     "workspace_tombstones",
+    // Store subscription of another workspace: a yes/no answer and the holder for the worker.
+    "subscriptions",
     // Account-deletion worker enumerates memberships before setting each workspace context.
     "workspace_members",
     "roles",
@@ -73,6 +75,8 @@ const OWNER_SEED: &[&str] = &[
     "package_types",
     // Built-in recipe templates (no `workspace_id`): read by everyone, written by the seed.
     "recipe_templates",
+    // Substitutes of library hops (no `workspace_id`): read by everyone, written by the seed.
+    "ingredient_substitutes",
 ];
 
 fn names(rows: Vec<(String,)>) -> Vec<String> {
@@ -374,6 +378,14 @@ async fn application_roles_hold_only_the_intended_rights(pool: PgPool) -> sqlx::
         ("subscriptions", "app_api", "SELECT", true),
         ("subscriptions", "app_api", "INSERT", false),
         ("subscriptions", "app_worker", "UPDATE", true),
+        // Refunded store transactions: only the worker writes and reads them. It can change only
+        // the time of the refund (a column right).
+        ("store_refunds", "app_api", "SELECT", false),
+        ("store_refunds", "app_api", "INSERT", false),
+        ("store_refunds", "app_worker", "SELECT", true),
+        ("store_refunds", "app_worker", "INSERT", true),
+        ("store_refunds", "app_worker", "UPDATE", false),
+        ("store_refunds", "app_worker", "DELETE", false),
         ("entitlements", "app_api", "UPDATE", false),
         ("entitlements", "app_worker", "INSERT", true),
         // Library tables: read and write are policy-restricted, not privilege-restricted.

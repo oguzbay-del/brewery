@@ -48,7 +48,10 @@ struct ContentView: View {
     /// (plan › iPhone kapsamı); this is a user interface rule, not a permission check.
     private var visibleRoutes: [IPadRoute] {
         guard isPad else { return [] }
-        return IPadRoute.allCases.filter { store.access(for: $0.moduleID) != .off }
+        let isShared = sharedDevice != nil
+        return IPadRoute.allCases.filter { route in
+            store.access(for: route.moduleID) != .off && (!isShared || route.isOnSharedDevice)
+        }
     }
 
     /// Sidebar sections that have at least one visible route.
@@ -62,7 +65,7 @@ struct ContentView: View {
 
     /// True when the signed-in user has no workspace yet (T3.7). Fixtures and previews never show it.
     private var needsWorkspaceSetup: Bool {
-        live != nil && store.phase == .noWorkspace
+        live != nil && store.phase == .noWorkspace && sharedDevice == nil
     }
 
     /// What a waiting scan request must know. The modules state tells if there is a session.
@@ -77,7 +80,12 @@ struct ContentView: View {
 
     var body: some View {
         Group {
-            if needsSignIn, let signInStore {
+            if needsSignIn, let sharedDevice {
+                IPadE40SharedUserView(mode: sharedDevice) {
+                    tabRaw = AppTab.home.rawValue
+                    signedIn()
+                }
+            } else if needsSignIn, let signInStore {
                 SignInGateView(
                     store: signInStore,
                     text: .catalog(),
@@ -104,12 +112,15 @@ struct ContentView: View {
                 )
             } else {
                 // Another user gets new screens with new stores.
-                tabs.id(session.generation)
+                tabs
+                    .modifier(SharedDeviceBar(mode: live?.sharedDevice))
+                    .id(session.generation)
             }
         }
         .task {
             ensureSignInStore()
-            await reload()
+            // A shared device starts without a session, so there is nothing to read.
+            if !session.isSignedOut { await reload() }
         }
         .onChange(of: session.isSignedOut) { _, isSignedOut in
             if isSignedOut { sessionEnded() }
@@ -140,6 +151,7 @@ struct ContentView: View {
             onConfirm: confirmSignInLink,
             onAdd: addSignInEmail
         ))
+        .modifier(SharedDeviceWatch(mode: live?.sharedDevice))
     }
 
     private var tabs: some View {
@@ -286,7 +298,7 @@ extension ContentView {
         VStack(spacing: 0) {
             ModuleNoticeView(store: store)
             ModuleGate(moduleID: route.moduleID, store: store) {
-                IPadRouteDestination(route: route, live: live)
+                IPadRouteDestination(route: route, live: live, onWorkspaceChanged: reload)
             }
             .frame(maxHeight: .infinity)
         }

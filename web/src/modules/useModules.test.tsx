@@ -52,6 +52,22 @@ describe('useModules', () => {
     await waitFor(() => expect(result.current).toEqual({ status: 'ready', modules }));
   });
 
+  it('loads again when the mode changes and keeps the old modules until then', async () => {
+    const before = [makeModule('team')];
+    const after = [makeModule('team', { enabled: false })];
+    fetchModules.mockResolvedValueOnce({ modules: before });
+    const { result, rerender } = renderHook(({ mode }) => useModules(workspaceId, mode), {
+      initialProps: { mode: 'business' },
+    });
+    await waitFor(() => expect(result.current).toEqual({ status: 'ready', modules: before }));
+
+    fetchModules.mockResolvedValueOnce({ modules: after });
+    rerender({ mode: 'home' });
+    expect(result.current).toEqual({ status: 'ready', modules: before });
+    await waitFor(() => expect(result.current).toEqual({ status: 'ready', modules: after }));
+    expect(fetchModules).toHaveBeenCalledTimes(2);
+  });
+
   it('gives the error state when the request rejects', async () => {
     const error = new Error('request failed');
     fetchModules.mockRejectedValue(error);

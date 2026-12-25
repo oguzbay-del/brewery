@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { Button } from '../kit/Button/Button';
 import { Callout } from '../kit/Callout/Callout';
 import { StateView } from '../kit/StateView/StateView';
 import {
@@ -194,15 +195,15 @@ function InviteAcceptanceBody({ token = null }: InviteAcceptanceScreenProps) {
               tone="error"
               title={strings.previewError}
               action={
-                <button
-                  type="button"
-                  onClick={() => {
+                <Button
+                  variant="secondary"
+                  onPress={() => {
                     setPreview({ kind: 'loading' });
                     setPreviewAttempt((n) => n + 1);
                   }}
                 >
                   {strings.retry}
-                </button>
+                </Button>
               }
             />
           )}

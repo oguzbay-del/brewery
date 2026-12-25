@@ -21,6 +21,9 @@ export interface RecipeVersionLines extends LineSections {
 export interface ScaledRecipe extends LineSections {
   factor: number;
   batch_volume_l: number;
+  /** `false` when the engine cannot reach the target of the source recipe. */
+  og_reached?: boolean | null;
+  ibu_reached?: boolean | null;
 }
 
 function versionPath(workspaceId: string, versionId: string): string {

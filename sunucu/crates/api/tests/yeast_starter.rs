@@ -183,3 +183,65 @@ async fn needs_recipe_view(pool: PgPool) {
     let r = call_as(&w, w.other, "POST", PATH, Some(body(&line, json!({}))), &[]).await;
     assert_eq!(r.status, StatusCode::FORBIDDEN, "{}", r.body);
 }
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn cells_per_pack_of_the_request_cover_a_yeast_without_a_value(pool: PgPool) {
+    let w = world(&pool).await;
+    // A yeast as in the library seed: no cell count.
+    let yeast = post(
+        &w,
+        "/ingredients",
+        json!({"kind": "yeast", "name": "Seed yeast", "detail": {"form": "liquid", "min_attenuation_pct": 73.0,
+            "max_attenuation_pct": 80.0}}),
+    )
+    .await;
+    assert_eq!(yeast.status, StatusCode::CREATED, "{}", yeast.body);
+    let request = |cells: Value| {
+        json!({"yeast_id": yeast.body["id"], "packaged_on": "2026-11-01", "quantity": 1,
+            "method": "stir_plate", "volume_l": 20.0, "og_sg": 1.060,
+            "cells_per_pack_billion": cells})
+    };
+    let missing = post(&w, PATH, request(Value::Null)).await;
+    assert_eq!(
+        missing.status,
+        StatusCode::UNPROCESSABLE_ENTITY,
+        "{}",
+        missing.body
+    );
+    assert_eq!(missing.body["errors"][0]["code"], "yeast_cells_missing");
+    let bad = post(&w, PATH, request(json!(0.0))).await;
+    assert_eq!(bad.status, StatusCode::UNPROCESSABLE_ENTITY, "{}", bad.body);
+    assert_eq!(bad.body["errors"][0]["field"], "/cells_per_pack_billion");
+    let ok = post(&w, PATH, request(json!(100.0))).await;
+    assert_eq!(ok.status, StatusCode::OK, "{}", ok.body);
+
+    // Above the limit of the catalog.
+    let huge = post(&w, PATH, request(json!(10_001.0))).await;
+    assert_eq!(
+        huge.status,
+        StatusCode::UNPROCESSABLE_ENTITY,
+        "{}",
+        huge.body
+    );
+    assert_eq!(huge.body["errors"][0]["field"], "/cells_per_pack_billion");
+
+    // The value of the request has priority over the value of the yeast (100 on this line).
+    let (_, line) = make(&w, Some(1.060)).await;
+    let own = post(&w, PATH, body(&line, json!({}))).await;
+    assert_eq!(own.status, StatusCode::OK, "{}", own.body);
+    let same = post(
+        &w,
+        PATH,
+        body(&line, json!({"cells_per_pack_billion": 100.0})),
+    )
+    .await;
+    assert_eq!(same.body, own.body);
+    let more = post(
+        &w,
+        PATH,
+        body(&line, json!({"cells_per_pack_billion": 400.0})),
+    )
+    .await;
+    assert_eq!(more.status, StatusCode::OK, "{}", more.body);
+    assert_ne!(more.body, own.body);
+}

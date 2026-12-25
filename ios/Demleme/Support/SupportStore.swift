@@ -4,6 +4,10 @@ import Observation
 enum SupportFailure: Equatable, Sendable {
     case unauthenticated(requestID: String?)
     case forbidden(requestID: String?)
+    /// `409`: the request changed, for example the support team closed it.
+    case conflict(requestID: String?)
+    /// `429`.
+    case rateLimited(requestID: String?)
     case unavailable(requestID: String?)
 
     init(error: any Error) {
@@ -17,6 +21,10 @@ enum SupportFailure: Equatable, Sendable {
             self = .unauthenticated(requestID: requestID)
         case "forbidden":
             self = .forbidden(requestID: requestID)
+        case "conflict":
+            self = .conflict(requestID: requestID)
+        case "rate_limited":
+            self = .rateLimited(requestID: requestID)
         default:
             self = .unavailable(requestID: requestID)
         }
@@ -37,6 +45,9 @@ final class SupportStore {
     private let service: SupportService
     private(set) var phase: Phase = .idle
     private(set) var detail: SupportRequestDetail?
+    /// The selected request did not load.
+    private(set) var detailFailure: SupportFailure?
+    /// The last create, reply or resolve failed.
     private(set) var actionFailure: SupportFailure?
     private(set) var selectedRequestID: UUID?
     private(set) var isSaving = false
@@ -48,6 +59,7 @@ final class SupportStore {
     func load() async {
         phase = .loading
         detail = nil
+        detailFailure = nil
         actionFailure = nil
         do {
             let requests = try await service.listRequests()
@@ -65,17 +77,27 @@ final class SupportStore {
 
     func select(_ id: UUID?) async {
         selectedRequestID = id
-        guard let id else {
-            detail = nil
-            return
-        }
+        detailFailure = nil
         actionFailure = nil
+        // The old request must not stay on the screen while the new one loads.
+        if detail?.request.id != id { detail = nil }
+        guard let id else { return }
         do {
-            detail = try await service.getRequest(id: id)
+            let loaded = try await service.getRequest(id: id)
+            // The user can select another request before the answer is there.
+            guard selectedRequestID == id else { return }
+            detail = loaded
+            replace(loaded.request)
         } catch {
+            guard selectedRequestID == id else { return }
             detail = nil
-            actionFailure = SupportFailure(error: error)
+            detailFailure = SupportFailure(error: error)
         }
+    }
+
+    /// Call when a form opens: the failure of an older action is not about it.
+    func clearActionFailure() {
+        actionFailure = nil
     }
 
     func create(_ draft: NewSupportRequest) async -> Bool {
@@ -126,7 +148,7 @@ final class SupportStore {
             isSaving = false
             return true
         } catch {
-            actionFailure = SupportFailure(error: error)
+            await actionFailed(error, requestID: current.request.id)
             isSaving = false
             return false
         }
@@ -142,7 +164,7 @@ final class SupportStore {
             replace(resolved.request)
             isSaving = false
         } catch {
-            actionFailure = SupportFailure(error: error)
+            await actionFailed(error, requestID: id)
             isSaving = false
         }
     }
@@ -151,11 +173,7 @@ final class SupportStore {
         let requests = readyRequests()
         let query = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !query.isEmpty else { return requests }
-        return requests.filter {
-            $0.title.localizedCaseInsensitiveContains(query)
-                || "#\($0.publicNumber)".localizedCaseInsensitiveContains(query)
-                || $0.topic.localizedCaseInsensitiveContains(query)
-        }
+        return requests.filter { HelpSearch.matches(query, in: [$0.title, "#\($0.publicNumber)", $0.topic]) }
     }
 
     static func validates(draft: NewSupportRequest) -> Bool {
@@ -171,6 +189,17 @@ final class SupportStore {
     private func readyRequests() -> [SupportRequest] {
         if case let .ready(requests) = phase { return requests }
         return []
+    }
+
+    /// Keeps the failure for the screen. After a conflict it reads the request again, so that
+    /// the screen shows its new status.
+    private func actionFailed(_ error: any Error, requestID id: UUID) async {
+        let failure = SupportFailure(error: error)
+        if case .conflict = failure, let current = try? await service.getRequest(id: id) {
+            if selectedRequestID == id { detail = current }
+            replace(current.request)
+        }
+        actionFailure = failure
     }
 
     private func replace(_ request: SupportRequest) {
