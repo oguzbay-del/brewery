@@ -12,7 +12,15 @@ import {
   type E21SpecRow,
   type E21ViewState,
 } from './E21Screen';
-import { decideRelease, getBatchQuality, type BatchQuality, type QualityDecision } from './api';
+import {
+  decideRelease,
+  getBatchQuality,
+  putQualityResult,
+  type BatchQuality,
+  type QualityDecision,
+  type QualityResultBody,
+} from './api';
+import { LabResultForm } from './LabResultForm';
 import { e21Text, type E21RouteText } from './text';
 
 export interface E21RouteProps {
@@ -77,6 +85,8 @@ function E21Body({ workspaceId, batchId }: E21RouteProps) {
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
   const [notice, setNotice] = useState<string | null>(null);
   const [canDecide, setCanDecide] = useState(true);
+  const [canRecord, setCanRecord] = useState(true);
+  const [isSaving, setIsSaving] = useState(false);
   const requestId = useRef(0);
 
   const fetchQuality = useCallback(() => {
@@ -112,6 +122,23 @@ function E21Body({ workspaceId, batchId }: E21RouteProps) {
       });
   };
 
+  const saveResult = async (parameter: string, body: QualityResultBody) => {
+    setNotice(null);
+    setIsSaving(true);
+    try {
+      await putQualityResult(workspaceId, batchId, parameter, body);
+      fetchQuality();
+      return true;
+    } catch (error) {
+      const forbidden = error instanceof ApiError && error.status === 403;
+      if (forbidden) setCanRecord(false);
+      setNotice(forbidden ? text.labSaveForbidden : text.labSaveFailed);
+      return false;
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
   const data = useMemo(
     () => (load.kind === 'ready' ? rows(text, load.quality, load.batch) : null),
     [load, text],
@@ -131,6 +158,16 @@ function E21Body({ workspaceId, batchId }: E21RouteProps) {
         labResults={data?.labResults}
         releases={data?.releases}
         canDecide={canDecide}
+        labForm={
+          canRecord ? (
+            <LabResultForm
+              text={text.labForm}
+              parameters={text.parameters}
+              isSaving={isSaving}
+              onSave={saveResult}
+            />
+          ) : undefined
+        }
         onRetry={refresh}
         onRelease={() => decide('released')}
         onHold={() => decide('held')}

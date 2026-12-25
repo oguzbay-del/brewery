@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
   Button,
   Callout,
@@ -100,6 +100,8 @@ export interface E21ScreenProps {
   onRetry?: () => void;
   onRelease?: (releaseId: string) => void;
   onHold?: (releaseId: string) => void;
+  /** Entry form of a laboratory result, shown under the results. */
+  labForm?: ReactNode;
 }
 
 const releaseTone: Record<E21ReleaseStatus, StatusTone> = {
@@ -124,6 +126,7 @@ export function E21Screen({
   onRetry,
   onRelease,
   onHold,
+  labForm,
 }: E21ScreenProps) {
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState('all');
@@ -268,6 +271,7 @@ export function E21Screen({
           rows={shownLab}
           emptyState={empty(text.labEmptyTitle, text.labEmptyDescription)}
         />
+        {labForm}
       </section>
       <section className="e21-section" aria-labelledby="e21-release">
         <h2 id="e21-release">{text.releaseTitle}</h2>
