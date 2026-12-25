@@ -78,7 +78,15 @@ const answers: Record<string, unknown> = {
     next_cursor: null,
   },
   [`GET ${ws}/ingredients`]: {
-    items: [{ id: 'y1', name: 'SafAle US-05', manufacturer: 'Fermentis', kind: 'yeast' }],
+    items: [
+      {
+        id: 'y1',
+        name: 'SafAle US-05',
+        manufacturer: 'Fermentis',
+        kind: 'yeast',
+        detail: { total_cells_billion: 200 },
+      },
+    ],
     next_cursor: null,
   },
   [`POST ${ws}/yeast-starters/calculate`]: {

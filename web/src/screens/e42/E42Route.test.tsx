@@ -77,6 +77,18 @@ it.each([
   expect(screen.queryByText(entry.occurred_at)).not.toBeInTheDocument();
 });
 
+it.each([
+  ['tr', 'Tarif'],
+  ['en', 'Recipe'],
+] as const)('names the resource in %s and keeps an unknown code', async (locale, name) => {
+  api.getAuditEntries.mockResolvedValue({
+    items: [entry, { ...entry, id: 'entry-2', resource_type: 'new_thing' }],
+  });
+  render(<E42Route workspaceId="ws-1" locale={locale} />);
+  expect(await screen.findByRole('gridcell', { name })).toBeInTheDocument();
+  expect(screen.getByRole('gridcell', { name: 'new_thing' })).toBeInTheDocument();
+});
+
 it('applies server filters explicitly and resets the cursor when filters change', async () => {
   api.getAuditEntries.mockResolvedValue({ items: [entry], next_cursor: 'next-page' });
   render(<E42Route workspaceId="ws-1" locale="en" />);

@@ -1,5 +1,6 @@
 import { useEffect, useId, useState } from 'react';
 
+import { ScreenTip } from '../help/ScreenTip';
 import { listIngredients, type Ingredient } from '../inventory/api';
 import type { ImportLineMatch, ImportRecipe } from './api';
 import { formatTemplate, type ImportText } from './text';
@@ -8,7 +9,10 @@ import { formatTemplate, type ImportText } from './text';
 export type LineChoice = { id: string; name: string } | null;
 export type LineChoices = Record<string, LineChoice>;
 
-export function lineKey(recipeIndex: number, line: ImportLineMatch): string {
+export function lineKey(
+  recipeIndex: number,
+  line: Pick<ImportLineMatch, 'section' | 'index'>,
+): string {
   return `${recipeIndex}:${line.section}:${line.index}`;
 }
 
@@ -24,6 +28,8 @@ export interface ImportMatchesProps {
   workspaceId: string;
   recipes: ImportRecipe[];
   choices: LineChoices;
+  /** Lines whose record was deleted after the preview. */
+  gone: ReadonlySet<string>;
   strings: ImportText;
   /** False while the apply runs, after it, and without the permission. */
   editable: boolean;
@@ -35,6 +41,7 @@ export default function ImportMatches({
   workspaceId,
   recipes,
   choices,
+  gone,
   strings,
   editable,
   onChoose,
@@ -53,6 +60,7 @@ export default function ImportMatches({
       <p className="imports__muted">
         {toCheck === 0 ? strings.checkNone : formatTemplate(strings.checkCount, { count: toCheck })}
       </p>
+      {editable && <ScreenTip id="import-matches" />}
       {recipes.map((recipe) => (
         <div key={recipe.index} className="imports__section">
           {recipes.length > 1 && (
@@ -67,6 +75,7 @@ export default function ImportMatches({
                   workspaceId={workspaceId}
                   line={line}
                   choice={choices[key]}
+                  gone={gone.has(key)}
                   strings={strings}
                   editable={editable}
                   open={editable && open === key}
@@ -85,18 +94,26 @@ export default function ImportMatches({
   );
 }
 
+/** Several records can have one name: the manufacturer tells them apart. */
+function recordName(name: string, manufacturer: string | null | undefined): string {
+  return manufacturer ? `${name} · ${manufacturer}` : name;
+}
+
 function matchText(strings: ImportText, line: ImportLineMatch, choice: LineChoice | undefined) {
   if (choice) return formatTemplate(strings.matchChosen, { name: choice.name });
   if (choice === null || !line.ingredient_id) return strings.matchFile;
   const template =
     line.decision === 'matched_first_of_many' ? strings.matchFirst : strings.matchLibrary;
-  return formatTemplate(template, { name: line.ingredient_name ?? line.name });
+  return formatTemplate(template, {
+    name: recordName(line.ingredient_name ?? line.name, line.ingredient_manufacturer),
+  });
 }
 
 function Line({
   workspaceId,
   line,
   choice,
+  gone,
   strings,
   editable,
   open,
@@ -106,13 +123,14 @@ function Line({
   workspaceId: string;
   line: ImportLineMatch;
   choice: LineChoice | undefined;
+  gone: boolean;
   strings: ImportText;
   editable: boolean;
   open: boolean;
   onToggle: () => void;
   onChoose: (choice: LineChoice | undefined) => void;
 }) {
-  const check = choice === undefined && line.decision !== 'matched';
+  const check = gone || (choice === undefined && line.decision !== 'matched');
   return (
     <li className="imports__match" data-check={check}>
       <div className="imports__match-row">
@@ -121,6 +139,11 @@ function Line({
           <span className="imports__recipe-meta">
             {strings.sections[line.section] ?? line.section} · {matchText(strings, line, choice)}
           </span>
+          {gone && (
+            <span className="imports__error-message" role="alert">
+              {strings.lineGone}
+            </span>
+          )}
         </span>
         {editable && (
           <button
@@ -206,9 +229,11 @@ function Picker({
               <button
                 type="button"
                 className="imports__button imports__button--ghost"
-                onClick={() => onChoose({ id: item.id, name: item.name })}
+                onClick={() =>
+                  onChoose({ id: item.id, name: recordName(item.name, item.manufacturer) })
+                }
               >
-                {item.manufacturer ? `${item.name} · ${item.manufacturer}` : item.name}
+                {recordName(item.name, item.manufacturer)}
               </button>
             </li>
           ))}

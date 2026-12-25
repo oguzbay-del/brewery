@@ -664,7 +664,7 @@
             "type": "integer"
           },
           "ingredients": {
-            "description": "The library ingredient of single lines; the other lines keep the match of the preview.",
+            "description": "The library ingredient of lines. A client that showed the preview sends each line with the\nid that it showed, so the apply links that record. An absent line gets the match by name.",
             "items": {
               "$ref": "#/components/schemas/ApplyIngredient"
             },
@@ -5409,6 +5409,13 @@
           "ingredient_id": {
             "description": "Library ingredient that the apply takes when the body names none; `null` when the library\nhas no ingredient with this name.",
             "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "ingredient_manufacturer": {
+            "description": "Manufacturer of that ingredient; several ingredients can have one name.",
             "type": [
               "string",
               "null"
@@ -16414,6 +16421,14 @@
         "additionalProperties": false,
         "description": "Request of `yeast_starter_calculate`. Give `yeast_id` or `yeast_line_id`, and\n`target_cells_billion` or `recipe_version_id`.",
         "properties": {
+          "cells_per_pack_billion": {
+            "description": "Cells in one pack, billions, as the user reads them from the package. It replaces the\nvalue of the yeast. Required when the yeast has no value (`yeast_cells_missing`).",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
           "max_steps": {
             "description": "Most steps in the plan.",
             "format": "int32",
@@ -58398,6 +58413,7 @@
                           "decision": "matched",
                           "index": 0,
                           "ingredient_id": "0192f1c0-7a3b-7000-8000-000000000004",
+                          "ingredient_manufacturer": null,
                           "ingredient_name": "Cascade",
                           "name": "Cascade",
                           "section": "hops"
@@ -58795,6 +58811,7 @@
                           "decision": "matched",
                           "index": 0,
                           "ingredient_id": "0192f1c0-7a3b-7000-8000-000000000004",
+                          "ingredient_manufacturer": null,
                           "ingredient_name": "Cascade",
                           "name": "Cascade",
                           "section": "hops"

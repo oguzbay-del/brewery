@@ -6,6 +6,8 @@ import { formatTemplate } from './text';
 export interface ImportPreviewProps {
   workspaceId: string;
   choices: LineChoices;
+  /** Lines whose record was deleted after the preview. */
+  gone: ReadonlySet<string>;
   onChoose: (key: string, choice: LineChoice | undefined) => void;
   preview: ImportPreviewData;
   strings: ImportText;
@@ -21,6 +23,7 @@ export interface ImportPreviewProps {
 export default function ImportPreview({
   workspaceId,
   choices,
+  gone,
   onChoose,
   preview,
   strings,
@@ -71,6 +74,7 @@ export default function ImportPreview({
           workspaceId={workspaceId}
           recipes={preview.recipes}
           choices={choices}
+          gone={gone}
           strings={strings}
           editable={!busy && !applied && canWrite}
           onChoose={onChoose}

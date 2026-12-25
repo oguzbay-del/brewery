@@ -145,6 +145,12 @@ for (const scenario of scenarios) {
           {
             index: 0,
             ingredients: [
+              // The record that the screen showed goes back with its line (#1519).
+              {
+                section: 'fermentables',
+                index: 0,
+                ingredient_id: '0192f1c0-7a3b-7000-8000-000000000002',
+              },
               {
                 section: 'hops',
                 index: 0,

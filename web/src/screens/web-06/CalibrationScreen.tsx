@@ -12,6 +12,7 @@ import {
 import { ApiState, FormError } from './ApiState';
 import { formatPercent, web06Text } from './text';
 import './web06.css';
+import { ScreenTip } from '../../help/ScreenTip';
 
 interface Observation {
   wort_volume_l: string;
@@ -169,6 +170,7 @@ export function CalibrationScreen({ workspaceId, canWrite = true }: CalibrationS
             <form className="web06-form" onSubmit={requestProposal}>
               <h2>{strings.manualMeasurement}</h2>
               <p className="web06-hint">{strings.yieldNote}</p>
+              {canWrite && !denied && <ScreenTip id="calibration-measurement" />}
               {rows.map((row, index) => (
                 <fieldset className="web06-form" key={index}>
                   <legend>
