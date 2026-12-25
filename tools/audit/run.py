@@ -21,7 +21,10 @@ Each finding is an object with these keys:
  "refactor", "risk", "effort" ("S"|"M"|"L"), "behavior_change" (true|false), "tests" (regression tests to run or add).
 Rules: report only what the shown code proves. Never invent files, lines or measurements. Do not claim that something is missing
 from the repository (tests, checks, callers) because you do not see it here. If you are not sure, do not report it.
-Prefer real duplication, complexity, wrong boundaries and real defects over style. An empty array [] is a good answer."""
+Prefer real duplication, complexity, wrong boundaries and real defects over style. An empty array [] is a good answer.
+"quote" must never be empty. Do not report micro-performance, style or speculation about future tool output.
+Priority: P0 = data loss or security hole exploitable now; P1 = wrong behaviour you can show; P2 = maintainability; P3 = cosmetic.
+Python scripts here run with "python -I", so loading a sibling module with importlib is intentional. Comments that state a design choice are intentional."""
 
 
 def git(*args):
@@ -88,6 +91,9 @@ def main():
                 if (fnmatch.fnmatchcase(name, pattern) and name not in files
                         and not any(fnmatch.fnmatchcase(name, x) for x in job.get("exclude", []))):
                     files.append(name)
+        if job.get("sort") == "size":
+            sizes = {r.split()[-1]: int(r.split()[3]) for r in git("ls-tree", "-r", "-l", sha).decode().splitlines() if r.split()[3].isdigit()}
+            files.sort(key=lambda n: -sizes.get(n, 0))
         parts = chunks(sha, files)[: job.get("max_chunks", 12)]
         sent = [n for n in files if any(f"===== FILE: {n} " in p for p in parts)]
         meta["jobs"][job["id"]] = {"matched": files, "sent": sent, "chunks": len(parts)}
