@@ -27,6 +27,12 @@ const TEXTS = {
     denied: 'You do not have permission to change folders and tags.',
     stale: 'The list changed. It is loaded again.',
     failed: 'The change failed.',
+    notEmpty: 'The folder is not empty. Move its contents first.',
+    exists: 'This name exists already.',
+    loading: 'Loading…',
+    loadFailed: 'The list did not load.',
+    retry: 'Try again',
+    none: 'None yet.',
   },
   tr: {
     title: 'Klasör ve etiketler',
@@ -42,13 +48,19 @@ const TEXTS = {
     denied: 'Klasör ve etiket değiştirme yetkiniz yok.',
     stale: 'Liste değişti, yeniden yüklendi.',
     failed: 'Değişiklik yapılamadı.',
+    notEmpty: 'Klasör boş değil. Önce içindekileri taşıyın.',
+    exists: 'Bu ad zaten var.',
+    loading: 'Yükleniyor…',
+    loadFailed: 'Liste yüklenemedi.',
+    retry: 'Yeniden dene',
+    none: 'Henüz yok.',
   },
 };
 
 type Texts = (typeof TEXTS)['en'];
 type Item = { id: string; name: string; version: number };
 type Kind = 'folder' | 'tag';
-type Failure = 'denied' | 'stale' | 'failed';
+type Failure = 'denied' | 'stale' | 'failed' | 'notEmpty' | 'exists';
 
 function apiFor(kind: Kind) {
   return kind === 'folder'
@@ -57,9 +69,11 @@ function apiFor(kind: Kind) {
 }
 
 function failureOf(error: unknown): Failure {
-  const status = error instanceof ApiError ? error.status : null;
-  if (status === 403) return 'denied';
-  if (status === 409 || status === 412) return 'stale';
+  if (!(error instanceof ApiError)) return 'failed';
+  if (error.status === 403) return 'denied';
+  if (error.status === 412) return 'stale';
+  if (error.errors.some((issue) => issue.code === 'folder_not_empty')) return 'notEmpty';
+  if (error.errors.some((issue) => issue.code === 'already_exists')) return 'exists';
   return 'failed';
 }
 
@@ -152,7 +166,8 @@ export function OrganizationManager({
 }) {
   const texts = resolveLocale().toLowerCase().startsWith('tr') ? TEXTS.tr : TEXTS.en;
   const [open, setOpen] = useState(false);
-  const [lists, setLists] = useState<{ folder: Item[]; tag: Item[] }>({ folder: [], tag: [] });
+  const [lists, setLists] = useState<{ folder: Item[]; tag: Item[] } | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [reload, setReload] = useState(0);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<Failure | null>(null);
@@ -165,10 +180,12 @@ export function OrganizationManager({
       listTags(workspaceId, { limit: 200 }, controller.signal),
     ]).then(
       ([folders, tags]) => {
-        if (!controller.signal.aborted) setLists({ folder: folders.items, tag: tags.items });
+        if (controller.signal.aborted) return;
+        setLists({ folder: folders.items, tag: tags.items });
+        setLoadFailed(false);
       },
-      (error: unknown) => {
-        if (!controller.signal.aborted) setFailure(failureOf(error));
+      () => {
+        if (!controller.signal.aborted) setLoadFailed(true);
       },
     );
     return () => controller.abort();
@@ -193,12 +210,13 @@ export function OrganizationManager({
     }
   }
 
-  function section(kind: Kind, heading: string, addLabel: string) {
+  function section(kind: Kind, items: Item[], heading: string, addLabel: string) {
     return (
       <section aria-label={heading}>
         <h3>{heading}</h3>
+        {items.length === 0 && <p>{texts.none}</p>}
         <ul>
-          {lists[kind].map((item) => (
+          {items.map((item) => (
             <Row
               // A new version resets the typed name and the delete question.
               key={`${item.id}:${item.version}`}
@@ -236,8 +254,27 @@ export function OrganizationManager({
       {open && (
         <>
           {failure && <p role="alert">{texts[failure]}</p>}
-          {section('folder', texts.folders, texts.newFolder)}
-          {section('tag', texts.tags, texts.newTag)}
+          {loadFailed ? (
+            <p role="alert">
+              {texts.loadFailed}{' '}
+              <button
+                type="button"
+                onClick={() => {
+                  setLoadFailed(false);
+                  setReload((value) => value + 1);
+                }}
+              >
+                {texts.retry}
+              </button>
+            </p>
+          ) : !lists ? (
+            <p role="status">{texts.loading}</p>
+          ) : (
+            <>
+              {section('folder', lists.folder, texts.folders, texts.newFolder)}
+              {section('tag', lists.tag, texts.tags, texts.newTag)}
+            </>
+          )}
         </>
       )}
     </div>

@@ -93,6 +93,7 @@ function go(hash: string): void {
 export function ScreenRouteContent({ match }: { match: ScreenRouteMatch }) {
   const workspace = useWorkspace();
   const access = useModuleAccess(match.route.moduleId);
+  const coreAccess = useModuleAccess('core');
   const translate = useTranslate();
   const locale = useLocale();
   if (workspace.status !== 'ready') return <WorkspaceStatus />;
@@ -134,7 +135,16 @@ export function ScreenRouteContent({ match }: { match: ScreenRouteMatch }) {
       if (!params.batchId) return null;
       return <E21Route workspaceId={workspaceId} batchId={params.batchId} />;
     case 'E07':
-      return <InventoryRoute workspaceId={workspaceId} canRead={canRead} />;
+      return (
+        <InventoryRoute
+          workspaceId={workspaceId}
+          canRead={canRead}
+          canEditIngredients={
+            coreAccess === 'on' &&
+            (!workspace.permissions || workspace.permissions.includes('recipe.edit'))
+          }
+        />
+      );
     case 'E08':
       return <ConnectedAppsRoute />;
     case 'E09':

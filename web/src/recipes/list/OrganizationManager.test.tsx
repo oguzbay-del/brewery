@@ -79,6 +79,29 @@ describe('OrganizationManager', () => {
     await waitFor(() => expect(deleteTag).toHaveBeenCalledWith('w', 't1', '"1"'));
   });
 
+  it.each([
+    [412, 'stale_version', 'The list changed'],
+    [409, 'folder_not_empty', 'not empty'],
+    [409, 'already_exists', 'exists already'],
+  ])('explains a %i %s answer', async (status, code, text) => {
+    vi.mocked(createFolder).mockRejectedValue(
+      new ApiError(status, { code: 'conflict', errors: [{ field: '/id', code }] } as never),
+    );
+    setup();
+    fireEvent.change(await screen.findByRole('textbox', { name: 'New folder' }), {
+      target: { value: 'Mead' },
+    });
+    fireEvent.click(screen.getAllByRole('button', { name: 'Add' })[0]!);
+    expect(await screen.findByRole('alert')).toHaveTextContent(text);
+  });
+
+  it('offers a new attempt when the list does not load', async () => {
+    vi.mocked(listTags).mockRejectedValueOnce(new ApiError(500, null));
+    setup();
+    fireEvent.click(await screen.findByRole('button', { name: 'Try again' }));
+    expect(await screen.findByRole('textbox', { name: 'Name: Ales' })).toBeVisible();
+  });
+
   it('shows why a change was refused', async () => {
     vi.mocked(createFolder).mockRejectedValue(new ApiError(403, null));
     const onChanged = setup();

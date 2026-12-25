@@ -108,11 +108,36 @@
 /* Only the summary prints: the app shell, the list and the buttons go away. The brew sheet has
    its own print rules and takes precedence. */
 @media print {
+  :root:has(.batches__summary):not(:has(.brew-sheet)),
+  body:has(.batches__summary):not(:has(.brew-sheet)) {
+    color-scheme: light;
+    background: Canvas;
+  }
   body:has(.batches__summary):not(:has(.brew-sheet))
     :not(:has(.batches__summary), .batches__summary, .batches__summary *),
   .batches__summary button,
-  .batches__summary form {
+  .batches__summary form,
+  .batches__summary .batches__note label,
+  .batches__summary .batches__note textarea,
+  .batches__summary .batches__note-hint {
     display: none !important;
+  }
+  /* The app shell grid must not keep the column of the hidden sidebar. */
+  body:not(:has(.brew-sheet)) :has(.batches__summary) {
+    display: block !important;
+    inline-size: auto !important;
+    max-inline-size: none !important;
+    min-block-size: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important; /* allowed: paper has no scroll area */
+    background: Canvas;
+  }
+  /* Paper is black on white in every theme (plan › Baskı). */
+  .batches__summary,
+  .batches__summary * {
+    color: CanvasText !important;
+    background: transparent !important;
   }
   .batches__summary {
     max-width: none;
