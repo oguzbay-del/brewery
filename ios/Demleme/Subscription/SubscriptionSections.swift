@@ -25,6 +25,7 @@ struct SubscriptionSections: View {
                 controls
             }
         }
+        LegalLinksSection()
     }
 
     @ViewBuilder

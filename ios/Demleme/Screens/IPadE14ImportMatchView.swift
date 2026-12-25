@@ -70,6 +70,7 @@ struct IPadE14ImportMatchView: View {
                 if snapshot.job.status == "applied" {
                     Callout(tone: .info, title: E14Text.applied)
                 } else {
+                    ScreenTipView(.importMatches)
                     applyArea
                 }
                 ForEach(snapshot.matches) { match in

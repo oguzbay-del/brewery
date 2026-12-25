@@ -84,6 +84,7 @@ struct CalibrationEntryView: View {
             Section(UiText.text("calibration.brewhouse_yield")) {
                 Text(UiText.text("calibration.brewhouse_note"))
                     .foregroundStyle(DemlemeColor.label2)
+                ScreenTipView(.calibrationMeasurement)
             }
             ForEach($store.rows) { $row in
                 Section(UiText.text("calibration.brew")) {
