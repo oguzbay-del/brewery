@@ -89,7 +89,9 @@ private actor E22Transport: ClientTransport {
         "ended_at":"2026-11-20T10:30:00Z","result":"pass",\
         "created_by":"0192f1c0-7a3b-7000-8000-00000000000e",\
         "chemical":"PBW","concentration":1.0,"temperature":60.0,\
-        "note":"cycle complete"}
+        "note":"cycle complete",\
+        "steps":[{"kind":"caustic",\
+        "started_at":"2026-11-20T10:00:00Z","ended_at":"2026-11-20T10:20:00Z","temperature":75}]}
         """
     }
 
@@ -142,6 +144,8 @@ struct IPadE22CipPackagingServiceTests {
         #expect(logs.first?.program == "caustic-rinse")
         #expect(logs.first?.result == "pass")
         #expect(logs.first?.note == "cycle complete")
+        #expect(logs.first?.steps.map(\.kind) == ["caustic"])
+        #expect(logs.first?.steps.first?.temperature == 75)
         let records = await transport.records
         let request = try #require(records.last)
         #expect(request.path.hasSuffix("/cip-runs"))

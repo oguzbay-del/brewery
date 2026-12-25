@@ -15,6 +15,8 @@ struct CipLog: Equatable, Identifiable, Sendable {
     let concentration: Double?
     let temperature: Double?
     let note: String?
+    /// The single steps. Empty for a run that was recorded as one record.
+    let steps: [CipStep]
 }
 
 /// A packaging run. The API has no `packagingrun_list` operation, so a run is
@@ -45,6 +47,7 @@ struct CipLogCreateRequest: Sendable {
     let concentration: Double?
     let temperature: Double?
     let note: String?
+    let steps: [CipStep]
 
     init(
         targetKind: String,
@@ -56,7 +59,8 @@ struct CipLogCreateRequest: Sendable {
         chemical: String? = nil,
         concentration: Double? = nil,
         temperature: Double? = nil,
-        note: String? = nil
+        note: String? = nil,
+        steps: [CipStep] = []
     ) {
         self.targetKind = targetKind
         self.targetIDs = targetIDs
@@ -68,6 +72,7 @@ struct CipLogCreateRequest: Sendable {
         self.concentration = concentration
         self.temperature = temperature
         self.note = note
+        self.steps = steps
     }
 }
 
@@ -124,6 +129,7 @@ struct LiveIPadE22CipPackagingService: IPadE22CipPackagingService {
             program: request.program,
             result: request.result,
             started_at: request.startedAt,
+            steps: request.steps.isEmpty ? nil : request.steps.map(\.body),
             target_ids: request.targetIDs,
             target_kind: request.targetKind,
             temperature: request.temperature
@@ -217,6 +223,7 @@ private struct CipRunDTO: Decodable {
     let concentration: Double?
     let temperature: Double?
     let note: String?
+    let steps: [CipStepDTO]?
 
     var model: CipLog {
         CipLog(
@@ -231,7 +238,8 @@ private struct CipRunDTO: Decodable {
             chemical: chemical,
             concentration: concentration,
             temperature: temperature,
-            note: note
+            note: note,
+            steps: (steps ?? []).compactMap(\.model)
         )
     }
 }

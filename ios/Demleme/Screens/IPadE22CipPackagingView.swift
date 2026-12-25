@@ -129,6 +129,10 @@ private struct IPadE22CipLogRow: View {
             Text(periodText(log))
                 .font(.footnote)
                 .foregroundStyle(DemlemeColor.label2)
+            ForEach(Array(log.steps.enumerated()), id: \.offset) { _, step in
+                Text(step.summary)
+                    .font(.footnote)
+            }
             if let note = log.note, !note.isEmpty {
                 Text(note)
                     .font(.footnote)

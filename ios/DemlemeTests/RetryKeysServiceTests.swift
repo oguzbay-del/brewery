@@ -19,7 +19,7 @@ private let createdContainers = """
 private let cipRun = """
 {"id":"cip-1","target_kind":"vessel","target_ids":["v-1"],"program":"caustic",\
 "started_at":"2026-12-24T08:00:00Z","ended_at":"2026-12-24T08:30:00Z","result":"pass",\
-"created_by":"user-1"}
+"created_by":"user-1","steps":[]}
 """
 
 private let harvest = """

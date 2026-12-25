@@ -322,11 +322,13 @@ struct LivePhoneE22Loader: PhonePresentationLoading {
             let program = PhoneLiveRead.text(item["program"]).map(PhoneLiveRead.words) ?? id
             let chemical = PhoneLiveRead.text(item["chemical"])
             let result = (item["result"] as? String).map { PhoneMoreText.text("cip_result_\($0)") }
+            let steps = (item["steps"] as? [[String: Any]] ?? [])
+                .compactMap { ($0["kind"] as? String).map(CipStep.name) }
             let started = PhoneLiveRead.dateTime(item["started_at"])
             return PhoneCompactField(
                 id: id,
                 label: [program, chemical].compactMap(\.self).joined(separator: " · "),
-                value: [result, started].compactMap(\.self).joined(separator: " · ")
+                value: ([result, started].compactMap(\.self) + steps).joined(separator: " · ")
             )
         }
         let sections = fields.isEmpty
