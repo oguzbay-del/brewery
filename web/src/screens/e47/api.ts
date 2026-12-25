@@ -23,6 +23,9 @@ export interface RecipeVersionLines extends LineSections {
 export interface ScaledRecipe extends LineSections {
   factor: number;
   batch_volume_l: number;
+  boil_volume_l?: number | null;
+  efficiency_pct?: number | null;
+  mash_snapshot?: Record<string, unknown> | null;
   /** `false` when the engine cannot reach the target of the source recipe. */
   og_reached?: boolean | null;
   ibu_reached?: boolean | null;
@@ -81,6 +84,11 @@ export function saveScaled(
   }
   const version = current.version as LineSections;
   const patch: Record<string, unknown> = { batch_volume_l: scaled.batch_volume_l };
+  // The amounts belong to these values of the preview. A `null` in a merge patch removes a
+  // field, so an absent value is not sent.
+  if (scaled.boil_volume_l != null) patch.boil_volume_l = scaled.boil_volume_l;
+  if (scaled.efficiency_pct != null) patch.efficiency_pct = scaled.efficiency_pct;
+  if (scaled.mash_snapshot != null) patch.mash_snapshot = scaled.mash_snapshot;
   for (const section of lineSections) {
     const next = scaled[section];
     if (next) patch[section] = scaledLines(version[section] ?? [], next);
