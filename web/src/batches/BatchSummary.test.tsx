@@ -90,6 +90,21 @@ describe('BatchSummary', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
+  it('calls window.print from the print button', () => {
+    const print = vi.fn();
+    const original = window.print;
+    window.print = print;
+    try {
+      renderSummary();
+      const notes = noteLabels();
+
+      fireEvent.click(screen.getByRole('button', { name: notes.print }));
+      expect(print).toHaveBeenCalledTimes(1);
+    } finally {
+      window.print = original;
+    }
+  });
+
   it('shows planned and actual seconds from the live step rows', () => {
     render(<BatchSummary summary={dataWithSteps} strings={text} onClose={vi.fn()} />);
 

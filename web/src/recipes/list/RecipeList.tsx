@@ -93,7 +93,19 @@ function RecipeListForWorkspace({
   const controller = useRef<AbortController | null>(null);
   const pageBusy = useRef(false);
   const seenCursors = useRef(new Set<string>());
-  const key = JSON.stringify([workspaceId, q, folder, tag, favorite, kind, sort, retry]);
+  // A deleted folder or tag stops to filter the list.
+  const activeFolder = folders.some((option) => option.id === folder) ? folder : '';
+  const activeTag = tags.some((option) => option.id === tag) ? tag : '';
+  const key = JSON.stringify([
+    workspaceId,
+    q,
+    activeFolder,
+    activeTag,
+    favorite,
+    kind,
+    sort,
+    retry,
+  ]);
 
   useEffect(() => {
     const request = new AbortController();
@@ -102,8 +114,8 @@ function RecipeListForWorkspace({
     seenCursors.current = new Set();
     const query: RecipeQuery = {
       q: q || undefined,
-      folder_id: folder || undefined,
-      tag_id: tag || undefined,
+      folder_id: activeFolder || undefined,
+      tag_id: activeTag || undefined,
       favorite: favorite || undefined,
       kind: kind || undefined,
       sort,
@@ -125,7 +137,7 @@ function RecipeListForWorkspace({
       },
     );
     return () => request.abort();
-  }, [workspaceId, q, folder, tag, favorite, kind, sort, retry, key]);
+  }, [workspaceId, q, activeFolder, activeTag, favorite, kind, sort, retry, key]);
 
   function loadMore() {
     const request = controller.current;

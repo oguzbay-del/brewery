@@ -6,15 +6,18 @@ import { InventoryReadView } from './InventoryReadView';
 export default function InventoryRoute({
   workspaceId,
   canRead,
+  canEditIngredients,
 }: {
   workspaceId: string;
   canRead: boolean;
+  canEditIngredients: boolean;
 }) {
   const translate = useTranslate();
   return (
     <InventoryReadView
       workspaceId={workspaceId}
       canRead={canRead}
+      canEditIngredients={canEditIngredients}
       labels={inventoryLabels(translate)}
     />
   );

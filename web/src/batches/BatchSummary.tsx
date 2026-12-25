@@ -172,8 +172,17 @@ export default function BatchSummary({
     <aside className="batches__summary" aria-label={labels.summary}>
       <div className="batches__summary-header">
         <h2>{labels.summary}</h2>
+        {/* Close stays the first button: it takes the focus when the summary opens. */}
         <button type="button" onClick={onClose}>
           {labels.close}
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            window.print();
+          }}
+        >
+          {labels.print}
         </button>
       </div>
       <dl>

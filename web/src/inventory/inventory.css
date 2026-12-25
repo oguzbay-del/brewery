@@ -119,3 +119,9 @@
 .inventory-hop p {
   margin: 0;
 }
+
+.inventory-edit form {
+  display: grid;
+  gap: var(--space-3);
+  max-inline-size: 30rem;
+}

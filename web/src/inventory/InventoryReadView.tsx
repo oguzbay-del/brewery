@@ -18,6 +18,7 @@ import {
   type Totals,
 } from './api';
 import { HopProfile } from './HopProfile';
+import { IngredientEdit } from './IngredientEdit';
 import { IngredientUsage } from './IngredientUsage';
 import './inventory.css';
 
@@ -103,6 +104,8 @@ export interface InventoryLabels {
 export interface InventoryReadViewProps {
   workspaceId: string | null;
   canRead: boolean;
+  /** `recipe.edit` with a writable core module: the server rule for ingredient changes. */
+  canEditIngredients?: boolean;
   labels: InventoryLabels;
 }
 
@@ -378,10 +381,14 @@ function IngredientDetail({
   workspaceId,
   ingredientId,
   labels,
+  canEdit,
+  onSaved,
 }: {
   workspaceId: string;
   ingredientId: string;
   labels: InventoryLabels;
+  canEdit: boolean;
+  onSaved: () => void;
 }) {
   const load = useCallback(
     (signal: AbortSignal) => getIngredient(workspaceId, ingredientId, signal),
@@ -389,6 +396,7 @@ function IngredientDetail({
   );
   const { result, retry } = useRead<Ingredient>(ingredientId, load);
   const amount = useAmountFormat();
+  const [stale, setStale] = useState(false);
   return (
     <section className="inventory-detail" aria-label={labels.ingredientDetail}>
       <h3>{labels.ingredientDetail}</h3>
@@ -452,6 +460,18 @@ function IngredientDetail({
       )}
       {result?.status === 'ready' && (
         <>
+          {canEdit && (
+            <IngredientEdit
+              workspaceId={workspaceId}
+              ingredient={result.data}
+              stale={stale}
+              onReload={(saved) => {
+                setStale(!saved);
+                retry();
+                if (saved) onSaved();
+              }}
+            />
+          )}
           {result.data.kind === 'hop' && <HopProfile detail={result.data.detail} />}
           <IngredientUsage
             workspaceId={workspaceId}
@@ -467,9 +487,11 @@ function IngredientDetail({
 function IngredientsView({
   workspaceId,
   labels,
+  canEdit,
 }: {
   workspaceId: string;
   labels: InventoryLabels;
+  canEdit: boolean;
 }) {
   const id = useId();
   const [query, setQuery] = useState<IngredientQuery>({});
@@ -612,19 +634,26 @@ function IngredientsView({
           workspaceId={workspaceId}
           ingredientId={selected}
           labels={labels}
+          canEdit={canEdit}
+          onSaved={retry}
         />
       )}
     </section>
   );
 }
 
-export function InventoryReadView({ workspaceId, canRead, labels }: InventoryReadViewProps) {
+export function InventoryReadView({
+  workspaceId,
+  canRead,
+  canEditIngredients = false,
+  labels,
+}: InventoryReadViewProps) {
   if (!workspaceId || !canRead) return <Callout tone="warning" title={labels.unavailable} />;
   return (
     <div className="inventory-read-view" key={workspaceId}>
       <TotalsView workspaceId={workspaceId} labels={labels} />
       <LotsView workspaceId={workspaceId} labels={labels} />
-      <IngredientsView workspaceId={workspaceId} labels={labels} />
+      <IngredientsView workspaceId={workspaceId} labels={labels} canEdit={canEditIngredients} />
     </div>
   );
 }

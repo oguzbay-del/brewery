@@ -74,3 +74,22 @@ export function listIngredientRecipes(
     { signal },
   );
 }
+
+export type IngredientEdit = Partial<
+  Pick<components['schemas']['IngredientPatch'], 'name' | 'manufacturer' | 'origin' | 'notes'>
+>;
+
+/** `ingredient_update`: merge patch with the record version in `If-Match`. */
+export function updateIngredient(
+  workspaceId: string,
+  id: string,
+  patch: IngredientEdit,
+  version: number,
+): Promise<Ingredient> {
+  return apiFetch(`${base(workspaceId)}/ingredients/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    body: patch,
+    contentType: 'application/merge-patch+json',
+    ifMatch: `"${version}"`,
+  });
+}
