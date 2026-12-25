@@ -66,6 +66,7 @@ struct DeepLinkCover: ViewModifier {
         }
     }
 
+    @ViewBuilder
     private func destination(_ opened: DeepLink, live: AppLive) -> some View {
         switch opened {
         case .brewDay(let batchID):
