@@ -346,13 +346,12 @@ mod tests {
     use super::{minute_bounds, parse_payload};
 
     fn utc(y: i32, mo: u32, d: u32, h: u32, mi: u32, s: u32, ns: u32) -> DateTime<Utc> {
-        Utc
-            .from_utc_datetime(&NaiveDate::from_ymd_opt(y, mo, d).unwrap().and_hms_nano_opt(
-                h,
-                mi,
-                s,
-                ns,
-            ).unwrap())
+        Utc.from_utc_datetime(
+            &NaiveDate::from_ymd_opt(y, mo, d)
+                .unwrap()
+                .and_hms_nano_opt(h, mi, s, ns)
+                .unwrap(),
+        )
     }
 
     #[test]

@@ -290,15 +290,15 @@ mod tests {
 
     #[test]
     fn escape_quotes() {
-        assert_eq!(escape("say \"hi\" and 'bye'"), "say &quot;hi&quot; and &apos;bye&apos;");
+        assert_eq!(
+            escape("say \"hi\" and 'bye'"),
+            "say &quot;hi&quot; and &apos;bye&apos;"
+        );
     }
 
     #[test]
     fn escape_all_five_special() {
-        assert_eq!(
-            escape("&<>\"'"),
-            "&amp;&lt;&gt;&quot;&apos;",
-        );
+        assert_eq!(escape("&<>\"'"), "&amp;&lt;&gt;&quot;&apos;",);
     }
 
     #[test]
