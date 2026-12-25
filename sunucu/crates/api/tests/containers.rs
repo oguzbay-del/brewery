@@ -1301,3 +1301,104 @@ async fn packaging_run_without_plan_columns_reads_its_lines(pool: PgPool) {
     assert_eq!(got.body["operator_id"], json!(w.admin));
     assert!(got.body["lot_id"].is_null());
 }
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn packaging_run_line_over_http_lets_a_fill_happen(pool: PgPool) {
+    let w = container_world(&pool).await;
+    let pt = package_type(&pool, w.ws, "Keg 30 L").await;
+    let (ids, _) = create(&w, pt, 2).await;
+    let batch = batch_http(&w).await;
+    let run = post(
+        &w,
+        "/packaging-runs",
+        json!({"batch_id": batch, "package_type_id": pt, "planned_volume": 60.0}),
+    )
+    .await;
+    assert_eq!(run.status, StatusCode::CREATED, "{}", run.body);
+    let run = run.body["id"].as_str().unwrap().to_owned();
+    let path = format!("/packaging-runs/{run}/lines");
+
+    let bad = post(&w, &path, json!({"quantity": 0, "lot_code": " "})).await;
+    assert_eq!(bad.status, StatusCode::UNPROCESSABLE_ENTITY, "{}", bad.body);
+    let too_much = post(&w, &path, json!({"quantity": 2, "volume_l": 600.0})).await;
+    assert_eq!(
+        too_much.status,
+        StatusCode::UNPROCESSABLE_ENTITY,
+        "{}",
+        too_much.body
+    );
+    let blind = call_as(
+        &w,
+        w.other,
+        "POST",
+        &path,
+        Some(json!({"quantity": 2})),
+        &[("idempotency-key", "line-blind-1")],
+    )
+    .await;
+    assert_eq!(blind.status, StatusCode::FORBIDDEN);
+
+    let line = post(&w, &path, json!({"quantity": 2})).await;
+    assert_eq!(line.status, StatusCode::CREATED, "{}", line.body);
+    assert_eq!(line.body["volume_l"], 60.0);
+    assert_eq!(line.body["batch_id"], json!(batch));
+    assert!(!line.body["lot_code"].as_str().unwrap().is_empty());
+
+    let fill = post(
+        &w,
+        "/containers/fill",
+        json!({"packaging_run_line_id": line.body["id"], "container_ids": ids}),
+    )
+    .await;
+    assert_eq!(fill.status, StatusCode::OK, "{}", fill.body);
+    let got = get(&w, &format!("/packaging-runs/{run}")).await;
+    assert_eq!(got.body["filled_count"], 2);
+
+    sqlx::query("UPDATE batches SET stage = 'cancelled' WHERE id = $1")
+        .bind(batch)
+        .execute(&pool)
+        .await
+        .unwrap();
+    let closed = post(&w, &path, json!({"quantity": 1})).await;
+    assert_eq!(closed.status, StatusCode::CONFLICT, "{}", closed.body);
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn status_by_id_follows_the_scan_rules(pool: PgPool) {
+    let w = container_world(&pool).await;
+    let pt = package_type(&pool, w.ws, "Keg 30 L").await;
+    let (ids, _) = create(&w, pt, 1).await;
+    let path = format!("/containers/{}/status", ids[0]);
+
+    let out = post(&w, &path, json!({"status": "out", "note": "Bar"})).await;
+    assert_eq!(out.status, StatusCode::OK, "{}", out.body);
+    assert_eq!(out.body["status"], "out");
+    let filled = post(&w, &path, json!({"status": "filled"})).await;
+    assert_eq!(
+        filled.status,
+        StatusCode::UNPROCESSABLE_ENTITY,
+        "{}",
+        filled.body
+    );
+    let blind = call_as(
+        &w,
+        w.other,
+        "POST",
+        &path,
+        Some(json!({"status": "clean"})),
+        &[],
+    )
+    .await;
+    assert_eq!(blind.status, StatusCode::FORBIDDEN);
+    let missing = post(
+        &w,
+        &format!("/containers/{}/status", Uuid::now_v7()),
+        json!({"status": "clean"}),
+    )
+    .await;
+    assert_eq!(missing.status, StatusCode::NOT_FOUND, "{}", missing.body);
+    let retired = post(&w, &path, json!({"status": "retired"})).await;
+    assert_eq!(retired.status, StatusCode::OK, "{}", retired.body);
+    let back = post(&w, &path, json!({"status": "clean"})).await;
+    assert_eq!(back.status, StatusCode::CONFLICT, "{}", back.body);
+}

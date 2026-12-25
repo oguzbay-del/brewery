@@ -2,7 +2,11 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../../api/errors';
 
-const api = vi.hoisted(() => ({ getBatchQuality: vi.fn(), decideRelease: vi.fn() }));
+const api = vi.hoisted(() => ({
+  getBatchQuality: vi.fn(),
+  decideRelease: vi.fn(),
+  putQualityResult: vi.fn(),
+}));
 const batches = vi.hoisted(() => ({ getBatch: vi.fn() }));
 vi.mock('./api', () => api);
 vi.mock('../../batches/api', () => batches);
@@ -44,6 +48,37 @@ afterEach(() => {
 });
 
 describe('E21Route', () => {
+  it('saves a laboratory result with the unit of the parameter and reloads', async () => {
+    api.getBatchQuality.mockResolvedValue(quality());
+    api.putQualityResult.mockResolvedValue({});
+    batches.getBatch.mockResolvedValue(batch);
+    render(<E21Route workspaceId="w" batchId="b1" />);
+    const value = await screen.findByRole('textbox', { name: text.labForm.value });
+    fireEvent.change(value, { target: { value: '1.05' } });
+    fireEvent.blur(value);
+    fireEvent.click(screen.getByRole('button', { name: text.labForm.save }));
+    await waitFor(() => expect(api.getBatchQuality).toHaveBeenCalledTimes(2));
+    expect(api.putQualityResult).toHaveBeenCalledWith(
+      'w',
+      'b1',
+      'og',
+      expect.objectContaining({ value: 1.05, unit: 'sg', method: 'in_house', note: null }),
+    );
+  });
+
+  it('hides the entry form when the server refuses the permission', async () => {
+    api.getBatchQuality.mockResolvedValue(quality());
+    api.putQualityResult.mockRejectedValue(new ApiError(403, null));
+    batches.getBatch.mockResolvedValue(batch);
+    render(<E21Route workspaceId="w" batchId="b1" />);
+    const value = await screen.findByRole('textbox', { name: text.labForm.value });
+    fireEvent.change(value, { target: { value: '1.05' } });
+    fireEvent.blur(value);
+    fireEvent.click(screen.getByRole('button', { name: text.labForm.save }));
+    expect(await screen.findByText(text.labSaveForbidden)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: text.labForm.save })).not.toBeInTheDocument();
+  });
+
   it('shows the limits, results and the pending release of the batch', async () => {
     api.getBatchQuality.mockResolvedValue(quality());
     batches.getBatch.mockResolvedValue(batch);
