@@ -12,6 +12,7 @@ import {
 import { listEquipment, type Equipment } from '../../equipment/api';
 import {
   getRecipeVersion,
+  saveScaled,
   scaleRecipeVersion,
   type LineSections,
   type RecipeLine,
@@ -20,6 +21,7 @@ import {
 } from './api';
 import { e47Text, type E47Text } from './text';
 import { TargetAdjustPanel } from '../../recipes/adjust/TargetAdjustPanel';
+import { getVersionWithEtag, type VersionWithEtag } from '../../recipes/adjust/api';
 
 export interface E47RouteProps {
   workspaceId: string;
@@ -75,6 +77,10 @@ function E47RouteContent({ workspaceId, versionId }: E47RouteProps) {
   const [scaled, setScaled] = useState<ScaledRecipe | null>(null);
   const [forbidden, setForbidden] = useState(false);
   const [isPreviewing, setIsPreviewing] = useState(false);
+  const [current, setCurrent] = useState<VersionWithEtag | null>(null);
+  const [isApplying, setIsApplying] = useState(false);
+  const [applyMessage, setApplyMessage] = useState<string>();
+  const [applyCount, setApplyCount] = useState(0);
   const previewRequestId = useRef(0);
 
   const invalidatePreview = useCallback(() => {
@@ -181,12 +187,23 @@ function E47RouteContent({ workspaceId, versionId }: E47RouteProps) {
     }
     const requestId = ++previewRequestId.current;
     setIsPreviewing(true);
-    scaleRecipeVersion(workspaceId, versionId, {
-      ...(value === null ? {} : mode === 'factor' ? { factor: value } : { batch_volume_l: value }),
-      ...(withEquipment ? { equipment_id: equipmentId, mode: equipmentMode } : {}),
-    })
-      .then((next) => {
+    setApplyMessage(undefined);
+    setCurrent(null);
+    // Read the version before the preview, so that a later change gives 412 on Apply.
+    // Without it the preview still works and Apply is not shown.
+    getVersionWithEtag(workspaceId, versionId)
+      .catch(() => null)
+      .then(async (loaded) => {
+        const next = await scaleRecipeVersion(workspaceId, versionId, {
+          ...(value === null
+            ? {}
+            : mode === 'factor'
+              ? { factor: value }
+              : { batch_volume_l: value }),
+          ...(withEquipment ? { equipment_id: equipmentId, mode: equipmentMode } : {}),
+        });
         if (previewRequestId.current !== requestId) return;
+        setCurrent(loaded);
         setScaled(next);
       })
       .catch((error: unknown) => {
@@ -200,6 +217,29 @@ function E47RouteContent({ workspaceId, versionId }: E47RouteProps) {
         if (previewRequestId.current === requestId) setIsPreviewing(false);
       });
   }, [value, mode, equipmentId, equipmentMode, workspaceId, versionId, text, invalidatePreview]);
+
+  const onApply = () => {
+    if (!scaled || !current) return;
+    setIsApplying(true);
+    setApplyMessage(undefined);
+    const equipment = equipmentId === NO_EQUIPMENT ? undefined : equipmentId;
+    saveScaled(workspaceId, versionId, current, scaled, equipment)
+      .then(() => {
+        onTargetSaved();
+        setApplyCount((n) => n + 1);
+        setApplyMessage(text.applied);
+      })
+      .catch((error: unknown) => {
+        const status = error instanceof ApiError ? error.status : null;
+        if (status === 412) {
+          invalidatePreview();
+          setScaled(null);
+          setAttempt((n) => n + 1);
+          setApplyMessage(text.applyConflict);
+        } else setApplyMessage(status === 403 ? text.applyForbidden : text.applyError);
+      })
+      .finally(() => setIsApplying(false));
+  };
 
   let state: E47ScreenState | undefined;
   if (load.kind === 'loading') state = { kind: 'loading', title: text.loading };
@@ -267,7 +307,15 @@ function E47RouteContent({ workspaceId, versionId }: E47RouteProps) {
           {(scaled?.og_reached === false || scaled?.ibu_reached === false) && (
             <p role="status">{text.targetNotReached}</p>
           )}
+          {scaled && current?.version.status === 'draft' && (
+            <Button onPress={onApply} isDisabled={isApplying}>
+              {text.apply}
+            </Button>
+          )}
+          {scaled && current && current.version.status !== 'draft' && <p>{text.draftOnly}</p>}
+          {applyMessage && <p role="status">{applyMessage}</p>}
           <TargetAdjustPanel
+            key={applyCount}
             workspaceId={workspaceId}
             versionId={versionId}
             onSaved={onTargetSaved}

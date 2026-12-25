@@ -1,9 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { apiFetch } from '../../api/client';
-import { getRecipeVersion, scaleRecipeVersion } from './api';
+import { getRecipeVersion, saveScaled, scaleRecipeVersion } from './api';
+import { updateRecipeDraft } from '../../recipes/draft/api';
 import type { RecipeVersionLines, ScaleBody, ScaledRecipe } from './api';
 
+vi.mock('../../recipes/draft/api', () => ({ updateRecipeDraft: vi.fn() }));
 vi.mock('../../api/client', () => ({
   apiFetch: vi.fn(),
 }));
@@ -97,5 +99,39 @@ describe('scaleRecipeVersion', () => {
 
     await expect(scaleRecipeVersion(workspaceId, versionId, scaleBody)).rejects.toBe(error);
     expect(apiFetchMock).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('saveScaled', () => {
+  it('patches amounts by position and the values of the preview, and keeps line ids', async () => {
+    vi.mocked(updateRecipeDraft).mockResolvedValue({ body: {}, etag: '"4"' });
+    const current = {
+      version: { status: 'draft', fermentables: [{ id: 'f1', name: 'Pale', amount_kg: 4 }] },
+      etag: '"3"',
+    };
+    await saveScaled(
+      'w',
+      'v',
+      current,
+      {
+        factor: 2,
+        batch_volume_l: 40,
+        boil_volume_l: 46,
+        efficiency_pct: null,
+        fermentables: [{ name: 'Pale', amount_kg: 8 }],
+      },
+      'eq-1',
+    );
+    expect(updateRecipeDraft).toHaveBeenCalledWith(
+      'w',
+      'v',
+      {
+        batch_volume_l: 40,
+        boil_volume_l: 46,
+        fermentables: [{ id: 'f1', name: 'Pale', amount_kg: 8 }],
+        equipment_id: 'eq-1',
+      },
+      '"3"',
+    );
   });
 });

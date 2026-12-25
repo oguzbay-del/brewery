@@ -171,6 +171,10 @@ class GitHub:
                 or not all(isinstance(label, dict) and isinstance(label.get("name"), str)
                            for label in issue["labels"])):
             raise ValueError("unknown source issue state")
+        # A closed issue needs no recovery evidence, with or without a status label. Without
+        # this rule, one closed task with no status label stops all new reservations.
+        if issue["state"] == "closed":
+            return False
         statuses = [label["name"] for label in issue["labels"] if label["name"].startswith("status:")]
         if len(statuses) != 1 or statuses[0] not in {"status:ready", "status:in-progress", "status:review", "status:blocked"}:
             raise ValueError("unknown source status")

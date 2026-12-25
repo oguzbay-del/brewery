@@ -18,6 +18,8 @@ pub const JOB_DIGEST: &str = "audit-digest-daily";
 pub const JOB_VERIFY: &str = "audit-digest-verify-weekly";
 /// Job name: retention of external events.
 pub const JOB_RETENTION: &str = "external-events-retention";
+/// Job name: measurement partitions and the purge of expired rows (#2127).
+pub const JOB_DB_HOUSEKEEPING: &str = "db-housekeeping";
 /// Job name: permanent delete of records soft-deleted more than 30 days ago (T2.37).
 pub const JOB_SOFT_DELETES: &str = "soft-delete-purge";
 /// Job name: close resolved support requests after 14 days (T2.43).
@@ -172,6 +174,10 @@ pub async fn tick_with_github(
     github: Option<&support::github::GitHub>,
 ) {
     let now = Utc::now();
+    if claim(pool, JOB_DB_HOUSEKEEPING, DAY).await {
+        let outcome = run_db_housekeeping(pool).await;
+        record(pool, JOB_DB_HOUSEKEEPING, outcome).await;
+    }
     if let Some(store) = digest_store {
         if claim(pool, JOB_DIGEST, DAY).await {
             let outcome = audit_anchor::write_daily_digest(pool, store, now)
@@ -248,6 +254,32 @@ pub async fn tick_with_github(
         });
         record(pool, JOB_UPLOAD_CLEANUP, outcome).await;
     }
+}
+
+/// Calls the database functions that no request path calls: the measurement partitions of the
+/// next two months and the purge of expired rows. A failure of one does not stop the others.
+async fn run_db_housekeeping(pool: &PgPool) -> Result<(RunStatus, String)> {
+    let steps = [
+        (
+            "partitions",
+            "SELECT ensure_measurement_partitions(2)::bigint",
+        ),
+        ("auth", "SELECT purge_expired_auth_rows()"),
+        ("idempotency", "SELECT purge_expired_idempotency_keys()"),
+        ("oauth", "SELECT oauth_purge_expired()"),
+    ];
+    let mut status = RunStatus::Ok;
+    let mut parts = Vec::with_capacity(steps.len());
+    for (name, sql) in steps {
+        match sqlx::query_scalar::<_, i64>(sql).fetch_one(pool).await {
+            Ok(count) => parts.push(format!("{name} {count}")),
+            Err(e) => {
+                status = RunStatus::Error;
+                parts.push(format!("{name} failed: {e}"));
+            }
+        }
+    }
+    Ok((status, parts.join(", ")))
 }
 
 /// Applies the App Store subscriptions that waited for another workspace to end. It runs only

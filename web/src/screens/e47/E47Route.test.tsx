@@ -2,7 +2,11 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../../api/errors';
 
-const api = vi.hoisted(() => ({ getRecipeVersion: vi.fn(), scaleRecipeVersion: vi.fn() }));
+const api = vi.hoisted(() => ({
+  getRecipeVersion: vi.fn(),
+  scaleRecipeVersion: vi.fn(),
+  saveScaled: vi.fn(),
+}));
 vi.mock('./api', () => api);
 const equipment = vi.hoisted(() => ({
   listEquipment: vi.fn(() => Promise.resolve({ items: [] as { id: string; name: string }[] })),
@@ -49,7 +53,46 @@ afterEach(() => {
   adjust.getVersionWithEtag.mockRejectedValue(new Error('not loaded'));
 });
 
+async function previewWithStatus(status: string): Promise<void> {
+  api.getRecipeVersion.mockResolvedValue(version);
+  api.scaleRecipeVersion.mockResolvedValue(scaled);
+  adjust.getVersionWithEtag.mockResolvedValue({
+    version: { ...version, status },
+    etag: '"3"',
+  } as never);
+  view();
+  await setFactor('2');
+  fireEvent.click(screen.getByRole('button', { name: text.preview }));
+}
+
 describe('E47Route', () => {
+  it('saves the preview in a draft with the ETag of the version', async () => {
+    api.saveScaled.mockResolvedValue({});
+    await previewWithStatus('draft');
+    fireEvent.click(await screen.findByRole('button', { name: text.apply }));
+    await screen.findByText(text.applied);
+    expect(api.saveScaled).toHaveBeenCalledWith(
+      'w',
+      'v',
+      expect.objectContaining({ etag: '"3"' }),
+      scaled,
+      undefined,
+    );
+  });
+
+  it('shows no apply button for a published version', async () => {
+    await previewWithStatus('published');
+    await screen.findByText(text.draftOnly);
+    expect(screen.queryByRole('button', { name: text.apply })).toBeNull();
+  });
+
+  it('says that the recipe changed on a 412 answer', async () => {
+    api.saveScaled.mockRejectedValue(new ApiError(412, null));
+    await previewWithStatus('draft');
+    fireEvent.click(await screen.findByRole('button', { name: text.apply }));
+    await screen.findByText(text.applyConflict);
+  });
+
   it('sends the equipment and the mode without a value, and clears the old preview', async () => {
     equipment.listEquipment.mockResolvedValue({ items: [{ id: 'eq-1', name: 'HERMS' }] });
     api.getRecipeVersion.mockResolvedValue(version);
