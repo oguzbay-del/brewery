@@ -188,3 +188,8 @@ Her konuda birinci seçenek önerilendir. Hiçbiri henüz uygulanmadı.
 ## 2026-12-25: K79, deneme süresi ve mod değişimi (E58)
 
 - **Karar (Oğuz, 25.12.2026):** "İlk seçilen mod". Deneme süresi (Ev 3 ay, İşletme 1 ay) çalışma alanının ilk moduna göre sayılır; mod değişince bitiş tarihi değişmez. Uygulama: göç 0293 (`workspaces.trial_mode`).
+
+## 2026-12-25: K80, iPad görsel testinin süre sınırı (#1964)
+
+- **Karar (sahip, 25.12.2026, "Evet, 100 dk yap"):** `.github/workflows/ios.yml` içindeki elle başlatılan iPad görsel işinin sınırı 60 dakikadan 100 dakikaya çıkar. Zorunlu iOS işinin sınırı 60 dakika kalır.
+- **Gerekçe:** 51726662552 numaralı koşu 13 inç iPad'de tarif düzenleyici testinin ortasında 60 dakika sınırına takıldı; iki test hiç çalışmadı.
