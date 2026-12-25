@@ -1333,7 +1333,7 @@ async fn packaging_run_line_over_http_lets_a_fill_happen(pool: PgPool) {
         "POST",
         &path,
         Some(json!({"quantity": 2})),
-        &[],
+        &[("idempotency-key", "line-blind-1")],
     )
     .await;
     assert_eq!(blind.status, StatusCode::FORBIDDEN);
