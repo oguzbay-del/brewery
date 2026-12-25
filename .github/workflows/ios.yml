@@ -81,7 +81,8 @@ jobs:
     # held the queue of the main iOS job.
     if: github.event_name == 'workflow_dispatch'
     runs-on: macos-15
-    timeout-minutes: 60
+    # Two devices need more than 60 min (owner decision K80, 2026-12-25).
+    timeout-minutes: 100
     continue-on-error: true
     steps:
       - uses: actions/checkout@v6
