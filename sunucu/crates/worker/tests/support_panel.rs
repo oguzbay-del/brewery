@@ -555,6 +555,15 @@ async fn a_waiting_subscription_is_applied_when_the_other_workspace_ends(base: P
     let request = waiting_request(&base, s.ws, "tx-wait").await;
     let answer = from_store(s.ws, "tx-wait", chrono::Utc::now());
 
+    // A member's own request with the same diagnostics is not in the queue.
+    let forged = waiting_request(&base, s.ws, "tx-wait").await;
+    sqlx::query("UPDATE support_requests SET created_by = $2 WHERE id = $1")
+        .bind(forged)
+        .bind(s.user)
+        .execute(&base)
+        .await
+        .unwrap();
+
     // Live in the other workspace: the store is not asked.
     let none = FakeStore::default();
     assert_eq!(
@@ -606,7 +615,14 @@ async fn a_waiting_subscription_is_applied_when_the_other_workspace_ends(base: P
     .unwrap();
     assert_eq!(messages, 1);
 
-    // A second run finds no open request.
+    // A reopened request is not applied again.
+    sqlx::query("UPDATE support_requests SET status = 'open' WHERE id = $1")
+        .bind(request)
+        .execute(&base)
+        .await
+        .unwrap();
+
+    // A second run finds no waiting request.
     assert_eq!(
         billing::apply::apply_waiting(&worker, &none).await.unwrap(),
         0

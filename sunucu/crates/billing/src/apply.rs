@@ -914,7 +914,8 @@ async fn apply_one_waiting(
         return Ok(false);
     }
     let resolved = sqlx::query(
-        "UPDATE support_requests SET status = 'resolved', resolved_at = now(), updated_by = NULL
+        "UPDATE support_requests SET status = 'resolved', resolved_at = now(), updated_by = NULL,
+                diagnostics = diagnostics || jsonb_build_object('applied_at', now())
          WHERE id = $1 AND deleted_at IS NULL AND status IN ('open', 'answered')",
     )
     .bind(request_id)
