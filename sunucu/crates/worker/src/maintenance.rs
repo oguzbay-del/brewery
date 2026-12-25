@@ -3,6 +3,7 @@
 
 use std::{collections::BTreeSet, sync::Arc, time::Duration};
 
+use billing::apple_sync::StoreClient;
 use chrono::Utc;
 use db::maintenance::{RunStatus, claim_job, finish_job};
 use sqlx::PgPool;
@@ -27,6 +28,8 @@ pub const JOB_UPLOAD_CLEANUP: &str = "upload-cleanup";
 pub const JOB_ACCOUNT_DELETIONS: &str = "account-deletion-purge";
 /// Hourly job: trial-ending notifications (B7).
 pub const JOB_TRIAL_REMINDERS: &str = "billing-trial-reminders";
+/// Apply again the subscriptions that waited for another workspace to end (#2071).
+pub const JOB_WAITING_SUBSCRIPTIONS: &str = "billing-waiting-subscriptions";
 
 const DAY: Duration = Duration::from_hours(23);
 const WEEK: Duration = Duration::from_hours(7 * 24 - 1);
@@ -247,6 +250,18 @@ pub async fn tick_with_github(
     }
 }
 
+/// Applies the App Store subscriptions that waited for another workspace to end. It runs only
+/// with an App Store client.
+pub async fn tick_waiting_subscriptions(pool: &PgPool, app_store: &dyn StoreClient) {
+    if claim(pool, JOB_WAITING_SUBSCRIPTIONS, TICK).await {
+        let outcome = billing::apply::apply_waiting(pool, app_store)
+            .await
+            .map(|closed| (RunStatus::Ok, format!("closed {closed}")))
+            .map_err(crate::Error::Db);
+        record(pool, JOB_WAITING_SUBSCRIPTIONS, outcome).await;
+    }
+}
+
 async fn claim(pool: &PgPool, job: &str, interval: Duration) -> bool {
     match claim_job(pool, job, Utc::now(), interval).await {
         Ok(claimed) => claimed,
@@ -262,6 +277,7 @@ pub async fn run(
     pool: PgPool,
     digest_store: Option<Arc<dyn ObjectStore>>,
     file_store: Option<Arc<dyn ObjectStore>>,
+    app_store: Option<Arc<dyn StoreClient>>,
     mut stop: watch::Receiver<bool>,
 ) {
     if digest_store.is_none() {
@@ -278,6 +294,9 @@ pub async fn run(
             github.as_ref(),
         )
         .await;
+        if let Some(store) = app_store.as_deref() {
+            tick_waiting_subscriptions(&pool, store).await;
+        }
         tokio::select! {
             _ = stop.wait_for(|stopped| *stopped) => return,
             () = tokio::time::sleep(TICK) => {}

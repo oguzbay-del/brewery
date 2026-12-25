@@ -27,11 +27,11 @@ use chrono::{DateTime, Utc};
 use db::outbox::{Entity, NewOutboxEvent, enqueue};
 use events::consumer::{BoxFuture, Event, Handler, HandlerError};
 use serde_json::{Value, json};
-use sqlx::PgConnection;
+use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
 
 use crate::{
-    CHANGED_TOPIC, NOTIFICATION_ENTITY, NOTIFICATION_TOPIC, PAID_FEATURE, PlanKey,
+    CHANGED_TOPIC, NOTIFICATION_ENTITY, NOTIFICATION_TOPIC, PAID_FEATURE, PlanKey, Source,
     SubscriptionUpdate, UPDATE_SCHEMA_VERSION, UpdateKind,
     apple_sync::{ReverifyRequest, StoreClient},
 };
@@ -834,6 +834,112 @@ pub async fn apply(
     )
     .await
     .map_err(|e| HandlerError::Retry(e.to_string()))?;
+    Ok(true)
+}
+
+/// The system message that closes a request after the subscription is applied.
+const APPLIED_MESSAGE: &str = "Aboneliğiniz artık bu çalışma alanında etkin.\n\n\
+                               Your subscription is now active in this workspace.";
+
+/// Applies an App Store subscription that was refused because it was live in another workspace,
+/// for each open support request whose subscription is not live elsewhere now (#2071). The state
+/// comes from the store. It returns the number of closed requests. A request that fails stays
+/// open for the next run.
+///
+/// # Errors
+/// Database errors of the list of requests.
+pub async fn apply_waiting(pool: &PgPool, store: &dyn StoreClient) -> db::Result<u64> {
+    let waiting: Vec<(Uuid, Uuid, String)> = sqlx::query_as(
+        "SELECT workspace_id, id, external_id FROM subscription_requests_now_free()",
+    )
+    .fetch_all(pool)
+    .await?;
+    let mut closed = 0_u64;
+    for (workspace_id, request_id, external_id) in waiting {
+        match apply_one_waiting(pool, store, workspace_id, request_id, &external_id).await {
+            Ok(true) => closed += 1,
+            Ok(false) => {}
+            Err(e) => {
+                tracing::warn!(%request_id, error = ?e, "waiting subscription not applied");
+            }
+        }
+    }
+    Ok(closed)
+}
+
+/// One waiting request in its own transaction. Nothing changes and the answer is `false` when the
+/// store gives no live state of this subscription for this workspace (`appAccountToken`).
+async fn apply_one_waiting(
+    pool: &PgPool,
+    store: &dyn StoreClient,
+    workspace_id: Uuid,
+    request_id: Uuid,
+    external_id: &str,
+) -> Result<bool, HandlerError> {
+    let request = ReverifyRequest {
+        workspace_id,
+        source: Source::AppStore.subscription_source().to_owned(),
+        external_id: external_id.to_owned(),
+    };
+    // The store call is before the transaction: no lock waits for the network.
+    let update = store
+        .reverify(&request)
+        .await
+        .map_err(|e| HandlerError::Retry(e.to_string()))?;
+    if update.workspace_id != Some(workspace_id)
+        || update.external_id != external_id
+        || update.source != Source::AppStore
+        || !is_live(&update)
+    {
+        return Ok(false);
+    }
+    let mut tx = pool.begin().await.map_err(dberr)?;
+    apply(&mut tx, &update).await?;
+    // `apply` can refuse (refund, a second live source). Only a live row here closes the request.
+    let holds: bool = sqlx::query_scalar(
+        "SELECT EXISTS (
+             SELECT 1 FROM subscriptions
+             WHERE workspace_id = $1 AND source = $2 AND external_id = $3
+               AND deleted_at IS NULL AND status IN ('active', 'grace')
+               AND (period_ends_at IS NULL OR period_ends_at > now()))",
+    )
+    .bind(workspace_id)
+    .bind(&request.source)
+    .bind(external_id)
+    .fetch_one(&mut *tx)
+    .await
+    .map_err(dberr)?;
+    if !holds {
+        tx.commit().await.map_err(dberr)?;
+        return Ok(false);
+    }
+    let resolved = sqlx::query(
+        "UPDATE support_requests SET status = 'resolved', resolved_at = now(), updated_by = NULL
+         WHERE id = $1 AND deleted_at IS NULL AND status IN ('open', 'answered')",
+    )
+    .bind(request_id)
+    .execute(&mut *tx)
+    .await
+    .map_err(dberr)?;
+    if resolved.rows_affected() == 0 {
+        tx.commit().await.map_err(dberr)?;
+        return Ok(false);
+    }
+    sqlx::query(
+        "INSERT INTO support_messages (id, workspace_id, request_id, author_kind, body)
+         VALUES ($1, $2, $3, 'system', $4)",
+    )
+    .bind(Uuid::now_v7())
+    .bind(workspace_id)
+    .bind(request_id)
+    .bind(APPLIED_MESSAGE)
+    .execute(&mut *tx)
+    .await
+    .map_err(dberr)?;
+    support::reply::enqueue_sync(&mut tx, workspace_id, request_id)
+        .await
+        .map_err(|e| HandlerError::Retry(e.to_string()))?;
+    tx.commit().await.map_err(dberr)?;
     Ok(true)
 }
 
