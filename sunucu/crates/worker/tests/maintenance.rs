@@ -693,3 +693,40 @@ async fn expired_soft_deletes_are_purged_unless_in_use(pool: PgPool) {
         .unwrap();
     assert!(again.iter().all(|t| t.purged == 0));
 }
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn db_housekeeping_job_records_ok(pool: PgPool) {
+    let (worker, ..) = setup(&pool).await;
+    worker::maintenance::tick(&worker, None).await;
+    let (status, detail): (String, String) =
+        sqlx::query_as("SELECT last_status, last_detail FROM maintenance_runs WHERE job = $1")
+            .bind(worker::maintenance::JOB_DB_HOUSEKEEPING)
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+    assert_eq!(status, "ok");
+    assert!(detail.contains("partitions"));
+    assert!(detail.contains("auth"));
+    assert!(detail.contains("idempotency"));
+    assert!(detail.contains("oauth"));
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn db_housekeeping_creates_future_measurement_partitions(pool: PgPool) {
+    let (worker, ..) = setup(&pool).await;
+    worker::maintenance::tick(&worker, None).await;
+    let target = Utc::now()
+        .checked_sub_months(chrono::Months::new(1))
+        .unwrap()
+        .format("%Y_%m")
+        .to_string();
+    let name = format!("measurement_{target}");
+    let exists: bool = sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM information_schema.tables WHERE table_name = $1)",
+    )
+    .bind(&name)
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert!(exists, "partition {name} should exist after tick");
+}
