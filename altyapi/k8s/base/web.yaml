@@ -25,6 +25,13 @@ spec:
             - { name: http, containerPort: 8080 }
           env:
             - { name: WEB_PORT, value: "8080" }
+            # Tarayıcının dosya yüklediği depo adresi; CSP connect-src'ye eklenir.
+            - name: S3_PUBLIC_ENDPOINT
+              valueFrom:
+                configMapKeyRef: { name: demleme-config, key: S3_PUBLIC_ENDPOINT, optional: true }
+            - name: S3_ENDPOINT
+              valueFrom:
+                configMapKeyRef: { name: demleme-config, key: S3_ENDPOINT, optional: true }
           readinessProbe:
             httpGet: { path: /, port: http }
             periodSeconds: 5

@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { resolveLocale } from '../../i18n/catalog';
 import { ApiError } from '../../api/errors';
-import { StateView } from '../../kit';
+import { Button, StateView } from '../../kit';
 import {
   createMashProfile,
   deleteMashProfile,
@@ -538,15 +538,15 @@ function MashScreenForWorkspace({
         kind="error"
         title={labels.error}
         action={
-          <button
-            type="button"
-            onClick={() => {
+          <Button
+            variant="secondary"
+            onPress={() => {
               setState({ kind: 'loading' });
               setReload((value) => value + 1);
             }}
           >
             {labels.retry}
-          </button>
+          </Button>
         }
       />
     );

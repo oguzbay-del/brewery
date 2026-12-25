@@ -16,6 +16,8 @@ export interface RecipeVersionReaderLabels {
   loading: string;
   loadingVersion: string;
   loadError: string;
+  /** Heading of the states that have no recipe name (load error, cancelled load). */
+  title?: string;
   staleWorkspace: string;
   cancelled: string;
   empty: string;
@@ -321,6 +323,7 @@ export function RecipeVersionReader({
   if (current.kind === 'cancelled') {
     return (
       <section className="recipe-version-reader" data-state="cancelled">
+        {labels.title && <h1>{labels.title}</h1>}
         <p role="status">{labels.cancelled}</p>
         <button type="button" onClick={retry}>
           {labels.retry}
@@ -332,6 +335,7 @@ export function RecipeVersionReader({
   if (current.kind === 'error') {
     return (
       <section className="recipe-version-reader" data-state="error">
+        {labels.title && <h1>{labels.title}</h1>}
         <p role="alert">{labels.loadError}</p>
         <button type="button" onClick={retry}>
           {labels.retry}

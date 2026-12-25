@@ -23,3 +23,27 @@
   gap: var(--space-4);
   grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
 }
+
+.screen-e12__tool,
+.screen-e12__fit {
+  display: grid;
+  gap: var(--space-4);
+  justify-items: start;
+}
+
+.screen-e12__tool h2,
+.screen-e12__fit h3 {
+  margin: 0;
+}
+
+.screen-e12__tool > .screen-e12__inputs,
+.screen-e12__tool > .screen-e12__fit,
+.screen-e12__fit > .screen-e12__results {
+  justify-self: stretch;
+}
+
+.screen-e12__inputs {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
+}

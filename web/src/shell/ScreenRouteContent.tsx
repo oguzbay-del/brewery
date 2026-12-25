@@ -137,7 +137,17 @@ export function ScreenRouteContent({ match }: { match: ScreenRouteMatch }) {
     case 'E08':
       return <ConnectedAppsRoute />;
     case 'E09':
-      return <E09Route workspaceId={workspaceId} allowed={canRead} />;
+      return (
+        <E09Route
+          workspaceId={workspaceId}
+          allowed={canRead}
+          canAddTank={
+            canWrite &&
+            (workspace.permissions === undefined ||
+              workspace.permissions.includes('settings.equipment'))
+          }
+        />
+      );
     case 'E14':
       return (
         <ImportScreen

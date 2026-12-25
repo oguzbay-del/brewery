@@ -70,6 +70,8 @@ export interface E12ScreenProps {
   calculateLabel: string;
   onCalculate: () => void;
   isCalculating?: boolean;
+  /** The profile match tool. It shows between the salt fields and the results. */
+  match?: ReactNode;
   resultsLegend: string;
   /** Heading of the profile match block. */
   matchLabel: string;
@@ -161,6 +163,7 @@ export function E12Screen(props: E12ScreenProps) {
               </Button>
             </div>
           )}
+          {props.match}
           {props.results.length > 0 && (
             <section className="screen-e12__results" aria-label={props.resultsLegend}>
               {props.matchProfileName && (
