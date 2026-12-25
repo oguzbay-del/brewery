@@ -1,7 +1,65 @@
 {
  "sha": "a9fff8b2425c3a5dabeee5e256740c7623e0e155",
- "run": 3,
+ "run": 4,
  "jobs": [
+  {
+   "id": "07-api",
+   "focus": "API contracts: consistency of routes, errors, pagination, idempotency, versioning, and contract drift between proto, server and web client.",
+   "globs": [
+    "sunucu/crates/api/src/routes.rs",
+    "sunucu/crates/api/src/openapi.rs",
+    "sunucu/crates/api/src/pagination.rs",
+    "sunucu/crates/api/src/error.rs",
+    "sunucu/crates/api/src/request.rs",
+    "sunucu/crates/api/src/idempotency.rs",
+    "sunucu/crates/api/src/concurrency.rs",
+    "sunucu/crates/api/src/app_version.rs",
+    "sunucu/crates/api/src/api_gaps.rs",
+    "sozlesme/proto/*.proto",
+    "sozlesme/openapi/*.md",
+    "sozlesme/katalog/uret.py",
+    "web/src/api/*.ts"
+   ],
+   "exclude": [
+    "*/tests/*",
+    "*/tests.rs",
+    "*_test.rs",
+    "*_tests.rs",
+    "*.test.ts",
+    "*.test.tsx",
+    "*/test_*.py"
+   ],
+   "sort": "size",
+   "per_chunk": 3,
+   "max_chunks": 12
+  },
+  {
+   "id": "10-architecture",
+   "focus": "Architecture: layer violations, dependency cycles, dead code, cross-module duplication, boundaries between crates and web modules.",
+   "globs": [
+    "sunucu/Cargo.toml",
+    "sunucu/crates/*/Cargo.toml",
+    "sunucu/crates/*/src/lib.rs",
+    "sunucu/crates/*/src/main.rs",
+    "web/eslint.config.js",
+    "web/src/App.tsx",
+    "web/src/router/*.ts*",
+    "web/src/modules/*.ts*",
+    "belgeler/dongu/*.py"
+   ],
+   "exclude": [
+    "*/tests/*",
+    "*/tests.rs",
+    "*_test.rs",
+    "*_tests.rs",
+    "*.test.ts",
+    "*.test.tsx",
+    "*/test_*.py"
+   ],
+   "sort": "",
+   "per_chunk": 3,
+   "max_chunks": 12
+  },
   {
    "id": "01-backend",
    "focus": "Rust backend (API, worker, domain modules): duplication, complexity, module boundaries, real defects.",
@@ -101,123 +159,6 @@
     "*/test_*.py"
    ],
    "sort": "size",
-   "per_chunk": 3,
-   "max_chunks": 12
-  },
-  {
-   "id": "05-web",
-   "focus": "React web app: component duplication, oversized components, state handling, error handling, real defects.",
-   "globs": [
-    "web/src/*.ts",
-    "web/src/*.tsx"
-   ],
-   "exclude": [
-    "*/tests/*",
-    "*/tests.rs",
-    "*_test.rs",
-    "*_tests.rs",
-    "*.test.ts",
-    "*.test.tsx",
-    "*/test_*.py"
-   ],
-   "sort": "size",
-   "per_chunk": 3,
-   "max_chunks": 12
-  },
-  {
-   "id": "06-ios",
-   "focus": "SwiftUI iOS/iPadOS app: duplication, oversized views, state handling, error handling, real defects.",
-   "globs": [
-    "ios/Demleme/*.swift",
-    "ios/DemlemeWidgets/*.swift",
-    "ios/DemlemeIntents/*.swift"
-   ],
-   "exclude": [
-    "*/tests/*",
-    "*/tests.rs",
-    "*_test.rs",
-    "*_tests.rs",
-    "*.test.ts",
-    "*.test.tsx",
-    "*/test_*.py"
-   ],
-   "sort": "size",
-   "per_chunk": 3,
-   "max_chunks": 12
-  },
-  {
-   "id": "07-api",
-   "focus": "API contracts: consistency of routes, errors, pagination, idempotency, versioning, and contract drift between proto, server and web client.",
-   "globs": [
-    "sunucu/crates/api/src/routes.rs",
-    "sunucu/crates/api/src/openapi.rs",
-    "sunucu/crates/api/src/pagination.rs",
-    "sunucu/crates/api/src/error.rs",
-    "sunucu/crates/api/src/request.rs",
-    "sunucu/crates/api/src/idempotency.rs",
-    "sunucu/crates/api/src/concurrency.rs",
-    "sunucu/crates/api/src/app_version.rs",
-    "sunucu/crates/api/src/api_gaps.rs",
-    "sozlesme/proto/*.proto",
-    "sozlesme/openapi/*.md",
-    "sozlesme/katalog/uret.py",
-    "web/src/api/*.ts"
-   ],
-   "exclude": [
-    "*/tests/*",
-    "*/tests.rs",
-    "*_test.rs",
-    "*_tests.rs",
-    "*.test.ts",
-    "*.test.tsx",
-    "*/test_*.py"
-   ],
-   "sort": "size",
-   "per_chunk": 3,
-   "max_chunks": 12
-  },
-  {
-   "id": "08-tests",
-   "focus": "Test code: duplicated fixtures and helpers, flaky patterns (sleeps, time, order dependence), weak assertions, skipped tests.",
-   "globs": [
-    "sunucu/crates/*/tests/*.rs",
-    "sunucu/crates/api/src/*tests*.rs",
-    "web/e2e/*.spec.ts",
-    "web/src/*.test.tsx",
-    "ios/DemlemeUITests/*.swift",
-    "ios/DemlemeTests/*.swift",
-    "web/playwright.config.ts",
-    ".circleci/test-suites.yml"
-   ],
-   "exclude": [],
-   "sort": "size",
-   "per_chunk": 3,
-   "max_chunks": 12
-  },
-  {
-   "id": "10-architecture",
-   "focus": "Architecture: layer violations, dependency cycles, dead code, cross-module duplication, boundaries between crates and web modules.",
-   "globs": [
-    "sunucu/Cargo.toml",
-    "sunucu/crates/*/Cargo.toml",
-    "sunucu/crates/*/src/lib.rs",
-    "sunucu/crates/*/src/main.rs",
-    "web/eslint.config.js",
-    "web/src/App.tsx",
-    "web/src/router/*.ts*",
-    "web/src/modules/*.ts*",
-    "belgeler/dongu/*.py"
-   ],
-   "exclude": [
-    "*/tests/*",
-    "*/tests.rs",
-    "*_test.rs",
-    "*_tests.rs",
-    "*.test.ts",
-    "*.test.tsx",
-    "*/test_*.py"
-   ],
-   "sort": "",
    "per_chunk": 3,
    "max_chunks": 12
   }

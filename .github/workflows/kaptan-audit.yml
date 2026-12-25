@@ -17,7 +17,7 @@ jobs:
       - name: Ask Kaptan
         env:
           KAPTAN_API_KEY: ${{ secrets.KAPTAN_API_KEY }}
-        run: python3 -I tools/audit/run.py
+        run: python3 -u -I tools/audit/run.py
       - name: Push the encrypted answers
         run: |
           set -euo pipefail

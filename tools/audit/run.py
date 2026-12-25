@@ -8,6 +8,7 @@ import os
 import subprocess
 import sys
 import tarfile
+import time
 import urllib.request
 
 ENDPOINT = "https://kaptanprod.isnet.net.tr/api/v1/inference/v1/chat/completions"
@@ -65,7 +66,7 @@ def ask(key, system, user):
     error = None
     for _ in range(2):
         try:
-            with urllib.request.urlopen(request, timeout=600) as response:
+            with urllib.request.urlopen(request, timeout=240) as response:
                 data = json.loads(response.read(4_000_000))
             choice = data["choices"][0]
             content = choice["message"]["content"] or ""
@@ -102,12 +103,18 @@ def main():
                     f"Files in this audit (you see only some of them now): {', '.join(files)[:6000]}\n{part}")
             work.append((job["id"], index, SYSTEM.replace("{n}", str(job.get("per_chunk", 5))), user))
     results = {}
-    with cf.ThreadPoolExecutor(3) as pool:
-        futures = {pool.submit(ask, key, w[2], w[3]): w for w in work}
-        for future in cf.as_completed(futures):
+    deadline = time.monotonic() + 2400
+    print("requests", len(work), flush=True)
+    pool = cf.ThreadPoolExecutor(3)
+    futures = {pool.submit(ask, key, w[2], w[3]): w for w in work}
+    try:
+        for future in cf.as_completed(futures, timeout=max(1, deadline - time.monotonic())):
             job, index = futures[future][:2]
             results[f"{job}/chunk-{index:02d}.json"] = future.result()
-            print(job, index, "ok" if "content" in results[f"{job}/chunk-{index:02d}.json"] else "failed", flush=True)
+            print(job, index, "ok" if "content" in results[f"{job}/chunk-{index:02d}.json"] else
+                  "failed " + str(results[f"{job}/chunk-{index:02d}.json"].get("error")), int(deadline - time.monotonic()), flush=True)
+    except cf.TimeoutError:
+        print("deadline reached", len(results), flush=True)
     results["meta.json"] = meta
     buffer = io.BytesIO()
     with tarfile.open(fileobj=buffer, mode="w:gz") as tar:
@@ -123,4 +130,6 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    main()
+    sys.stdout.flush()
+    os._exit(0)  # do not wait for requests still running after the deadline
