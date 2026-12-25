@@ -24,13 +24,22 @@ export interface BatchTastingNoteLabels {
   tastingNoteError: string;
 }
 
+/** Print action of the batch summary (E15). */
+export interface BatchSummaryPrintLabels {
+  print: string;
+}
+
 export type BatchSummaryBaseLabels = Pick<
   BatchText,
   'summary' | 'close' | 'plannedVolume' | 'actualVolume' | 'stepsDone'
 >;
 
 export interface BatchSummaryLabels
-  extends BatchSummaryBaseLabels, BatchComparisonLabels, BatchTastingNoteLabels {}
+  extends
+    BatchSummaryBaseLabels,
+    BatchComparisonLabels,
+    BatchTastingNoteLabels,
+    BatchSummaryPrintLabels {}
 
 export interface BatchText {
   title: string;
@@ -61,7 +70,7 @@ export interface BatchText {
   brewDay: BrewDayLabels;
 }
 
-const en: BatchText & BatchComparisonLabels & BatchTastingNoteLabels = {
+const en: BatchText & BatchComparisonLabels & BatchTastingNoteLabels & BatchSummaryPrintLabels = {
   title: 'Batches',
   loading: 'Loading batches.',
   error: 'Batches could not be loaded.',
@@ -73,6 +82,7 @@ const en: BatchText & BatchComparisonLabels & BatchTastingNoteLabels = {
   allStages: 'All stages',
   summary: 'Summary',
   close: 'Close',
+  print: 'Print',
   planned: 'Planned',
   brewing: 'Brewing',
   fermenting: 'Fermenting',
@@ -131,7 +141,7 @@ const en: BatchText & BatchComparisonLabels & BatchTastingNoteLabels = {
   },
 };
 
-const tr: BatchText & BatchComparisonLabels & BatchTastingNoteLabels = {
+const tr: BatchText & BatchComparisonLabels & BatchTastingNoteLabels & BatchSummaryPrintLabels = {
   title: 'Partiler',
   loading: 'Partiler yükleniyor.',
   error: 'Partiler yüklenemedi.',
@@ -143,6 +153,7 @@ const tr: BatchText & BatchComparisonLabels & BatchTastingNoteLabels = {
   allStages: 'Bütün aşamalar',
   summary: 'Özet',
   close: 'Kapat',
+  print: 'Yazdır',
   planned: 'Planlandı',
   brewing: 'Demleniyor',
   fermenting: 'Fermantasyon',
@@ -222,6 +233,7 @@ export function batchSummaryLabels(base: BatchSummaryBaseLabels): BatchSummaryLa
     tastingNoteStale: comparison.tastingNoteStale,
     tastingNoteForbidden: comparison.tastingNoteForbidden,
     tastingNoteError: comparison.tastingNoteError,
+    print: comparison.print,
   };
 }
 
