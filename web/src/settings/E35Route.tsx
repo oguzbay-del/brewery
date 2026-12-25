@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { components } from '../../../sozlesme/istemci/typescript/src/schema';
 import type { BillingPlan, BillingView } from '../api/billing';
 import { apiFetch } from '../api/client';
+import { LegalLinks } from '../components/LegalLinks';
 import { useLocale } from '../i18n/locale';
 import { subscriptionDetailsLabels } from '../i18n/productScreenLabels';
 import { useTranslate } from '../i18n/useText';
@@ -114,6 +115,7 @@ function E35Content({
         onPortal={() => void actions.portal()}
         onRetry={onRetry}
       />
+      <LegalLinks />
       {actions.denied ? <p role="alert">{translate('ui.subscription.action_denied')}</p> : null}
       {actions.problem === 'unknown' ? (
         <p role="alert">{translate('ui.subscription.action_error')}</p>

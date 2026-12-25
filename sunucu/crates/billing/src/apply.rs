@@ -15,10 +15,10 @@
 //! verifies, and it must not give the refunded period. Only the worker reads the table. The API
 //! stores a synced transaction and answers `queued`; the refusal is here, in [`apply`].
 //!
-//! `REFUND_REVERSED` is not handled (`ingest` ignores it), so it does not clear the record. The
-//! record stops only a signature that is not later than the refund: a renewal, or the state that
-//! a staff re-verification reads after the reversal, applies. A new sync of a transaction that
-//! was synced before does not help: its delivery id is the same, so it is a duplicate.
+//! The record stops only a signature that is not later than the refund, so the record stays when
+//! Apple reverses the refund: the `REFUND_REVERSED` notification is signed later and applies. It
+//! applies only when the subscription still holds the reversed transaction and stays in the same
+//! workspace, so it cannot replace a newer plan (#2093).
 //!
 //! The worker also runs [`ReverifyHandler`] (`subscription.reverify_requested`): a staff member
 //! asked for a new read of the store, and the handler writes the answer through [`apply`].
@@ -31,8 +31,8 @@ use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
 
 use crate::{
-    CHANGED_TOPIC, NOTIFICATION_ENTITY, NOTIFICATION_TOPIC, PAID_FEATURE, PlanKey, Source,
-    SubscriptionUpdate, UPDATE_SCHEMA_VERSION, UpdateKind,
+    CHANGED_TOPIC, NOTIFICATION_ENTITY, NOTIFICATION_TOPIC, PAID_FEATURE, PlanKey,
+    REFUND_REVERSED_PREFIX, Source, SubscriptionUpdate, UPDATE_SCHEMA_VERSION, UpdateKind,
     apple_sync::{ReverifyRequest, StoreClient},
 };
 
@@ -679,10 +679,17 @@ async fn upsert(
                                            subscriptions.paddle_customer_id),
              status = EXCLUDED.status,
              period_ends_at = EXCLUDED.period_ends_at,
-             last_verified_at = EXCLUDED.last_verified_at,
-             -- The transaction that gives the access; an end keeps it.
-             store_transaction_id = CASE WHEN EXCLUDED.status IN ('active', 'grace')
-                 THEN EXCLUDED.store_transaction_id
+             -- A reversed refund brings back an old purchase. It keeps the time of the stored
+             -- state, so a later purchase that arrives after it still applies.
+             last_verified_at = COALESCE(CASE WHEN $15 THEN subscriptions.last_verified_at END,
+                                         EXCLUDED.last_verified_at),
+             -- The transaction that gives the access; an end keeps it. A refund names its
+             -- own transaction, so that its reversal is found.
+             store_transaction_id = CASE
+                 WHEN EXCLUDED.status IN ('active', 'grace') THEN EXCLUDED.store_transaction_id
+                 WHEN EXCLUDED.status = 'cancelled'
+                     THEN COALESCE(EXCLUDED.store_transaction_id,
+                                   subscriptions.store_transaction_id)
                  ELSE subscriptions.store_transaction_id END,
              store_purchased_at = CASE WHEN EXCLUDED.status IN ('active', 'grace')
                  THEN EXCLUDED.store_purchased_at
@@ -750,9 +757,42 @@ async fn upsert(
     .bind(transaction_id(update))
     .bind(update.purchased_at)
     .bind(update.notification_id.starts_with("sync:"))
+    .bind(update.notification_id.starts_with(REFUND_REVERSED_PREFIX))
     .fetch_optional(&mut *tx)
     .await
     .map_err(dberr)
+}
+
+/// Whether a reversed refund is for a state that is gone: another workspace holds the
+/// subscription now, or its row holds another transaction. `false` for any other update. The
+/// caller holds [`lock_store_subscription`] and has the RLS context of `workspace_id`.
+async fn is_outdated_reversal(
+    tx: &mut PgConnection,
+    workspace_id: Uuid,
+    update: &SubscriptionUpdate,
+) -> Result<bool, HandlerError> {
+    if !update.notification_id.starts_with(REFUND_REVERSED_PREFIX) {
+        return Ok(false);
+    }
+    let holder: Option<Uuid> = sqlx::query_scalar("SELECT subscription_holder($1, $2)")
+        .bind(update.source.subscription_source())
+        .bind(&update.external_id)
+        .fetch_one(&mut *tx)
+        .await
+        .map_err(dberr)?;
+    if holder.is_some_and(|h| h != workspace_id) {
+        return Ok(true);
+    }
+    let stored: Option<String> = sqlx::query_scalar(
+        "SELECT store_transaction_id FROM subscriptions WHERE source = $1 AND external_id = $2",
+    )
+    .bind(update.source.subscription_source())
+    .bind(&update.external_id)
+    .fetch_optional(&mut *tx)
+    .await
+    .map_err(dberr)?
+    .flatten();
+    Ok(stored.is_some_and(|t| Some(t.as_str()) != transaction_id(update)))
 }
 
 /// Applies one update: upserts the subscription and its entitlement and writes the
@@ -797,6 +837,13 @@ pub async fn apply(
         tracing::info!(
             external_id = %update.external_id,
             "subscription update skipped: the store refunded the transaction"
+        );
+        return Ok(false);
+    }
+    if is_outdated_reversal(tx, workspace_id, update).await? {
+        tracing::info!(
+            external_id = %update.external_id,
+            "reversed refund skipped: the subscription holds another transaction"
         );
         return Ok(false);
     }

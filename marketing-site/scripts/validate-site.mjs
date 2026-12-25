@@ -116,13 +116,22 @@ if (firstLoc) {
 const requiredRoutes = [
   "/", "/homebrewers/", "/breweries/", "/features/",
   "/how-it-works/", "/technical-principles/", "/faq/", "/pricing/", "/get-started/", "/compare/", "/modules/",
-  "/contact/", "/legal/",
+  "/contact/", "/legal/", "/privacy/", "/terms/",
 ];
 for (const route of requiredRoutes) {
   const routeUrl = new URL(`${basePath}${route}`, siteOrigin);
   const file = toDistFile(routeUrl.pathname);
   assert(await exists(file), `required route exists: ${route}`);
   assert(sitemap.includes(`${siteOrigin}${basePath}${route}`), `sitemap includes: ${route}`);
+}
+
+// The app privacy policy and terms must not go live with empty contact fields.
+for (const route of ["privacy/", "terms/", "tr/privacy/", "tr/terms/"]) {
+  const file = path.join(dist, route, "index.html");
+  if (!(await exists(file))) continue;
+  const html = await readFile(file, "utf8");
+  const empty = html.match(/\[(ADRES|ADDRESS|E-POSTA|EMAIL|TELEFON|PHONE|E-POSTA SAĞLAYICISI|EMAIL PROVIDER)\]/g) || [];
+  assert(empty.length === 0, `${route}: empty legal placeholders: ${[...new Set(empty)].join(", ")}`);
 }
 
 const sitemapLocs = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map((match) => decodeHtml(match[1]));

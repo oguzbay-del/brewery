@@ -2016,6 +2016,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/workspaces/{workspace_id}/ingredient-barcodes/{gtin}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Finds the ingredient of a barcode. An unknown code, or a code of a deleted ingredient,
+         *     answers `404`.
+         */
+        get: operations["ingredient_barcode_get"];
+        /**
+         * Links a barcode to an ingredient of the workspace or of the shared library. A code that has
+         *     another ingredient moves to the new one.
+         */
+        put: operations["ingredient_barcode_set"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/workspaces/{workspace_id}/ingredients": {
         parameters: {
             query?: never;
@@ -5642,6 +5666,8 @@ export interface components {
             result: string;
             /** Format: date-time */
             started_at: string;
+            /** @description The single steps of the run. Empty for a run that was recorded as one record. */
+            steps: components["schemas"]["CipStep"][];
             target_ids: string[];
             /** @description `vessel` or `container`. */
             target_kind: string;
@@ -5661,6 +5687,8 @@ export interface components {
             result: string;
             /** Format: date-time */
             started_at: string;
+            /** @description The single steps, in their order (at most 30). Each step is inside the time of the run. */
+            steps?: components["schemas"]["CipStep"][];
             target_ids: string[];
             /** @description `vessel` or `container`. */
             target_kind: string;
@@ -5671,6 +5699,19 @@ export interface components {
         CipRunList: {
             items: components["schemas"]["CipRun"][];
             next_cursor?: string | null;
+        };
+        /** @description One step of a CIP run. */
+        CipStep: {
+            /** Format: double */
+            concentration?: number | null;
+            /** Format: date-time */
+            ended_at: string;
+            /** @description Name of the step, for example `pre_rinse` or `caustic`. */
+            kind: string;
+            /** Format: date-time */
+            started_at: string;
+            /** Format: double */
+            temperature?: number | null;
         };
         /**
          * @description The kind of client signing in; decides how the session travels.
@@ -7116,6 +7157,18 @@ export interface components {
              * @description Record version (`ETag`).
              */
             version: number;
+        };
+        /** @description The ingredient that a barcode names in this workspace. */
+        IngredientBarcode: {
+            /** @description GTIN with 14 digits: a shorter code has zeros in front. */
+            gtin: string;
+            /** Format: uuid */
+            ingredient_id: string;
+        };
+        /** @description Body of `ingredient_barcode_set`. */
+        IngredientBarcodeBody: {
+            /** Format: uuid */
+            ingredient_id: string;
         };
         /** @description Body of `PATCH .../ingredients/{id}` (JSON Merge Patch). `kind` cannot change. */
         IngredientPatch: {
@@ -24405,6 +24458,15 @@ export interface operations {
                      *       "program": "caustic-rinse",
                      *       "result": "pass",
                      *       "started_at": "2026-12-03T08:00:00Z",
+                     *       "steps": [
+                     *         {
+                     *           "concentration": 1,
+                     *           "ended_at": "2026-12-03T08:20:00Z",
+                     *           "kind": "caustic",
+                     *           "started_at": "2026-12-03T08:00:00Z",
+                     *           "temperature": 60
+                     *         }
+                     *       ],
                      *       "target_ids": [
                      *         "0192f1c07a3b7000800000000000000c"
                      *       ],
@@ -30877,6 +30939,287 @@ export interface operations {
             };
             /** @description Upgrade required */
             426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ingredient_barcode_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+                /** @description GTIN-8, -12, -13 or -14 as scanned */
+                gtin: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The ingredient of the code */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "gtin": "04006381333931",
+                     *       "ingredient_id": "0192f1c07a3b7000800000000000000c"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["IngredientBarcode"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ingredient_barcode_set: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+                /** @description GTIN-8, -12, -13 or -14 as scanned */
+                gtin: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IngredientBarcodeBody"];
+            };
+        };
+        responses: {
+            /** @description The stored link */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "gtin": "04006381333931",
+                     *       "ingredient_id": "0192f1c07a3b7000800000000000000c"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["IngredientBarcode"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Version mismatch */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Precondition required */
+            428: {
                 headers: {
                     [name: string]: unknown;
                 };

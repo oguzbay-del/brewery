@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { ApiError } from '../api/errors';
+import { LegalLinks } from '../components/LegalLinks';
 import { Callout } from '../kit/Callout/Callout';
 import { StateView } from '../kit/StateView/StateView';
 import {
@@ -303,6 +304,7 @@ export default function SignInScreen({ token = null, providerError = null }: Sig
           }
         />
       )}
+      <LegalLinks />
     </section>
   );
 }

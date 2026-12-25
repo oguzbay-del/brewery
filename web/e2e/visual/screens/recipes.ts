@@ -279,7 +279,10 @@ export const RECIPE_SCREENS: Screen[] = [
     key: 'E47',
     hash: `/recipes/${VERSION_ID}/scale`,
     modes: ['home'],
-    answers: { [`GET ${WS}/recipe-versions/${VERSION_ID}`]: version },
+    answers: {
+      [`GET ${WS}/recipe-versions/${VERSION_ID}`]: version,
+      [`GET ${WS}/equipment`]: page([equipment]),
+    },
     heading: { en: 'Recipe scaling', tr: 'Tarif ölçekleme' },
     see: ['Floor-malted Maris Otter'],
     empty: null,

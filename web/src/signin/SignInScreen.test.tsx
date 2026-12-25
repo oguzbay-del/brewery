@@ -10,7 +10,10 @@ const api = vi.hoisted(() => ({
 }));
 
 vi.mock('./api', () => api);
-vi.mock('../i18n/catalog', () => ({ resolveLocale: () => 'en' }));
+vi.mock('../i18n/catalog', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../i18n/catalog')>()),
+  resolveLocale: () => 'en',
+}));
 
 import { ApiError } from '../api/errors';
 import SignInScreen from './SignInScreen';

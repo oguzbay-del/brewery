@@ -630,3 +630,56 @@ async fn lot_trace_needs_field_view_in_home_mode(pool: PgPool) {
     .await;
     assert_eq!(denied.status, StatusCode::FORBIDDEN, "{}", denied.body);
 }
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn a_barcode_names_one_ingredient_of_the_workspace(pool: PgPool) {
+    let w = stock_world(&pool).await;
+    let first = malt(&w, "Pale").await;
+    let second = malt(&w, "Munich").await;
+    let set = |user, ingredient: &str| {
+        let body = json!({"ingredient_id": ingredient});
+        let w = &w;
+        async move {
+            call_as(
+                w,
+                user,
+                "PUT",
+                "/ingredient-barcodes/036000291452",
+                Some(body),
+                &[],
+            )
+            .await
+        }
+    };
+
+    let unknown = get(&w, "/ingredient-barcodes/036000291452").await;
+    assert_eq!(unknown.status, StatusCode::NOT_FOUND, "{}", unknown.body);
+    let done = set(w.admin, &first).await;
+    assert_eq!(done.status, StatusCode::OK, "{}", done.body);
+    // The same GTIN with a zero in front (EAN-13) is the same code.
+    let read = get(&w, "/ingredient-barcodes/0036000291452").await;
+    assert_eq!(read.body["gtin"], "00036000291452", "{}", read.body);
+    assert_eq!(read.body["ingredient_id"], first.as_str());
+    // A second link moves the code.
+    assert_eq!(set(w.admin, &second).await.status, StatusCode::OK);
+    let read = get(&w, "/ingredient-barcodes/036000291452").await;
+    assert_eq!(read.body["ingredient_id"], second.as_str());
+
+    // A wrong check digit, an unknown ingredient and a user without the right.
+    let bad = get(&w, "/ingredient-barcodes/036000291453").await;
+    assert_eq!(bad.status, StatusCode::UNPROCESSABLE_ENTITY, "{}", bad.body);
+    let missing = set(w.admin, &uuid::Uuid::now_v7().to_string()).await;
+    assert_eq!(
+        missing.status,
+        StatusCode::UNPROCESSABLE_ENTITY,
+        "{}",
+        missing.body
+    );
+    let forbidden = set(w.other, &first).await;
+    assert_eq!(
+        forbidden.status,
+        StatusCode::FORBIDDEN,
+        "{}",
+        forbidden.body
+    );
+}

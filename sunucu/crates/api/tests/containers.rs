@@ -1402,3 +1402,32 @@ async fn status_by_id_follows_the_scan_rules(pool: PgPool) {
     let back = post(&w, &path, json!({"status": "clean"})).await;
     assert_eq!(back.status, StatusCode::CONFLICT, "{}", back.body);
 }
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn a_cip_run_keeps_its_steps(pool: PgPool) {
+    let w = container_world(&pool).await;
+    let pt = package_type(&pool, w.ws, "Keg 30 L").await;
+    let (ids, _) = create(&w, pt, 1).await;
+    let mut body = cip_body("container", &[&ids[0]], "pass");
+    body["steps"] = json!([
+        {"kind": "pre_rinse", "started_at": "2026-12-03T08:00:00Z",
+         "ended_at": "2026-12-03T08:05:00Z"},
+        {"kind": "caustic", "started_at": "2026-12-03T08:05:00Z",
+         "ended_at": "2026-12-03T08:25:00Z", "temperature": 65.0, "concentration": 2.0}
+    ]);
+    let done = post(&w, "/cip-runs", body.clone()).await;
+    assert_eq!(done.status, StatusCode::CREATED, "{}", done.body);
+    assert_eq!(done.body["steps"][1]["kind"], "caustic");
+    assert_eq!(done.body["steps"][1]["temperature"], 65.0);
+
+    // A step outside the time of the run is refused.
+    body["steps"][1]["ended_at"] = json!("2026-12-03T09:00:00Z");
+    let late = post(&w, "/cip-runs", body).await;
+    assert_eq!(
+        late.status,
+        StatusCode::UNPROCESSABLE_ENTITY,
+        "{}",
+        late.body
+    );
+    assert_eq!(late.body["errors"][0]["field"], "/steps/1/ended_at");
+}

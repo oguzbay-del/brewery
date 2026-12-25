@@ -91,13 +91,16 @@ pub fn parse_notification(
     let notification_id = text(&outer, "notificationUUID")?.to_owned();
     let occurred_at = millis(&outer, "signedDate").ok_or(AppleError::Field("signedDate"))?;
 
+    // Apple takes a refund back: the transaction is valid again (#2093).
+    let reversed = notification_type == "REFUND_REVERSED";
     let kind = match (notification_type.as_str(), subtype) {
         ("SUBSCRIBED" | "DID_RENEW" | "OFFER_REDEEMED" | "RENEWAL_EXTENDED", _) => {
             UpdateKind::Active
         }
         // An upgrade starts a new period at once, and `signedTransactionInfo` is the new
         // transaction. A downgrade, or its cancellation (no subtype), waits for the renewal.
-        ("DID_CHANGE_RENEWAL_PREF", Some("UPGRADE")) => UpdateKind::Active,
+        // A reversed refund makes its transaction valid again (#2093).
+        ("DID_CHANGE_RENEWAL_PREF", Some("UPGRADE")) | ("REFUND_REVERSED", _) => UpdateKind::Active,
         ("DID_FAIL_TO_RENEW", Some("GRACE_PERIOD")) => UpdateKind::Grace,
         ("DID_FAIL_TO_RENEW" | "EXPIRED" | "GRACE_PERIOD_EXPIRED", _) => UpdateKind::Expired,
         ("REFUND" | "REVOKE", _) => UpdateKind::Refunded,
@@ -132,6 +135,12 @@ pub fn parse_notification(
     } else {
         expires
     };
+    // A reversal after the end of the paid period gives no access; it corrects the state.
+    let kind = if reversed && expires.is_some_and(|end| end <= occurred_at) {
+        UpdateKind::Expired
+    } else {
+        kind
+    };
     let workspace_id = tx
         .get("appAccountToken")
         .and_then(Value::as_str)
@@ -146,9 +155,16 @@ pub fn parse_notification(
         schema_version: UPDATE_SCHEMA_VERSION,
         source: Source::AppStore,
         // The delivery id carries the transaction: a refund ends only its own period.
-        notification_id: match tx.get("transactionId").and_then(Value::as_str) {
-            Some(transaction) => format!("{notification_id}:tx:{transaction}"),
-            None => notification_id,
+        notification_id: {
+            let prefix = if reversed {
+                billing::REFUND_REVERSED_PREFIX
+            } else {
+                ""
+            };
+            match tx.get("transactionId").and_then(Value::as_str) {
+                Some(transaction) => format!("{prefix}{notification_id}:tx:{transaction}"),
+                None => format!("{prefix}{notification_id}"),
+            }
         },
         kind,
         workspace_id,
