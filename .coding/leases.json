@@ -1,1 +1,1 @@
-[{"body_sha": "74fde4daf43cba6446e6ccae869d3f8bea291b7972e6db8b6c4b99aca2532533", "branch": "kaptan/issue-2119", "expected_head": "0000000000000000000000000000000000000000", "issue": 2119, "paths": ["refactoring-audit/03-database.md"], "run_id": 51848933348}]
+[{"body_sha": "33f52ee980813070411315712500f1de4a23284daddbc41c2d156680216706dd", "branch": "kaptan/issue-2120", "expected_head": "0000000000000000000000000000000000000000", "issue": 2120, "paths": ["refactoring-audit/04-security.md"], "run_id": 51848982668}]
