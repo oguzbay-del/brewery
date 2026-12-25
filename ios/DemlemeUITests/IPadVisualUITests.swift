@@ -167,14 +167,18 @@ final class IPadVisualUITests: XCTestCase {
             attach("home-\(name)", from: app)
             compareWithBaseline("home", orientation: name, from: app)
             attachHierarchy("home-hierarchy-\(name)", from: app)
-            audit(app)
             assertNamedControls([
                 app.textFields["scan.code_field"],
                 app.buttons["scan.resolve"],
                 app.buttons["scan.batch_open"],
             ])
             assertHittableFramesInsideWindow(app)
+            // The audit is last: when it passes its time limit, the app keeps the largest text size.
+            // For the same reason, Settings starts with a new launch.
+            audit(app)
+            app.terminate()
 
+            app.launch()
             let settings = settingsNavigationItem(in: app)
             XCTAssertTrue(settings.waitForExistence(timeout: 5), app.debugDescription)
             XCTAssertTrue(settings.isHittable, app.debugDescription)
@@ -183,13 +187,13 @@ final class IPadVisualUITests: XCTestCase {
             attach("settings-\(name)", from: app)
             compareWithBaseline("settings", orientation: name, from: app)
             attachHierarchy("settings-hierarchy-\(name)", from: app)
-            audit(app)
             assertNamedControls([
                 app.descendants(matching: .any)["module.row.core"],
                 app.descendants(matching: .any)["module.row.production"],
                 app.buttons["module.inspector_toggle"],
             ])
             assertHittableFramesInsideWindow(app)
+            audit(app)
             app.terminate()
         }
     }
@@ -197,12 +201,11 @@ final class IPadVisualUITests: XCTestCase {
 
 /// Accessibility audit.
 extension IPadVisualUITests {
-    /// Four parts that together are `.all`. Contrast is first, on the screen as it is. The last
+    /// Three parts that together are `.all`. Contrast is first, on the screen as it is. The last
     /// part is a subtraction, so that no audit type can drop out.
     @MainActor private static let auditParts: [(String, XCUIAccessibilityAuditType)] = [
         ("contrast", .contrast),
-        ("dynamic type", .dynamicType),
-        ("clipped text", .textClipped),
+        ("text size", [.dynamicType, .textClipped]),
         ("other", XCUIAccessibilityAuditType.all.subtracting([.contrast, .dynamicType, .textClipped])),
     ]
 

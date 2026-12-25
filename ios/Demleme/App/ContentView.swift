@@ -168,12 +168,7 @@ struct ContentView: View {
         .tabViewStyle(.sidebarAdaptable)
         // E60: in the sidebar header; without a sidebar at the bottom of the tab (`tabContent`).
         .tabViewSidebarHeader {
-            if isPad {
-                // Without a brew day the header is empty, but the sidebar keeps a row of 16 pt for it.
-                // VoiceOver must not stop there.
-                BrewReturnStrip(store: brewReturn, open: openBrewDay)
-                    .accessibilityHidden(brewReturn.day == nil)
-            }
+            if isPad { BrewReturnStrip(store: brewReturn, open: openBrewDay) }
         }
         .modifier(BrewReturnPolling(
             live: live,
