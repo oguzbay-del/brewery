@@ -452,3 +452,94 @@ pub async fn run_jobs(pool: PgPool, gh: Option<Arc<GitHub>>, mut stop: watch::Re
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use std::time::Duration;
+
+    use uuid::Uuid;
+
+    use super::{backoff, comment_text, labels};
+    use crate::WAITING_LABEL;
+
+    #[test]
+    fn labels_business_mode_maps_to_isletme() {
+        let result = labels("fatura", "business", "open");
+        assert_eq!(result, vec!["konu:fatura", "mod:isletme"]);
+    }
+
+    #[test]
+    fn labels_other_mode_maps_to_ev() {
+        let result = labels("gizlilik", "personal", "open");
+        assert_eq!(result, vec!["konu:gizlilik", "mod:ev"]);
+    }
+
+    #[test]
+    fn labels_answered_status_appends_waiting_label() {
+        let result = labels("fatura", "business", "answered");
+        assert_eq!(
+            result,
+            vec!["konu:fatura", "mod:isletme", WAITING_LABEL],
+        );
+    }
+
+    #[test]
+    fn labels_open_status_has_no_waiting_label() {
+        let result = labels("fatura", "ev", "open");
+        assert_eq!(result.len(), 2);
+        assert!(!result.contains(&WAITING_LABEL.to_owned()));
+    }
+
+    #[test]
+    fn comment_text_customer_zero_attachments() {
+        let id = Uuid::nil();
+        let text = comment_text(id, "customer", "public", "Hello", 0);
+        assert!(text.starts_with("<!-- support:"));
+        assert!(text.contains("**Müşteri**"));
+        assert!(text.contains("Hello"));
+        assert!(!text.contains("Ekler:"));
+    }
+
+    #[test]
+    fn comment_text_internal_note_with_attachments() {
+        let id = Uuid::nil();
+        let text = comment_text(id, "staff", "internal", "Note", 2);
+        assert!(text.starts_with("<!-- support:"));
+        assert!(text.contains("**İç not (destek paneli)**"));
+        assert!(text.contains("Ekler: 2"));
+    }
+
+    #[test]
+    fn comment_text_staff_public_response() {
+        let id = Uuid::nil();
+        let text = comment_text(id, "staff", "public", "Answer", 0);
+        assert!(text.contains("**Yanıt (destek paneli)**"));
+    }
+
+    #[test]
+    fn backoff_attempts_zero_gives_five_seconds() {
+        assert_eq!(backoff(0), Duration::from_secs(5));
+    }
+
+    #[test]
+    fn backoff_attempts_three_gives_forty_seconds() {
+        assert_eq!(backoff(3), Duration::from_secs(40));
+    }
+
+    #[test]
+    fn backoff_attempts_ten_caps_at_one_hour() {
+        assert_eq!(backoff(10), Duration::from_secs(3600));
+    }
+
+    #[test]
+    fn backoff_attempts_large_still_caps_at_one_hour() {
+        assert_eq!(backoff(100), Duration::from_secs(3600));
+    }
+
+    #[test]
+    #[allow(clippy::unwrap_used)]
+    fn backoff_negative_returns_value_without_panic() {
+        let d = backoff(-1);
+        assert!(d.as_secs() > 0);
+    }
+}
