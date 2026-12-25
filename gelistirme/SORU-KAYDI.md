@@ -180,13 +180,11 @@ Her konuda birinci seçenek önerilendir. Hiçbiri henüz uygulanmadı.
 - **Geri alınabilir:** canlı abonelik için kullanıcı onaylı taşıma sonra eklenebilir; taşınan eski satır denetim kaydındaki mağaza kimliğiyle geri getirilebilir.
 - **Sahip onayı (24.12.2026):** Oğuz kuralı iş kuyruğu oturumunda onayladı (kaynak: #1914, o oturumun 24.12.2026 raporu).
 
-<<<<<<< HEAD
 ## 2026-12-25: K66, iPad görsel testinde kenar çubuğunun adsız sistem kutuları (#1964)
 
 - **Karar (sahip, 25.12.2026, "Evet, muaf tut"):** Uygulama kenar çubuğunun adsız ve kimliksiz sistem kutuları, boyları ne olursa olsun, "pencere içinde" yerleşim kontrolünden muaftır. Düğme, yazı, satır ve diğer bütün öğelerin kontrolü aynen kalır.
 - **Gerekçe:** Bu kutuları uygulama değil sistem çizer. XCTest dokunma noktasını bulamayınca `testMainScreens` yatay ana ekranda duruyordu; Ayarlar ve dikey ekran hiç denetlenmiyordu.
-=======
+
 ## 2026-12-25: K79, deneme süresi ve mod değişimi (E58)
 
 - **Karar (Oğuz, 25.12.2026):** "İlk seçilen mod". Deneme süresi (Ev 3 ay, İşletme 1 ay) çalışma alanının ilk moduna göre sayılır; mod değişince bitiş tarihi değişmez. Uygulama: göç 0293 (`workspaces.trial_mode`).
->>>>>>> origin/main
