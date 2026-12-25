@@ -216,6 +216,15 @@ function Detail({
               </table>
             </div>
           )}
+          <StatusForm
+            key={current.detail.container.id}
+            workspaceId={workspaceId}
+            container={current.detail.container}
+            onDone={() => {
+              setReload((value) => value + 1);
+              onChanged();
+            }}
+          />
           <RetireForm
             workspaceId={workspaceId}
             container={current.detail.container}

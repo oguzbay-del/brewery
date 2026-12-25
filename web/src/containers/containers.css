@@ -140,7 +140,8 @@
 }
 
 .containers__form,
-.containers__retire {
+.containers__retire,
+.containers__status-form {
   display: flex;
   flex-wrap: wrap;
   align-items: center;

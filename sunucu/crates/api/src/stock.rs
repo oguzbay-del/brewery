@@ -364,6 +364,140 @@ pub struct ShoppingFilter {
     pub checked: Option<bool>,
 }
 
+/// The ingredient that a barcode names in this workspace.
+#[derive(Debug, Clone, Serialize, Deserialize, FromRow, ToSchema)]
+pub struct IngredientBarcode {
+    /// GTIN with 14 digits: a shorter code has zeros in front.
+    pub gtin: String,
+    pub ingredient_id: Uuid,
+}
+
+/// Body of `ingredient_barcode_set`.
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+pub struct IngredientBarcodeBody {
+    pub ingredient_id: Uuid,
+}
+
+// --- barcodes -----------------------------------------------------------------------------
+
+/// The 14 digit form of a GTIN-8, -12, -13 or -14 with a correct check digit.
+fn gtin14(code: &str) -> Option<String> {
+    if !matches!(code.len(), 8 | 12 | 13 | 14) || !code.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    let full = format!("{code:0>14}");
+    // GS1: the weights 3 and 1 alternate from the left of the 14 digit form.
+    let sum: u32 = full
+        .bytes()
+        .enumerate()
+        .map(|(i, b)| u32::from(b - b'0') * if i % 2 == 0 { 3 } else { 1 })
+        .sum();
+    sum.is_multiple_of(10).then_some(full)
+}
+
+fn barcode_example() -> Value {
+    json!({"gtin": "04006381333931", "ingredient_id": "0192f1c07a3b7000800000000000000c"})
+}
+
+async fn fetch_barcode(
+    tx: &mut PgConnection,
+    ws: Uuid,
+    gtin: &str,
+) -> ApiResult<IngredientBarcode> {
+    sqlx::query_as(
+        "SELECT b.gtin, b.ingredient_id FROM ingredient_barcodes b \
+         JOIN ingredients i ON i.id = b.ingredient_id AND i.deleted_at IS NULL \
+         WHERE b.workspace_id = $1 AND b.gtin = $2 AND b.deleted_at IS NULL",
+    )
+    .bind(ws)
+    .bind(gtin)
+    .fetch_optional(tx)
+    .await?
+    .ok_or_else(not_found)
+}
+
+/// Finds the ingredient of a barcode. An unknown code, or a code of a deleted ingredient,
+/// answers `404`.
+#[utoipa::path(
+    get,
+    path = "/v1/workspaces/{workspace_id}/ingredient-barcodes/{gtin}",
+    tag = "stock",
+    operation_id = "ingredient_barcode_get",
+    params(
+        ("workspace_id" = Uuid, Path, description = "Workspace"),
+        ("gtin" = String, Path, description = "GTIN-8, -12, -13 or -14 as scanned")
+    ),
+    responses((status = 200, description = "The ingredient of the code", body = IngredientBarcode,
+        example = json!(barcode_example())))
+)]
+pub async fn ingredient_barcode_get(
+    State(state): State<AppState>,
+    ctx: RequestContext,
+    Path((_ws, code)): Path<(Uuid, String)>,
+) -> ApiResult<Json<IngredientBarcode>> {
+    ctx.require(READ_PERMISSION)?;
+    let ws = workspace(&ctx)?;
+    let gtin = gtin14(&code).ok_or_else(|| issue("gtin", "invalid_value"))?;
+    let mut tx = ctx.begin(&state.db).await?;
+    Ok(Json(fetch_barcode(&mut tx, ws, &gtin).await?))
+}
+
+/// Links a barcode to an ingredient of the workspace or of the shared library. A code that has
+/// another ingredient moves to the new one.
+#[utoipa::path(
+    put,
+    path = "/v1/workspaces/{workspace_id}/ingredient-barcodes/{gtin}",
+    tag = "stock",
+    operation_id = "ingredient_barcode_set",
+    params(
+        ("workspace_id" = Uuid, Path, description = "Workspace"),
+        ("gtin" = String, Path, description = "GTIN-8, -12, -13 or -14 as scanned")
+    ),
+    request_body = IngredientBarcodeBody,
+    responses((status = 200, description = "The stored link", body = IngredientBarcode,
+        example = json!(barcode_example())))
+)]
+pub async fn ingredient_barcode_set(
+    State(state): State<AppState>,
+    ctx: RequestContext,
+    Path((_ws, code)): Path<(Uuid, String)>,
+    ApiJson(body): ApiJson<IngredientBarcodeBody>,
+) -> ApiResult<Json<IngredientBarcode>> {
+    ctx.require(MOVE_PERMISSION)?;
+    let ws = workspace(&ctx)?;
+    let user = ctx.identity.user_id;
+    let gtin = gtin14(&code).ok_or_else(|| issue("gtin", "invalid_value"))?;
+    let mut tx = ctx.begin(&state.db).await?;
+    // RLS shows only the shared library and the workspace: a foreign ingredient is unknown.
+    let known: Option<i32> =
+        sqlx::query_scalar("SELECT 1 FROM ingredients WHERE id = $1 AND deleted_at IS NULL")
+            .bind(body.ingredient_id)
+            .fetch_optional(&mut *tx)
+            .await?;
+    if known.is_none() {
+        return Err(issue("/ingredient_id", "not_found"));
+    }
+    sqlx::query(
+        "INSERT INTO ingredient_barcodes \
+             (id, workspace_id, gtin, ingredient_id, created_by, updated_by) \
+         VALUES ($1, $2, $3, $4, $5, $5) \
+         ON CONFLICT (workspace_id, gtin) DO UPDATE \
+         SET ingredient_id = EXCLUDED.ingredient_id, deleted_at = NULL, \
+             updated_by = EXCLUDED.updated_by",
+    )
+    .bind(Uuid::now_v7())
+    .bind(ws)
+    .bind(&gtin)
+    .bind(body.ingredient_id)
+    .bind(user)
+    .execute(&mut *tx)
+    .await
+    .map_err(constraint_error)?;
+    let row = fetch_barcode(&mut tx, ws, &gtin).await?;
+    tx.commit().await?;
+    Ok(Json(row))
+}
+
 // --- helpers ------------------------------------------------------------------------------
 
 fn constraint_error(e: sqlx::Error) -> ApiError {
@@ -1705,6 +1839,10 @@ pub fn routes(state: &AppState) -> Router<AppState> {
         .route(&format!("{WS}/stock/lots/{{id}}/trace"), get(lot_trace_get))
         .route(&format!("{WS}/shopping-list"), get(shopping_list))
         .route(
+            &format!("{WS}/ingredient-barcodes/{{gtin}}"),
+            get(ingredient_barcode_get).put(ingredient_barcode_set),
+        )
+        .route(
             &format!("{WS}/shopping-list/{{id}}"),
             axum::routing::patch(shopping_update).delete(shopping_delete),
         );
@@ -1927,6 +2065,13 @@ mod spec {
             Some(Concurrency::Append),
             CREATE,
         ),
+        file_op("ingredient_barcode_get", Some("recipe.view"), None, LIST),
+        file_op(
+            "ingredient_barcode_set",
+            Some("stock.move"),
+            Some(Concurrency::FieldLww),
+            UPDATE,
+        ),
         file_op("shopping_list", Some("recipe.view"), None, LIST),
         file_op(
             "shopping_from_recipe",
@@ -1959,6 +2104,8 @@ mod spec {
 #[derive(Debug, utoipa::OpenApi)]
 #[openapi(
     paths(
+        ingredient_barcode_get,
+        ingredient_barcode_set,
         stock_lot_list,
         stock_lot_get,
         stock_lot_update,
@@ -1975,6 +2122,8 @@ mod spec {
         stock_correction_create
     ),
     components(schemas(
+        IngredientBarcode,
+        IngredientBarcodeBody,
         StockLot,
         StockMovement,
         LotTrace,
@@ -2008,3 +2157,19 @@ pub const MODULE: crate::modules::Module = crate::modules::Module {
     operations: spec::OPERATIONS,
     openapi: <ModuleDoc as utoipa::OpenApi>::openapi,
 };
+
+#[cfg(test)]
+mod barcode_tests {
+    use super::gtin14;
+
+    #[test]
+    fn gtin14_pads_and_checks_the_digit() {
+        assert_eq!(gtin14("4006381333931").as_deref(), Some("04006381333931"));
+        assert_eq!(gtin14("036000291452").as_deref(), Some("00036000291452"));
+        assert_eq!(gtin14("96385074").as_deref(), Some("00000096385074"));
+        assert_eq!(gtin14("4006381333932"), None);
+        assert_eq!(gtin14("400638133393"), None);
+        assert_eq!(gtin14("40063813339a1"), None);
+        assert_eq!(gtin14(""), None);
+    }
+}

@@ -130,6 +130,10 @@ impl Source {
     }
 }
 
+/// Prefix of the delivery id of an App Store `REFUND_REVERSED` notification. Such an update
+/// applies only to the transaction that the subscription still holds (#2093).
+pub const REFUND_REVERSED_PREFIX: &str = "reversed:";
+
 /// What a notification changes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]

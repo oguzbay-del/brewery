@@ -3,7 +3,7 @@ import { ApiError } from '../api/errors';
 import { resolveLocale } from '../i18n/catalog';
 import { useTranslate } from '../i18n/useText';
 import { ModuleWriteButton } from '../modules/ModuleGate';
-import { changeStatus, type Container } from './api';
+import { changeStatus, setContainerStatus, type Container } from './api';
 
 /** `filled` needs a packaging run, and `retired` has its own form. */
 const TARGETS = ['clean', 'out', 'dirty', 'maintenance'] as const;
@@ -24,8 +24,8 @@ const TEXTS = {
 };
 
 /**
- * Changes the status of a scanned container. The server finds the container by the scanned code
- * (not by the serial number), so this form shows only after a scan.
+ * Changes the status of a container. After a scan the server finds the container by the scanned
+ * code. Without a code (the detail view) the request names the container.
  */
 export function StatusForm({
   workspaceId,
@@ -34,7 +34,7 @@ export function StatusForm({
   onDone,
 }: {
   workspaceId: string;
-  code: string;
+  code?: string;
   container: Container;
   onDone: (container: Container) => void;
 }) {
@@ -58,7 +58,12 @@ export function StatusForm({
     setBusy(true);
     setResult(null);
     const text = note.trim();
-    changeStatus(workspaceId, { code, status: selected, ...(text ? { note: text } : {}) })
+    const body = { status: selected, ...(text ? { note: text } : {}) };
+    const request =
+      code === undefined
+        ? setContainerStatus(workspaceId, container.id, body)
+        : changeStatus(workspaceId, { code, ...body });
+    request
       .then(
         (changed) => {
           setNote('');
@@ -73,7 +78,7 @@ export function StatusForm({
   };
 
   return (
-    <div className="containers__retire">
+    <div className="containers__status-form">
       <label htmlFor={statusId}>{texts.status}</label>
       <select
         id={statusId}
