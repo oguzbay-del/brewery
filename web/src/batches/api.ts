@@ -23,6 +23,8 @@ export type BatchSummaryData = {
     code: string;
     version?: number;
     tasting_note?: string | null;
+    recipe_id?: string;
+    recipe_version_id?: string;
   };
   plan?: Record<string, unknown>;
   actual?: Record<string, unknown>;

@@ -6,6 +6,8 @@ export type CipRunList = components['schemas']['CipRunList'];
 export type CipRunBody = components['schemas']['CipRunBody'];
 export type PackagingRun = components['schemas']['PackagingRun'];
 export type PackagingRunBody = components['schemas']['PackagingRunBody'];
+export type Batch = components['schemas']['Batch'];
+export type PackageType = components['schemas']['PackageType'];
 
 type CipRunListQuery = NonNullable<operations['cip_log_list']['parameters']['query']>;
 
@@ -97,4 +99,26 @@ export function createPackagingRun(
     body,
     signal,
   });
+}
+
+/** All batches of the workspace for the packaging form, newest first. */
+export async function listBatches(workspaceId: string, signal?: AbortSignal): Promise<Batch[]> {
+  const path = `/v1/workspaces/${encodeURIComponent(workspaceId)}/batches?limit=200&sort=-id`;
+  const items: Batch[] = [];
+  let cursor: string | null | undefined;
+  do {
+    const next = cursor ? `${path}&cursor=${encodeURIComponent(cursor)}` : path;
+    const page = await apiFetch<components['schemas']['Page_Batch']>(next, { signal });
+    items.push(...page.items);
+    cursor = page.next_cursor;
+  } while (cursor);
+  return items;
+}
+
+export function listPackageTypes(
+  workspaceId: string,
+  signal?: AbortSignal,
+): Promise<components['schemas']['PackageTypeList']> {
+  const path = `/v1/workspaces/${encodeURIComponent(workspaceId)}/package-types`;
+  return apiFetch(path, { signal });
 }

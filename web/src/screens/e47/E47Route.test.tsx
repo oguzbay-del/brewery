@@ -4,6 +4,10 @@ import { ApiError } from '../../api/errors';
 
 const api = vi.hoisted(() => ({ getRecipeVersion: vi.fn(), scaleRecipeVersion: vi.fn() }));
 vi.mock('./api', () => api);
+const equipment = vi.hoisted(() => ({
+  listEquipment: vi.fn(() => Promise.resolve({ items: [] as { id: string; name: string }[] })),
+}));
+vi.mock('../../equipment/api', () => equipment);
 const adjust = vi.hoisted(() => ({
   adjustRecipeVersion: vi.fn(),
   getVersionWithEtag: vi.fn(() => Promise.reject(new Error('not loaded'))),
@@ -41,10 +45,28 @@ async function setFactor(value: string): Promise<void> {
 afterEach(() => {
   cleanup();
   vi.resetAllMocks();
+  equipment.listEquipment.mockResolvedValue({ items: [] });
   adjust.getVersionWithEtag.mockRejectedValue(new Error('not loaded'));
 });
 
 describe('E47Route', () => {
+  it('sends the equipment and the mode without a value, and clears the old preview', async () => {
+    equipment.listEquipment.mockResolvedValue({ items: [{ id: 'eq-1', name: 'HERMS' }] });
+    api.getRecipeVersion.mockResolvedValue(version);
+    api.scaleRecipeVersion.mockResolvedValue(scaled);
+    view();
+    fireEvent.click(await screen.findByRole('button', { name: new RegExp(text.equipment) }));
+    fireEvent.click(await screen.findByRole('option', { name: 'HERMS' }));
+    fireEvent.click(screen.getByRole('button', { name: text.preview }));
+    expect(await screen.findByText('8 kg')).toBeInTheDocument();
+    expect(api.scaleRecipeVersion.mock.calls[0]?.[2]).toEqual({
+      equipment_id: 'eq-1',
+      mode: 'target',
+    });
+    fireEvent.click(screen.getByRole('radio', { name: text.ratioMode }));
+    expect(screen.queryByText('8 kg')).not.toBeInTheDocument();
+  });
+
   it('shows server-scaled values without client rounding', async () => {
     api.getRecipeVersion.mockResolvedValue(version);
     api.scaleRecipeVersion.mockResolvedValue(scaled);

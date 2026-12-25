@@ -2,8 +2,9 @@ import { useEffect, useState } from 'react';
 import { ApiError } from '../../api/errors';
 import { useLocale } from '../../i18n/locale';
 import { useTranslate } from '../../i18n/useText';
-import { listCipRuns, type CipRun } from './api';
-import { E22Screen, type E22CipRecord } from './E22Screen';
+import { listCipRuns, type CipRun, type PackagingRun } from './api';
+import { E22Screen, type E22CipRecord, type E22PackageRecord } from './E22Screen';
+import { PackagingForm } from './PackagingForm';
 import { e22Text } from './text';
 
 export interface E22RouteProps {
@@ -50,6 +51,12 @@ function E22Content({ workspaceId, vesselId, canWrite }: E22RouteProps) {
   const text = e22Text(translate);
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
   const [attempt, setAttempt] = useState(0);
+  // The API has no list of packaging runs, so the panel shows the run made on this screen.
+  const [packed, setPacked] = useState<{
+    run: PackagingRun;
+    batch: string;
+    packageType: string;
+  } | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -97,11 +104,50 @@ function E22Content({ workspaceId, vesselId, canWrite }: E22RouteProps) {
       }
     : null;
 
+  const liters = (value: number) => `${number(value)} L`;
+  const fact = (id: string, value: string) => ({
+    id,
+    label: translate(`ui.cip.${id}`),
+    value,
+  });
+  const packaging: E22PackageRecord | null = packed
+    ? {
+        subtitle: packed.batch,
+        lotCode: '',
+        lines: [
+          {
+            id: packed.run.id,
+            format: packed.packageType,
+            count: number(packed.run.filled_count),
+            volume: liters(packed.run.filled_volume),
+          },
+        ],
+        facts: [
+          fact('run_planned', liters(packed.run.planned_volume)),
+          fact('run_filled_count', number(packed.run.filled_count)),
+          fact('run_filled_volume', liters(packed.run.filled_volume)),
+          fact('loss', liters(packed.run.loss_volume)),
+          fact('run_containers', number(packed.run.container_ids.length)),
+          fact('run_created_at', date(packed.run.created_at)),
+          fact('run_id', packed.run.id),
+        ],
+      }
+    : null;
+
   return (
     <E22Screen
       text={text}
       state={load.kind}
       cip={cip}
+      packaging={packaging}
+      packagingForm={
+        canWrite ? (
+          <PackagingForm
+            workspaceId={workspaceId}
+            onCreated={(created, names) => setPacked({ run: created, ...names })}
+          />
+        ) : undefined
+      }
       workspaceId={canWrite ? workspaceId : undefined}
       cipTarget={vesselId ? { kind: 'vessel', id: vesselId } : undefined}
       onCipRunCreated={(created) =>

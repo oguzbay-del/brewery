@@ -1,5 +1,6 @@
 import { resolveLocale } from '../../i18n/catalog';
 import type { E21Text } from './E21Screen';
+import type { LabResultFormText } from './LabResultForm';
 
 export type E21Locale = 'tr' | 'en';
 
@@ -7,6 +8,9 @@ export interface E21RouteText extends E21Text {
   parameters: Record<string, string>;
   actionFailed: string;
   actionForbidden: string;
+  labForm: LabResultFormText;
+  labSaveFailed: string;
+  labSaveForbidden: string;
 }
 
 const text: Record<E21Locale, E21RouteText> = {
@@ -56,6 +60,19 @@ const text: Record<E21Locale, E21RouteText> = {
     parameters: { og: 'OG', fg: 'FG', abv: 'ABV', ibu: 'IBU', color: 'Color', ph: 'pH' },
     actionFailed: 'The decision could not be saved. Try again.',
     actionForbidden: 'You cannot record a release decision.',
+    labForm: {
+      title: 'Add a laboratory result',
+      parameter: 'Parameter',
+      value: 'Value',
+      method: 'Method',
+      methods: { in_house: 'In house', lab: 'Laboratory', tasting: 'Tasting' },
+      date: 'Measured on',
+      note: 'Note',
+      save: 'Save result',
+      valueRequired: 'Enter a value and a date.',
+    },
+    labSaveFailed: 'The result could not be saved. Check the value and try again.',
+    labSaveForbidden: 'You cannot record laboratory results.',
   },
   tr: {
     title: 'Kalite ve serbest bırakma',
@@ -109,6 +126,19 @@ const text: Record<E21Locale, E21RouteText> = {
     parameters: { og: 'OG', fg: 'FG', abv: 'ABV', ibu: 'IBU', color: 'Renk', ph: 'pH' },
     actionFailed: 'Karar kaydedilemedi. Yeniden deneyin.',
     actionForbidden: 'Serbest bırakma kararı kaydetme yetkiniz yok.',
+    labForm: {
+      title: 'Laboratuvar sonucu ekle',
+      parameter: 'Parametre',
+      value: 'Değer',
+      method: 'Yöntem',
+      methods: { in_house: 'İşletme içi', lab: 'Laboratuvar', tasting: 'Tadım' },
+      date: 'Ölçüm günü',
+      note: 'Not',
+      save: 'Sonucu kaydet',
+      valueRequired: 'Bir değer ve tarih girin.',
+    },
+    labSaveFailed: 'Sonuç kaydedilemedi. Değeri kontrol edip yeniden deneyin.',
+    labSaveForbidden: 'Laboratuvar sonucu kaydetme yetkiniz yok.',
   },
 };
 

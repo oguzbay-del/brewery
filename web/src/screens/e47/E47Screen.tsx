@@ -4,6 +4,7 @@ import {
   DataTable,
   NumberField,
   SegmentedControl,
+  SelectField,
   StateView,
   SummaryCard,
   type DataTableColumn,
@@ -18,6 +19,23 @@ export interface E47ScreenState {
 }
 
 export type E47Mode = 'factor' | 'volume';
+export type E47EquipmentMode = 'target' | 'ratio';
+
+/** The option value of "no equipment change". An equipment id is never this text. */
+export const NO_EQUIPMENT = 'none';
+
+export interface E47EquipmentProps {
+  label: string;
+  noneLabel: string;
+  modeLabel: string;
+  targetModeLabel: string;
+  ratioModeLabel: string;
+  options: { value: string; label: string }[];
+  value: string;
+  onChange: (value: string) => void;
+  mode: E47EquipmentMode;
+  onModeChange: (mode: E47EquipmentMode) => void;
+}
 
 /** Scaled values come from the server. The client does not compute or round them. */
 export interface E47Line {
@@ -43,6 +61,8 @@ export interface E47ScreenProps {
   value: number | null;
   onValueChange: (value: number | null) => void;
   valueError?: string;
+  /** Target equipment. Not shown when the workspace has no profile. */
+  equipment?: E47EquipmentProps;
   previewLabel: string;
   onPreview: () => void;
   isPreviewing?: boolean;
@@ -56,7 +76,7 @@ export interface E47ScreenProps {
 }
 
 export function E47Screen(props: E47ScreenProps) {
-  const { state, mode } = props;
+  const { state, mode, equipment } = props;
   const columns: DataTableColumn<E47Line>[] = [
     { id: 'name', header: props.nameHeader, isRowHeader: true, render: (line) => line.name },
     {
@@ -107,6 +127,28 @@ export function E47Screen(props: E47ScreenProps) {
               errorMessage={props.valueError}
               isInvalid={Boolean(props.valueError)}
             />
+            {equipment && (
+              <SelectField
+                label={equipment.label}
+                options={[
+                  { value: NO_EQUIPMENT, label: equipment.noneLabel },
+                  ...equipment.options,
+                ]}
+                value={equipment.value}
+                onChange={equipment.onChange}
+              />
+            )}
+            {equipment && equipment.value !== NO_EQUIPMENT && (
+              <SegmentedControl
+                label={equipment.modeLabel}
+                options={[
+                  { value: 'target', label: equipment.targetModeLabel },
+                  { value: 'ratio', label: equipment.ratioModeLabel },
+                ]}
+                value={equipment.mode}
+                onChange={(next) => equipment.onModeChange(next as E47EquipmentMode)}
+              />
+            )}
             <div>
               <Button type="submit" isDisabled={props.isPreviewing}>
                 {props.previewLabel}

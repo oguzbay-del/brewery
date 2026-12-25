@@ -24,7 +24,7 @@ import {
 } from './navigation';
 import { ScreenRouteContent } from './ScreenRouteContent';
 import { matchSignInHash, SIGNIN_HASH } from './signInLink';
-import { SignedOutRedirect } from '../workspace/WorkspaceGate';
+import { SignedOutRedirect, WorkspaceStatus } from '../workspace/WorkspaceGate';
 import { matchScreenRoute } from './screenRoutes';
 import { useNavAccess } from './navAccess';
 
@@ -200,6 +200,26 @@ function RouteHeader({ title, route }: { title: string; route: AppRoute }) {
   );
 }
 
+/**
+ * Home. A user without a workspace gets the workspace setup (E10) here, because each new user
+ * starts on this route. The setup draws its own heading.
+ */
+function HomeRoute({ title }: { title: string }) {
+  const workspace = useWorkspace();
+  if (workspace.status === 'empty') return <WorkspaceStatus />;
+  return (
+    <section aria-labelledby="app-route-heading">
+      <SignedOutRedirect />
+      <RouteHeader title={title} route="/" />
+      <ModuleNotice />
+      <ModuleGate moduleId={ROUTE_MODULES['/']}>
+        <AgentInbox />
+        <HomeShoppingList />
+      </ModuleGate>
+    </section>
+  );
+}
+
 function RouteSwitch({ labels }: { labels: ShellLabels }) {
   const hash = useHashLocation();
   // Sign-in needs no workspace and no module, so it renders outside ModuleGate.
@@ -257,6 +277,8 @@ function RouteSwitch({ labels }: { labels: ShellLabels }) {
     '/settings': labels.settings,
   };
 
+  if (!wp01Match && !screenMatch && route === '/') return <HomeRoute title={title[route]} />;
+
   return (
     <section
       aria-labelledby={!wp01Match && !screenMatch && !ownHeading ? 'app-route-heading' : undefined}
@@ -285,12 +307,6 @@ function RouteSwitch({ labels }: { labels: ShellLabels }) {
       ) : (
         <>
           <ModuleGate moduleId={ROUTE_MODULES[route]}>
-            {route === '/' && (
-              <>
-                <AgentInbox />
-                <HomeShoppingList />
-              </>
-            )}
             {route === '/recipes' && (
               <Lazy heading={title[route]}>
                 <RecipesRoute />

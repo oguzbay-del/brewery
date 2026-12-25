@@ -2,6 +2,8 @@
 //! Environment: `WEB_ROOT` (default `/srv/web`), `WEB_PORT` (default `8080`).
 //! `APPLE_TEAM_ID` and `IOS_BUNDLE_ID` turn on the Apple app site association file
 //! (universal link for the e-mail sign-in link). Without them that path is `404`.
+//! `S3_PUBLIC_ENDPOINT` (else `S3_ENDPOINT`) is the object store that the content security
+//! policy lets the page upload files to. Without them the page cannot upload files.
 
 use std::net::SocketAddr;
 use std::path::PathBuf;
@@ -20,7 +22,11 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             "apple-app-site-association off: APPLE_TEAM_ID or IOS_BUNDLE_ID unset or invalid"
         );
     }
-    let app = web_static::router_with_app_links(root, app_links);
+    let object_store = web_static::ObjectStoreOrigin::from_lookup(|k| std::env::var(k).ok());
+    if object_store.is_none() {
+        tracing::info!("file uploads off: S3_PUBLIC_ENDPOINT and S3_ENDPOINT unset or invalid");
+    }
+    let app = web_static::router_with(root, app_links, object_store.as_ref());
     let addr = SocketAddr::from(([0, 0, 0, 0], port));
     let listener = tokio::net::TcpListener::bind(addr).await?;
     tracing::info!(%addr, "web-static listening");

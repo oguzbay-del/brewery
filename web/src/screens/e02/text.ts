@@ -3,6 +3,8 @@ import { resolveLocale } from '../../i18n/catalog';
 export type E02Locale = 'tr' | 'en';
 
 export interface E02Text {
+  /** Screen heading while the recipe name is not known. */
+  title: string;
   editHeading: string;
   loadingDraft: string;
   draftLoadFailed: string;
@@ -50,6 +52,7 @@ export interface E02Text {
 
 const text: Record<E02Locale, E02Text> = {
   en: {
+    title: 'Recipe',
     editHeading: 'Edit the recipe',
     loadingDraft: 'Loading the draft…',
     draftLoadFailed: 'The draft could not be loaded.',
@@ -94,6 +97,7 @@ const text: Record<E02Locale, E02Text> = {
     inStock: 'In stock',
   },
   tr: {
+    title: 'Tarif',
     editHeading: 'Tarifi düzenle',
     loadingDraft: 'Taslak yükleniyor…',
     draftLoadFailed: 'Taslak yüklenemedi.',

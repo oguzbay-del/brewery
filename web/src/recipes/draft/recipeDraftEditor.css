@@ -130,8 +130,8 @@
 }
 
 .recipe-draft-editor__actions button[type='submit'] {
-  border-color: var(--tint);
-  background: var(--tint);
+  border-color: var(--tint-fill);
+  background: var(--tint-fill);
   color: var(--tint-ink);
   font-weight: 600;
 }

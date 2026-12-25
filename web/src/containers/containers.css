@@ -44,6 +44,14 @@
   height: 24px;
 }
 
+/* The label is the tap target of the checkbox. */
+.containers__select {
+  display: grid;
+  place-items: center;
+  inline-size: var(--tap-min);
+  block-size: var(--tap-min);
+}
+
 .containers button[aria-pressed='true'] {
   border-color: var(--tint);
   color: var(--tint);

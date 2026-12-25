@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { stockReceivingLabels } from '../../i18n/productScreenLabels';
 import { useTranslate } from '../../i18n/useText';
 import { listIngredients } from '../../inventory/api';
-import { StateView } from '../../kit';
+import { Button, StateView } from '../../kit';
 import StockReceiving, { type StockIngredientOption } from './StockReceiving';
 
 export interface StockReceivingRouteProps {
@@ -69,9 +69,9 @@ export default function StockReceivingRoute({
         kind="error"
         title={labels.loadError}
         action={
-          <button type="button" onClick={() => setAttempt((value) => value + 1)}>
+          <Button variant="secondary" onPress={() => setAttempt((value) => value + 1)}>
             {labels.retry}
-          </button>
+          </Button>
         }
       />
     );

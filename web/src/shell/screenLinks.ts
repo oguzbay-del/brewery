@@ -78,6 +78,11 @@ export function paperTransferHash(batchId: string): string {
   return `#/batches/${encodeURIComponent(batchId)}/paper`;
 }
 
+/** The hash route of the printable brew sheet of a batch (E05). */
+export function brewSheetHash(batchId: string): string {
+  return `#/batches/${encodeURIComponent(batchId)}/brew-sheet`;
+}
+
 /** The hash route of the ingredient deviations of a batch (E43). */
 export function batchDeviationsHash(batchId: string): string {
   return `#/batches/${encodeURIComponent(batchId)}/deviations`;

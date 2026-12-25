@@ -113,6 +113,8 @@ export interface E22ScreenProps {
   cipTarget?: E22CipTarget;
   /** Called after the server stored a CIP run. */
   onCipRunCreated?: (run: CipRun) => void;
+  /** The form of a new packaging run. It shows under the packaging record. */
+  packagingForm?: ReactNode;
 }
 
 function parseNullableNumber(value: string): number | null {
@@ -150,6 +152,7 @@ export function E22Screen(props: E22ScreenProps) {
     workspaceId,
     cipTarget,
     onCipRunCreated,
+    packagingForm,
   } = props;
 
   const [program, setProgram] = useState('');
@@ -375,23 +378,28 @@ export function E22Screen(props: E22ScreenProps) {
           />
           {packaging && packaging.lines.length > 0 && (
             <>
-              <TextField
-                label={text.lotLabel}
-                value={packaging.lotCode}
-                onChange={onLotCodeChange}
-                isReadOnly={!onLotCodeChange}
-              />
+              {(packaging.lotCode !== '' || onLotCodeChange) && (
+                <TextField
+                  label={text.lotLabel}
+                  value={packaging.lotCode}
+                  onChange={onLotCodeChange}
+                  isReadOnly={!onLotCodeChange}
+                />
+              )}
               <Facts facts={packaging.facts} />
-              <div className="e22-actions">
-                <Button variant="secondary" size="sm" onPress={onLabelInfo}>
-                  {text.labelInfoAction}
-                </Button>
-                <Button variant="secondary" size="sm" onPress={onPrint}>
-                  {text.printAction}
-                </Button>
-              </div>
+              {(onLabelInfo || onPrint) && (
+                <div className="e22-actions">
+                  <Button variant="secondary" size="sm" onPress={onLabelInfo}>
+                    {text.labelInfoAction}
+                  </Button>
+                  <Button variant="secondary" size="sm" onPress={onPrint}>
+                    {text.printAction}
+                  </Button>
+                </div>
+              )}
             </>
           )}
+          {packagingForm}
         </section>
       </div>
     </div>

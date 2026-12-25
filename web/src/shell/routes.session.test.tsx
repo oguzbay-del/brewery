@@ -77,6 +77,19 @@ describe('RouteContent without a session', () => {
   });
 });
 
+describe('RouteContent without a workspace', () => {
+  it('shows the workspace setup on Home', async () => {
+    apiFetch.mockImplementation((path: string) =>
+      Promise.resolve(path === '/v1/me/session' ? { workspaces: [] } : { items: [] }),
+    );
+    window.location.hash = '#/';
+    renderRoutes();
+
+    expect(await screen.findByRole('heading', { name: 'Set up your workspace' })).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Home' })).toBeNull();
+  });
+});
+
 describe('RouteContent /recipes', () => {
   it('shows the recipe list of the workspace', async () => {
     apiFetch.mockImplementation((path: string) => {
