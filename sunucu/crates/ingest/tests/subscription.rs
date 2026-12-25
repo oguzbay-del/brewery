@@ -279,7 +279,40 @@ async fn purchase_renewal_and_refund(base: PgPool) {
             .await,
         3
     );
+
+    // Apple reverses the refund: the same period gives access again.
+    let mut reversed = w.note("n-reversed", "REFUND_REVERSED", t + 3000, t + 60 * DAY_MS);
+    reversed.transaction_id = Some("n-renew-tx".to_owned());
+    let reversed = w.pki.notification(&reversed);
+    assert_eq!(w.post(&reversed).await.0, StatusCode::OK);
+    w.settle(4).await;
+    let a = w.access().await;
+    assert_eq!(
+        (a.level, a.source),
+        (AccessLevel::Full, AccessSource::Subscription)
+    );
     w.finish().await;
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn a_reversed_refund_of_an_old_transaction_changes_nothing(base: PgPool) {
+    let ws = workspace(&base).await;
+    let worker = pool_as(&base, "app_worker").await;
+    let reversal = |tx: &str| {
+        let mut u = store_update(ws, UpdateKind::Active, 1000, 60);
+        u.notification_id = format!("reversed:{}:tx:{tx}", Uuid::now_v7());
+        u
+    };
+    let current = of_transaction(store_update(ws, UpdateKind::Active, 5000, 30), "t2");
+    assert!(apply_as_worker(&worker, &current).await);
+    let refund = of_transaction(store_update(ws, UpdateKind::Refunded, 4000, 30), "t2");
+    assert!(apply_as_worker(&worker, &refund).await);
+
+    // T1 is not the transaction of the row.
+    assert!(!apply_as_worker(&worker, &reversal("t1")).await);
+    assert_eq!(scalar(&base, ACTIVE, ws).await, 0);
+    assert!(apply_as_worker(&worker, &reversal("t2")).await);
+    assert_eq!(scalar(&base, ACTIVE, ws).await, 1);
 }
 
 #[sqlx::test(migrator = "db::MIGRATOR")]
