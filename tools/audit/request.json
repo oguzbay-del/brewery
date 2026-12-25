@@ -1,24 +1,13 @@
 {
  "sha": "a9fff8b2425c3a5dabeee5e256740c7623e0e155",
- "run": 4,
+ "run": 5,
  "jobs": [
   {
-   "id": "07-api",
-   "focus": "API contracts: consistency of routes, errors, pagination, idempotency, versioning, and contract drift between proto, server and web client.",
+   "id": "05-web",
+   "focus": "React web app: component duplication, oversized components, state handling, error handling, real defects.",
    "globs": [
-    "sunucu/crates/api/src/routes.rs",
-    "sunucu/crates/api/src/openapi.rs",
-    "sunucu/crates/api/src/pagination.rs",
-    "sunucu/crates/api/src/error.rs",
-    "sunucu/crates/api/src/request.rs",
-    "sunucu/crates/api/src/idempotency.rs",
-    "sunucu/crates/api/src/concurrency.rs",
-    "sunucu/crates/api/src/app_version.rs",
-    "sunucu/crates/api/src/api_gaps.rs",
-    "sozlesme/proto/*.proto",
-    "sozlesme/openapi/*.md",
-    "sozlesme/katalog/uret.py",
-    "web/src/api/*.ts"
+    "web/src/*.ts",
+    "web/src/*.tsx"
    ],
    "exclude": [
     "*/tests/*",
@@ -34,48 +23,12 @@
    "max_chunks": 12
   },
   {
-   "id": "10-architecture",
-   "focus": "Architecture: layer violations, dependency cycles, dead code, cross-module duplication, boundaries between crates and web modules.",
+   "id": "06-ios",
+   "focus": "SwiftUI iOS/iPadOS app: duplication, oversized views, state handling, error handling, real defects.",
    "globs": [
-    "sunucu/Cargo.toml",
-    "sunucu/crates/*/Cargo.toml",
-    "sunucu/crates/*/src/lib.rs",
-    "sunucu/crates/*/src/main.rs",
-    "web/eslint.config.js",
-    "web/src/App.tsx",
-    "web/src/router/*.ts*",
-    "web/src/modules/*.ts*",
-    "belgeler/dongu/*.py"
-   ],
-   "exclude": [
-    "*/tests/*",
-    "*/tests.rs",
-    "*_test.rs",
-    "*_tests.rs",
-    "*.test.ts",
-    "*.test.tsx",
-    "*/test_*.py"
-   ],
-   "sort": "",
-   "per_chunk": 3,
-   "max_chunks": 12
-  },
-  {
-   "id": "01-backend",
-   "focus": "Rust backend (API, worker, domain modules): duplication, complexity, module boundaries, real defects.",
-   "globs": [
-    "sunucu/crates/api/src/*.rs",
-    "sunucu/crates/worker/src/*.rs",
-    "sunucu/crates/common/src/*.rs",
-    "sunucu/crates/billing/src/*.rs",
-    "sunucu/crates/support/src/*.rs",
-    "sunucu/crates/notifier/src/*.rs",
-    "sunucu/crates/storage/src/*.rs",
-    "sunucu/crates/events/src/*.rs",
-    "sunucu/crates/ingest/src/*.rs",
-    "sunucu/crates/devices/src/*.rs",
-    "sunucu/crates/apple-auth/src/*.rs",
-    "sunucu/crates/interchange/src/*.rs"
+    "ios/Demleme/*.swift",
+    "ios/DemlemeWidgets/*.swift",
+    "ios/DemlemeIntents/*.swift"
    ],
    "exclude": [
     "*/tests/*",
@@ -91,73 +44,19 @@
    "max_chunks": 12
   },
   {
-   "id": "02-engine",
-   "focus": "Rust calculation engine: formula duplication, coupling, impure functions, parity risks, numeric defects.",
+   "id": "08-tests",
+   "focus": "Test code: duplicated fixtures and helpers, flaky patterns (sleeps, time, order dependence), weak assertions, skipped tests.",
    "globs": [
-    "sunucu/crates/engine/src/*.rs",
-    "sunucu/crates/engine-service/src/*.rs",
-    "sunucu/crates/engine-client/src/*.rs"
+    "sunucu/crates/*/tests/*.rs",
+    "sunucu/crates/api/src/*tests*.rs",
+    "web/e2e/*.spec.ts",
+    "web/src/*.test.tsx",
+    "ios/DemlemeUITests/*.swift",
+    "ios/DemlemeTests/*.swift",
+    "web/playwright.config.ts",
+    ".circleci/test-suites.yml"
    ],
-   "exclude": [
-    "*/tests/*",
-    "*/tests.rs",
-    "*_test.rs",
-    "*_tests.rs",
-    "*.test.ts",
-    "*.test.tsx",
-    "*/test_*.py"
-   ],
-   "sort": "size",
-   "per_chunk": 3,
-   "max_chunks": 12
-  },
-  {
-   "id": "03-database",
-   "focus": "PostgreSQL migrations and data access: schema, indexes, constraints, RLS, queries, transaction safety.",
-   "globs": [
-    "sunucu/crates/db/src/*.rs",
-    "sunucu/migrations/*.sql"
-   ],
-   "exclude": [
-    "*/tests/*",
-    "*/tests.rs",
-    "*_test.rs",
-    "*_tests.rs",
-    "*.test.ts",
-    "*.test.tsx",
-    "*/test_*.py"
-   ],
-   "sort": "size",
-   "per_chunk": 3,
-   "max_chunks": 12
-  },
-  {
-   "id": "04-security",
-   "focus": "Security review: authentication, authorization, tenant isolation, webhooks, secrets, input validation, network policy.",
-   "globs": [
-    "sunucu/crates/api/src/*auth*",
-    "sunucu/crates/api/src/*step_up*",
-    "sunucu/crates/api/src/*account_deletion*",
-    "sunucu/crates/api/src/internal*",
-    "sunucu/crates/api/src/*billing*",
-    "sunucu/crates/api/src/*webhook*",
-    "sunucu/crates/api/src/*support_access*",
-    "sunucu/crates/api/src/*ratelimit*",
-    "sunucu/crates/api/src/*files.rs",
-    "sunucu/crates/api/src/mcp/*.rs",
-    "sunucu/crates/support/src/webhook.rs",
-    "sunucu/crates/apple-auth/src/*.rs",
-    "altyapi/k8s/base/*.yaml"
-   ],
-   "exclude": [
-    "*/tests/*",
-    "*/tests.rs",
-    "*_test.rs",
-    "*_tests.rs",
-    "*.test.ts",
-    "*.test.tsx",
-    "*/test_*.py"
-   ],
+   "exclude": [],
    "sort": "size",
    "per_chunk": 3,
    "max_chunks": 12
