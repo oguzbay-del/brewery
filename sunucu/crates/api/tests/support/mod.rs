@@ -57,12 +57,19 @@ pub async fn app_pool(base: &PgPool) -> PgPool {
 }
 
 pub async fn insert_workspace(base: &PgPool, ws: Uuid) {
+    insert_workspace_in(base, ws, "business").await;
+}
+
+/// A workspace that starts in `mode`. The first mode sets the trial length (K79), so a test of
+/// the trial must not change the mode with an UPDATE.
+pub async fn insert_workspace_in(base: &PgPool, ws: Uuid, mode: &str) {
     sqlx::query(
         "INSERT INTO workspaces (id, name, mode, region, country, time_zone, support_pseudonym)
-         VALUES ($1, 'W', 'business', 'us', 'US', 'America/New_York', $2)",
+         VALUES ($1, 'W', $3, 'us', 'US', 'America/New_York', $2)",
     )
     .bind(ws)
     .bind(format!("pseudonym-{ws}"))
+    .bind(mode)
     .execute(base)
     .await
     .unwrap();
