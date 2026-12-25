@@ -90,6 +90,8 @@ struct SignInGateView: View {
                             .accessibilityIdentifier("signin.error")
                     }
                 }
+
+                LegalLinksSection()
             }
             .navigationTitle(text.title)
             .navigationBarTitleDisplayMode(.inline)

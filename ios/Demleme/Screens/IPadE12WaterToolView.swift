@@ -14,6 +14,7 @@ struct IPadE12WaterToolView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: DemlemeMetric.space3) {
+            ScreenTipView(.waterMashPH)
             pickers
             fields
             actions
