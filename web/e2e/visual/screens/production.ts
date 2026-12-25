@@ -160,6 +160,7 @@ export const PRODUCTION_SCREENS: Screen[] = [
           created_by: uid(2),
           concentration: 2,
           temperature: 70,
+          steps: [],
         },
       ]),
       // The packaging run form reads both lists.
