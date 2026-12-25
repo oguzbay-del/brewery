@@ -108,7 +108,7 @@ private actor FermentationProfileTransport: ClientTransport {
         """
         {"id":"0192f1c0-7a3b-7000-8000-0000000000e1","name":"Ale","notes":"note","version":2,\
         "created_at":"2026-11-19T10:00:00Z","updated_at":"2026-11-20T10:00:00Z",\
-        "steps":[{"name":"Primary","temp_c":18.0,"duration_min":1440.0,"ramp_min":0.0}]}
+        "steps":[{"name":"Primary","temp_c":18.0,"duration_min":1440.0,"ramp_min":90.0}]}
         """
     }
 
@@ -235,6 +235,32 @@ struct IPadE27FermentationProfileServiceTests {
             JSONSerialization.jsonObject(with: body) as? [String: Any]
         )
         #expect(json["version"] == nil)
+    }
+
+    /// The server replaces all steps on update, so a ramp that is not sent back becomes 0.
+    @Test func updateKeepsTheRampOfEachStep() async throws {
+        let transport = FermentationProfileTransport()
+        let service = makeService(transport)
+        let profileID = "0192f1c0-7a3b-7000-8000-0000000000e1"
+        let detail = try await service.get(id: profileID)
+
+        _ = try await service.update(
+            id: profileID,
+            FermentationProfileUpdateInput(
+                name: "Renamed",
+                notes: detail.notes,
+                steps: detail.steps.map { FermentationProfileStepInput(step: $0) },
+                version: detail.version
+            )
+        )
+
+        let record = try #require(await transport.records.last)
+        let body = try #require(record.body.data(using: .utf8))
+        let json = try #require(
+            JSONSerialization.jsonObject(with: body) as? [String: Any]
+        )
+        let steps = try #require(json["steps"] as? [[String: Any]])
+        #expect((steps.first?["ramp_min"] as? NSNumber)?.doubleValue == 90)
     }
 
     @Test func deleteUsesDeleteMethod() async throws {
