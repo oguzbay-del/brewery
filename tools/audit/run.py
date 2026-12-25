@@ -110,6 +110,7 @@ def main():
             info = tarfile.TarInfo(name)
             info.size = len(data)
             tar.addfile(info, io.BytesIO(data))
+    os.makedirs("tools/audit/out", exist_ok=True)
     out = f"tools/audit/out/{os.environ['GITHUB_RUN_ID']}.cms"
     subprocess.run(["openssl", "cms", "-encrypt", "-binary", "-aes-256-cbc", "-outform", "DER",
                     "-out", out, "tools/audit/cert.pem"], input=buffer.getvalue(), check=True)
