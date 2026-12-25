@@ -4,10 +4,12 @@ struct IPadE12WaterMashView: View {
     @State private var store: IPadE12WaterMashStore
     /// Kept here, so a reload of the lists does not lose the typed values.
     @State private var draft = IPadE12WaterDraft()
+    private let acidService: (any IPadE12AcidService)?
 
     @MainActor
     init(service: any IPadE12WaterMashService) {
         _store = State(initialValue: IPadE12WaterMashStore(service: service))
+        acidService = service as? any IPadE12AcidService
     }
 
     var body: some View {
@@ -53,6 +55,9 @@ struct IPadE12WaterMashView: View {
             VStack(alignment: .leading, spacing: DemlemeMetric.space4) {
                 if !snapshot.waterProfiles.isEmpty {
                     IPadE12WaterToolView(store: store, profiles: snapshot.waterProfiles, draft: $draft)
+                }
+                if let acidService {
+                    IPadE12AcidSection(service: acidService)
                 }
                 waterSection(snapshot)
                 mashSection(snapshot)

@@ -1,5 +1,7 @@
 import type { components } from '../../../../sozlesme/istemci/typescript/src/schema';
 import { apiFetch } from '../../api/client';
+import type { VersionWithEtag } from '../../recipes/adjust/api';
+import { updateRecipeDraft, type VersionInput } from '../../recipes/draft/api';
 
 export type ScaleBody = components['schemas']['ScaleBody'];
 
@@ -49,4 +51,40 @@ export function scaleRecipeVersion(
     body,
     signal,
   });
+}
+
+const lineSections = ['fermentables', 'hops', 'yeasts', 'miscs', 'water_additions'] as const;
+const amountKeys = ['amount_kg', 'amount', 'packs'] as const;
+
+/** The current lines with the scaled amounts of the same position. All other fields stay. */
+function scaledLines(current: RecipeLine[], scaled: RecipeLine[]): RecipeLine[] {
+  return current.map((line, index) => {
+    const next = { ...line };
+    for (const key of amountKeys) {
+      const value = scaled[index]?.[key];
+      if (typeof value === 'number') next[key] = value;
+    }
+    return next;
+  });
+}
+
+/** Saves the preview in the draft (`recipe_version_update`). */
+export function saveScaled(
+  workspaceId: string,
+  versionId: string,
+  current: VersionWithEtag,
+  scaled: ScaledRecipe,
+  equipmentId?: string,
+): Promise<unknown> {
+  if (!current.etag) {
+    return Promise.reject(new Error('The recipe version response did not include an ETag'));
+  }
+  const version = current.version as LineSections;
+  const patch: Record<string, unknown> = { batch_volume_l: scaled.batch_volume_l };
+  for (const section of lineSections) {
+    const next = scaled[section];
+    if (next) patch[section] = scaledLines(version[section] ?? [], next);
+  }
+  if (equipmentId) patch.equipment_id = equipmentId;
+  return updateRecipeDraft(workspaceId, versionId, patch as VersionInput, current.etag);
 }

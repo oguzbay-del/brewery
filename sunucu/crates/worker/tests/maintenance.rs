@@ -693,3 +693,39 @@ async fn expired_soft_deletes_are_purged_unless_in_use(pool: PgPool) {
         .unwrap();
     assert!(again.iter().all(|t| t.purged == 0));
 }
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn db_housekeeping_job_records_ok(pool: PgPool) {
+    let (worker, ..) = setup(&pool).await;
+    worker::maintenance::tick(&worker, None).await;
+    let (status, detail): (String, String) =
+        sqlx::query_as("SELECT last_status, last_detail FROM maintenance_runs WHERE job = $1")
+            .bind(worker::maintenance::JOB_DB_HOUSEKEEPING)
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+    assert_eq!(status, "ok");
+    assert!(detail.contains("partitions"));
+    assert!(detail.contains("auth"));
+    assert!(detail.contains("idempotency"));
+    assert!(detail.contains("oauth"));
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn db_housekeeping_creates_future_measurement_partitions(pool: PgPool) {
+    let (worker, ..) = setup(&pool).await;
+    let month = Utc::now().checked_add_months(Months::new(2)).unwrap();
+    let name = format!("measurements_y{}", month.format("%Ym%m"));
+    let exists = "SELECT to_regclass($1) IS NOT NULL";
+    sqlx::query(sqlx::AssertSqlSafe(format!("DROP TABLE {name}")))
+        .execute(&pool)
+        .await
+        .unwrap();
+    worker::maintenance::tick(&worker, None).await;
+    let created: bool = sqlx::query_scalar(exists)
+        .bind(&name)
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert!(created, "the tick must create {name}");
+}
