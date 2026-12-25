@@ -525,12 +525,12 @@ mod tests {
 
     #[test]
     fn backoff_attempts_ten_caps_at_one_hour() {
-        assert_eq!(backoff(10), Duration::from_secs(3600));
+        assert_eq!(backoff(10), Duration::from_hours(1));
     }
 
     #[test]
     fn backoff_attempts_large_still_caps_at_one_hour() {
-        assert_eq!(backoff(100), Duration::from_secs(3600));
+        assert_eq!(backoff(100), Duration::from_hours(1));
     }
 
     #[test]
