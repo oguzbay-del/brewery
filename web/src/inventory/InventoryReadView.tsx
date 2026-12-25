@@ -18,6 +18,7 @@ import {
   type Totals,
 } from './api';
 import { HopProfile } from './HopProfile';
+import { IngredientEdit } from './IngredientEdit';
 import { IngredientUsage } from './IngredientUsage';
 import './inventory.css';
 
@@ -378,10 +379,12 @@ function IngredientDetail({
   workspaceId,
   ingredientId,
   labels,
+  onSaved,
 }: {
   workspaceId: string;
   ingredientId: string;
   labels: InventoryLabels;
+  onSaved: () => void;
 }) {
   const load = useCallback(
     (signal: AbortSignal) => getIngredient(workspaceId, ingredientId, signal),
@@ -389,6 +392,7 @@ function IngredientDetail({
   );
   const { result, retry } = useRead<Ingredient>(ingredientId, load);
   const amount = useAmountFormat();
+  const [stale, setStale] = useState(false);
   return (
     <section className="inventory-detail" aria-label={labels.ingredientDetail}>
       <h3>{labels.ingredientDetail}</h3>
@@ -452,6 +456,16 @@ function IngredientDetail({
       )}
       {result?.status === 'ready' && (
         <>
+          <IngredientEdit
+            workspaceId={workspaceId}
+            ingredient={result.data}
+            stale={stale}
+            onReload={(saved) => {
+              setStale(!saved);
+              retry();
+              if (saved) onSaved();
+            }}
+          />
           {result.data.kind === 'hop' && <HopProfile detail={result.data.detail} />}
           <IngredientUsage
             workspaceId={workspaceId}
@@ -612,6 +626,7 @@ function IngredientsView({
           workspaceId={workspaceId}
           ingredientId={selected}
           labels={labels}
+          onSaved={retry}
         />
       )}
     </section>
