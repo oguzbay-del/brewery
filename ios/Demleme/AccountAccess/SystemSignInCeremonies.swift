@@ -20,6 +20,20 @@ final class SystemSignInCeremonies: NSObject, SignInCeremonies {
         return credential
     }
 
+    /// The web sheet of the system. Without a client id there is no button and no sheet.
+    func googleCredential(rawNonce: String) async throws -> GoogleSignInCredential {
+        guard let configuration = GoogleSignInConfiguration.current() else { throw SignInCeremonyError.failed }
+        let flow = GoogleSignInFlow(
+            configuration: configuration,
+            authorize: { page, scheme in
+                try await WebAuthorizationSession().callbackURL(for: page, callbackScheme: scheme)
+            },
+            // An ephemeral session keeps no answer on the disk.
+            send: { try await URLSession(configuration: .ephemeral).data(for: $0) }
+        )
+        return try await flow.credential(rawNonce: rawNonce)
+    }
+
     func createPasskey(_ ceremony: PasskeyCeremony) async throws -> PasskeyRegistrationAnswer {
         let provider = ASAuthorizationPlatformPublicKeyCredentialProvider(
             relyingPartyIdentifier: ceremony.relyingPartyID
@@ -121,9 +135,12 @@ extension SystemSignInCeremonies: ASAuthorizationControllerDelegate {
 
 extension SystemSignInCeremonies: ASAuthorizationControllerPresentationContextProviding {
     nonisolated func presentationAnchor(for _: ASAuthorizationController) -> ASPresentationAnchor {
-        MainActor.assumeIsolated {
-            let windows = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows)
-            return windows.first(where: \.isKeyWindow) ?? ASPresentationAnchor()
-        }
+        MainActor.assumeIsolated { Self.keyWindow() }
+    }
+
+    /// The window that the system sheets use.
+    static func keyWindow() -> ASPresentationAnchor {
+        let windows = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows)
+        return windows.first(where: \.isKeyWindow) ?? ASPresentationAnchor()
     }
 }

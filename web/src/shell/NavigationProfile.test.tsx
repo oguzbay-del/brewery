@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const apiFetch = vi.hoisted(() => vi.fn());
@@ -7,7 +7,7 @@ vi.mock('../api/client', async (importOriginal) => ({
   apiFetch,
 }));
 
-import { WorkspaceProvider } from '../workspace/WorkspaceProvider';
+import { useWorkspaceActions, WorkspaceProvider } from '../workspace/WorkspaceProvider';
 import {
   NavigationProfileProvider,
   profileFromSession,
@@ -75,5 +75,30 @@ describe('navigation profile', () => {
     );
     await vi.waitFor(() => expect(apiFetch).toHaveBeenCalledTimes(2));
     expect(screen.getByText('unknown:unknown')).toBeInTheDocument();
+  });
+
+  it('follows a mode change after the workspace loads again', async () => {
+    const session = (mode: string) => ({ workspaces: [{ id: 'w1', mode, permissions: [] }] });
+    apiFetch.mockResolvedValue(session('business'));
+    function Reload() {
+      const { reload } = useWorkspaceActions();
+      return (
+        <button type="button" onClick={() => reload()}>
+          reload
+        </button>
+      );
+    }
+    render(
+      <WorkspaceProvider>
+        <NavigationProfileProvider>
+          <Probe />
+          <Reload />
+        </NavigationProfileProvider>
+      </WorkspaceProvider>,
+    );
+    expect(await screen.findByText('business:')).toBeInTheDocument();
+    apiFetch.mockResolvedValue(session('home'));
+    fireEvent.click(screen.getByRole('button', { name: 'reload' }));
+    expect(await screen.findByText('home:')).toBeInTheDocument();
   });
 });

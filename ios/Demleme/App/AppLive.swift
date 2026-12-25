@@ -10,10 +10,13 @@ struct AppLive: Sendable {
     let workspace: WorkspaceResolver
     /// One sender of the App Store transactions, so one transaction is sent one time.
     let subscriptionSync: SubscriptionSync
+    /// Shared device mode (E40). `nil` on the iPhone and in UI test fixtures.
+    let sharedDevice: SharedDeviceMode?
 
-    init(api: APIClient, workspace: WorkspaceResolver) {
+    init(api: APIClient, workspace: WorkspaceResolver, sharedDevice: SharedDeviceMode? = nil) {
         self.api = api
         self.workspace = workspace
+        self.sharedDevice = sharedDevice
         subscriptionSync = SubscriptionSync(
             gateway: StoreKitGateway(),
             server: LiveSubscriptionServer(client: api.client)

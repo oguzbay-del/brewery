@@ -45,7 +45,7 @@ The `canli` environment calls the module with the default backup values. It does
 | Transaction log retention (days, 1 to 35) | `pitr_retention_days` | `7` | `terraform/modules/gcp-sql/variables.tf` |
 | Deletion protection | `deletion_protection` | `true` | `terraform/modules/gcp-sql/variables.tf`; `terraform/envs/canli/variables.tf` |
 | Availability | `availability_type` | `REGIONAL` | `terraform/envs/canli/variables.tf` (`sql_availability_type`) |
-| PostgreSQL version | `database_version` | `POSTGRES_16` | `terraform/modules/gcp-sql/variables.tf` |
+| PostgreSQL version | `database_version` | `POSTGRES_17` | `terraform/modules/gcp-sql/variables.tf` |
 | Read replicas | `read_replica_count` | `1` in `canli` (`sql_read_replica_count`) | `terraform/envs/canli/variables.tf` |
 | Customer-managed key | `kms_key_name` | `null` (Google-managed key) | `terraform/modules/gcp-sql/variables.tf` |
 

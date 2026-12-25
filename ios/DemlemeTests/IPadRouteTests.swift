@@ -31,6 +31,12 @@ struct IPadRouteTests {
         #expect(Set(keys).count == keys.count)
     }
 
+    @Test("A shared iPad hides the screens of the member's own account")
+    func sharedDeviceRoutes() {
+        let hidden = IPadRoute.allCases.filter { !$0.isOnSharedDevice }
+        #expect(Set(hidden) == [.account, .connectedApps])
+    }
+
     @Test("Every section has a route")
     func sectionsAreUsed() {
         for section in IPadRouteSection.allCases {
@@ -79,6 +85,16 @@ struct IPadRouteTests {
         #expect(route.ownsNavigation)
         #expect(!route.title(locale: .en).isEmpty)
         #expect(!route.title(locale: .tr).isEmpty)
+    }
+
+    @Test("E40 shared device is a workspace route of the team module")
+    func sharedDeviceRoute() {
+        let route = IPadRoute.sharedDevice
+        #expect(route.screenKeys == "E40")
+        #expect(route.section == .workspace)
+        #expect(route.moduleID == "team")
+        #expect(route.title(locale: .en) == "Shared device")
+        #expect(route.title(locale: .tr) == "Ortak cihaz")
     }
 
     @Test("E44 label information route is in the production section")

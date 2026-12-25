@@ -11,7 +11,18 @@ const ingredient = {
   manufacturer: 'Yakima Chief Hops',
   origin: 'US',
   notes: 'Grapefruit, mango, lychee and other tropical fruit; use it late in the boil.',
-  detail: { alpha_pct: 13.4, beta_pct: 3.8, form: 'pellet', default_usage: 'whirlpool' },
+  detail: {
+    alpha_pct: 13.4,
+    alpha_min_pct: 11,
+    alpha_max_pct: 15,
+    beta_pct: 3.8,
+    form: 'pellet',
+    total_oil_min_ml_per_100g: 2.2,
+    total_oil_max_ml_per_100g: 2.8,
+    myrcene_pct: 47.3,
+    humulene_pct: 10.6,
+    aroma: ['grapefruit', 'mango', 'lychee', 'tropical_fruit', 'lily_of_the_valley'],
+  },
 };
 
 const scenarios = [
@@ -21,6 +32,7 @@ const scenarios = [
     detail: 'Ingredient detail',
     error: 'Error',
     retry: 'Retry',
+    aroma: /^grapefruit, mango/,
   },
   {
     locale: 'tr',
@@ -28,6 +40,7 @@ const scenarios = [
     detail: 'Malzeme detayı',
     error: 'Stok yüklenemedi',
     retry: 'Yeniden dene',
+    aroma: /^greyfurt, mango/,
   },
 ] as const;
 
@@ -102,6 +115,24 @@ for (const scenario of scenarios) {
           },
         }),
       );
+      await page.route(`${base}/ingredients/${ingredient.id}/substitutes`, (route) =>
+        route.fulfill({
+          json: {
+            items: [
+              {
+                ingredient_id: '0192f1c0-7a3b-7000-8000-000000000004',
+                name: 'Mosaic',
+                origin: 'US',
+              },
+              {
+                ingredient_id: '0192f1c0-7a3b-7000-8000-000000000005',
+                name: 'Galaxy',
+                origin: 'AU',
+              },
+            ],
+          },
+        }),
+      );
       await page.goto('/#/stock/inventory');
       await page.getByRole('button', { name: scenario.select }).click();
 
@@ -112,6 +143,8 @@ for (const scenario of scenarios) {
       await detail.getByRole('button', { name: scenario.retry }).click();
       await expect(detail.getByText(ingredient.manufacturer)).toBeVisible();
       await expect(detail.getByRole('link', { name: /^Citra Pale Ale/ })).toBeVisible();
+      await expect(detail.getByText(scenario.aroma)).toBeVisible();
+      await expect(detail.getByText('Mosaic')).toBeVisible();
       await check(page, testInfo, `e17-detail-${scenario.locale}-${width}`);
     });
   }

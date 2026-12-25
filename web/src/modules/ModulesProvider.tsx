@@ -22,7 +22,10 @@ const ModulesContext = createContext<ModulesContextValue | null>(null);
 
 export function ModulesProvider({ children }: { children: ReactNode }) {
   const workspace = useWorkspace();
-  const result = useModules(workspace.workspaceId);
+  const result = useModules(
+    workspace.workspaceId,
+    workspace.status === 'ready' ? workspace.mode : undefined,
+  );
   const [notice, setNotice] = useState<ModuleErrorKind | null>(null);
 
   useEffect(() => onModuleError(setNotice), []);

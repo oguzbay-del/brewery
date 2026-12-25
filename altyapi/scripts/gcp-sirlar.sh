@@ -11,7 +11,8 @@
 #      (önek: demleme-<env>-<us|uk>-; SECRET_PREFIX ile ezilir). Zorunlu sır eksikse --yes durur.
 #   2. Türetilen anahtarları kurar: DATABASE_URL (app_api), WORKER_DATABASE_URL (app_worker),
 #      MIGRATE_DATABASE_URL (app_migrate) Cloud SQL özel IP'siyle ve sslmode=require; REDIS_URL
-#      Memorystore adresi ve AUTH dizesiyle (redis://; Redis TLS açıksa durur: sunucuda TLS yok).
+#      Memorystore adresi ve AUTH dizesiyle. Redis TLS açıksa (test, canli) adres rediss:// olur ve
+#      örneğin CA sertifikaları REDIS_CA_CERT anahtarına yazılır (CA döndürülünce betik yeniden çalışır).
 #   3. Cloud SQL'de app_migrate kullanıcısı yoksa açar (parola: migrate-db-password). Cloud SQL'in
 #      yerleşik kullanıcıları cloudsqlsuperuser üyesidir: CREATEROLE ve veritabanı sahipliği göçün
 #      istediği yetkidir (sunucu/migrations/0002_roller.sql).
@@ -93,10 +94,14 @@ echo "  sql=$SQL_INSTANCE ip=${SQL_IP:-?}  redis=$REDIS_INSTANCE adres=${REDIS_H
 for d in "$SQL_IP" "$REDIS_HOST" "$REDIS_PORT"; do
   case "$d" in *[!0-9A-Za-z.:-]*) echo "HATA: geçersiz adres: '$d'" >&2; exit 2 ;; esac
 done
-if [ "$REDIS_TLS" = SERVER_AUTHENTICATION ]; then
-  echo "HATA: Redis aktarım şifrelemesi açık; sunucunun redis paketi TLS özelliği olmadan derlenir (GCP-HAZIRLIK.md › 6)." >&2
-  exit 1
-fi
+case "$REDIS_TLS" in
+  SERVER_AUTHENTICATION) REDIS_SEMA=rediss ;;
+  DISABLED) REDIS_SEMA=redis ;;
+  *)
+    # Bilinmeyen kipte düz metin adres yazma.
+    if [ "$YES" = 1 ]; then echo "HATA: Redis aktarım şifrelemesi okunamadı: '$REDIS_TLS'" >&2; exit 1; fi
+    REDIS_SEMA=redis ;;
+esac
 if [ -z "$SQL_IP" ] || [ -z "$REDIS_HOST" ]; then
   if [ "$YES" = 1 ]; then echo "HATA: Cloud SQL IP'si ya da Redis adresi okunamadı (önce Terraform apply)." >&2; exit 1; fi
   echo "  (kuru çalıştırma: adres eksik, yalnız raporlandı)"
@@ -121,17 +126,32 @@ if [ "$YES" = 1 ]; then
     --format='value(authString)' > "$GECICI/redis-auth"
   python3 -I -c '
 import sys, urllib.parse
-kaynak, hedef, host, port = sys.argv[1:5]
+kaynak, hedef, host, port, sema = sys.argv[1:6]
 auth = open(kaynak, encoding="utf-8").read().strip()
 with open(hedef, "w", encoding="utf-8") as f:
-    f.write(f"redis://:{urllib.parse.quote(auth, safe=str())}@{host}:{port}/0" if auth else f"redis://{host}:{port}/0")
-' "$GECICI/redis-auth" "$GECICI/REDIS_URL" "$REDIS_HOST" "$REDIS_PORT"
+    f.write(f"{sema}://:{urllib.parse.quote(auth, safe=str())}@{host}:{port}/0" if auth else f"{sema}://{host}:{port}/0")
+' "$GECICI/redis-auth" "$GECICI/REDIS_URL" "$REDIS_HOST" "$REDIS_PORT" "$REDIS_SEMA"
+  if [ "$REDIS_SEMA" = rediss ]; then
+    # Döndürme sırasında iki CA vardır; hepsi yazılır (sıra önemsiz).
+    gcloud redis instances describe "$REDIS_INSTANCE" --region "$REGION" --project "$PROJECT_ID" \
+      --format='json(serverCaCerts)' > "$GECICI/redis-ca.json"
+    python3 -I -c '
+import json, sys
+kaynak, hedef = sys.argv[1:3]
+certs = [c["cert"].strip() for c in (json.load(open(kaynak, encoding="utf-8")) or {}).get("serverCaCerts", [])]
+if not certs or any(not c.startswith("-----BEGIN CERTIFICATE-----") for c in certs):
+    sys.exit("HATA: Redis TLS açık ama sunucu CA sertifikası okunamadı; hiçbir Secret yazılmadı.")
+with open(hedef, "w", encoding="utf-8") as f:
+    f.write("\n".join(certs) + "\n")
+' "$GECICI/redis-ca.json" "$GECICI/REDIS_CA_CERT"
+  fi
 fi
 ekle demleme-dis-servisler DATABASE_URL "$GECICI/DATABASE_URL"
 ekle demleme-dis-servisler WORKER_DATABASE_URL "$GECICI/WORKER_DATABASE_URL"
 ekle demleme-dis-servisler REDIS_URL "$GECICI/REDIS_URL"
+if [ "$REDIS_SEMA" = rediss ]; then ekle demleme-dis-servisler REDIS_CA_CERT "$GECICI/REDIS_CA_CERT"; fi
 ekle demleme-migrate MIGRATE_DATABASE_URL "$GECICI/MIGRATE_DATABASE_URL"
-echo "  DATABASE_URL, WORKER_DATABASE_URL, REDIS_URL, MIGRATE_DATABASE_URL"
+echo "  DATABASE_URL, WORKER_DATABASE_URL, REDIS_URL ($REDIS_SEMA://), MIGRATE_DATABASE_URL"
 
 echo "-- Göç rolü ($MIGRATE_ROLU)"
 if gcloud sql users list --instance "$SQL_INSTANCE" --project "$PROJECT_ID" --format='value(name)' 2>/dev/null \
@@ -155,6 +175,13 @@ for secret in $(printf '%s\n' "${!DOSYALAR[@]}" | sort); do
     anahtarlar+=("${c%%=*}")
     argumanlar+=("--from-file=$c")
   done
+  if [ "$secret" = demleme-kenar-tls ]; then
+    # Kenar sertifikası (test, canli): Gateway, kubernetes.io/tls türü ve iki anahtarı birlikte ister.
+    if [ "${#ciftler[@]}" -ne 2 ]; then
+      echo "  UYARI: $secret atlandı: tls-crt ve tls-key birlikte olmalı"; continue
+    fi
+    argumanlar+=("--type=kubernetes.io/tls")
+  fi
   if [ "$YES" = 1 ]; then
     k create secret generic "$secret" "${argumanlar[@]}" --dry-run=client -o yaml \
       | k apply --server-side --force-conflicts --field-manager=gcp-sirlar -f - >/dev/null

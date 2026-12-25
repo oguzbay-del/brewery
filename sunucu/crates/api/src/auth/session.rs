@@ -15,7 +15,8 @@ use crate::{
 
 /// How long the Redis copy of a session record lives.
 const CACHE_TTL_SECS: u64 = 300;
-/// `last_activity_at` is written at most this often (ADR-0009 rule 3.3).
+/// `last_activity_at` is written at most this often (ADR-0009 rule 3.3); more often for a short
+/// idle lock, see [`SessionRecord::activity_write_every`].
 pub const ACTIVITY_WRITE_EVERY: Duration = Duration::seconds(60);
 
 /// Which client holds the session.
@@ -91,6 +92,15 @@ pub struct SessionRecord {
 }
 
 impl SessionRecord {
+    /// How old the stored activity time may be before a request writes it again. A quarter of a
+    /// short idle time: with a full minute, a one minute lock would end a session in use.
+    #[must_use]
+    pub fn activity_write_every(&self) -> Duration {
+        self.idle_timeout_secs.map_or(ACTIVITY_WRITE_EVERY, |secs| {
+            ACTIVITY_WRITE_EVERY.min(Duration::seconds(secs) / 4)
+        })
+    }
+
     /// Whether the session may still be used at `now`: not closed, inside its absolute
     /// lifetime and not idle for longer than the client kind allows.
     #[must_use]
@@ -282,7 +292,7 @@ impl SessionStore {
         }
     }
 
-    /// Writes the activity time (at most once a minute per session; ADR-0009 rule 3.3) and
+    /// Writes the activity time (at most once per [`SessionRecord::activity_write_every`]) and
     /// refreshes the cached record. A failure only means a later retry.
     pub async fn touch(
         &self,
@@ -290,7 +300,7 @@ impl SessionStore {
         hash: &[u8],
         now: DateTime<Utc>,
     ) -> SessionRecord {
-        if now - record.last_activity_at < ACTIVITY_WRITE_EVERY {
+        if now - record.last_activity_at < record.activity_write_every() {
             return record.clone();
         }
         let result = async {
@@ -492,6 +502,26 @@ mod tests {
             step_up_at: None,
             revoked_at: None,
             idle_timeout_secs: None,
+        }
+    }
+
+    #[test]
+    fn a_short_idle_lock_writes_the_activity_more_often() {
+        let t0 = Utc::now();
+        let mut device = record(ClientKind::SharedDevice, false, t0);
+        assert_eq!(device.activity_write_every(), Duration::seconds(60));
+        for (idle, every) in [(60, 15), (120, 30), (240, 60), (300, 60), (3600, 60)] {
+            device.idle_timeout_secs = Some(idle);
+            assert_eq!(device.activity_write_every(), Duration::seconds(every));
+        }
+        // One request each 20 seconds keeps a one minute session open.
+        device.idle_timeout_secs = Some(60);
+        for step in 1..=12 {
+            let now = t0 + Duration::seconds(20 * step);
+            assert!(device.is_active(now), "after {} s", 20 * step);
+            if now - device.last_activity_at >= device.activity_write_every() {
+                device.last_activity_at = now;
+            }
         }
     }
 

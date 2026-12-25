@@ -3,13 +3,21 @@ import SwiftUI
 /// E63 (`pane-yd`) on the iPhone: the live support stores behind the compact `PhoneSupportView`.
 ///
 /// The requests, the reply area, the new request form and the access sheet are the shared
-/// support feature. The search field filters the loaded requests; the server has no search here.
+/// support feature. The search field filters the help articles, which come with the app, and the
+/// loaded requests. The server has no search here.
 struct PhoneSupportDestination: View {
+    /// The screen on top of the list.
+    private enum Destination: Hashable {
+        case article(HelpArticle)
+        /// The request that the store has loaded.
+        case request
+    }
+
     @State private var store: SupportStore
     @State private var accessStore: SupportAccessStore
     @State private var coordinator = PhoneActionCoordinator()
     @State private var search = ""
-    @State private var showingDetail = false
+    @State private var destination: Destination?
     @State private var showingComposer = false
     @State private var showingAccess = false
 
@@ -21,7 +29,7 @@ struct PhoneSupportDestination: View {
     }
 
     var body: some View {
-        content
+        list
             .navigationTitle(screenText.title)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -36,14 +44,13 @@ struct PhoneSupportDestination: View {
             .task {
                 if store.phase == .idle { await store.load() }
             }
-            .navigationDestination(isPresented: $showingDetail) {
-                if let detail = store.detail {
-                    SupportRequestDetailView(store: store, detail: detail, text: screenText)
-                        .id(detail.request.id)
-                }
-            }
+            .task { await accessStore.load() }
+            .navigationDestination(item: $destination) { screen(for: $0) }
             .sheet(isPresented: $showingComposer) {
-                NewSupportRequestView(store: store, text: screenText)
+                NewSupportRequestView(store: store, text: screenText, access: accessStore) {
+                    // The request shows if the access was given.
+                    destination = .request
+                }
             }
             .sheet(isPresented: $showingAccess) {
                 SupportAccessView(store: accessStore, request: store.detail?.request)
@@ -51,28 +58,41 @@ struct PhoneSupportDestination: View {
     }
 
     @ViewBuilder
-    private var content: some View {
+    private func screen(for destination: Destination) -> some View {
+        switch destination {
+        case let .article(article):
+            HelpArticleView(article: article, text: screenText) { showingComposer = true }
+        case .request:
+            if let detail = store.detail {
+                SupportRequestDetailView(store: store, detail: detail, text: screenText, access: accessStore)
+                    .id(detail.request.id)
+            }
+        }
+    }
+
+    private var requestList: PhoneSupportRequestList {
         switch store.phase {
         case .idle, .loading:
-            ProgressView(screenText.loading)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .accessibilityIdentifier("phone.support.loading")
+            return .loading
         case let .failed(failure):
-            failureView(failure)
+            let value = screenText.failure(failure)
+            return .failed(title: value.title, message: value.message)
         case .empty, .ready:
-            list
+            return .ready(store.requests(matching: search).map { Self.row($0, text: screenText) })
         }
     }
 
     private var list: some View {
         PhoneSupportView(
             search: $search,
-            text: Self.listText(screenText),
-            requests: store.requests(matching: search).map { Self.row($0, text: screenText) },
+            text: Self.listText(screenText, isSearching: !search.isEmpty),
+            articles: HelpSearch.results(search, in: HelpSearch.articles()),
+            requests: requestList,
             coordinator: coordinator,
-            openArticle: { _ in },
+            openArticle: { destination = .article($0) },
             openRequest: { try await open($0) },
             createRequest: { showingComposer = true },
+            retry: { await store.load() },
             errorText: { error in
                 let failure = (error as? PhoneSupportOpenError)?.failure ?? SupportFailure(error: error)
                 return screenText.failure(failure).message
@@ -80,37 +100,27 @@ struct PhoneSupportDestination: View {
         )
     }
 
-    private func failureView(_ failure: SupportFailure) -> some View {
-        let value = screenText.failure(failure)
-        return Callout(
-            tone: .error,
-            title: value.title,
-            message: value.message,
-            action: CalloutAction(title: screenText.retryButton) {
-                Task { await store.load() }
-            }
-        )
-        .padding(DemlemeMetric.space3)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .accessibilityIdentifier("phone.support.load_error")
-    }
-
     private func open(_ id: String) async throws {
         guard let requestID = UUID(uuidString: id) else { return }
         await store.select(requestID)
         guard store.detail?.request.id == requestID else {
-            throw PhoneSupportOpenError(failure: store.actionFailure ?? .unavailable(requestID: nil))
+            throw PhoneSupportOpenError(failure: store.detailFailure ?? .unavailable(requestID: nil))
         }
-        showingDetail = true
+        destination = .request
     }
 
-    static func listText(_ text: SupportScreenText) -> PhoneSupportText {
+    static func listText(_ text: SupportScreenText, isSearching: Bool = false) -> PhoneSupportText {
         PhoneSupportText(
             title: text.title,
             searchPlaceholder: text.searchPlaceholder,
+            helpTitle: text.helpTitle,
+            allArticles: text.allArticles,
+            noArticles: text.noArticles,
             requestsTitle: text.requestsTitle,
             createTitle: text.newRequestButton,
-            emptyMessage: text.emptyMessage,
+            emptyMessage: isSearching ? text.noRequestMatch : text.emptyMessage,
+            loading: text.loading,
+            retryTitle: text.retryButton,
             errorTitle: text.failure(.unavailable(requestID: nil)).title
         )
     }

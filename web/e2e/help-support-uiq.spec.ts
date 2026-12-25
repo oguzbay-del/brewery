@@ -31,14 +31,26 @@ const answers = {
     ],
   },
   [`GET ${ws}/support/access-history`]: {
-    grants: [{ id: 'g1', request_id: 'req-1', ends_at: '2026-12-04T08:00:00Z', revoked_at: null }],
+    grants: [{ id: 'g1', request_id: 'req-1', ends_at: '2999-12-04T08:00:00Z', revoked_at: null }],
     actions: [],
   },
 };
 
 const copy = {
-  en: { newRequest: 'New request', draft: 'New support request', reply: 'Send reply' },
-  tr: { newRequest: 'Yeni talep', draft: 'Yeni destek talebi', reply: 'Yanıtı gönder' },
+  en: {
+    newRequest: 'New request',
+    draft: 'New support request',
+    reply: 'Send reply',
+    search: 'Search help',
+    article: 'How IBU is calculated',
+  },
+  tr: {
+    newRequest: 'Yeni talep',
+    draft: 'Yeni destek talebi',
+    reply: 'Yanıtı gönder',
+    search: 'Yardımda ara',
+    article: 'IBU nasıl hesaplanıyor',
+  },
 } as const;
 
 for (const locale of ['en', 'tr'] as const) {
@@ -55,6 +67,11 @@ for (const locale of ['en', 'tr'] as const) {
         const first = main.getByRole('button', { name: request.title }).first();
         await expect(first).toBeVisible();
         await prove(page, testInfo, `e63-list-${tag}`);
+
+        await main.getByRole('searchbox', { name: text.search }).fill('ıbu');
+        await main.getByRole('button', { name: text.article }).click();
+        await expect(main.getByText(/Tinseth/)).toBeVisible();
+        await prove(page, testInfo, `e63-article-${tag}`);
 
         await first.click();
         await expect(main.getByRole('button', { name: text.reply })).toBeVisible();

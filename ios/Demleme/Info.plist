@@ -13,6 +13,8 @@
 			</array>
 		</dict>
 	</array>
+	<key>GRISTORA_GOOGLE_CLIENT_ID</key>
+	<string>$(GRISTORA_GOOGLE_CLIENT_ID)</string>
 	<key>GRISTORA_API_BASE_URL</key>
 	<string>$(GRISTORA_API_BASE_URL)</string>
 	<key>GRISTORA_APP_LINK_DOMAIN</key>

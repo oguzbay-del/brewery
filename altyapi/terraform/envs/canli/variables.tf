@@ -51,6 +51,42 @@ variable "gke_release_channel" {
   default     = "STABLE"
 }
 
+variable "gke_node_zones" {
+  description = "Düğüm bölgelerinin (zone) harfleri; düğüm sayıları bölge başınadır."
+  type        = list(string)
+  default     = ["a", "b"]
+}
+
+variable "gke_node_machine_type" {
+  description = "Düğüm makine türü."
+  type        = string
+  default     = "e2-standard-4"
+}
+
+variable "gke_node_min_count" {
+  description = "Bölge (zone) başına en az düğüm."
+  type        = number
+  default     = 1
+}
+
+variable "gke_node_max_count" {
+  description = "Bölge (zone) başına en çok düğüm (maliyet tavanı)."
+  type        = number
+  default     = 3
+}
+
+variable "gke_node_disk_size_gb" {
+  description = "Düğüm önyükleme diski (GB)."
+  type        = number
+  default     = 50
+}
+
+variable "gke_node_spot" {
+  description = "Spot düğümler (ucuz, her an kapanabilir)."
+  type        = bool
+  default     = false
+}
+
 variable "deletion_protection" {
   description = "Küme ve veritabanı için silme koruması."
   type        = bool
@@ -100,7 +136,7 @@ variable "redis_memory_size_gb" {
 }
 
 variable "redis_transit_encryption_mode" {
-  description = "Memorystore aktarım şifrelemesi (TLS). Bu ortamın dağıtımından önce sunucunun redis paketine TLS özelliği eklenmeli (bağımlılık değişikliği, sahip onayı); yoksa rediss:// çalışmaz."
+  description = "Memorystore aktarım şifrelemesi (TLS). Sunucu rediss:// ve örneğin CA'sıyla bağlanır (REDIS_CA_CERT; gcp-sirlar.sh yazar)."
   type        = string
   default     = "SERVER_AUTHENTICATION"
 }

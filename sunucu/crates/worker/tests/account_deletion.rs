@@ -482,3 +482,181 @@ async fn worker_functions_are_not_callable_by_api_and_require_a_due_request(base
     );
     tx.rollback().await.unwrap();
 }
+
+/// Adds `user` to `ws` without a role.
+async fn add_member(base: &PgPool, ws: Uuid, user: Uuid, status: &str) -> Uuid {
+    let member_id = Uuid::now_v7();
+    sqlx::query(
+        "INSERT INTO workspace_members (id, workspace_id, user_id, status, created_by, updated_by)
+         VALUES ($1, $2, $3, $4, $3, $3)",
+    )
+    .bind(member_id)
+    .bind(ws)
+    .bind(user)
+    .bind(status)
+    .execute(base)
+    .await
+    .unwrap();
+    member_id
+}
+
+/// The workspaces of `list` that still exist.
+async fn existing(base: &PgPool, list: &[Uuid]) -> Vec<Uuid> {
+    sqlx::query_scalar("SELECT id FROM workspaces WHERE id = ANY($1) ORDER BY id")
+        .bind(list.to_vec())
+        .fetch_all(base)
+        .await
+        .unwrap()
+}
+
+async fn request_status(base: &PgPool, id: Uuid) -> String {
+    sqlx::query_scalar("SELECT status FROM account_deletion_requests WHERE id = $1")
+        .bind(id)
+        .fetch_one(base)
+        .await
+        .unwrap()
+}
+
+/// E58: a Business workspace with staff can become a Home workspace. The account deletion of one
+/// member must not purge the records of the others.
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn deletion_of_one_member_keeps_a_home_workspace_that_others_use(base: PgPool) {
+    let owner = seed(&base).await;
+    let leaver = seed(&base).await;
+    let member_id = Uuid::now_v7();
+    sqlx::query(
+        "INSERT INTO workspace_members (id, workspace_id, user_id, created_by, updated_by)
+         VALUES ($1, $2, $3, $3, $3)",
+    )
+    .bind(member_id)
+    .bind(owner.ws)
+    .bind(leaver.user)
+    .execute(&base)
+    .await
+    .unwrap();
+    create_due_request(&base, leaver.user).await;
+
+    run_worker(&base, None).await;
+
+    let left: Vec<Uuid> = sqlx::query_scalar("SELECT id FROM workspaces WHERE id = ANY($1)")
+        .bind(vec![owner.ws, leaver.ws])
+        .fetch_all(&base)
+        .await
+        .unwrap();
+    assert_eq!(
+        left,
+        vec![owner.ws],
+        "maintenance detail: {}",
+        maintenance_detail(&base).await
+    );
+    let status: String = sqlx::query_scalar("SELECT status FROM workspace_members WHERE id = $1")
+        .bind(member_id)
+        .fetch_one(&base)
+        .await
+        .unwrap();
+    assert_eq!(status, "disabled");
+}
+
+/// E58: the only administrator of a Business workspace changes it to Home and deletes the
+/// account. The staff must not stay without an administrator.
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn the_only_administrator_of_a_home_workspace_with_members_stays(base: PgPool) {
+    let owner = seed(&base).await;
+    let staff = seed(&base).await;
+    let (ws, owner_member, _) = create_business_workspace(&base, owner.user, true).await;
+    let staff_member = add_member(&base, ws, staff.user, "active").await;
+    sqlx::query("UPDATE workspaces SET mode = 'home' WHERE id = $1")
+        .bind(ws)
+        .execute(&base)
+        .await
+        .unwrap();
+    let request = create_due_request(&base, owner.user).await;
+
+    run_worker(&base, None).await;
+
+    let detail: Value = serde_json::from_str(&maintenance_detail(&base).await).unwrap();
+    assert_eq!(
+        detail["failed_users"][0]["code"].as_str(),
+        Some("last_owner"),
+        "{detail}"
+    );
+    assert_eq!(request_status(&base, request).await, "pending");
+    // Nothing of the transaction stays: the own Home workspace is there too.
+    assert_eq!(existing(&base, &[ws, owner.ws]).await.len(), 2);
+
+    // A second administrator takes over; the next run finishes the deletion.
+    sqlx::query(
+        "INSERT INTO role_assignments (id, workspace_id, member_id, role_id)
+         SELECT $1, workspace_id, $2, role_id FROM role_assignments WHERE member_id = $3",
+    )
+    .bind(Uuid::now_v7())
+    .bind(staff_member)
+    .bind(owner_member)
+    .execute(&base)
+    .await
+    .unwrap();
+    sqlx::query(
+        "UPDATE maintenance_runs SET last_started_at = to_timestamp(0)
+         WHERE job = 'account-deletion-purge'",
+    )
+    .execute(&base)
+    .await
+    .unwrap();
+    run_worker(&base, None).await;
+    assert_eq!(
+        request_status(&base, request).await,
+        "done",
+        "maintenance detail: {}",
+        maintenance_detail(&base).await
+    );
+    assert_eq!(existing(&base, &[ws, owner.ws]).await, vec![ws]);
+}
+
+/// Only active members count: a disabled one does not keep the workspace of the owner, and the
+/// deletion of a disabled one does not purge the workspace.
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn a_disabled_member_neither_keeps_nor_purges_a_home_workspace(base: PgPool) {
+    let owner = seed(&base).await;
+    let former = seed(&base).await;
+    let member_id = add_member(&base, owner.ws, former.user, "disabled").await;
+    let second = add_member(&base, former.ws, owner.user, "disabled").await;
+
+    // The former member leaves first: the workspace of the owner stays, the membership closes.
+    let first = create_due_request(&base, former.user).await;
+    run_worker(&base, None).await;
+    assert_eq!(request_status(&base, first).await, "done");
+    assert_eq!(
+        existing(&base, &[owner.ws, former.ws]).await,
+        vec![owner.ws],
+        "maintenance detail: {}",
+        maintenance_detail(&base).await
+    );
+    let closed: bool =
+        sqlx::query_scalar("SELECT deleted_at IS NOT NULL FROM workspace_members WHERE id = $1")
+            .bind(member_id)
+            .fetch_one(&base)
+            .await
+            .unwrap();
+    assert!(closed);
+    let gone: i64 = sqlx::query_scalar("SELECT count(*) FROM workspace_members WHERE id = $1")
+        .bind(second)
+        .fetch_one(&base)
+        .await
+        .unwrap();
+    assert_eq!(gone, 0);
+
+    // A disabled member who is not deleted does not keep the workspace of the owner.
+    let other = seed(&base).await;
+    add_member(&base, owner.ws, other.user, "disabled").await;
+    let last = create_due_request(&base, owner.user).await;
+    sqlx::query(
+        "UPDATE maintenance_runs SET last_started_at = to_timestamp(0)
+         WHERE job = 'account-deletion-purge'",
+    )
+    .execute(&base)
+    .await
+    .unwrap();
+    run_worker(&base, None).await;
+    assert_eq!(request_status(&base, last).await, "done");
+    assert_eq!(existing(&base, &[owner.ws]).await, Vec::<Uuid>::new());
+}

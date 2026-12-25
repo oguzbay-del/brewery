@@ -23,6 +23,7 @@ pub mod shared_device;
 pub mod step_up;
 pub use apple_auth::token_cipher;
 pub mod tokens;
+pub mod workspace_mode;
 
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -32,7 +33,7 @@ use std::{
 
 use axum::http::{HeaderMap, Method, header};
 use chrono::Utc;
-use sqlx::PgPool;
+use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
 
 pub use config::AuthConfig;
@@ -186,6 +187,34 @@ fn unauthenticated() -> ApiError {
     ApiError::new(ErrorCode::Unauthenticated)
 }
 
+/// Whether the open session of a shared device belongs to `workspace_id`: a Business workspace
+/// that owns the device, and the device is not revoked. `false` without a session id.
+///
+/// The mode is part of the rule, so a PIN switch that races with the change to Home gives a
+/// session that opens nothing.
+async fn device_workspace(
+    tx: &mut PgConnection,
+    identity: &Identity,
+    workspace_id: Uuid,
+) -> ApiResult<bool> {
+    let Some(session_id) = identity.session_id else {
+        return Ok(false);
+    };
+    Ok(sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM sessions s \
+         JOIN shared_devices d ON d.id = s.shared_device_id AND d.workspace_id = $3 \
+              AND d.revoked_at IS NULL AND d.deleted_at IS NULL \
+         JOIN workspaces w ON w.id = d.workspace_id AND w.mode = 'business' \
+              AND w.deleted_at IS NULL \
+         WHERE s.id = $1 AND s.user_id = $2 AND s.revoked_at IS NULL)",
+    )
+    .bind(session_id)
+    .bind(identity.user_id)
+    .bind(workspace_id)
+    .fetch_one(tx)
+    .await?)
+}
+
 impl crate::Authenticator for AuthServices {
     fn authenticate<'a>(&'a self, headers: &'a HeaderMap) -> BoxFuture<'a, ApiResult<Identity>> {
         Box::pin(async move {
@@ -235,6 +264,13 @@ impl crate::Authenticator for AuthServices {
                 actor_kind: identity.actor_kind,
             };
             let mut tx = db::begin(&self.db, &ctx).await?;
+            // Before the permission cache: the cache key knows the member, not the device.
+            if identity.actor_kind == ActorKind::Device
+                && !device_workspace(&mut tx, identity, workspace_id).await?
+            {
+                tx.commit().await?;
+                return Ok(None);
+            }
             let member: Option<(Uuid, i64)> = sqlx::query_as(
                 "SELECT m.id, w.authz_version FROM workspace_members m \
                  JOIN workspaces w ON w.id = m.workspace_id AND w.deleted_at IS NULL \

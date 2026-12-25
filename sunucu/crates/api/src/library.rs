@@ -41,6 +41,9 @@ macro_rules! dyn_sql {
     };
 }
 
+/// Most aroma codes of one hop (the table has the same limit).
+const MAX_AROMAS: usize = 40;
+
 const KINDS: &[&str] = &["fermentable", "hop", "yeast", "misc"];
 
 // --- representations ----------------------------------------------------------------------
@@ -126,6 +129,25 @@ pub struct HopDetail {
     pub beta_pct: Option<f64>,
     /// Hop storage index, percent.
     pub hsi_pct: Option<f64>,
+    /// Lowest alpha acid of the variety, percent.
+    pub alpha_min_pct: Option<f64>,
+    /// Highest alpha acid of the variety, percent.
+    pub alpha_max_pct: Option<f64>,
+    /// Lowest total oil, mL per 100 g.
+    pub total_oil_min_ml_per_100g: Option<f64>,
+    /// Highest total oil, mL per 100 g.
+    pub total_oil_max_ml_per_100g: Option<f64>,
+    /// Myrcene, percent of the total oil.
+    pub myrcene_pct: Option<f64>,
+    /// Humulene, percent of the total oil.
+    pub humulene_pct: Option<f64>,
+    /// Caryophyllene, percent of the total oil.
+    pub caryophyllene_pct: Option<f64>,
+    /// Farnesene, percent of the total oil.
+    pub farnesene_pct: Option<f64>,
+    /// Aroma codes (up to 40), for example `grapefruit`. The text catalog names them
+    /// (`ui.hop_aroma.<code>`).
+    pub aroma: Option<Vec<String>>,
 }
 
 /// Detail of a yeast.
@@ -165,6 +187,24 @@ pub struct MiscDetail {
     /// Liquid (measured in L) instead of solid (kg).
     #[serde(default)]
     pub is_liquid: bool,
+}
+
+/// A hop that the data source of the library names as a substitute.
+#[derive(Debug, Serialize, FromRow, ToSchema)]
+pub struct IngredientSubstitute {
+    /// Ingredient that can take the place.
+    pub ingredient_id: Uuid,
+    /// Its name.
+    pub name: String,
+    /// Its origin (country or region).
+    pub origin: Option<String>,
+}
+
+/// The substitutes of an ingredient, in the order of the data source.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct IngredientSubstitutes {
+    /// Empty when the data source names none.
+    pub items: Vec<IngredientSubstitute>,
 }
 
 /// Body of `POST .../ingredients`.
@@ -482,6 +522,53 @@ fn parse_detail(kind: &str, raw: &Value) -> Result<Detail, FieldIssue> {
     .map_err(bad)
 }
 
+/// Checks the ranges, the oils and the aroma codes of a hop.
+fn validate_hop_profile(issues: &mut Vec<FieldIssue>, h: &HopDetail) {
+    for (field, value) in [
+        ("alpha_min_pct", h.alpha_min_pct),
+        ("alpha_max_pct", h.alpha_max_pct),
+        ("total_oil_min_ml_per_100g", h.total_oil_min_ml_per_100g),
+        ("total_oil_max_ml_per_100g", h.total_oil_max_ml_per_100g),
+        ("myrcene_pct", h.myrcene_pct),
+        ("humulene_pct", h.humulene_pct),
+        ("caryophyllene_pct", h.caryophyllene_pct),
+        ("farnesene_pct", h.farnesene_pct),
+    ] {
+        range(issues, field, value, 0.0, 100.0);
+    }
+    for (field, lo, hi) in [
+        ("alpha_min_pct", h.alpha_min_pct, h.alpha_max_pct),
+        (
+            "total_oil_min_ml_per_100g",
+            h.total_oil_min_ml_per_100g,
+            h.total_oil_max_ml_per_100g,
+        ),
+    ] {
+        if let (Some(lo), Some(hi)) = (lo, hi)
+            && lo > hi
+        {
+            issues.push(FieldIssue::new(format!("/detail/{field}"), "above_max"));
+        }
+    }
+    let aroma = h.aroma.as_deref().unwrap_or_default();
+    if aroma.len() > MAX_AROMAS {
+        issues.push(
+            FieldIssue::new("/detail/aroma", "too_many").with_params(json!({"max": MAX_AROMAS})),
+        );
+    }
+    for (i, code) in aroma.iter().enumerate() {
+        if db::library::HOP_AROMAS
+            .binary_search(&code.as_str())
+            .is_err()
+        {
+            issues.push(FieldIssue::new(
+                format!("/detail/aroma/{i}"),
+                "invalid_value",
+            ));
+        }
+    }
+}
+
 /// Checks the common part and the detail; returns every problem at once.
 #[allow(clippy::too_many_lines)] // one flat list of field checks
 fn validate(kind: &str, input: &IngredientInput) -> ApiResult<Detail> {
@@ -578,6 +665,7 @@ fn validate(kind: &str, input: &IngredientInput) -> ApiResult<Detail> {
                 range(&mut issues, "alpha_pct", Some(h.alpha_pct), 0.0, 100.0);
                 range(&mut issues, "beta_pct", h.beta_pct, 0.0, 100.0);
                 range(&mut issues, "hsi_pct", h.hsi_pct, 0.0, 100.0);
+                validate_hop_profile(&mut issues, h);
             }
             Detail::Yeast(y) => {
                 one_of(
@@ -825,8 +913,11 @@ async fn insert_detail(
         Detail::Hop(h) => {
             sqlx::query(
                 "INSERT INTO ingredient_hops (id, workspace_id, form, alpha_pct, beta_pct, hsi_pct, \
-                     created_by, updated_by) \
-                 VALUES ($1, $2, COALESCE($3, 'pellet'), $4, $5, $6, $7, $7)",
+                     alpha_min_pct, alpha_max_pct, total_oil_min_ml_per_100g, \
+                     total_oil_max_ml_per_100g, myrcene_pct, humulene_pct, caryophyllene_pct, \
+                     farnesene_pct, aroma, created_by, updated_by) \
+                 VALUES ($1, $2, COALESCE($3, 'pellet'), $4, $5, $6, $7, $8, $9, $10, $11, $12, \
+                     $13, $14, $15, $16, $16)",
             )
             .bind(id)
             .bind(ws)
@@ -834,6 +925,15 @@ async fn insert_detail(
             .bind(h.alpha_pct)
             .bind(h.beta_pct)
             .bind(h.hsi_pct)
+            .bind(h.alpha_min_pct)
+            .bind(h.alpha_max_pct)
+            .bind(h.total_oil_min_ml_per_100g)
+            .bind(h.total_oil_max_ml_per_100g)
+            .bind(h.myrcene_pct)
+            .bind(h.humulene_pct)
+            .bind(h.caryophyllene_pct)
+            .bind(h.farnesene_pct)
+            .bind(h.aroma.as_deref())
             .bind(user)
             .execute(tx)
             .await?;
@@ -912,13 +1012,25 @@ async fn update_detail(
         Detail::Hop(h) => {
             sqlx::query(
                 "UPDATE ingredient_hops SET form = COALESCE($2, 'pellet'), alpha_pct = $3, \
-                     beta_pct = $4, hsi_pct = $5, updated_by = $6 WHERE id = $1",
+                     beta_pct = $4, hsi_pct = $5, alpha_min_pct = $6, alpha_max_pct = $7, \
+                     total_oil_min_ml_per_100g = $8, total_oil_max_ml_per_100g = $9, \
+                     myrcene_pct = $10, humulene_pct = $11, caryophyllene_pct = $12, \
+                     farnesene_pct = $13, aroma = $14, updated_by = $15 WHERE id = $1",
             )
             .bind(id)
             .bind(h.form.as_deref())
             .bind(h.alpha_pct)
             .bind(h.beta_pct)
             .bind(h.hsi_pct)
+            .bind(h.alpha_min_pct)
+            .bind(h.alpha_max_pct)
+            .bind(h.total_oil_min_ml_per_100g)
+            .bind(h.total_oil_max_ml_per_100g)
+            .bind(h.myrcene_pct)
+            .bind(h.humulene_pct)
+            .bind(h.caryophyllene_pct)
+            .bind(h.farnesene_pct)
+            .bind(h.aroma.as_deref())
             .bind(user)
             .execute(tx)
             .await?;
@@ -1083,6 +1195,45 @@ pub async fn ingredient_get(
     let mut tx = ctx.begin(&state.db).await?;
     let row = fetch_ingredient(&mut tx, id).await?;
     Ok(concurrency::conditional_get(&headers, row.version, &row))
+}
+
+/// Lists the hops that the data source of the library names as substitutes of an ingredient. A
+/// workspace ingredient has none.
+#[utoipa::path(
+    get,
+    path = "/v1/workspaces/{workspace_id}/ingredients/{id}/substitutes",
+    tag = "library",
+    operation_id = "ingredient_substitutes",
+    params(
+        ("workspace_id" = Uuid, Path, description = "Workspace"),
+        ("id" = Uuid, Path, description = "Ingredient of the shared library or of the workspace")
+    ),
+    responses((
+        status = 200,
+        description = "The substitutes",
+        body = IngredientSubstitutes,
+        example = json!({"items": [{
+            "ingredient_id": "0192f1c07a3b7000800000000000000b", "name": "Willamette",
+            "origin": "US"
+        }]})
+    ))
+)]
+pub async fn ingredient_substitutes(
+    State(state): State<AppState>,
+    ctx: RequestContext,
+    Path((_ws, id)): Path<(Uuid, Uuid)>,
+) -> ApiResult<Json<IngredientSubstitutes>> {
+    let mut tx = ctx.begin(&state.db).await?;
+    fetch_ingredient(&mut tx, id).await?;
+    let items = sqlx::query_as(
+        "SELECT i.id AS ingredient_id, i.name, i.origin \
+         FROM ingredient_substitutes s JOIN ingredients i ON i.id = s.substitute_id \
+         WHERE s.ingredient_id = $1 AND i.deleted_at IS NULL ORDER BY s.position",
+    )
+    .bind(id)
+    .fetch_all(&mut *tx)
+    .await?;
+    Ok(Json(IngredientSubstitutes { items }))
 }
 
 /// Adds an ingredient to the workspace.
@@ -1681,6 +1832,10 @@ pub fn routes(state: &AppState) -> Router<AppState> {
                 .patch(ingredient_update)
                 .delete(ingredient_delete),
         )
+        .route(
+            &format!("{WS}/ingredients/{{id}}/substitutes"),
+            get(ingredient_substitutes),
+        )
         .route(&format!("{WS}/style-guides"), get(style_guide_list))
         .route(&format!("{WS}/style-guides/{{id}}"), get(style_guide_get))
         .route(
@@ -1776,6 +1931,7 @@ mod spec {
     pub(super) const OPERATIONS: &[OperationSpec] = &[
         file_op("ingredient_list", None, None, LIST),
         file_op("ingredient_get", None, None, READ),
+        file_op("ingredient_substitutes", None, None, READ),
         file_op(
             "ingredient_create",
             Some(super::WRITE_PERMISSION),
@@ -1809,6 +1965,7 @@ mod spec {
     paths(
         ingredient_list,
         ingredient_get,
+        ingredient_substitutes,
         ingredient_create,
         ingredient_update,
         ingredient_delete,
@@ -1821,6 +1978,8 @@ mod spec {
     ),
     components(schemas(
         Ingredient,
+        IngredientSubstitute,
+        IngredientSubstitutes,
         NewIngredient,
         IngredientPatch,
         FermentableDetail,

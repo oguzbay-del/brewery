@@ -237,7 +237,7 @@ struct SignInStoreTests {
         #expect(ok)
         #expect(store.signInResult?.session.token == "session-token")
         #expect(store.appleNonce == nil)
-        #expect(!store.appleSignInFailed)
+        #expect(!store.providerSignInFailed)
         #expect(await fake.sentNonces == ["nonce-1"])
         #expect(await fake.sentCredentials == [credential])
     }
@@ -254,7 +254,7 @@ struct SignInStoreTests {
         )
 
         #expect(!ok)
-        #expect(store.appleSignInFailed)
+        #expect(store.providerSignInFailed)
         #expect(store.failure != nil)
         #expect(store.signInResult == nil)
         #expect(store.appleNonce == "nonce-2")
@@ -275,9 +275,9 @@ struct SignInStoreTests {
     func ceremonyErrors() {
         let store = AccountAccessStore(service: AppleSignInFake())
         store.appleCeremonyFailed(.canceled)
-        #expect(!store.appleSignInFailed)
+        #expect(!store.providerSignInFailed)
         store.appleCeremonyFailed(.failed)
-        #expect(store.appleSignInFailed)
+        #expect(store.providerSignInFailed)
     }
 
     @Test("A universal link token is verified through the e-mail operation")
@@ -302,20 +302,20 @@ struct SignInStoreTests {
     @Test("The screen shows the link error for an expired link and the Apple error first")
     func gateMessages() {
         let text = SignInGateText.catalog(locale: .en)
-        #expect(SignInGateView.failureMessage(appleFailed: false, failure: nil, text: text) == nil)
+        #expect(SignInGateView.failureMessage(providerFailed: false, failure: nil, text: text) == nil)
         #expect(
             SignInGateView.failureMessage(
-                appleFailed: false,
+                providerFailed: false,
                 failure: .unauthenticated(requestID: nil),
                 text: text
             )?.title == text.linkExpired
         )
         #expect(
             SignInGateView.failureMessage(
-                appleFailed: true,
+                providerFailed: true,
                 failure: .unauthenticated(requestID: nil),
                 text: text
-            )?.title == text.appleFailed
+            )?.title == text.providerFailed
         )
         #expect(!text.title.isEmpty && !text.intro.isEmpty && text.title != "account.sign_in_title")
     }

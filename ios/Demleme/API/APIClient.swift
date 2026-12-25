@@ -12,6 +12,9 @@ public struct APIRequestContext: Sendable, Equatable {
     /// Replaces the request body. A merge patch with an explicit `null` needs it: the generated
     /// types leave an empty optional out.
     public var bodyOverride: Data?
+    /// The session token of this request, in place of the saved one. The end of a session needs
+    /// it when the device removed the token first.
+    public var sessionToken: String?
 
     @TaskLocal static var current = APIRequestContext()
 }
@@ -94,7 +97,7 @@ public struct APIHeadersMiddleware: ClientMiddleware {
         request.headerFields[.acceptLanguage] = languageProvider()
         if let key = context.idempotencyKey { request.headerFields[Self.idempotencyKeyName] = key }
         if let etag = context.ifMatch { request.headerFields[Self.ifMatchName] = etag }
-        let sentToken = tokenProvider()
+        let sentToken = context.sessionToken ?? tokenProvider()
         if let sentToken {
             request.headerFields[Self.authorizationName] = "Bearer \(sentToken)"
         }
@@ -193,6 +196,17 @@ public struct APIClient: Sendable {
     ) async rethrows -> T {
         try await APIRequestContext.$current.withValue(
             APIRequestContext(ifMatch: ifMatch, bodyOverride: body),
+            operation: operation
+        )
+    }
+
+    /// Runs `operation` with `token` as the session, not with the saved token.
+    public static func withSession<T: Sendable>(
+        token: String,
+        operation: @Sendable () async throws -> T
+    ) async rethrows -> T {
+        try await APIRequestContext.$current.withValue(
+            APIRequestContext(sessionToken: token),
             operation: operation
         )
     }

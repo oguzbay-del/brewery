@@ -42,7 +42,7 @@ variable "redis_version" {
 }
 
 variable "transit_encryption_mode" {
-  description = "Aktarım şifrelemesi: SERVER_AUTHENTICATION (TLS, rediss://) veya DISABLED. Sunucunun redis paketi TLS özelliği olmadan derlenir; TLS için paket özelliği gerekir (bağımlılık değişikliği, sahip onayı)."
+  description = "Aktarım şifrelemesi: SERVER_AUTHENTICATION (TLS; rediss://, port 6378, örneğin kendi CA'sı) veya DISABLED. Sonradan değişmez: değer değişirse örnek yeniden açılır."
   type        = string
   default     = "SERVER_AUTHENTICATION"
 

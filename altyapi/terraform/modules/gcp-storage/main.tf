@@ -42,8 +42,10 @@ resource "google_storage_bucket" "objects" {
   dynamic "cors" {
     for_each = length(var.cors_origins) > 0 ? [1] : []
     content {
-      origin          = var.cors_origins
-      method          = ["GET", "PUT", "HEAD"]
+      origin = var.cors_origins
+      method = ["GET", "PUT", "HEAD"]
+      # Ön denetimde izinli istek başlıkları. x-amz-checksum-sha256: GCS belgelerinde yok; sunucu GCS'de
+      # imzaya koymaz (S3_CHECKSUM_HEADER=false). Ayar açılırsa kova değişmesin diye izinlidir.
       response_header = ["Content-Type", "Content-MD5", "x-goog-content-length-range", "x-amz-checksum-sha256"]
       max_age_seconds = 3600
     }

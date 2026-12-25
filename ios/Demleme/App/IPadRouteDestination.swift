@@ -7,6 +7,8 @@ import SwiftUI
 struct IPadRouteDestination: View {
     let route: IPadRoute
     let live: AppLive?
+    /// Runs after a mode change (E58), so that the shell reads the modules again.
+    var onWorkspaceChanged: @MainActor () async -> Void = {}
 
     var body: some View {
         if let live {
@@ -164,6 +166,13 @@ struct IPadRouteDestination: View {
             RecentlyDeletedView(service: LiveRecentlyDeletedService(api: api, workspace: workspace))
         case .subscription:
             IPadE35SubscriptionView(store: live.makeSubscriptionStore())
+        case .sharedDevice:
+            IPadE40Route(live: live)
+        case .workspaceMode:
+            ModeSeparationView(
+                store: ModeSeparationStore(service: LiveModeSeparationService(api: api, workspace: workspace)),
+                onChanged: onWorkspaceChanged
+            )
         default:
             IPadE59Route(api: api, workspace: workspace)
         }
@@ -196,7 +205,8 @@ struct IPadRouteDestination: View {
                 loadNotificationPreferences: live.notificationPreferencesLoad,
                 saveNotificationPreferences: live.notificationPreferencesSave
             )
-        case .notificationRouting, .packageDefinitions, .auditLog, .data, .calibration, .subscription:
+        case .notificationRouting, .packageDefinitions, .auditLog, .data, .calibration, .subscription, .sharedDevice,
+             .workspaceMode:
             deliveryScreen(live)
         default:
             IPadE62Route(api: api)
@@ -226,6 +236,19 @@ private struct IPadE52Route: View {
             .onChange(of: store.draft.kind) { _, kind in
                 store.draft.detail = LiveCustomIngredientService.detailFields(for: kind)
             }
+    }
+}
+
+/// E40 (`pane-us`): shared device mode. The app makes the mode on the iPad only.
+private struct IPadE40Route: View {
+    let live: AppLive
+
+    var body: some View {
+        if let mode = live.sharedDevice {
+            SharedDeviceSettingsView(api: live.api, workspace: live.workspace, mode: mode)
+        } else {
+            ContentUnavailableView(RecipeBatchRouteText.unavailable, systemImage: "icloud.slash")
+        }
     }
 }
 

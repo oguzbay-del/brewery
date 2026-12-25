@@ -113,6 +113,7 @@ beforeEach(() => {
   vi.mocked(api.listIngredients).mockResolvedValue({ items: [ingredient], next_cursor: null });
   vi.mocked(api.getIngredient).mockResolvedValue(ingredient);
   vi.mocked(api.listIngredientRecipes).mockResolvedValue({ items: [], next_cursor: null });
+  vi.mocked(api.listIngredientSubstitutes).mockResolvedValue({ items: [] });
 });
 
 describe('InventoryReadView', () => {

@@ -25,10 +25,17 @@ actor WorkspaceResolver {
     /// Changes at each reset, so that a late answer for the previous user is not kept.
     private var epoch = 0
     private let users: any SignedInUserStore
+    /// The only workspace that this device can use (shared device mode), or `nil`.
+    private let fixedWorkspaceID: @Sendable () -> String?
 
-    init(api: APIClient, users: any SignedInUserStore = DeviceSignedInUser()) {
+    init(
+        api: APIClient,
+        users: any SignedInUserStore = DeviceSignedInUser(),
+        fixedWorkspaceID: @escaping @Sendable () -> String? = { nil }
+    ) {
         self.api = api
         self.users = users
+        self.fixedWorkspaceID = fixedWorkspaceID
     }
 
     /// Forgets the workspace of the previous user. Call it when the signed-in user changes.
@@ -45,7 +52,10 @@ actor WorkspaceResolver {
         guard case let .ok(ok) = session else { throw APIError.unexpected(status: 0) }
         let answer = try ok.body.json
         if startEpoch == epoch { users.save(answer.user.id) }
-        guard let workspace = answer.workspaces.first else { return nil }
+        let fixedID = fixedWorkspaceID()
+        guard let workspace = answer.workspaces.first(where: { fixedID == nil || $0.id == fixedID }) else {
+            return nil
+        }
         let context = WorkspaceContext(
             id: workspace.id,
             permissions: Set(workspace.permissions),

@@ -4,7 +4,8 @@
     "değerleri buradan okuyup Kubernetes Secret'larına yazar. Değer depoya yazılmaz.",
     "Secret Manager adı: <önek><id>, önek = demleme-<env>-<us|uk>- (Terraform local.name).",
     "secret ve anahtar: değerin yazıldığı Kubernetes Secret'ı ve anahtarı (null: yalnız türetmede kullanılır).",
-    "id kuralı: anahtar varsa id = anahtarın küçük harfli, '_' yerine '-' biçimi.",
+    "id kuralı: anahtar varsa id = anahtarın küçük harfli, '_' ve '.' yerine '-' biçimi.",
+    "tls-crt, tls-key: kenarın Cloudflare Origin CA sertifikası ve özel anahtarı (PEM; test ve canli).",
     "turetilen: betiğin Cloud SQL özel IP'si ve Redis adresiyle kurduğu anahtarlar (Secret Manager'da yok).",
     "Denetim: python3 -I altyapi/scripts/test_betikler.py (SirListesiTest)."
   ],
@@ -38,12 +39,15 @@
     { "id": "oauth2-proxy-email-domains", "secret": "demleme-oauth2-proxy", "anahtar": "OAUTH2_PROXY_EMAIL_DOMAINS", "zorunlu": false },
     { "id": "oauth2-proxy-redirect-url", "secret": "demleme-oauth2-proxy", "anahtar": "OAUTH2_PROXY_REDIRECT_URL", "zorunlu": false },
     { "id": "github-app-key", "secret": "demleme-github", "anahtar": "GITHUB_APP_KEY", "zorunlu": false },
-    { "id": "apns-key", "secret": "demleme-apns", "anahtar": "APNS_KEY", "zorunlu": false }
+    { "id": "apns-key", "secret": "demleme-apns", "anahtar": "APNS_KEY", "zorunlu": false },
+    { "id": "tls-crt", "secret": "demleme-kenar-tls", "anahtar": "tls.crt", "zorunlu": false },
+    { "id": "tls-key", "secret": "demleme-kenar-tls", "anahtar": "tls.key", "zorunlu": false }
   ],
   "turetilen": [
     { "secret": "demleme-dis-servisler", "anahtar": "DATABASE_URL", "kaynak": "app-api-password", "bicim": "postgres://app_api:<parola>@<SQL_IP>:5432/demleme?sslmode=require" },
     { "secret": "demleme-dis-servisler", "anahtar": "WORKER_DATABASE_URL", "kaynak": "app-worker-password", "bicim": "postgres://app_worker:<parola>@<SQL_IP>:5432/demleme?sslmode=require" },
-    { "secret": "demleme-dis-servisler", "anahtar": "REDIS_URL", "kaynak": "gcloud redis instances get-auth-string", "bicim": "redis://:<auth>@<REDIS_HOST>:<REDIS_PORT>/0" },
+    { "secret": "demleme-dis-servisler", "anahtar": "REDIS_URL", "kaynak": "gcloud redis instances get-auth-string", "bicim": "redis://:<auth>@<REDIS_HOST>:<REDIS_PORT>/0 (TLS açıksa rediss://)" },
+    { "secret": "demleme-dis-servisler", "anahtar": "REDIS_CA_CERT", "kaynak": "gcloud redis instances describe (serverCaCerts)", "bicim": "PEM demeti; yalnız Redis TLS açıksa" },
     { "secret": "demleme-migrate", "anahtar": "MIGRATE_DATABASE_URL", "kaynak": "migrate-db-password", "bicim": "postgres://app_migrate:<parola>@<SQL_IP>:5432/demleme?sslmode=require" }
   ]
 }

@@ -30,6 +30,10 @@ actor StubSupportService: SupportService {
         resolveError = resolve
     }
 
+    func replaceAll(_ requests: [SupportRequestDetail]) {
+        self.requests = requests
+    }
+
     func setCreateDelay(_ delay: Duration?) {
         createDelay = delay
     }
@@ -381,5 +385,78 @@ struct SupportStoreTests {
         #expect(store.requests(matching: "TÜRKÇE") == [detail.request])
         #expect(store.requests(matching: "#4182") == [detail.request])
         #expect(store.requests(matching: "missing").isEmpty)
+    }
+
+}
+
+/// The detail, reply and limit cases.
+extension SupportStoreTests {
+    @Test func detailFailureKeepsTheListAndASecondSelectRepairsIt() async {
+        let detail = SupportTestData.detail()
+        let service = StubSupportService(requests: [detail])
+        await service.setErrors(detail: APIError.unexpected(status: 503))
+        let store = SupportStore(service: service)
+
+        await store.load()
+
+        #expect(store.phase == .ready([detail.request]))
+        #expect(store.detail == nil)
+        #expect(store.detailFailure == .unavailable(requestID: nil))
+        #expect(store.actionFailure == nil)
+
+        await service.setErrors()
+        await store.select(detail.request.id)
+
+        #expect(store.detail == detail)
+        #expect(store.detailFailure == nil)
+    }
+
+    @Test func replyInAResolvedRequestOpensItAgain() async {
+        let detail = SupportTestData.detail(status: "resolved")
+        let store = SupportStore(service: StubSupportService(requests: [detail]))
+        await store.load()
+
+        let sent = await store.reply(body: "It is back")
+
+        #expect(sent)
+        #expect(store.detail?.request.status == "open")
+        #expect(store.detail?.messages.map(\.body).last == "It is back")
+        #expect(store.requests(matching: "").first?.status == "open")
+    }
+
+    @Test func replyConflictReadsTheNewStatus() async {
+        let detail = SupportTestData.detail(status: "answered")
+        let service = StubSupportService(requests: [detail])
+        let store = SupportStore(service: service)
+        await store.load()
+        await service.replaceAll([
+            SupportTestData.detail(id: detail.request.id, status: "closed")
+        ])
+        await service.setErrors(
+            message: APIError.problem(code: "conflict", status: 409, requestId: "req-c", title: nil)
+        )
+
+        let sent = await store.reply(body: "Hello")
+
+        #expect(!sent)
+        #expect(store.actionFailure == .conflict(requestID: "req-c"))
+        #expect(store.detail?.request.status == "closed")
+        #expect(store.requests(matching: "").first?.status == "closed")
+    }
+
+    @Test func rateLimitHasItsOwnText() async {
+        let detail = SupportTestData.detail()
+        let service = StubSupportService(requests: [detail])
+        await service.setErrors(
+            message: APIError.problem(code: "rate_limited", status: 429, requestId: nil, title: nil)
+        )
+        let store = SupportStore(service: service)
+        await store.load()
+
+        _ = await store.reply(body: "Hello")
+
+        #expect(store.actionFailure == .rateLimited(requestID: nil))
+        store.clearActionFailure()
+        #expect(store.actionFailure == nil)
     }
 }

@@ -1,0 +1,34 @@
+.e58-screen {
+  display: grid;
+  gap: var(--space-6);
+  min-inline-size: 0;
+  padding: var(--space-4);
+  color: var(--label);
+  font-family: var(--font-sys);
+  overflow-wrap: anywhere;
+}
+
+.e58-screen h1 {
+  margin: 0;
+  font-size: var(--t-title-1-size);
+  line-height: var(--t-title-1-line);
+  font-weight: var(--t-title-1-weight);
+}
+
+.e58-screen h2 {
+  margin-block: 0 var(--space-3);
+  font-size: var(--t-title-3-size);
+  line-height: var(--t-title-3-line);
+  font-weight: var(--t-title-3-weight);
+}
+
+.e58-screen p {
+  margin: 0;
+}
+
+.e58-screen__features {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding-inline-start: var(--space-5);
+}

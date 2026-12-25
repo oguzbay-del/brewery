@@ -14,3 +14,6 @@ fi
 
 # Field, unit and text catalog: TypeScript and Swift constants, plus the copy Rust embeds.
 python3 -I "$ROOT/sozlesme/katalog/uret.py"
+
+# Help articles (E63): TypeScript and Swift constants.
+python3 -I "$ROOT/sozlesme/yardim/uret.py"

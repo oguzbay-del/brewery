@@ -87,6 +87,16 @@ module "gke" {
   deletion_protection        = var.deletion_protection
   labels                     = local.labels
 
+  # GKE Standard + Istio ambient (ADR-0009). Gateway API CRD'leri Istio ile elle kurulur.
+  autopilot           = false
+  gateway_api_channel = "CHANNEL_DISABLED"
+  node_locations      = [for z in var.gke_node_zones : "${var.region}-${z}"]
+  node_machine_type   = var.gke_node_machine_type
+  node_min_count      = var.gke_node_min_count
+  node_max_count      = var.gke_node_max_count
+  node_disk_size_gb   = var.gke_node_disk_size_gb
+  node_spot           = var.gke_node_spot
+
   depends_on = [google_project_service.apis]
 }
 

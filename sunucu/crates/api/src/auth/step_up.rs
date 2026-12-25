@@ -11,10 +11,16 @@
 //! - A user with a passkey needs a `step_up_at` not older than 15 minutes (`passkey_required`).
 //! - A home user without a passkey may instead have signed in within the last 10 minutes
 //!   (`reauthentication_required` otherwise).
+//! - A shared device session never passes: its PIN is not a fresh proof of the person, so its age
+//!   does not count as a sign-in (`403 forbidden`, field code `shared_device_session`).
 
 use chrono::{DateTime, Duration, Utc};
 
-use super::{AuthServices, session::SessionRecord};
+use super::{
+    AuthServices,
+    session::{ClientKind, SessionRecord},
+    shared_device::shared_device_session,
+};
 use crate::{
     context::RequestContext,
     error::{ApiError, ApiResult, ErrorCode, FieldIssue},
@@ -55,6 +61,8 @@ pub enum ProtectedAction {
     PasskeyChange,
     /// Full export.
     FullExport,
+    /// Changing the workspace mode (it adds roles and closes shared devices).
+    WorkspaceMode,
 }
 
 impl ProtectedAction {
@@ -74,6 +82,7 @@ impl ProtectedAction {
             Self::IdentityLink => "identity_link",
             Self::PasskeyChange => "passkey_change",
             Self::FullExport => "full_export",
+            Self::WorkspaceMode => "workspace_mode",
         }
     }
 }
@@ -140,7 +149,8 @@ impl AuthServices {
     /// Requires the second step for `action` (rules in the module description).
     ///
     /// # Errors
-    /// `403 step_up_required` (field code tells what is missing); `401` without a session.
+    /// `403 step_up_required` (field code tells what is missing); `403 forbidden` for a shared
+    /// device session; `401` without a session.
     pub async fn require_step_up(
         &self,
         ctx: &RequestContext,
@@ -156,6 +166,10 @@ impl AuthServices {
             .get(user_id, session_id)
             .await?
             .ok_or_else(|| ApiError::new(ErrorCode::Unauthenticated))?;
+        if record.client_kind == ClientKind::SharedDevice {
+            tracing::info!(user_id = %user_id, action = action.as_str(), "second step refused on a shared device");
+            return Err(shared_device_session());
+        }
         let has_passkey = self.passkey_count(user_id).await? > 0;
         let needs_passkey = ctx.has_permission(PASSKEY_REQUIRED_PERMISSION);
         match step_up_gap(&record, has_passkey, needs_passkey, Utc::now()) {
@@ -171,7 +185,6 @@ impl AuthServices {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::auth::session::ClientKind;
     use uuid::Uuid;
 
     fn record(created: DateTime<Utc>, step_up: Option<DateTime<Utc>>) -> SessionRecord {

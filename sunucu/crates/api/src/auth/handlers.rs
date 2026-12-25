@@ -21,6 +21,7 @@ use super::{
     email::{normalize_email, sign_in_mail},
     oidc::{OidcError, OidcVerifier},
     session::{self, ClientKind, SessionRecord},
+    shared_device::not_for_device,
     step_up::ProtectedAction,
     token_cipher::TokenCipher,
     tokens::{hex, new_token, token_hash},
@@ -1026,6 +1027,13 @@ pub async fn session_get(Extension(svc): Svc, ctx: RequestContext) -> ApiResult<
 
     let mut workspaces = Vec::new();
     for (workspace_id, status) in memberships {
+        // Same source as the request context: the cached role permissions of the member.
+        let membership =
+            crate::Authenticator::membership(&*svc, &ctx.identity, workspace_id).await?;
+        // A shared device session has only the workspace of its device.
+        if membership.is_none() && record.client_kind == ClientKind::SharedDevice {
+            continue;
+        }
         let mut tx = db::begin(&svc.db, &db::DbContext::user(user_id, Some(workspace_id))).await?;
         let row: Option<(String, String, String)> = sqlx::query_as(
             "SELECT name, mode, region FROM workspaces WHERE id = $1 AND deleted_at IS NULL",
@@ -1035,9 +1043,7 @@ pub async fn session_get(Extension(svc): Svc, ctx: RequestContext) -> ApiResult<
         .await?;
         tx.commit().await?;
         if let Some((name, mode, region)) = row {
-            // Same source as the request context: the cached role permissions of the member.
-            let permissions = crate::Authenticator::membership(&*svc, &ctx.identity, workspace_id)
-                .await?
+            let permissions = membership
                 .map(|m| m.permissions.into_iter().collect())
                 .unwrap_or_default();
             let mut tx =
@@ -1152,7 +1158,7 @@ pub async fn sessions_list(
     }))
 }
 
-/// Signs out everywhere, this session included.
+/// Signs out everywhere, this session included. A shared device session cannot do this.
 #[utoipa::path(
     delete,
     path = "/v1/me/sessions",
@@ -1161,12 +1167,13 @@ pub async fn sessions_list(
     responses((status = 204, description = "Every session closed"))
 )]
 pub async fn sessions_revoke_all(Extension(svc): Svc, ctx: RequestContext) -> ApiResult<Response> {
+    not_for_device(&ctx)?;
     let n = svc.sessions.revoke_all(ctx.identity.user_id, None).await?;
     tracing::info!(user_id = %ctx.identity.user_id, closed = n, "all sessions closed");
     Ok(closed(true))
 }
 
-/// Closes one of the user's sessions.
+/// Closes one of the user's sessions. A shared device session can close only itself.
 #[utoipa::path(
     delete,
     path = "/v1/me/sessions/{id}",
@@ -1180,6 +1187,9 @@ pub async fn session_revoke(
     ctx: RequestContext,
     Path(id): Path<Uuid>,
 ) -> ApiResult<Response> {
+    if session_id_of(&ctx)? != id {
+        not_for_device(&ctx)?;
+    }
     if !svc.sessions.revoke(ctx.identity.user_id, id).await? {
         return Err(ApiError::new(ErrorCode::NotFound));
     }
@@ -1359,6 +1369,7 @@ pub async fn identity_unlink(
     ctx: RequestContext,
     Path(id): Path<Uuid>,
 ) -> ApiResult<Response> {
+    not_for_device(&ctx)?;
     let record = current_record(&svc, &ctx).await?;
     let fresh = Utc::now() - RECENT_AUTH;
     if record.created_at < fresh && record.step_up_at.is_none_or(|t| t < fresh) {
