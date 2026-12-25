@@ -313,6 +313,20 @@ async fn a_reversed_refund_of_an_old_transaction_changes_nothing(base: PgPool) {
     assert_eq!(scalar(&base, ACTIVE, ws).await, 0);
     assert!(apply_as_worker(&worker, &reversal("t2")).await);
     assert_eq!(scalar(&base, ACTIVE, ws).await, 1);
+
+    // T3 was bought before the reversal and arrives after it: it still applies.
+    let late = of_transaction(store_update(ws, UpdateKind::Active, 2000, 90), "t3");
+    assert!(apply_as_worker(&worker, &late).await);
+
+    // The refund of a renewal that did not arrive yet, then its reversal.
+    let refund = of_transaction(store_update(ws, UpdateKind::Refunded, 500, 120), "t4");
+    assert!(apply_as_worker(&worker, &refund).await);
+    assert_eq!(scalar(&base, ACTIVE, ws).await, 0);
+    let mut back = reversal("t4");
+    back.occurred_at = Utc::now();
+    back.period_ends_at = Some(Utc::now() + chrono::Duration::days(120));
+    assert!(apply_as_worker(&worker, &back).await);
+    assert_eq!(scalar(&base, ACTIVE, ws).await, 1);
 }
 
 #[sqlx::test(migrator = "db::MIGRATOR")]

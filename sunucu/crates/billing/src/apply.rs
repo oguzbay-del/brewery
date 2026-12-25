@@ -679,10 +679,17 @@ async fn upsert(
                                            subscriptions.paddle_customer_id),
              status = EXCLUDED.status,
              period_ends_at = EXCLUDED.period_ends_at,
-             last_verified_at = EXCLUDED.last_verified_at,
-             -- The transaction that gives the access; an end keeps it.
-             store_transaction_id = CASE WHEN EXCLUDED.status IN ('active', 'grace')
-                 THEN EXCLUDED.store_transaction_id
+             -- A reversed refund brings back an old purchase. It keeps the time of the stored
+             -- state, so a later purchase that arrives after it still applies.
+             last_verified_at = COALESCE(CASE WHEN $15 THEN subscriptions.last_verified_at END,
+                                         EXCLUDED.last_verified_at),
+             -- The transaction that gives the access; an end keeps it. A refund names its
+             -- own transaction, so that its reversal is found.
+             store_transaction_id = CASE
+                 WHEN EXCLUDED.status IN ('active', 'grace') THEN EXCLUDED.store_transaction_id
+                 WHEN EXCLUDED.status = 'cancelled'
+                     THEN COALESCE(EXCLUDED.store_transaction_id,
+                                   subscriptions.store_transaction_id)
                  ELSE subscriptions.store_transaction_id END,
              store_purchased_at = CASE WHEN EXCLUDED.status IN ('active', 'grace')
                  THEN EXCLUDED.store_purchased_at
@@ -750,6 +757,7 @@ async fn upsert(
     .bind(transaction_id(update))
     .bind(update.purchased_at)
     .bind(update.notification_id.starts_with("sync:"))
+    .bind(update.notification_id.starts_with(REFUND_REVERSED_PREFIX))
     .fetch_optional(&mut *tx)
     .await
     .map_err(dberr)
