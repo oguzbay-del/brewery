@@ -10,7 +10,9 @@ use api::{error::ErrorCode, redis_client::Redis, subscription::require_paid_writ
 use axum::http::StatusCode;
 use db::{ActorKind, DbContext};
 use sqlx::PgPool;
-use support::{FakeAuth, config, insert_user, insert_workspace, req, send, state_with};
+use support::{
+    FakeAuth, config, insert_user, insert_workspace, insert_workspace_in, req, send, state_with,
+};
 use uuid::Uuid;
 
 async fn app(pool: &PgPool, auth: Arc<FakeAuth>) -> axum::Router {
@@ -144,14 +146,13 @@ async fn guard_after(
     age_months: i32,
 ) -> Result<(), api::error::ApiError> {
     let (ws, user) = (Uuid::now_v7(), Uuid::now_v7());
-    insert_workspace(pool, ws).await;
+    insert_workspace_in(pool, ws, mode).await;
     insert_user(pool, user).await;
     sqlx::query(
-        "UPDATE workspaces SET mode = $2, created_at = now() - make_interval(months => $3)
+        "UPDATE workspaces SET created_at = now() - make_interval(months => $2)
          WHERE id = $1",
     )
     .bind(ws)
-    .bind(mode)
     .bind(age_months)
     .execute(pool)
     .await
@@ -185,12 +186,12 @@ async fn business_trial_is_one_month(pool: PgPool) {
 }
 
 #[sqlx::test(migrator = "db::MIGRATOR")]
-async fn mode_change_does_not_restart_the_trial(pool: PgPool) {
+async fn mode_change_does_not_move_the_end_of_the_trial(pool: PgPool) {
     let (ws, user) = (Uuid::now_v7(), Uuid::now_v7());
-    insert_workspace(&pool, ws).await;
+    insert_workspace_in(&pool, ws, "home").await;
     insert_user(&pool, user).await;
     sqlx::query(
-        "UPDATE workspaces SET mode = 'home', created_at = now() - interval '2 months'
+        "UPDATE workspaces SET created_at = now() - interval '2 months'
          WHERE id = $1",
     )
     .bind(ws)
@@ -209,6 +210,17 @@ async fn mode_change_does_not_restart_the_trial(pool: PgPool) {
         .expect("home trial is open");
     drop(tx);
     sqlx::query("UPDATE workspaces SET mode = 'business' WHERE id = $1")
+        .bind(ws)
+        .execute(&pool)
+        .await
+        .unwrap();
+    let mut tx = db::begin(&api, &ctx).await.unwrap();
+    require_paid_write(&mut tx, ws)
+        .await
+        .expect("the first mode was Home: the trial stays open");
+    drop(tx);
+    // The 3 months of the first mode still close the trial.
+    sqlx::query("UPDATE workspaces SET created_at = now() - interval '4 months' WHERE id = $1")
         .bind(ws)
         .execute(&pool)
         .await

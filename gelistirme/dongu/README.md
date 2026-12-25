@@ -134,7 +134,7 @@ GitHub Actions stays the required CI. CircleCI (`.circleci/config.yml`) uses the
 - **When to use the Mac lane:** the GitHub `ios` job of an open PR waits for a runner for more than 15 minutes. GitHub cancels a job that gets no runner in 15 minutes; this counts as the wait. The PR branch must contain `.circleci/config.yml`; merge `main` into it if it does not.
   `git push origin <head-sha>:refs/heads/mac/pr-<N>`
 - **Merge:** a green `ci/circleci: ios` status on the current head SHA counts as the GitHub check `xcodegen, validate, test`. A red status stops the merge. The iPad visual report stays on GitHub.
-- After the push, make sure that CircleCI shows a pipeline for the branch. A push can get lost.
+- After the push, make sure that CircleCI shows a pipeline for the branch. CircleCI made no pipeline when it already had the same SHA from the PR branch (seen three times, 2026-12-24 and 2026-12-25). Then merge `main` into the PR branch, push the new SHA to `mac/pr-<N>` first, and push the PR branch after the pipeline exists.
 - Push one head SHA only one time. Do not push a SHA that does not change the iOS app.
 - When CircleCI has no credits, wait for GitHub.
 
