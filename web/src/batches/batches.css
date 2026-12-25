@@ -137,7 +137,7 @@
   .batches__summary,
   .batches__summary * {
     color: CanvasText !important;
-    background: transparent !important;
+    background: none !important;
   }
   .batches__summary {
     max-width: none;
