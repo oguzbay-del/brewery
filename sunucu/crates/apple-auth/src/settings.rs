@@ -146,3 +146,68 @@ impl AppleTokenSettings {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn decode_private_key_valid_pem() {
+        let pem = "-----BEGIN PRIVATE KEY-----\naGVsbG8=\n-----END PRIVATE KEY-----\n";
+        let result = decode_private_key(pem);
+        assert!(result.is_ok());
+        assert_eq!(result.unwrap(), b"hello");
+    }
+
+    #[test]
+    fn decode_private_key_invalid_base64() {
+        let pem = "-----BEGIN PRIVATE KEY-----\nnot!valid!base64!!!\n-----END PRIVATE KEY-----\n";
+        let result = decode_private_key(pem);
+        assert!(result.is_err());
+    }
+
+    #[test]
+    fn endpoint_url_none_gives_default() {
+        let result = endpoint_url(None, "TEST", "https://appleid.apple.com");
+        assert!(result.is_ok());
+        assert_eq!(result.unwrap(), "https://appleid.apple.com");
+    }
+
+    #[test]
+    fn endpoint_url_empty_string_gives_default() {
+        let result = endpoint_url(Some(String::new()), "TEST", "https://appleid.apple.com");
+        assert!(result.is_ok());
+        assert_eq!(result.unwrap(), "https://appleid.apple.com");
+    }
+
+    #[test]
+    fn endpoint_url_http_extern_rejected() {
+        let result = endpoint_url(
+            Some("http://example.com".to_owned()),
+            "TEST",
+            "https://appleid.apple.com",
+        );
+        assert!(result.is_err());
+    }
+
+    #[test]
+    fn endpoint_url_http_localhost_ok() {
+        let result = endpoint_url(
+            Some("http://localhost:1234".to_owned()),
+            "TEST",
+            "https://appleid.apple.com",
+        );
+        assert!(result.is_ok());
+        assert_eq!(result.unwrap(), "http://localhost:1234");
+    }
+
+    #[test]
+    fn endpoint_url_with_username_rejected() {
+        let result = endpoint_url(
+            Some("https://user@example.com".to_owned()),
+            "TEST",
+            "https://appleid.apple.com",
+        );
+        assert!(result.is_err());
+    }
+}
