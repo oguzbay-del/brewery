@@ -2206,6 +2206,20 @@ pub struct CipRun {
     pub result: String,
     pub note: Option<String>,
     pub created_by: Uuid,
+    /// The single steps of the run. Empty for a run that was recorded as one record.
+    #[sqlx(json)]
+    pub steps: Vec<CipStep>,
+}
+
+/// One step of a CIP run.
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+pub struct CipStep {
+    /// Name of the step, for example `pre_rinse` or `caustic`.
+    pub kind: String,
+    pub started_at: DateTime<Utc>,
+    pub ended_at: DateTime<Utc>,
+    pub temperature: Option<f64>,
+    pub concentration: Option<f64>,
 }
 
 /// Body of `cip_log_create`.
@@ -2223,6 +2237,9 @@ pub struct CipRunBody {
     /// `pass` or `fail`. A pass sets the status of a container to clean.
     pub result: String,
     pub note: Option<String>,
+    /// The single steps, in their order (at most 30). Each step is inside the time of the run.
+    #[serde(default)]
+    pub steps: Vec<CipStep>,
 }
 
 /// List of CIP runs.
@@ -2292,7 +2309,7 @@ pub struct PackagingRunLine {
 }
 
 const CIP_RUN_SQL: &str = "SELECT id, target_kind, target_ids, program, chemical, concentration, \
-    temperature, started_at, ended_at, result, note, created_by FROM cip_run";
+    temperature, started_at, ended_at, result, note, created_by, steps FROM cip_run";
 
 async fn fetch_cip_run(tx: &mut PgConnection, id: Uuid) -> ApiResult<CipRun> {
     sqlx::query_as(sqlx::AssertSqlSafe(format!("{CIP_RUN_SQL} WHERE id = $1")))
@@ -2303,6 +2320,53 @@ async fn fetch_cip_run(tx: &mut PgConnection, id: Uuid) -> ApiResult<CipRun> {
 }
 
 /// Checks the body of a CIP run and returns the field issues.
+/// Most steps of one CIP run (the database checks the same limit).
+const CIP_STEPS_MAX: usize = 30;
+
+fn cip_step_issues(body: &CipRunBody) -> Vec<FieldIssue> {
+    let mut issues = Vec::new();
+    if body.steps.len() > CIP_STEPS_MAX {
+        issues.push(FieldIssue::new("/steps", "invalid_length"));
+        return issues;
+    }
+    for (i, step) in body.steps.iter().enumerate() {
+        if step.kind.trim().is_empty() || step.kind.chars().count() > 100 {
+            issues.push(FieldIssue::new(
+                format!("/steps/{i}/kind"),
+                "invalid_length",
+            ));
+        }
+        if step.ended_at < step.started_at || step.ended_at > body.ended_at {
+            issues.push(FieldIssue::new(
+                format!("/steps/{i}/ended_at"),
+                "out_of_range",
+            ));
+        }
+        if step.started_at < body.started_at {
+            issues.push(FieldIssue::new(
+                format!("/steps/{i}/started_at"),
+                "out_of_range",
+            ));
+        }
+        if step.temperature.is_some_and(|t| !t.is_finite() || t < 0.0) {
+            issues.push(FieldIssue::new(
+                format!("/steps/{i}/temperature"),
+                "out_of_range",
+            ));
+        }
+        if step
+            .concentration
+            .is_some_and(|c| !c.is_finite() || c <= 0.0)
+        {
+            issues.push(FieldIssue::new(
+                format!("/steps/{i}/concentration"),
+                "out_of_range",
+            ));
+        }
+    }
+    issues
+}
+
 fn cip_body_issues(body: &CipRunBody) -> Vec<FieldIssue> {
     let mut issues = Vec::new();
     if !matches!(body.target_kind.as_str(), "vessel" | "container") {
@@ -2363,7 +2427,9 @@ fn cip_body_issues(body: &CipRunBody) -> Vec<FieldIssue> {
             "target_ids": ["0192f1c07a3b7000800000000000000c"], "program": "caustic-rinse",
             "chemical": "PBW", "concentration": 1.0, "temperature": 60.0,
             "started_at": "2026-12-03T08:00:00Z", "ended_at": "2026-12-03T08:30:00Z",
-            "result": "pass", "note": null, "created_by": "0192f1c07a3b7000800000000000000e"})))
+            "result": "pass", "note": null, "created_by": "0192f1c07a3b7000800000000000000e",
+            "steps": [{"kind": "caustic", "started_at": "2026-12-03T08:00:00Z",
+                "ended_at": "2026-12-03T08:20:00Z", "temperature": 60.0, "concentration": 1.0}]})))
 )]
 pub async fn cip_log_create(
     State(state): State<AppState>,
@@ -2373,7 +2439,8 @@ pub async fn cip_log_create(
     ctx.require(STATUS_PERMISSION)?;
     let ws = workspace(&ctx)?;
     let user = ctx.identity.user_id;
-    let issues = cip_body_issues(&body);
+    let mut issues = cip_body_issues(&body);
+    issues.extend(cip_step_issues(&body));
     if !issues.is_empty() {
         return Err(ApiError::validation(issues));
     }
@@ -2416,8 +2483,8 @@ pub async fn cip_log_create(
     let id = Uuid::now_v7();
     sqlx::query(
         "INSERT INTO cip_run (id, workspace_id, target_kind, target_ids, program, chemical, \
-             concentration, temperature, started_at, ended_at, result, note, created_by) \
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)",
+             concentration, temperature, started_at, ended_at, result, note, created_by, steps) \
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)",
     )
     .bind(id)
     .bind(ws)
@@ -2432,6 +2499,7 @@ pub async fn cip_log_create(
     .bind(&body.result)
     .bind(&body.note)
     .bind(user)
+    .bind(sqlx::types::Json(&body.steps))
     .execute(&mut *tx)
     .await
     .map_err(constraint_error)?;
@@ -3026,6 +3094,7 @@ mod spec {
         CreatePackageType,
         CipRun,
         CipRunBody,
+        CipStep,
         CipRunList,
         PackagingRun,
         PackagingRunBody,

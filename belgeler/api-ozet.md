@@ -2,7 +2,7 @@
 
 Bu dosya sozlesme/openapi/openapi.json kaynağından belgeler/uret-api-ozet.py ile üretilir. Kaynak sözleşmeyi değiştirin; bu dosyayı elle düzenlemeyin.
 
-Toplam **319** operasyon. Yetki ve adım bilgisi yalnız OpenAPI operasyon alanlarından alınır. Boş hücre, sözleşmede ilgili bilgi bulunmadığını gösterir.
+Toplam **321** operasyon. Yetki ve adım bilgisi yalnız OpenAPI operasyon alanlarından alınır. Boş hücre, sözleşmede ilgili bilgi bulunmadığını gösterir.
 
 ## access
 
@@ -438,6 +438,8 @@ Stock lots, the movement ledger, goods receipt, count, deduction for a batch and
 | Yöntem | Yol | Açıklama | Yetki / ek adım | Idempotency-Key | If-Match |
 |---|---|---|---|---|---|
 | POST | `/v1/workspaces/{workspace_id}/batches/{id}/stock-deduction` | Deducts the actual amounts of a batch from stock. Each ingredient is taken from the oldest lots first (best-before day, then receipt day); a lot that the actual record names comes first. The call is safe to repeat: it deducts only what the earlier calls did not deduct. A shortage goes to the last lot, which then shows a `negative_stock` warning. | stock.move | required |  |
+| GET | `/v1/workspaces/{workspace_id}/ingredient-barcodes/{gtin}` | Finds the ingredient of a barcode. An unknown code, or a code of a deleted ingredient, answers `404`. | recipe.view |  |  |
+| PUT | `/v1/workspaces/{workspace_id}/ingredient-barcodes/{gtin}` | Links a barcode to an ingredient of the workspace or of the shared library. A code that has another ingredient moves to the new one. | stock.move |  |  |
 | GET | `/v1/workspaces/{workspace_id}/shopping-list` | Lists the shopping list. | recipe.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/shopping-list/from-recipe` | Builds shopping list items from a recipe version: the amounts of the recipe (scaled to the batch volume) minus the stock on hand. An item for the same ingredient, unit and recipe version that is still open gets a new amount, so the call is safe to repeat. | stock.move | required |  |
 | DELETE | `/v1/workspaces/{workspace_id}/shopping-list/{id}` | Removes an item from the list (soft delete). | stock.move |  | required |

@@ -133,6 +133,7 @@ describe('E22Screen', () => {
       target_kind: 'container',
       target_ids: ['c-1'],
       created_by: 'user-1',
+      steps: [],
     };
     vi.mocked(createCipRun).mockResolvedValue(run);
     const onCipRunCreated = vi.fn();
