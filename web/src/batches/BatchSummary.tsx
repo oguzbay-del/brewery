@@ -2,6 +2,7 @@ import { useState } from 'react';
 
 import { ApiError } from '../api/errors';
 import { TASTING_NOTE_MAX, updateTastingNote, type BatchSummaryData } from './api';
+import { BatchSummaryActions } from './BatchSummaryActions';
 import { batchStepName } from './stepNames';
 import {
   batchSummaryLabels,
@@ -21,6 +22,8 @@ interface Props {
   version?: number;
   /** Gets the new batch version after a saved note, for the next `If-Match`. */
   onVersionChanged?: (version: number) => void;
+  /** Permission `batch.record`. */
+  canRecord?: boolean;
 }
 
 function numberValue(value: unknown): string {
@@ -154,6 +157,7 @@ export default function BatchSummary({
   batchId,
   version,
   onVersionChanged,
+  canRecord = false,
 }: Props) {
   const labels = batchSummaryLabels(strings);
   const steps = toBatchStepActuals(summary);
@@ -214,6 +218,22 @@ export default function BatchSummary({
         labels={labels}
         onVersionChanged={onVersionChanged}
       />
+      {noteWorkspace !== null &&
+        noteBatch !== null &&
+        summary.batch?.recipe_id &&
+        summary.batch.recipe_version_id && (
+          <BatchSummaryActions
+            key={noteBatch}
+            workspaceId={noteWorkspace}
+            batch={{
+              id: noteBatch,
+              code: summary.batch.code,
+              recipeId: summary.batch.recipe_id,
+              recipeVersionId: summary.batch.recipe_version_id,
+            }}
+            canRecord={canRecord}
+          />
+        )}
     </aside>
   );
 }

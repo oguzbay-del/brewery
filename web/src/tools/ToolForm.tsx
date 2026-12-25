@@ -205,17 +205,17 @@ export function ToolForm({
           if (field.kind === 'checkbox') {
             return (
               <div className="tool-field tool-field--checkbox" key={field.name}>
-                <input
-                  id={inputId}
-                  type="checkbox"
-                  checked={checked[field.name] === true}
-                  onChange={(event) =>
-                    setChecked((current) => ({ ...current, [field.name]: event.target.checked }))
-                  }
-                  aria-describedby={describedBy}
-                  aria-invalid={error ? true : undefined}
-                />
-                <label className="tool-field__label" htmlFor={inputId}>
+                <label className="tool-field__label tool-field__check">
+                  <input
+                    id={inputId}
+                    type="checkbox"
+                    checked={checked[field.name] === true}
+                    onChange={(event) =>
+                      setChecked((current) => ({ ...current, [field.name]: event.target.checked }))
+                    }
+                    aria-describedby={describedBy}
+                    aria-invalid={error ? true : undefined}
+                  />
                   {field.label}
                 </label>
                 {error ? (

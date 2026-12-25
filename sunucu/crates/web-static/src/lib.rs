@@ -9,9 +9,9 @@ use axum::Router;
 use axum::body::Body;
 use axum::extract::State;
 use axum::http::{HeaderValue, Method, Request, Response, StatusCode, header};
+use axum::middleware::map_response;
 use axum::routing::get;
 
-const CSP: &str = "default-src 'self'; frame-ancestors 'none'; base-uri 'self'; object-src 'none'";
 const HSTS: &str = "max-age=31536000; includeSubDomains";
 const CACHE_INDEX: &str = "no-cache";
 const CACHE_ASSET: &str = "public, max-age=31536000, immutable";
@@ -78,14 +78,57 @@ struct Site {
     app_links: Option<Arc<AppLinks>>,
 }
 
-/// Builds the router that serves `root`, without an app association.
+/// The object store origin that the browser uploads files to (presigned `PUT`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ObjectStoreOrigin(String);
+
+impl ObjectStoreOrigin {
+    /// Takes the origin of an `http` or `https` endpoint; a path is dropped. Returns `None`
+    /// for another scheme or for characters that could change the policy.
+    #[must_use]
+    pub fn new(endpoint: &str) -> Option<Self> {
+        let (scheme, rest) = endpoint.trim().split_once("://")?;
+        let host = rest.split('/').next().unwrap_or_default();
+        let host_ok = !host.is_empty()
+            && host
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b".-:[]".contains(&b));
+        (matches!(scheme, "http" | "https") && host_ok).then(|| Self(format!("{scheme}://{host}")))
+    }
+
+    /// Reads `S3_PUBLIC_ENDPOINT`, else `S3_ENDPOINT`, as the `storage` crate does. The
+    /// presigned URLs use the path style (`S3_PATH_STYLE=true`), so the host is the same.
+    pub fn from_lookup(lookup: impl Fn(&str) -> Option<String>) -> Option<Self> {
+        let set = |key| lookup(key).filter(|v| !v.trim().is_empty());
+        Self::new(&set("S3_PUBLIC_ENDPOINT").or_else(|| set("S3_ENDPOINT"))?)
+    }
+}
+
+/// The content security policy. `blob:` pictures are the previews of uploaded files.
+fn content_security_policy(object_store: Option<&ObjectStoreOrigin>) -> String {
+    let store = object_store.map_or_else(String::new, |o| format!(" {}", o.0));
+    format!(
+        "default-src 'self'; connect-src 'self'{store}; img-src 'self' blob:; \
+         frame-ancestors 'none'; base-uri 'self'; object-src 'none'"
+    )
+}
+
+/// Builds the router that serves `root`, without an app association and an object store.
 pub fn router(root: impl Into<PathBuf>) -> Router {
-    router_with_app_links(root, None)
+    router_with(root, None, None)
 }
 
 /// Builds the router that serves `root`. With `app_links`, it also serves the Apple app
-/// site association file; without it, that path is `404`.
-pub fn router_with_app_links(root: impl Into<PathBuf>, app_links: Option<AppLinks>) -> Router {
+/// site association file; without it, that path is `404`. With `object_store`, the content
+/// security policy lets the page send files to that origin.
+pub fn router_with(
+    root: impl Into<PathBuf>,
+    app_links: Option<AppLinks>,
+    object_store: Option<&ObjectStoreOrigin>,
+) -> Router {
+    let csp = HeaderValue::from_str(&content_security_policy(object_store))
+        // Not reached: an `ObjectStoreOrigin` has only characters that a header value allows.
+        .unwrap_or(HeaderValue::from_static("default-src 'self'"));
     let site = Site {
         root: Arc::new(root.into()),
         app_links: app_links.map(Arc::new),
@@ -94,6 +137,11 @@ pub fn router_with_app_links(root: impl Into<PathBuf>, app_links: Option<AppLink
         .route(AASA_PATH, get(app_site_association))
         .fallback(serve)
         .with_state(site)
+        .layer(map_response(move |mut res: Response<Body>| {
+            res.headers_mut()
+                .insert(header::CONTENT_SECURITY_POLICY, csp.clone());
+            std::future::ready(res)
+        }))
 }
 
 /// Apple reads this file without redirects, as `application/json`.
@@ -174,10 +222,6 @@ fn finish(
     if let Some(c) = cache {
         h.insert(header::CACHE_CONTROL, HeaderValue::from_static(c));
     }
-    h.insert(
-        header::CONTENT_SECURITY_POLICY,
-        HeaderValue::from_static(CSP),
-    );
     h.insert(
         header::STRICT_TRANSPORT_SECURITY,
         HeaderValue::from_static(HSTS),
@@ -404,7 +448,12 @@ mod tests {
             "/assets/app-abc123.js",
         ] {
             let r = get(&fx, uri).await;
-            assert_eq!(hdr(&r, "content-security-policy"), CSP, "{uri}");
+            assert_eq!(
+                hdr(&r, "content-security-policy"),
+                "default-src 'self'; connect-src 'self'; img-src 'self' blob:; \
+                 frame-ancestors 'none'; base-uri 'self'; object-src 'none'",
+                "{uri}"
+            );
             assert_eq!(hdr(&r, "strict-transport-security"), HSTS, "{uri}");
             assert_eq!(hdr(&r, "x-content-type-options"), "nosniff", "{uri}");
             assert_eq!(
@@ -412,6 +461,47 @@ mod tests {
                 "strict-origin-when-cross-origin",
                 "{uri}"
             );
+        }
+    }
+
+    #[tokio::test]
+    async fn csp_lets_the_page_upload_to_the_object_store() {
+        let fx = Fixture::new("csp");
+        let store = ObjectStoreOrigin::new("https://files.example.com/base").unwrap();
+        let r = get_with(router_with(&fx.0, None, Some(&store)), "/").await;
+        let csp = hdr(&r, "content-security-policy");
+        assert!(
+            csp.contains("; connect-src 'self' https://files.example.com; img-src 'self' blob:;"),
+            "{csp}"
+        );
+    }
+
+    #[test]
+    fn object_store_origin_comes_from_the_storage_settings() {
+        let origin = |public: &str, endpoint: &str| {
+            ObjectStoreOrigin::from_lookup(|k| match k {
+                "S3_PUBLIC_ENDPOINT" => Some(public.to_owned()),
+                "S3_ENDPOINT" => Some(endpoint.to_owned()),
+                _ => None,
+            })
+            .map(|o| o.0)
+        };
+        assert_eq!(
+            origin("http://127.0.0.1:8333", "http://objectstore:8333").as_deref(),
+            Some("http://127.0.0.1:8333")
+        );
+        assert_eq!(
+            origin("", "https://storage.googleapis.com").as_deref(),
+            Some("https://storage.googleapis.com")
+        );
+        for bad in [
+            "",
+            "files.example.com",
+            "ftp://x",
+            "https://",
+            "https://a; script-src *",
+        ] {
+            assert_eq!(origin(bad, ""), None, "{bad}");
         }
     }
 
@@ -460,7 +550,7 @@ mod tests {
     async fn app_site_association_is_served_when_configured() {
         let fx = Fixture::new("aasa");
         let links = AppLinks::new("ABCDE12345", "app.demleme.Demleme").unwrap();
-        let r = get_with(router_with_app_links(&fx.0, Some(links)), AASA_PATH).await;
+        let r = get_with(router_with(&fx.0, Some(links), None), AASA_PATH).await;
         assert_eq!(r.status(), StatusCode::OK);
         assert_eq!(hdr(&r, "content-type"), "application/json");
         assert_eq!(hdr(&r, "x-content-type-options"), "nosniff");

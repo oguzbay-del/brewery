@@ -1,6 +1,6 @@
 import { useEffect, useId, useState } from 'react';
 import { ApiError } from '../../api/errors';
-import { StateView } from '../../kit';
+import { Button, StateView } from '../../kit';
 import { getRecipeBoilVersion, type HopLine, type RecipeBoilVersion } from './api';
 import './boilProgram.css';
 
@@ -162,9 +162,9 @@ export function BoilProgram({
 
   const current = state?.key === key ? state : null;
   const retry = (
-    <button type="button" onClick={() => setAttempt((value) => value + 1)}>
+    <Button variant="secondary" onPress={() => setAttempt((value) => value + 1)}>
       {labels.retry}
-    </button>
+    </Button>
   );
 
   return (

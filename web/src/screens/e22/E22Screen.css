@@ -56,3 +56,18 @@
 .e22-panel > form > button {
   justify-self: start;
 }
+
+.e22-packaging-form {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.e22-panel > form > button {
+  min-block-size: 44px;
+}
+
+.e22-fact dd {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-align: end;
+}

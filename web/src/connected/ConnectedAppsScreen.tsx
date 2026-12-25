@@ -277,20 +277,29 @@ export function ConnectedAppsScreen({ labels, locale }: ConnectedAppsScreenProps
       ) : null}
 
       {!loading && !error && apps.length > 0 ? (
-        <div className="connected-apps__table-frame">
-          <table className="connected-apps__table">
-            <thead>
-              <tr>
-                <th scope="col">{labels.appName}</th>
-                <th scope="col">{labels.workspace}</th>
-                <th scope="col">{labels.scopes}</th>
-                <th scope="col">{labels.lastUsed}</th>
-                <th scope="col">
+        <div className="connected-apps__table-frame" data-scroll-region>
+          {/* The narrow layout changes `display`, which removes the table roles in some browsers. */}
+          <table className="connected-apps__table" role="table">
+            <thead role="rowgroup">
+              <tr role="row">
+                <th scope="col" role="columnheader">
+                  {labels.appName}
+                </th>
+                <th scope="col" role="columnheader">
+                  {labels.workspace}
+                </th>
+                <th scope="col" role="columnheader">
+                  {labels.scopes}
+                </th>
+                <th scope="col" role="columnheader">
+                  {labels.lastUsed}
+                </th>
+                <th scope="col" role="columnheader">
                   <span className="connected-apps__visually-hidden">{labels.remove}</span>
                 </th>
               </tr>
             </thead>
-            <tbody>
+            <tbody role="rowgroup">
               {apps.map((app) => {
                 const fields = appFields(app);
                 const grantId = getGrantId(app);
@@ -299,18 +308,24 @@ export function ConnectedAppsScreen({ labels, locale }: ConnectedAppsScreenProps
                 const isRemoving = removingId === grantId;
 
                 return (
-                  <tr key={grantId}>
-                    <td>{fields.client_name ?? ''}</td>
-                    <td>{fields.workspace_name ?? ''}</td>
-                    <td>
+                  <tr key={grantId} role="row">
+                    <td role="cell" data-label={labels.appName}>
+                      {fields.client_name ?? ''}
+                    </td>
+                    <td role="cell" data-label={labels.workspace}>
+                      {fields.workspace_name ?? ''}
+                    </td>
+                    <td role="cell" data-label={labels.scopes}>
                       <ul className="connected-apps__scopes">
                         {scopeNames(fields.scopes).map((scope) => (
                           <li key={scope}>{labels.scopeName?.(scope) ?? scope}</li>
                         ))}
                       </ul>
                     </td>
-                    <td>{lastUsed ?? labels.neverUsed}</td>
-                    <td>
+                    <td role="cell" data-label={labels.lastUsed}>
+                      {lastUsed ?? labels.neverUsed}
+                    </td>
+                    <td role="cell">
                       <div className="connected-apps__actions">
                         {isConfirming ? (
                           <>
