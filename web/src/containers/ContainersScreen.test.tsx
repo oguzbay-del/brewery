@@ -191,14 +191,33 @@ describe('containers screen', () => {
     );
   });
 
+  it('changes the status from the detail, without a scan', async () => {
+    const fetchMock = stubApi();
+    render(<App />);
+    fireEvent.click(await screen.findByRole('button', { name: 'KEG-0001' }));
+    const section = await screen.findByRole('region', { name: 'Keg detail' });
+    fireEvent.click(await within(section).findByRole('button', { name: 'Change status' }));
+
+    await waitFor(() => {
+      const call = fetchMock.mock.calls.find(([url]) =>
+        String(url).includes(`/containers/${kegId}/status`),
+      );
+      expect(call).toBeDefined();
+      expect(JSON.parse(String(call?.[1]?.body))).toHaveProperty('status');
+    });
+  });
+
   it('retires a keg with a note', async () => {
     const fetchMock = stubApi();
     render(<App />);
     fireEvent.click(await screen.findByRole('button', { name: 'KEG-0001' }));
     const section = await screen.findByRole('region', { name: 'Keg detail' });
-    const note = await within(section).findByRole('textbox');
-    const retireForm = section.querySelector<HTMLElement>('.containers__retire');
-    expect(retireForm).not.toBeNull();
+    const retireForm = await waitFor(() => {
+      const form = section.querySelector<HTMLElement>('.containers__retire');
+      expect(form).not.toBeNull();
+      return form;
+    });
+    const note = within(retireForm!).getByRole('textbox');
 
     fireEvent.change(note, { target: { value: '  Dented bottom  ' } });
     fireEvent.click(within(retireForm!).getByRole('button'));
@@ -216,9 +235,12 @@ describe('containers screen', () => {
     render(<App />);
     fireEvent.click(await screen.findByRole('button', { name: 'KEG-0001' }));
     const section = await screen.findByRole('region', { name: 'Keg detail' });
-    const note = await within(section).findByRole('textbox');
-    const retireForm = section.querySelector<HTMLElement>('.containers__retire');
-    expect(retireForm).not.toBeNull();
+    const retireForm = await waitFor(() => {
+      const form = section.querySelector<HTMLElement>('.containers__retire');
+      expect(form).not.toBeNull();
+      return form;
+    });
+    const note = within(retireForm!).getByRole('textbox');
 
     fireEvent.change(note, { target: { value: 'Dented bottom' } });
     fireEvent.click(within(retireForm!).getByRole('button'));

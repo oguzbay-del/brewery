@@ -68,6 +68,19 @@ export function changeStatus(
   return apiFetch<Container>(`${base(workspaceId)}/scan/status`, { method: 'POST', body });
 }
 
+/** `container_status`: the change from the detail of a container, without a scan. */
+export function setContainerStatus(
+  workspaceId: string,
+  id: string,
+  body: components['schemas']['ContainerStatusBody'],
+): Promise<Container> {
+  return apiFetch<Container>(`${base(workspaceId)}/containers/${encodeURIComponent(id)}/status`, {
+    method: 'POST',
+    body,
+    idempotencyKey: crypto.randomUUID(),
+  });
+}
+
 export function createContainers(
   workspaceId: string,
   body: components['schemas']['CreateContainers'],
