@@ -104,6 +104,17 @@
   min-inline-size: 0;
   overflow-wrap: anywhere;
 }
+@media print {
+  .batches__summary button,
+  .batches__summary form {
+    display: none;
+  }
+  .batches__summary {
+    max-width: none;
+    border: 0;
+    padding: 0;
+  }
+}
 .batches__brew-day {
   display: grid;
   gap: var(--space-4);
