@@ -101,13 +101,15 @@ pub enum AuditEvent {
     OauthRefreshReuse,
     /// An administrator turned MCP on or off for the workspace.
     McpSwitch,
+    /// The workspace mode changed (Home or Business).
+    WorkspaceModeChange,
     /// A record was written with an OAuth token (MCP or open API; ADR-0015 rule 5).
     OauthWrite,
 }
 
 impl AuditEvent {
     /// Every event kind.
-    pub const ALL: [Self; 38] = [
+    pub const ALL: [Self; 39] = [
         Self::RoleCreate,
         Self::RoleUpdate,
         Self::RoleDelete,
@@ -145,6 +147,7 @@ impl AuditEvent {
         Self::OauthGrantRevoke,
         Self::OauthRefreshReuse,
         Self::McpSwitch,
+        Self::WorkspaceModeChange,
         Self::OauthWrite,
     ];
 
@@ -189,6 +192,7 @@ impl AuditEvent {
             Self::OauthGrantRevoke => "oauth.grant_revoke",
             Self::OauthRefreshReuse => "oauth.refresh_reuse",
             Self::McpSwitch => "mcp.switch",
+            Self::WorkspaceModeChange => "workspace.mode_change",
             Self::OauthWrite => "oauth.write",
         }
     }

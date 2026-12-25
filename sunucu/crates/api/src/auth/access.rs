@@ -1656,7 +1656,8 @@ struct FoundInvitation {
 }
 
 /// Accepts an invitation as the signed-in user: joins the workspace with the invited role.
-/// An unknown, used, revoked or expired token is `404`.
+/// An unknown, used, revoked or expired token is `404`. An invitation to the whole workspace is
+/// also `404` while the workspace is in Home mode; it works again after a change to Business.
 #[utoipa::path(
     post,
     path = "/v1/invitations/accept",
@@ -1708,10 +1709,12 @@ pub async fn invitations_accept(
     .rows_affected();
     let live: i64 = sqlx::query_scalar(
         "SELECT (SELECT count(*) FROM roles WHERE workspace_id = $1 AND id = $2 AND deleted_at IS NULL) \
-              + (SELECT count(*) FROM workspaces WHERE id = $1 AND deleted_at IS NULL)",
+              + (SELECT count(*) FROM workspaces WHERE id = $1 AND deleted_at IS NULL \
+                 AND (mode = 'business' OR $3))",
     )
     .bind(ws)
     .bind(found.role_id)
+    .bind(found.scope_kind.is_some())
     .fetch_one(&mut *tx)
     .await?;
     if taken == 0 || live != 2 {

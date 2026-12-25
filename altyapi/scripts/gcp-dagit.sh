@@ -11,10 +11,10 @@
 # Seçenekler:
 #   --tag ETİKET      gcp-images iş akışının gönderdiği etiket (commit SHA). Zorunlu.
 #   --overlay AD      altyapi/k8s/overlays/AD (varsayılan: ortam adı; dev, test, canli).
-#   --tf-cikti DOSYA  `terraform output -json` çıktısı (gcp-apply işinin sonu). dev overlay'inde
-#                     kova adları, bölge ve imaj yolu buradan okunur. Yoksa Terraform'un ad kuralıyla
+#   --tf-cikti DOSYA  `terraform output -json` çıktısı (gcp-apply işinin sonu). Kova
+#                     adları, bölge ve imaj yolu buradan okunur. Yoksa Terraform'un ad kuralıyla
 #                     türetilir: <proje>-<us|uk>-objects, -digest; <bölge>-docker.pkg.dev/<proje>/demleme-<env>-<us|uk>.
-#   --s3-endpoint URL dev overlay'inde dosya uçlarını açar (ör. https://storage.googleapis.com; HMAC
+#   --s3-endpoint URL Dosya uçlarını açar (ör. https://storage.googleapis.com; HMAC
 #                     anahtarı s3-access-key, s3-secret-key Secret'ta olmalı). Yoksa boş kalır.
 #   --bundle-id KİM   canli overlay'indeki BUNDLE-KIMLIGI yer tutucusu (App Store bundle kimliği).
 #   --yes             Gerçekten uygula; yoksa yalnız denetler ve komutları yazdırır.
@@ -57,11 +57,8 @@ case "$S3_UC" in *[!A-Za-z0-9.:/_-]*) echo "HATA: --s3-endpoint içinde geçersi
 ortak_hazirla
 canli_denetle
 [ -n "$OVERLAY" ] || OVERLAY="$ENV_ADI"
-if [ -n "$S3_UC" ] && [ "$OVERLAY" != dev ]; then
-  echo "HATA: --s3-endpoint yalnız dev overlay'inde kullanılır" >&2; exit 2
-fi
 
-# dev overlay'inin Terraform çıktıları: önce --tf-cikti, yoksa Terraform'un ad kuralı.
+# Terraform çıktıları: önce --tf-cikti, yoksa Terraform'un ad kuralı.
 S3_KOVA="${PROJECT_ID}-${KOD}-objects"
 S3_OZET_KOVA="${PROJECT_ID}-${KOD}-digest"
 if [ -n "$TF_CIKTI" ]; then
@@ -88,18 +85,43 @@ if [ -n "$BUNDLE" ]; then sed -i "s#BUNDLE-KIMLIGI#${BUNDLE}#g" "$KUS"; fi
 
 echo "== Dağıtım: proje=$PROJECT_ID ortam=$ENV_ADI overlay=$OVERLAY etiket=$ETIKET"
 echo "   kayıt=$KAYIT küme=$CLUSTER"
-if [ -f "$GECICI/k8s/overlays/$OVERLAY/dagitim.env" ]; then
-  {
-    echo "S3_BUCKET=${S3_KOVA}"
-    echo "S3_DIGEST_BUCKET=${S3_OZET_KOVA}"
-    echo "S3_REGION=${REGION}"
-    if [ -n "$S3_UC" ]; then echo "S3_ENDPOINT=${S3_UC}"; fi
-  } > "$GECICI/k8s/overlays/$OVERLAY/dagitim.env"
-  echo "   kovalar=${S3_KOVA}, ${S3_OZET_KOVA} s3-ucu=${S3_UC:-kapalı}"
+# Uygulanan dizin. dev overlay'i dagitim.env dosyasını kendisi okur; ötekiler için geçici kopyada
+# aynı değerleri ConfigMap'e ekleyen ince bir sarmalayıcı overlay kurulur.
+UYGULANAN="$GECICI/k8s/overlays/$OVERLAY"
+if [ ! -f "$UYGULANAN/dagitim.env" ]; then
+  UYGULANAN="$GECICI/k8s/overlays/dagitim-$OVERLAY"
+  mkdir "$UYGULANAN"
+  cat > "$UYGULANAN/kustomization.yaml" <<SARMAL
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: demleme
+resources:
+  - ../$OVERLAY
+configMapGenerator:
+  - name: demleme-config
+    behavior: merge
+    envs:
+      - dagitim.env
+generatorOptions:
+  disableNameSuffixHash: true
+SARMAL
+fi
+{
+  echo "S3_BUCKET=${S3_KOVA}"
+  echo "S3_DIGEST_BUCKET=${S3_OZET_KOVA}"
+  echo "S3_REGION=${REGION}"
+  if [ -n "$S3_UC" ]; then echo "S3_ENDPOINT=${S3_UC}"; fi
+} > "$UYGULANAN/dagitim.env"
+echo "   kovalar=${S3_KOVA}, ${S3_OZET_KOVA} s3-ucu=${S3_UC:-kapalı}"
+
+# Flux test ortamında depodaki overlay'i yeniden uygular ve buradaki kova değerlerini geri alır.
+if [ "$OVERLAY" = test ]; then
+  echo "UYARI: Flux 'demleme-test' açıksa önce 'flux suspend kustomization demleme-test' çalıştırın; yoksa S3 değerleri geri alınır." >&2
 fi
 
 echo "-- Yer tutucu denetimi"
 "$GECICI/k8s/imaj-yer-tutucu-denetle.sh" "$GECICI/k8s/overlays/$OVERLAY"
+[ "$UYGULANAN" = "$GECICI/k8s/overlays/$OVERLAY" ] || "$GECICI/k8s/imaj-yer-tutucu-denetle.sh" "$UYGULANAN"
 
 echo "-- İmajlar kayıt defterinde mi"
 for ad in "${UYGULAMA_DEPLOYLARI[@]}" migrate; do
@@ -133,6 +155,9 @@ done
 if ! k get secret demleme-oauth2-proxy -o name >/dev/null 2>&1; then
   echo "  UYARI: $NAMESPACE/demleme-oauth2-proxy yok; destek paneli (oauth2-proxy) başlamaz."
 fi
+if [ "$OVERLAY" != dev ] && ! k get secret demleme-kenar-tls -o name >/dev/null 2>&1; then
+  echo "  UYARI: $NAMESPACE/demleme-kenar-tls yok; kenar HTTPS açılmaz (Cloudflare Origin CA; GCP-HAZIRLIK.md › 6.10)."
+fi
 if [ "$eksik" = 1 ]; then
   if [ "$YES" = 1 ]; then echo "HATA: ön koşul eksik; dağıtım yapılmadı." >&2; exit 1; fi
   echo "  (kuru çalıştırma: eksikler yalnız raporlandı)"
@@ -141,7 +166,7 @@ fi
 echo "-- Uygulama"
 # Job şablonu değişmez: yeni etiketle göç için eski Job silinir (altyapi/k8s/README.md › Göç).
 calistir k delete job migrate --ignore-not-found
-calistir kubectl --context "$KCTX" apply -k "$GECICI/k8s/overlays/$OVERLAY"
+calistir kubectl --context "$KCTX" apply -k "$UYGULANAN"
 
 if [ "$YES" = 1 ]; then
   echo "-- Göç bekleniyor"

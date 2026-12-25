@@ -226,6 +226,49 @@ async fn only_business_administrator_gets_last_admin_conflict(pool: PgPool) {
     assert_eq!(reply.body["errors"][0]["code"], "last_admin");
 }
 
+/// The change to Home is not a way around the last administrator rule.
+#[sqlx::test(migrations = "../../migrations")]
+async fn only_administrator_of_a_home_workspace_with_members_gets_last_admin_conflict(
+    pool: PgPool,
+) {
+    let w = world(&pool).await;
+    let token = sign_in(&w, "home-last-admin").await;
+    let ws = new_business_workspace(&w, &token).await;
+    sign_in(&w, "staff").await;
+    let staff = user_id(&pool, "staff").await;
+    let member = Uuid::now_v7();
+    sqlx::query("UPDATE workspaces SET mode = 'home' WHERE id = $1")
+        .bind(ws)
+        .execute(&pool)
+        .await
+        .unwrap();
+    sqlx::query("INSERT INTO workspace_members (id, workspace_id, user_id) VALUES ($1, $2, $3)")
+        .bind(member)
+        .bind(ws)
+        .bind(staff)
+        .execute(&pool)
+        .await
+        .unwrap();
+
+    let reply = as_user(&w, &token, "POST", "/v1/me/deletion").await;
+    assert_eq!(reply.status, StatusCode::CONFLICT, "{:?}", reply.body);
+    assert_eq!(reply.body["errors"][0]["code"], "last_admin");
+
+    // The member without the administrator role can leave.
+    let staff_token = sign_in(&w, "staff").await;
+    let reply = as_user(&w, &staff_token, "POST", "/v1/me/deletion").await;
+    assert_eq!(reply.status, StatusCode::OK, "{:?}", reply.body);
+
+    // A disabled member does not hold the administrator back.
+    sqlx::query("UPDATE workspace_members SET status = 'disabled' WHERE id = $1")
+        .bind(member)
+        .execute(&pool)
+        .await
+        .unwrap();
+    let reply = as_user(&w, &token, "POST", "/v1/me/deletion").await;
+    assert_eq!(reply.status, StatusCode::OK, "{:?}", reply.body);
+}
+
 #[sqlx::test(migrations = "../../migrations")]
 async fn request_without_recent_second_step_is_forbidden(pool: PgPool) {
     let w = world(&pool).await;

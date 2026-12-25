@@ -7,7 +7,8 @@ export type ModulesState =
   | { status: 'ready'; modules: WorkspaceModule[] }
   | { status: 'error'; error: unknown };
 
-export function useModules(workspaceId: string | null): ModulesState {
+/** Loads the modules again when `mode` changes, because the mode decides which modules exist. */
+export function useModules(workspaceId: string | null, mode?: string): ModulesState {
   const [result, setResult] = useState<{ workspaceId: string; state: ModulesState } | null>(null);
 
   useEffect(() => {
@@ -26,7 +27,7 @@ export function useModules(workspaceId: string | null): ModulesState {
       },
     );
     return () => controller.abort();
-  }, [workspaceId]);
+  }, [workspaceId, mode]);
 
   if (!workspaceId) return { status: 'idle' };
   if (result?.workspaceId !== workspaceId) return { status: 'loading' };

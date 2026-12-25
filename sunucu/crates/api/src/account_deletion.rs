@@ -1,7 +1,8 @@
 //! Account deletion request, cancellation and status (T2.31b).
 //!
-//! The grace period is configurable. A request signs out every session immediately. Business
-//! workspaces keep their records; a sole active administrator must transfer that role first.
+//! The grace period is configurable. A request signs out every session immediately. Workspaces
+//! with other members keep their records; a sole active administrator must transfer that role
+//! first. A shared device session can neither request nor cancel a deletion.
 
 use std::sync::Arc;
 
@@ -19,7 +20,7 @@ use uuid::Uuid;
 
 use crate::{
     AppState, RequestContext,
-    auth::{AuthServices, step_up::ProtectedAction},
+    auth::{AuthServices, shared_device::not_for_device, step_up::ProtectedAction},
     authenticated,
     error::{ApiError, ApiResult, ErrorCode, FieldIssue, ProblemDetails},
     idempotent,
@@ -77,10 +78,12 @@ fn not_found() -> ApiError {
     ApiError::new(ErrorCode::NotFound)
 }
 
-/// Refuses deletion when the caller is the only active administrator of a Business workspace.
+/// Refuses deletion when the caller is the only active administrator of a Business workspace, or
+/// of a Home workspace that has other active members: a mode change must not be a way to leave
+/// them without an administrator. The worker checks the same again (migration 0291).
 /// The user-scoped member policy permits listing the caller's memberships; the workspace context
 /// is then switched one workspace at a time to inspect its mode and administrator assignments.
-async fn ensure_business_admin_can_leave(tx: &mut PgConnection, user_id: Uuid) -> ApiResult<()> {
+async fn ensure_admin_can_leave(tx: &mut PgConnection, user_id: Uuid) -> ApiResult<()> {
     const ADMINS: &str = "SELECT count(DISTINCT m.id) FROM workspace_members m
         JOIN role_assignments a ON a.workspace_id = m.workspace_id AND a.member_id = m.id
              AND a.deleted_at IS NULL AND a.scope_kind IS NULL
@@ -110,7 +113,18 @@ async fn ensure_business_admin_can_leave(tx: &mut PgConnection, user_id: Uuid) -
             continue;
         };
         if mode != "business" {
-            continue;
+            let has_others: bool = sqlx::query_scalar(
+                "SELECT EXISTS (SELECT 1 FROM workspace_members
+                 WHERE workspace_id = $1 AND id <> $2 AND status = 'active'
+                   AND deleted_at IS NULL)",
+            )
+            .bind(workspace_id)
+            .bind(member_id)
+            .fetch_one(&mut *tx)
+            .await?;
+            if !has_others {
+                continue;
+            }
         }
         let admins: i64 = sqlx::query_scalar(ADMINS)
             .bind(workspace_id)
@@ -244,7 +258,7 @@ pub async fn account_deletion_request(
     let user_id = ctx.identity.user_id;
     let grace_days = db::account_deletion_grace_days()?;
     let mut tx = ctx.begin(&state.db).await?;
-    ensure_business_admin_can_leave(&mut tx, user_id).await?;
+    ensure_admin_can_leave(&mut tx, user_id).await?;
 
     let already_pending: bool = sqlx::query_scalar(
         "SELECT EXISTS (SELECT 1 FROM account_deletion_requests
@@ -281,6 +295,7 @@ pub async fn account_deletion_cancel(
     State(state): State<AppState>,
     ctx: RequestContext,
 ) -> ApiResult<Json<AccountDeletionView>> {
+    not_for_device(&ctx)?;
     let user_id = ctx.identity.user_id;
     let mut tx = ctx.begin(&state.db).await?;
     let purge_at: Option<DateTime<Utc>> = sqlx::query_scalar(
@@ -309,7 +324,7 @@ pub async fn account_deletion_cancel(
 mod spec {
     use crate::error::ErrorCode;
     use crate::error::ErrorCode::{
-        Conflict, Internal, NotFound, PreconditionRequired, RateLimited, StepUpRequired,
+        Conflict, Forbidden, Internal, NotFound, PreconditionRequired, RateLimited, StepUpRequired,
         Unauthenticated, Unavailable, UpgradeRequired,
     };
     use crate::openapi::{OperationSpec, file_op};
@@ -324,6 +339,7 @@ mod spec {
     ];
     const WRITE: &[ErrorCode] = &[
         Unauthenticated,
+        Forbidden,
         StepUpRequired,
         Conflict,
         PreconditionRequired,
@@ -334,6 +350,7 @@ mod spec {
     ];
     const CANCEL: &[ErrorCode] = &[
         Unauthenticated,
+        Forbidden,
         Conflict,
         NotFound,
         RateLimited,

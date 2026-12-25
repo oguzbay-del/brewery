@@ -7,7 +7,7 @@ depoda yazılı olmasını istedi). Bu dosya kaynakları, lisansları ve dönü�
 | Kaynak | Adres | Commit (22.12.2026) | Lisans | Kullanılan |
 | --- | --- | --- | --- | --- |
 | open-brewing-data | https://github.com/j-loewen/open-brewing-data | `d78497c2abe45288fd1471aac5747799902d4cfe` | Veri: ODbL 1.0 (içerik DbCL 1.0); kod: AGPL 3.0 | Yalnız `data/` altındaki YAML veri: maltlar ve diğer fermente olabilenler, şerbetçiotları, mayalar, diğer katkılar |
-| HopDatabase | https://github.com/kasperg3/HopDatabase | `cf9aad4b59fe7c30441550ef703e095f8b1116ab` | MIT (depo, © 2024 Kasper Andreas Rømer Grøntved) | Yalnız `website/public/data/hops.json`: ek şerbetçiotları ve eksik beta asidi |
+| HopDatabase | https://github.com/kasperg3/HopDatabase | `cf9aad4b59fe7c30441550ef703e095f8b1116ab` | MIT (depo, © 2024 Kasper Andreas Rømer Grøntved) | Yalnız `website/public/data/hops.json`: ek şerbetçiotları, eksik beta asidi ve toplam yağ, aroma sözcükleri |
 | diydog-beerxml (BrewDog DIY Dog) | https://github.com/stuartraetaylor/diydog-beerxml | `d469275cb6eac356218b2bcbf15de582f22048a9` | Depoda lisans dosyası yok; sahip verinin açık olduğunu ve kullanılabileceğini söyledi (22.12.2026) | Malzeme kütüphanesine alınmadı; 325 tarif hazır tarif şablonu oldu (`sablonlar.json`, bkz. "BrewDog tarifleri") |
 
 Her satır kaynağını ve lisansını taşır: `ingredients.data_source` (ör.
@@ -34,8 +34,11 @@ verir.
 ## HopDatabase (MIT)
 
 - Lisans dosyası MIT'tir ve depo bütününü kapsar. README'ye göre veri dört üreticinin sitesinden
-  betikle toplanmıştır (Hopsteiner, Yakima Chief Hops, BarthHaas, Crosby Hops). Alınan yalnız
-  sayısal değerlerdir (alfa, beta) ve ad, ülke; aroma metinleri alınmadı. Üretici sitelerinin
+  betikle toplanmıştır (Hopsteiner, Yakima Chief Hops, BarthHaas, Crosby Hops). Alınan
+  sayısal değerler (alfa, beta, toplam yağ), ad, ülke ve aroma sözcükleridir (`notes` listesi;
+  E17, #1521). Üretici tanıtım cümlesi alınmaz: her sözcük gözden geçirilmiş listeden
+  (`AROMA_WORDS`) bir koda çevrilir ve görünen ad Türkçe ve İngilizce olarak metin
+  kataloğundan gelir (`ui.hop_aroma.*`). Üretici sitelerinin
   kullanım koşulları denetlenmedi; bu da sahibin lisans konusunun parçasıdır.
 - Satırın `notes` alanı değerin hangi üretici sitelerinden geldiğini yazar.
 
@@ -62,14 +65,24 @@ verir.
   aksansız, yalnız harf ve rakam; tedarikçi ekleri atılır) ve open-brewing-data adı veya takma
   adlarıyla eşlenir; eşlenemeyen dokuz yazım dönüştürücüdeki gözden geçirilmiş listede
   (`HOP_MERGE_ALIASES`). Çakışmada open-brewing-data kazanır; HopDatabase yalnız boş beta asidini
-  doldurur. Eşlenmeyen HopDatabase satırı ayrı satır olarak eklenir.
+  ve boş toplam yağı doldurur, aroma sözcüklerini ekler; `data_source` hangi alanın geldiğini
+  yazar (ör. `HopDatabase:Citra (aroma)`). Eşlenmeyen HopDatabase satırı ayrı satır olarak eklenir.
+- Şerbetçiotunda alfa asit aralığı (`alpha_min_pct`, `alpha_max_pct`; yalnız iki sınır da varsa)
+  ve toplam yağ aralığı (mL/100 g; tek sınır verilmişse yalnız o, tek tipik değer ikisine de)
+  kaynaktaki gibi durur. Mirsen, humulen, karyofilen ve farnesen toplam yağın yüzdesidir ve
+  yukarıdaki tek değer kuralını izler: kaynak yalnız üst sınır veriyorsa değer o üst sınırdır.
+- HopDatabase'in aroma puanları (`aromas`) ve sınıflandırması (`brewing_stats`) alınmadı.
+- İkame: yalnız open-brewing-data'nın `substitutes` alanı (11 şerbetçiotu, 21 eşleşme). Kaynakta
+  ikame yoksa boş kalır; benzerlik hesaplanmaz. HopDatabase'de ikame verisi yoktur.
 - Satır kimliği `md5('library:' || ref)` ile kaynaktaki kimlikten türer; tohum tekrar
   çalıştırılabilir ve veri güncellemesi aynı satırları değiştirir. Yeni veride olmayan eski satır
   silinmez (tarifler ona bağlı olabilir).
 
 Sonuç (bu commit'lerle): 527 fermente olabilen, 235 şerbetçiotu (180 open-brewing-data, 55
-HopDatabase; 163 HopDatabase satırı open-brewing-data ile birleşti, 2'si beta doldurdu), 427 maya,
-14 diğer katkı; toplam 1203 satır. Dosya yaklaşık 400 KB (gzip ile yaklaşık 36 KB).
+HopDatabase; 163 HopDatabase satırı open-brewing-data ile birleşti, 2'si beta, 3'ü toplam yağ,
+140'ı aroma doldurdu), 427 maya,
+14 diğer katkı; toplam 1203 satır. 235 şerbetçiotunun 226'sında toplam yağ, 194'ünde aroma, 191'inde alfa aralığı,
+143'ünde mirsen payı, 11'inde ikame vardır. Dosya yaklaşık 400 KB (gzip ile yaklaşık 36 KB).
 
 ## Yeniden üretme
 

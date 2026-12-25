@@ -109,3 +109,13 @@
   gap: var(--space-1) var(--space-3);
   min-inline-size: 0;
 }
+
+.inventory-hop {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: var(--space-3);
+}
+
+.inventory-hop p {
+  margin: 0;
+}

@@ -4,7 +4,14 @@ import { useLocale } from '../i18n/locale';
 import { useTranslate } from '../i18n/useText';
 import { useModuleAccess } from '../modules/ModulesProvider';
 import { recipeHash } from '../shell/screenLinks';
-import { getTotals, listIngredientRecipes, type IngredientRecipe, type Totals } from './api';
+import {
+  getTotals,
+  listIngredientRecipes,
+  listIngredientSubstitutes,
+  type IngredientRecipe,
+  type IngredientSubstitutes,
+  type Totals,
+} from './api';
 
 /** Catalog key of the use of a recipe line. */
 const USAGE_KEYS = {
@@ -31,17 +38,47 @@ function lookup<T extends object>(map: T, key: string): T[keyof T] | undefined {
   return Object.hasOwn(map, key) ? map[key as keyof T] : undefined;
 }
 
-/** E17: the stock of one ingredient and the recipes that use it (concept pane `pane-ing`). */
+/**
+ * E17: the stock of one ingredient, the substitutes of a hop and the recipes that use the
+ * ingredient (concept pane `pane-ing`).
+ */
 export function IngredientUsage({
   workspaceId,
   ingredientId,
+  kind,
 }: {
   workspaceId: string;
   ingredientId: string;
+  kind: string;
 }) {
+  // One read of the stock totals serves the ingredient and its substitutes.
+  const [totals, setTotals] = useState<Totals | 'error' | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    const controller = new AbortController();
+    getTotals(workspaceId, controller.signal).then(
+      (data) => {
+        if (!controller.signal.aborted) setTotals(data);
+      },
+      () => {
+        if (!controller.signal.aborted) setTotals('error');
+      },
+    );
+    return () => controller.abort();
+  }, [workspaceId, attempt]);
   return (
     <>
-      <IngredientStock workspaceId={workspaceId} ingredientId={ingredientId} />
+      <IngredientStock
+        totals={totals}
+        ingredientId={ingredientId}
+        onRetry={() => {
+          setTotals(null);
+          setAttempt((value) => value + 1);
+        }}
+      />
+      {kind === 'hop' && (
+        <HopSubstitutes workspaceId={workspaceId} ingredientId={ingredientId} totals={totals} />
+      )}
       <IngredientRecipes workspaceId={workspaceId} ingredientId={ingredientId} />
     </>
   );
@@ -64,48 +101,100 @@ function Retry({ message, onRetry }: { message: string; onRetry: () => void }) {
   );
 }
 
-/** The total of the stock ledger that the server gives; one value for each unit. */
+/** The amounts of one ingredient in the totals of the server; one value for each unit. */
+function stockText(
+  totals: Totals,
+  ingredientId: string,
+  amount: (value: number) => string,
+): string | null {
+  const items = totals.items.filter((item) => item.ingredient_id === ingredientId);
+  return items.length === 0
+    ? null
+    : items.map((item) => `${amount(item.quantity)} ${item.unit}`).join(', ');
+}
+
 function IngredientStock({
-  workspaceId,
+  totals,
   ingredientId,
+  onRetry,
 }: {
-  workspaceId: string;
+  totals: Totals | 'error' | null;
   ingredientId: string;
+  onRetry: () => void;
 }) {
   const translate = useTranslate();
   const amount = useAmount();
-  const [totals, setTotals] = useState<Totals | 'error' | null>(null);
-  const [attempt, setAttempt] = useState(0);
-  useEffect(() => {
-    const controller = new AbortController();
-    getTotals(workspaceId, controller.signal).then(
-      (data) => {
-        if (!controller.signal.aborted) setTotals(data);
-      },
-      () => {
-        if (!controller.signal.aborted) setTotals('error');
-      },
-    );
-    return () => controller.abort();
-  }, [workspaceId, attempt]);
   if (!totals) return null;
-  const items =
-    totals === 'error' ? [] : totals.items.filter((item) => item.ingredient_id === ingredientId);
   return (
     <section>
       <h4>{translate('ui.inventory_usage.stock')}</h4>
       {totals === 'error' ? (
+        <Retry message={translate('ui.inventory_usage.stock_error')} onRetry={onRetry} />
+      ) : (
+        <p>
+          {stockText(totals, ingredientId, amount) ?? translate('ui.inventory_usage.stock_none')}
+        </p>
+      )}
+    </section>
+  );
+}
+
+/** The substitutes that the data source names, with their stock when the totals are known. */
+function HopSubstitutes({
+  workspaceId,
+  ingredientId,
+  totals,
+}: {
+  workspaceId: string;
+  ingredientId: string;
+  totals: Totals | 'error' | null;
+}) {
+  const translate = useTranslate();
+  const amount = useAmount();
+  const [items, setItems] = useState<IngredientSubstitutes['items'] | 'error' | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    const controller = new AbortController();
+    listIngredientSubstitutes(workspaceId, ingredientId, controller.signal).then(
+      (data) => {
+        if (!controller.signal.aborted) setItems(data.items);
+      },
+      () => {
+        if (!controller.signal.aborted) setItems('error');
+      },
+    );
+    return () => controller.abort();
+  }, [workspaceId, ingredientId, attempt]);
+  if (!items) return null;
+  const stock = (id: string): string | null => {
+    if (!totals || totals === 'error') return null;
+    const text = stockText(totals, id, amount);
+    return text
+      ? translate('ui.hop_profile.in_stock', { amount: text })
+      : translate('ui.hop_profile.not_in_stock');
+  };
+  return (
+    <section>
+      <h4>{translate('ui.hop_profile.substitutes')}</h4>
+      {items === 'error' ? (
         <Retry
-          message={translate('ui.inventory_usage.stock_error')}
+          message={translate('ui.hop_profile.substitutes_error')}
           onRetry={() => {
-            setTotals(null);
+            setItems(null);
             setAttempt((value) => value + 1);
           }}
         />
       ) : items.length === 0 ? (
-        <p>{translate('ui.inventory_usage.stock_none')}</p>
+        <p>{translate('ui.hop_profile.substitutes_none')}</p>
       ) : (
-        <p>{items.map((item) => `${amount(item.quantity)} ${item.unit}`).join(', ')}</p>
+        <ul className="inventory-usage">
+          {items.map((item) => (
+            <li key={item.ingredient_id}>
+              <strong>{item.name}</strong>
+              <span>{stock(item.ingredient_id)}</span>
+            </li>
+          ))}
+        </ul>
       )}
     </section>
   );

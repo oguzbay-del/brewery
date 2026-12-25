@@ -23,11 +23,14 @@ struct SupportAccessHistory: Equatable, Sendable, Decodable {
     let actions: [SupportStaffAction]
 }
 
-/// `supportaccess_list`, `supportgrant_create` and `supportgrant_revoke`.
+/// `supportaccess_list`, `supportgrant_create` and `supportgrant_revoke`, and the passkey check
+/// that the server can ask for before a grant (`me_stepup_start`, `me_stepup_finish`).
 protocol SupportAccessService: Sendable {
     func history() async throws -> SupportAccessHistory
     func createGrant(hours: Int, requestID: UUID?) async throws
     func revokeGrant(id: UUID) async throws
+    func startStepUp() async throws -> PasskeyCeremony
+    func finishStepUp(challengeID: String, answer: PasskeyAssertionAnswer) async throws
 }
 
 struct LiveSupportAccessService: SupportAccessService {
@@ -83,6 +86,14 @@ struct LiveSupportAccessService: SupportAccessService {
         guard case .noContent = output else { throw SupportServiceError.unreadableResponse }
         // A grant after a revoke is a new one.
         retryKeys.forget(operation: "supportgrant_create")
+    }
+
+    func startStepUp() async throws -> PasskeyCeremony {
+        try await LiveAccountAccessService(api: api).startStepUp()
+    }
+
+    func finishStepUp(challengeID: String, answer: PasskeyAssertionAnswer) async throws {
+        try await LiveAccountAccessService(api: api).finishStepUp(challengeID: challengeID, answer: answer)
     }
 
     private func requireWorkspace() async throws -> String {

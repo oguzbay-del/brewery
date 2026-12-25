@@ -1,103 +1,128 @@
 import SwiftUI
 
-struct ModeFeature: Identifiable, Sendable, Equatable {
-    let id: String
-    let name: String
-    let detail: String
-    let access: ModuleAccess
-}
-
-struct ModeSeparationModel: Sendable, Equatable {
-    let currentMode: KatalogMode
-    let homeFeatures: [ModeFeature]
-    let breweryFeatures: [ModeFeature]
-}
-
+/// E58 (`pane-md`): Settings › Workspace › Mode. A change deletes nothing; the server hides the
+/// Business screens in Home and shows them again after a change back.
 struct ModeSeparationView: View {
-    let store: ModeSeparationStore
-    let copy: Copy
+    private static let businessFeatures = [
+        "workspace_mode.feature_team",
+        "workspace_mode.feature_approval",
+        "workspace_mode.feature_production",
+        "workspace_mode.feature_quality",
+        "workspace_mode.feature_shifts",
+        "workspace_mode.feature_compliance",
+    ]
 
-    struct Copy: Sendable {
-        let title = DeliveryText(key: "mode.title", fallback: "Mode")
-        let current = DeliveryText(key: "mode.current", fallback: "Current mode")
-        let home = DeliveryText(key: "mode.home", fallback: "Home")
-        let brewery = DeliveryText(key: "mode.brewery", fallback: "Business")
-        let homeFeatures = DeliveryText(key: "mode.home_features", fallback: "Available in Home")
-        let breweryOnly = DeliveryText(key: "mode.brewery_only", fallback: "Business only")
-        let on = DeliveryText(key: "mode.on", fallback: "On")
-        let off = DeliveryText(key: "mode.off", fallback: "Off")
-        let readOnly = DeliveryText(key: "mode.read_only", fallback: "Read only")
-        let loading = DeliveryText(key: "mode.loading", fallback: "Loading")
-        let empty = DeliveryText(key: "mode.empty", fallback: "No features")
-        let failure = DeliveryText(key: "mode.failure", fallback: "Could not load the mode")
-        let retention = DeliveryText(
-            key: "mode.retention",
-            fallback: "Changing mode does not delete records. The server controls account and workspace rules."
-        )
+    @State private var store: ModeSeparationStore
+    /// The mode that waits for the answer of the user.
+    @State private var asked: WorkspaceMode?
+    @State private var ceremonies = SystemSignInCeremonies()
+    /// Runs after a change, so that the shell reads the modules again.
+    private let onChanged: @MainActor () async -> Void
+
+    init(store: ModeSeparationStore, onChanged: @escaping @MainActor () async -> Void = {}) {
+        _store = State(initialValue: store)
+        self.onChanged = onChanged
     }
 
     var body: some View {
-        DeliveryScreen(title: copy.title, accessibilityID: "screen.e58") {
-            DeliveryStateView(
-                state: store.phase,
-                loading: copy.loading,
-                empty: copy.empty,
-                failure: copy.failure
-            ) { snapshot in
-                content(snapshot)
-            }
+        DeliveryScreen(
+            title: DeliveryText(key: "workspace_mode.title", fallback: "Mode"),
+            accessibilityID: "screen.e58"
+        ) {
+            content
         }
         .task {
-            if case .loading = store.phase {
-                await store.load()
-            }
+            if case .loading = store.phase { await store.load() }
+        }
+        .confirmationDialog(
+            asked.map { UiText.text("workspace_mode.confirm_\($0.rawValue)") } ?? "",
+            isPresented: Binding(
+                get: { asked != nil },
+                set: { if !$0 { asked = nil } }
+            ),
+            titleVisibility: .visible,
+            presenting: asked
+        ) { mode in
+            Button(UiText.text("workspace_mode.switch_\(mode.rawValue)")) { change(to: mode) }
+            Button(UiText.text("workspace_mode.cancel"), role: .cancel) {}
+        } message: { mode in
+            Text(explanation(of: mode))
         }
     }
 
-    private func content(_ snapshot: ModeSeparationSnapshot) -> some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: DemlemeMetric.space5) {
-                LabeledContent(
-                    copy.current.localized(),
-                    value: snapshot.currentMode == .home ? copy.home.localized() : copy.brewery.localized()
-                )
-                .padding(DemlemeMetric.space3)
-                .background(
-                    DemlemeColor.card,
-                    in: RoundedRectangle(cornerRadius: DemlemeMetric.radiusMd, style: .continuous)
-                )
-                featureSection(title: copy.homeFeatures, features: snapshot.homeFeatures)
-                featureSection(title: copy.breweryOnly, features: snapshot.breweryFeatures)
-                Callout(tone: .info, title: copy.retention.localized())
-            }
-        }
-    }
-
-    private func featureSection(title: DeliveryText, features: [ModeFeature]) -> some View {
-        VStack(alignment: .leading, spacing: DemlemeMetric.space2) {
-            Text(title.localized())
-                .font(.headline)
-            ForEach(features) { feature in
-                HStack(alignment: .firstTextBaseline, spacing: DemlemeMetric.space3) {
-                    VStack(alignment: .leading, spacing: DemlemeMetric.space1) {
-                        Text(feature.name)
-                            .font(.body.weight(.medium))
-                        Text(feature.detail)
-                            .font(.caption)
-                            .foregroundStyle(DemlemeColor.label2)
-                    }
-                    Spacer(minLength: 0)
-                    StatusBadge(
-                        tone: badgeTone(feature.access),
-                        label: accessText(feature.access),
-                        systemImage: accessImage(feature.access)
-                    )
+    @ViewBuilder
+    private var content: some View {
+        switch store.phase {
+        case .loading:
+            ProgressView(UiText.text("workspace_mode.loading"))
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        case .empty, .failed:
+            Callout(
+                tone: .error,
+                title: UiText.text("workspace_mode.failure"),
+                action: CalloutAction(title: UiText.text("workspace_mode.retry")) {
+                    Task { await store.load() }
                 }
-                .padding(.vertical, DemlemeMetric.space1)
-                .accessibilityElement(children: .combine)
-                .accessibilityIdentifier("e58.feature.\(feature.id)")
+            )
+            .accessibilityIdentifier("e58.failed")
+        case let .ready(snapshot):
+            ScrollView {
+                VStack(alignment: .leading, spacing: DemlemeMetric.space5) {
+                    modeSection(snapshot)
+                    result
+                    businessSection
+                    Callout(tone: .info, title: UiText.text("workspace_mode.retention"))
+                }
             }
         }
+    }
+
+    @ViewBuilder
+    private func modeSection(_ snapshot: WorkspaceModeSnapshot) -> some View {
+        // The picker shows the server value. A tap asks first and does not move the selection.
+        Picker(UiText.text("workspace_mode.label"), selection: Binding(
+            get: { snapshot.mode },
+            set: { if $0 != snapshot.mode { asked = $0 } }
+        )) {
+            ForEach(WorkspaceMode.allCases, id: \.self) { mode in
+                Text(UiText.text("workspace_mode.\(mode.rawValue)")).tag(mode)
+            }
+        }
+        .pickerStyle(.segmented)
+        .disabled(!snapshot.canChange || store.isSaving)
+        .accessibilityIdentifier("e58.mode")
+        if !snapshot.canChange {
+            Text(UiText.text("workspace_mode.read_only"))
+                .font(.footnote)
+                .foregroundStyle(DemlemeColor.label2)
+        }
+    }
+
+    @ViewBuilder
+    private var result: some View {
+        if store.isSaving {
+            ProgressView(UiText.text("workspace_mode.saving"))
+        } else if let failure = store.failure {
+            Callout(tone: .error, title: Self.text(of: failure))
+                .accessibilityIdentifier("e58.error")
+        } else if let mode = store.changedTo {
+            Callout(tone: .success, title: UiText.text("workspace_mode.done_\(mode.rawValue)"))
+                .accessibilityIdentifier("e58.done")
+        }
+    }
+
+    private var businessSection: some View {
+        VStack(alignment: .leading, spacing: DemlemeMetric.space2) {
+            Text(UiText.text("workspace_mode.business_only"))
+                .font(.headline)
+                .accessibilityAddTraits(.isHeader)
+            ForEach(Self.businessFeatures, id: \.self) { key in
+                Label(UiText.text(key), systemImage: "building.2")
+                    .foregroundStyle(DemlemeColor.label2)
+                    .padding(.vertical, DemlemeMetric.space1)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(DemlemeMetric.space3)
         .background(
             DemlemeColor.card,
@@ -105,64 +130,58 @@ struct ModeSeparationView: View {
         )
     }
 
-    private func badgeTone(_ access: ModuleAccess) -> GristoraTone {
-        switch access {
-        case .on: .ok
-        case .readOnly, .loading, .unknown: .info
-        case .off: .neutral
+    private func change(to mode: WorkspaceMode) {
+        Task {
+            let changed = await store.change(to: mode) { try await ceremonies.assertPasskey($0) }
+            if changed { await onChanged() }
         }
     }
 
-    private func accessText(_ access: ModuleAccess) -> String {
-        switch access {
-        case .on: copy.on.localized()
-        case .readOnly: copy.readOnly.localized()
-        case .off: copy.off.localized()
-        case .loading, .unknown: UiText.text("modules.loading")
+    private func explanation(of mode: WorkspaceMode) -> String {
+        var parts = [UiText.text("workspace_mode.explain_\(mode.rawValue)")]
+        if mode == .home, let snapshot = store.snapshot {
+            if snapshot.otherMembers > 0 {
+                parts.append(Self.text("workspace_mode.members", count: snapshot.otherMembers))
+            }
+            if snapshot.sharedDevices > 0 {
+                parts.append(Self.text("workspace_mode.devices", count: snapshot.sharedDevices))
+            }
         }
+        return parts.joined(separator: "\n\n")
     }
 
-    private func accessImage(_ access: ModuleAccess) -> String {
-        switch access {
-        case .on: "checkmark.circle"
-        case .readOnly: "lock.circle"
-        case .off: "minus.circle"
-        case .loading, .unknown: "questionmark.circle"
-        }
+    private static func text(_ key: String, count: Int) -> String {
+        UiText.text(key).replacingOccurrences(of: "{count}", with: count.formatted())
     }
-}
 
-extension ModeSeparationView {
-    /// Preview and snapshot initializer. It keeps the names used by the
-    /// existing previews (`model:` and `copy:`).
-    init(model: ModeSeparationModel, copy: Copy) {
-        let snapshot = ModeSeparationSnapshot(model: model)
-        self.init(
-            store: ModeSeparationStore(
-                service: StaticModeSeparationService(snapshot: snapshot),
-                initial: .ready(snapshot)
-            ),
-            copy: copy
-        )
+    private static func text(of failure: ModeChangeFailure) -> String {
+        switch failure {
+        case .stepUpRequired: UiText.text("workspace_mode.step_up")
+        case .stale: UiText.text("workspace_mode.stale")
+        case .forbidden: UiText.text("workspace_mode.forbidden")
+        case .other: UiText.text("workspace_mode.error")
+        }
     }
 }
 
 #if DEBUG
-#Preview("E58 · Home and modules") {
+/// Fixed service for the preview.
+private struct PreviewModeSeparationService: ModeSeparationService {
+    func load() async throws -> WorkspaceModeSnapshot {
+        WorkspaceModeSnapshot(mode: .business, otherMembers: 3, sharedDevices: 1, version: 7, canChange: true)
+    }
+
+    func change(to mode: WorkspaceMode, version: Int64) async throws -> WorkspaceModeSnapshot {
+        WorkspaceModeSnapshot(mode: mode, otherMembers: 3, sharedDevices: 1, version: version + 1, canChange: true)
+    }
+
+    func startStepUp() async throws -> PasskeyCeremony { throw ModeSeparationServiceError.noWorkspace }
+    func finishStepUp(challengeID _: String, answer _: PasskeyAssertionAnswer) async throws {}
+}
+
+#Preview("E58 · Mode") {
     NavigationStack {
-        ModeSeparationView(
-            model: ModeSeparationModel(
-                currentMode: .home,
-                homeFeatures: [
-                    ModeFeature(id: "yeast", name: "Yeast management", detail: "Harvest and vitality", access: .on),
-                    ModeFeature(id: "cost", name: "Batch cost", detail: "Batch and per-litre cost", access: .off),
-                ],
-                breweryFeatures: [
-                    ModeFeature(id: "production", name: "Production", detail: "Today and operator view", access: .off),
-                ]
-            ),
-            copy: .init()
-        )
+        ModeSeparationView(store: ModeSeparationStore(service: PreviewModeSeparationService()))
     }
 }
 #endif

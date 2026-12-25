@@ -217,14 +217,16 @@ impl S3Store {
         ttl: Duration,
         now: DateTime<Utc>,
     ) -> StorageResult<PresignedRequest> {
-        let headers = [
+        let mut headers = vec![
             ("content-length".to_owned(), limits.size_bytes.to_string()),
             ("content-type".to_owned(), limits.content_type.clone()),
-            (
+        ];
+        if self.config.checksum_header {
+            headers.push((
                 "x-amz-checksum-sha256".to_owned(),
                 STANDARD.encode(limits.sha256),
-            ),
-        ];
+            ));
+        }
         let mut request = self.presign("PUT", key, &headers, ttl, now)?;
         // Clients set `Content-Length` themselves; do not hand it out as a header to send.
         request.headers.retain(|(k, _)| k != "content-length");
@@ -338,13 +340,12 @@ impl ObjectStore for S3Store {
 
     fn head<'a>(&'a self, key: &'a str) -> BoxFuture<'a, StorageResult<Option<ObjectMeta>>> {
         Box::pin(async move {
+            let mut headers = Vec::new();
+            if self.config.checksum_header {
+                headers.push(("x-amz-checksum-mode", "ENABLED".to_owned()));
+            }
             let response = self
-                .send(
-                    Method::HEAD,
-                    Some(key),
-                    &[("x-amz-checksum-mode", "ENABLED".to_owned())],
-                    Vec::new(),
-                )
+                .send(Method::HEAD, Some(key), &headers, Vec::new())
                 .await?;
             match response.status() {
                 StatusCode::NOT_FOUND => Ok(None),
@@ -515,6 +516,7 @@ mod tests {
             secret_key: "SK".to_owned(),
             path_style,
             create_bucket: false,
+            checksum_header: true,
             presign_ttl: Duration::from_mins(10),
         })
         .unwrap()
@@ -557,6 +559,25 @@ mod tests {
             .presign_put_at("ws/a b", &other, Duration::from_mins(1), now)
             .unwrap();
         assert_ne!(r.url, r2.url);
+    }
+
+    #[test]
+    fn without_the_checksum_header_size_and_type_stay_signed() {
+        let now = Utc.with_ymd_and_hms(2026, 11, 13, 10, 0, 0).unwrap();
+        let mut config = store(true).config().clone();
+        config.checksum_header = false;
+        let r = S3Store::new(config)
+            .unwrap()
+            .presign_put_at("k", &limits(), Duration::from_mins(1), now)
+            .unwrap();
+        assert!(
+            r.url
+                .contains("X-Amz-SignedHeaders=content-length%3Bcontent-type%3Bhost&")
+        );
+        assert_eq!(
+            r.headers,
+            [("content-type".to_owned(), "image/png".to_owned())]
+        );
     }
 
     #[test]

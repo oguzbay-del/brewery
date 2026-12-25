@@ -164,6 +164,16 @@ Her konuda birinci seçenek önerilendir. Hiçbiri henüz uygulanmadı.
 - **Gerekçe:** Plan (Platformlar) ve App Store kuralı, hesap açılabilen uygulamada hesabın uygulama içinden silinebilmesini ister.
 - **Uygulama:** iPhone'da Daha fazla › Hesap ekranının üst çubuğundaki "Hesabı sil", iPad ile aynı akışı açar (`AccountDeletionView`). Hesap ve formül kodu istemciye girmez.
 
+## 2026-12-25: K72–K78, ana blokeler (otomatik kabul; Oğuz 24.12.2026: "önerileni kullan")
+
+- **K72, test ve canlı mimarisi:** GKE Standard + Istio ambient, Redis TLS, Cloudflare + kaynakta HTTPS, PostgreSQL 17. Ayrıntı: ADR-0020. Yalnız kod; kurulum ve maliyet sahip onayında.
+- **K73, iOS Google girişi (#1515):** Google SDK'sı ve yeni paket yok; `ASWebAuthenticationSession` + PKCE. İstemci kimliği verilene kadar düğme görünmez.
+- **K74, yardım makaleleri (#1516):** sunucuda arama işlemi yok; makaleler istemciyle gelir, tek kaynak `sozlesme/yardim/yardim.json`.
+- **K75, şerbetçiotu verisi (#1521):** yalnız onaylı kaynaklar (open-brewing-data, HopDatabase); HopDatabase'den yalnız aroma sözcükleri alındı, üretici cümleleri alınmadı. İkame verisi 235 kütüphane şerbetçiotunun 11'inde var; yeni kaynak eklemek sahip kararıdır. Lisans konusu sahiptedir.
+- **K76, E40 ortak cihaz:** giriş yalnız iPad'de, Ayarlar'dan; kayıt ADR-0009 § 7 akışıyla (yönetici, ikinci adım, cihaz anahtarı Keychain'de). Webde yok (#1529).
+- **K77, E58 mod geçişi:** mod her an değişir; hiçbir veri silinmez, İşletme kayıtları saklanır ve yalnız gizlenir (plan › Modlar). Sunucu işlemi ve ekran ayrı iş.
+- **K78, E44 etiket bilgisi (İşletme 2. sürüm):** zorunlu alan kuralı uzman doğrulamasına kadar kodlanmaz (plan: "uzmanla netleştirilecek"); bugünkü QR etiket yazdırma kalır. Salt okunur önizleme işlemi 2. sürüm işi.
+
 ## 2026-12-24: K65, başka çalışma alanında kayıtlı mağaza aboneliği (#890, E35)
 
 - **Karar (otomatik kabul, tam yetki 24.12.2026):** Doğrulanmış işlem yeni çalışma alanını adlandırır. Eski abonelik canlı değilse (`active`/`grace` değil ya da dönem bitmiş) kayıt yeni çalışma alanına geçer: eski satır silinmiş işaretlenir ve mağaza kimliğini bırakır, eski alan o aboneliğin hakkını kaybeder, iki alanda denetim satırı yazılır. Canlıysa `billing_apple_sync` hiçbir şey saklamadan `409` (`subscription_in_other_workspace`) döner; yanıt öteki alanı adlandırmaz. Canlı çakışmada iki yol da (uygulama ve mağaza bildirimi) mağaza aboneliği başına bir destek talebi açar. Ödenen güncelleme kendiliğinden uygulanmaz: eski abonelik sonra bitse de yeniden işlenmez, destek elle düzeltmelidir. Aynı işte: App Store'da eski dönem daha yeni etkin dönemin yerini almaz (plan değişikliği dışında); eski bir işlemin iadesi de güncel dönemi bitirmez.

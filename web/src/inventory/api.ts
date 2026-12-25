@@ -5,6 +5,7 @@ export type Totals = components['schemas']['Totals'];
 export type LotPage = components['schemas']['Page_StockLot'];
 export type IngredientPage = components['schemas']['Page_Ingredient'];
 export type Ingredient = components['schemas']['Ingredient'];
+export type IngredientSubstitutes = components['schemas']['IngredientSubstitutes'];
 export type IngredientRecipePage = components['schemas']['Page_IngredientRecipe'];
 export type IngredientRecipe = components['schemas']['IngredientRecipe'];
 
@@ -50,6 +51,16 @@ export function getIngredient(
   signal?: AbortSignal,
 ): Promise<Ingredient> {
   return apiFetch(`${base(workspaceId)}/ingredients/${encodeURIComponent(id)}`, { signal });
+}
+
+export function listIngredientSubstitutes(
+  workspaceId: string,
+  id: string,
+  signal?: AbortSignal,
+): Promise<IngredientSubstitutes> {
+  return apiFetch(`${base(workspaceId)}/ingredients/${encodeURIComponent(id)}/substitutes`, {
+    signal,
+  });
 }
 
 export function listIngredientRecipes(

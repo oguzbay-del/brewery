@@ -2,7 +2,7 @@ import Foundation
 
 /// Uses only account and authentication operations from the generated OpenAPI client.
 /// Session persistence remains with the app integration owner (issue #1799 keeps the token
-/// of `verifyEmailLink` and `signInWithApple` in the Keychain).
+/// of `verifyEmailLink`, `signInWithApple` and `signInWithGoogle` in the Keychain).
 struct LiveAccountAccessService: AccountAccessService {
     let api: APIClient
     let tokenStore: any SessionTokenStore
@@ -67,6 +67,29 @@ struct LiveAccountAccessService: AccountAccessService {
                     client: .ios,
                     device_name: deviceName,
                     display_name: credential.displayName,
+                    id_token: credential.identityToken,
+                    nonce: nonce,
+                    remember: false
+                )))
+            )
+        }
+        guard case .ok = output else { throw APIError.unexpected(status: 0) }
+        let result = try decode(LoginResponseDTO.self, from: capture).value
+        keepSignIn(result)
+        return result
+    }
+
+    func signInWithGoogle(
+        credential: GoogleSignInCredential,
+        nonce: String,
+        deviceName: String?
+    ) async throws -> EmailSignInResult {
+        let capture = APIResponseCapture()
+        let output = try await APIClient.capturing(capture) {
+            try await api.client.auth_google_login(
+                .init(body: .json(.init(
+                    client: .ios,
+                    device_name: deviceName,
                     id_token: credential.identityToken,
                     nonce: nonce,
                     remember: false

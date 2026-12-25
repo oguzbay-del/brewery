@@ -8,6 +8,7 @@ API sözleşmesi. Elle düzenlenmez; koddan üretilir.
 | `istemci/typescript/` | `openapi-typescript` ile `src/schema.d.ts` üretir (web istemcisi bu tipleri kullanır) |
 | `istemci/swift/` | Apple swift-openapi-generator ayarı; Swift kodu depoya konmaz, macOS'ta derlemede üretilir |
 | `katalog/` | Alan tanımları (SI birim, sınır, adım, zorunluluk), birim dönüşüm katsayıları ve TR/EN metin kataloğu: tek veri dosyası `katalog.json` (şema: `katalog.schema.json`). `uret.py` TypeScript (`istemci/typescript/src/katalog.ts`), Swift (`istemci/swift/Katalog.swift`) ve Rust'ın gömdüğü kopyayı (`sunucu/crates/common/src/catalog/`) üretir; `test.py` denetler (T2.17) |
+| `yardim/` | Yardım makaleleri (E63): Türkçe ve İngilizce metin tek dosyada, `yardim.json`. `uret.py` web için `istemci/typescript/src/yardim.ts`, iOS için `ios/Demleme/Support/HelpArticlesData.swift` üretir; `uret.py --check` çıktının güncel olduğunu denetler |
 | `proto/` | Hesap motoru gRPC tanımları |
 | `scripts/` | `gen.sh` (yalnız üretir), `check.sh` (üretir, fark varsa 1 döner; sonunda `breaking.sh`), `breaking.sh` (oasdiff ile `origin/main`'e göre geriye uyumsuzluk denetimi, ADR-0008 madde 8.2; oasdiff yoksa yerelde atlar, CI'da hata verir) |
 
@@ -46,3 +47,9 @@ Elle üretmek için: `swift run swift-openapi-generator generate --config sozles
 - Katsayılar tanımı kesin olan değerlerdir (1 lb = 0.45359237 kg, 1 US gal = 3.785411784 L, 1 imp gal = 4.54609 L, 1 psi = 6894.757293168361 Pa). Motor BeerSmith'in yuvarlak sabitlerini kullanır (`LB_KG` = 0.4535924); fark gösterimde görünmez ve `common` testinde sınırlıdır.
 - Rust: `common::catalog` (`validate`, `limits`, `Unit::to_si`). Testi motorun `RecipeInput::validate` kapısıyla karşılaştırır: katalog aralığı motorun kabul ettiğinin içinde kalır, motorun alt sınırı 0 ise katalogunki de 0'dır.
 - Yeni alan: `katalog.json`'a alan ve her iki dilde etiket eklenir, `make gen` çalışır, çıktılar aynı commit'e girer.
+
+## Yardım makaleleri (E63)
+
+- Tek kaynak `yardim/yardim.json`. Makaleler istemciyle gelen sabit içeriktir; sunucuda yardım araması yoktur, arama istemcide yapılır.
+- Makale yalnız kodda çalışan bir özelliği anlatır. Özellik değişince makale aynı PR'da güncellenir.
+- Yeni makale: `id`, her iki dilde `title`, `body` (paragraflar) ve `keywords` eklenir, `make gen` çalışır, çıktılar aynı commit'e girer.

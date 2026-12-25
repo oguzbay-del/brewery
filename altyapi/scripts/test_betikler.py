@@ -41,7 +41,7 @@ case "$*" in
       [ "$prev" = "--out-file" ] && out="$a"
       prev="$a"
     done
-    id="${ad#demleme-dev-us-}"
+    id="${ad#demleme-*-us-}"
     case " ${FAKE_NO_SECRET:-} " in *" $id "*) exit 1 ;; esac
     if [ -n "$out" ]; then
       if [ "$id" = app-api-password ]; then printf 'p@ss:w/rd' > "$out"; else printf 'deger-%s' "$id" > "$out"; fi
@@ -49,7 +49,8 @@ case "$*" in
   *"sql instances describe"*) echo "10.20.0.3" ;;
   *"redis instances describe"*"value(host)"*) echo "10.30.0.4" ;;
   *"redis instances describe"*"value(port)"*) echo "6379" ;;
-  *"redis instances describe"*"transitEncryptionMode"*) echo "${FAKE_REDIS_TLS:-DISABLED}" ;;
+  *"redis instances describe"*"transitEncryptionMode"*) echo "${FAKE_REDIS_TLS-DISABLED}" ;;
+  *"redis instances describe"*"serverCaCerts"*) echo "${FAKE_REDIS_CA:-null}" ;;
   *"redis instances get-auth-string"*) echo "a/b+c" ;;
   *"sql users list"*) echo "postgres" ;;
 esac
@@ -285,10 +286,20 @@ class ScriptTest(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertIn("peerauthentications.security.istio.io", "\n".join(self.calls()))
 
-    def test_deploy_rejects_s3_endpoint_outside_dev(self):
+    def test_deploy_wraps_overlays_without_env_file(self):
         r = self.run_script(
-            "gcp-dagit.sh", "--tag", "abc123", "--project", "p", "--env", "test",
+            "gcp-dagit.sh", "--tag", "abc123", "--project", "p", "--env", "test", "--yes",
             "--s3-endpoint", "https://storage.googleapis.com",
+        )
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertRegex("\n".join(self.calls()), r"apply -k \S+/overlays/dagitim-test")
+        env = Path(f"{self.log}.env").read_text()
+        self.assertIn("S3_BUCKET=p-us-objects", env)
+        self.assertIn("S3_ENDPOINT=https://storage.googleapis.com", env)
+
+    def test_deploy_rejects_bad_s3_endpoint(self):
+        r = self.run_script(
+            "gcp-dagit.sh", "--tag", "abc123", "--project", "p", "--s3-endpoint", "http://x",
         )
         self.assertEqual(r.returncode, 2)
         self.assertEqual(self.calls(), [])
@@ -360,10 +371,46 @@ class ScriptTest(unittest.TestCase):
         self.assertFalse((self.out / "demleme-apns.APNS_KEY").exists())
         self.assertNotIn("generic demleme-apns", "\n".join(self.calls()))
 
-    def test_secrets_stop_when_redis_tls_on(self):
-        r = self.run_script("gcp-sirlar.sh", "--project", "p", "--yes", FAKE_REDIS_TLS="SERVER_AUTHENTICATION")
-        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
-        self.assert_no_mutation()
+    def test_secrets_with_redis_tls(self):
+        ca = "-----BEGIN CERTIFICATE-----\n%s\n-----END CERTIFICATE-----"
+        r = self.run_script(
+            "gcp-sirlar.sh", "--project", "p", "--env", "test", "--yes",
+            FAKE_REDIS_TLS="SERVER_AUTHENTICATION",
+            FAKE_REDIS_CA=json.dumps({"serverCaCerts": [{"cert": ca % "ONE"}, {"cert": ca % "TWO"}]}),
+        )
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        got = lambda name: (self.out / name).read_text()
+        self.assertEqual(got("demleme-dis-servisler.REDIS_URL"), "rediss://:a%2Fb%2Bc@10.30.0.4:6379/0")
+        self.assertEqual(got("demleme-dis-servisler.REDIS_CA_CERT"), f"{ca % 'ONE'}\n{ca % 'TWO'}\n")
+
+    def test_secrets_stop_when_redis_tls_state_is_bad(self):
+        for extra in (
+            {"FAKE_REDIS_TLS": "SERVER_AUTHENTICATION"},  # no CA in the answer
+            {"FAKE_REDIS_TLS": ""},  # the mode is not known: do not write a clear-text URL
+        ):
+            with self.subTest(extra=extra):
+                self.log.write_text("")
+                r = self.run_script("gcp-sirlar.sh", "--project", "p", "--yes", **extra)
+                self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+                self.assert_no_mutation()
+
+    def test_secrets_without_redis_tls_have_no_ca(self):
+        r = self.run_script("gcp-sirlar.sh", "--project", "p", "--yes")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertFalse((self.out / "demleme-dis-servisler.REDIS_CA_CERT").exists())
+
+    def test_edge_certificate_secret(self):
+        r = self.run_script("gcp-sirlar.sh", "--project", "p", "--yes")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        call = next(c for c in self.calls() if "generic demleme-kenar-tls" in c)
+        self.assertIn("--type=kubernetes.io/tls", call)
+        self.assertTrue((self.out / "demleme-kenar-tls.tls.crt").exists())
+        self.assertTrue((self.out / "demleme-kenar-tls.tls.key").exists())
+        self.log.write_text("")
+        r = self.run_script("gcp-sirlar.sh", "--project", "p", "--yes", FAKE_NO_SECRET="tls-key")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("demleme-kenar-tls atlandı", r.stdout)
+        self.assertNotIn("generic demleme-kenar-tls", "\n".join(self.calls()))
 
 
 class SirListesiTest(unittest.TestCase):
@@ -387,7 +434,7 @@ class SirListesiTest(unittest.TestCase):
                 self.assertRegex(e["id"], r"^[a-z0-9]+(-[a-z0-9]+)*$")
                 self.assertIsInstance(e["zorunlu"], bool)
                 if e["anahtar"]:
-                    self.assertEqual(e["id"], e["anahtar"].lower().replace("_", "-"))
+                    self.assertEqual(e["id"], re.sub(r"[_.]", "-", e["anahtar"].lower()))
                     self.assertTrue(e["secret"])
         self.assertEqual(len(self.known_keys()), len(self.entries) - 1 + len(self.derived))
 
@@ -397,6 +444,7 @@ class SirListesiTest(unittest.TestCase):
         files = sorted((ROOT / "altyapi/k8s/base").glob("*.yaml"))
         for d in ("dev", "test", "canli"):
             files += sorted((ROOT / "altyapi/k8s/overlays" / d).glob("*.yaml"))
+        files += sorted((ROOT / "altyapi/k8s/istio-gke").glob("*.yaml"))
         refs = set()
         for f in files:
             text = f.read_text()
@@ -404,6 +452,8 @@ class SirListesiTest(unittest.TestCase):
                 refs.add((m.group(1), m.group(2)))
                 self.assertIn((m.group(1), m.group(2)), keys, f"{f.name}: {m.group(0)}")
             for m in re.finditer(r"(?:secretRef:\s*\{\s*name:|secretName:)\s*([\w-]+)", text):
+                self.assertIn(m.group(1), names, f"{f.name}: {m.group(0)}")
+            for m in re.finditer(r"kind: Secret, name:\s*([\w-]+)", text):
                 self.assertIn(m.group(1), names, f"{f.name}: {m.group(0)}")
         self.assertIn(("demleme-dis-servisler", "WORKER_DATABASE_URL"), refs)
 

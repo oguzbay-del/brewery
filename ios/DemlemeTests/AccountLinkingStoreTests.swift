@@ -20,6 +20,14 @@ private final class StubCeremonies: SignInCeremonies {
     var error: SignInCeremonyError?
     private(set) var appleCount = 0
     private(set) var assertionCount = 0
+    var googleToken: String?
+    private(set) var googleNonces: [String] = []
+
+    func googleCredential(rawNonce: String) async throws -> GoogleSignInCredential {
+        googleNonces.append(rawNonce)
+        guard let googleToken else { throw SignInCeremonyError.failed }
+        return GoogleSignInCredential(identityToken: googleToken)
+    }
 
     func appleCredential(rawNonce _: String) async throws -> AppleSignInCredential {
         appleCount += 1
@@ -59,6 +67,7 @@ private actor LinkingService: AccountAccessService {
     private let passkeys: [AccountPasskey]
     private(set) var stepUps = 0
     private(set) var linked: [String] = []
+    private(set) var proofs: [String] = []
     private(set) var emailTokens: [String] = []
     private(set) var expectedEmails: [String] = []
     private var linkError: (any Error)?
@@ -91,14 +100,15 @@ private actor LinkingService: AccountAccessService {
 
     func linkIdentity(
         provider: String,
-        idToken _: String?,
-        nonce _: String?,
+        idToken: String?,
+        nonce: String?,
         emailToken: String?,
         expectedEmail: String?
     ) async throws -> AccountIdentity {
         try guardStepUp()
         if let linkError { throw linkError }
         linked.append(provider)
+        if let idToken, let nonce { proofs.append("\(idToken)/\(nonce)") }
         if let emailToken { emailTokens.append(emailToken) }
         if let expectedEmail { expectedEmails.append(expectedEmail) }
         let label = emailToken == nil ? nil : "emma@example.com"
@@ -167,14 +177,37 @@ struct AccountLinkingStoreTests {
         #expect(store.identities.map(\.provider) == ["apple"])
     }
 
-    @Test func googleHasNoCeremony() async {
+    @Test func linksGoogleWithTheIdentityTokenAndTheRawNonce() async {
+        let service = LinkingService(refusals: 1, hasPasskey: true)
+        let store = AccountAccessStore(service: service)
+        await store.loadMethods()
+        let ceremonies = StubCeremonies()
+        ceremonies.googleToken = "google-token"
+
+        let ok = await store.linkProvider(.google, ceremonies: ceremonies)
+
+        #expect(ok)
+        #expect(store.identities.map(\.provider) == ["google"])
+        #expect(ceremonies.googleNonces == ["nonce"])
+        #expect(await service.proofs == ["google-token/nonce"])
+    }
+
+    @Test func aFailedGoogleSheetLinksNothing() async {
         let service = LinkingService()
         let store = AccountAccessStore(service: service)
 
         let ok = await store.linkProvider(.google, ceremonies: StubCeremonies())
 
         #expect(!ok)
+        #expect(store.ceremonyFailed)
         #expect(await service.linked.isEmpty)
+    }
+
+    @Test func googleIsOfferedOnlyWithAClientID() {
+        let google = GoogleSignInConfiguration(clientID: "1-a.apps.googleusercontent.com")
+        #expect(google != nil)
+        #expect(AccountLinkingScreen.providers(google: nil) == [.apple])
+        #expect(AccountLinkingScreen.providers(google: google) == [.apple, .google])
     }
 
     @Test func secondStepWithAPasskeyRetriesOnceWithTheSameAppleSheet() async {

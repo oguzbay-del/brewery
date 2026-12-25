@@ -1,0 +1,45 @@
+# GKE Standard + Istio ambient + önde Cloudflare vekili (test ve canlı). Bileşen; base'e eklenir.
+#   1. Kenar yalnız HTTPS (443) dinler. Sertifika `demleme-kenar-tls` Secret'ıdır (kubernetes.io/tls):
+#      sahip Cloudflare'de Origin CA sertifikası üretir, değeri Secret Manager'a koyar (tls-crt, tls-key),
+#      gcp-sirlar.sh Secret'ı yazar. Cloudflare SSL kipi "Full (strict)" olmalı. Port 80 açılmaz:
+#      HTTP -> HTTPS yönlendirmesi Cloudflare'dedir.
+#   2. Yük dengeleyici yalnız Cloudflare aralıklarını kabul eder ve kaynak IP'yi korur (kenar-servis.yaml).
+#   3. X-Forwarded-For'a iki güvenilir girdi yazılır: Cloudflare istemci IP'sini, Istio Gateway
+#      Cloudflare'in IP'sini ekler. Geçişli (L4) yük dengeleyici başlığa dokunmaz.
+#   4. Kubelet yoklamaları ambient'te 169.254.7.127'den gelir (kubelet-yoklama.yaml).
+#   5. Nesne deposu GCS'dir: x-amz-checksum-sha256 imzaya konmaz (GCP-HAZIRLIK.md › 6.5).
+# Yalnız `overlays/test` ve `overlays/canli` kullanır; dev'de Istio yoktur.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+resources:
+  - kubelet-yoklama.yaml
+configMapGenerator:
+  - name: demleme-config
+    namespace: demleme
+    behavior: merge
+    literals:
+      - TRUSTED_PROXY_HOPS=2
+      - S3_CHECKSUM_HEADER=false
+generatorOptions:
+  disableNameSuffixHash: true
+patches:
+  - path: kenar-servis.yaml
+  # Dinleyici dizinleri base/gateway.yaml'daki sıradır (0: genel, 1: dahili); `test` satırları kaymayı yakalar.
+  - target: { group: gateway.networking.k8s.io, kind: Gateway, name: kenar }
+    patch: |-
+      - { op: test, path: /spec/listeners/0/name, value: genel }
+      - { op: replace, path: /spec/listeners/0/protocol, value: HTTPS }
+      - { op: replace, path: /spec/listeners/0/port, value: 443 }
+      - op: add
+        path: /spec/listeners/0/tls
+        value: { mode: Terminate, certificateRefs: [{ kind: Secret, name: demleme-kenar-tls }] }
+      - { op: test, path: /spec/listeners/1/name, value: dahili }
+      - { op: replace, path: /spec/listeners/1/protocol, value: HTTPS }
+      - { op: replace, path: /spec/listeners/1/port, value: 443 }
+      - op: add
+        path: /spec/listeners/1/tls
+        value: { mode: Terminate, certificateRefs: [{ kind: Secret, name: demleme-kenar-tls }] }
+  - target: { group: networking.k8s.io, kind: NetworkPolicy, name: kenar-giris }
+    patch: |-
+      - { op: test, path: /spec/ingress/0/ports/0/port, value: 80 }
+      - { op: replace, path: /spec/ingress/0/ports/0/port, value: 443 }

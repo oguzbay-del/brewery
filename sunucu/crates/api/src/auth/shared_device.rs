@@ -161,10 +161,17 @@ fn not_found() -> ApiError {
     ApiError::new(ErrorCode::NotFound)
 }
 
-fn not_for_device(ctx: &RequestContext) -> ApiResult<()> {
+/// The refusal of an operation that a shared device session must not do.
+pub(crate) fn shared_device_session() -> ApiError {
+    ApiError::new(ErrorCode::Forbidden)
+        .with_errors(vec![FieldIssue::new("/", "shared_device_session")])
+}
+
+/// Refuses a session that a PIN opened on a shared device: anyone at the device can use it, so
+/// it must not change the account of the member.
+pub(crate) fn not_for_device(ctx: &RequestContext) -> ApiResult<()> {
     if ctx.identity.actor_kind == db::ActorKind::Device {
-        return Err(ApiError::new(ErrorCode::Forbidden)
-            .with_errors(vec![FieldIssue::new("/", "shared_device_session")]));
+        return Err(shared_device_session());
     }
     Ok(())
 }
@@ -242,7 +249,7 @@ async fn device_auth(
 }
 
 /// Closes every session of the device and the open device sessions; the caller commits.
-async fn close_device_sessions(
+pub(super) async fn close_device_sessions(
     svc: &AuthServices,
     conn: &mut PgConnection,
     device_id: Uuid,
@@ -263,7 +270,7 @@ async fn close_device_sessions(
     Ok(hashes.into_iter().map(|h| h.0).collect())
 }
 
-async fn forget_all(svc: &AuthServices, hashes: &[Vec<u8>]) {
+pub(super) async fn forget_all(svc: &AuthServices, hashes: &[Vec<u8>]) {
     for h in hashes {
         svc.sessions.forget(h).await;
     }

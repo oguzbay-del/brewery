@@ -37,11 +37,12 @@ export type E63ScreenProps = {
   | {
       kind: 'ready';
       /** The visible answer of the last failed action, for example a 409 or a 429. */
-      alert?: { title: string; detail?: string };
+      alert?: { title: string; detail?: string; action?: Action };
       help: {
         title: string;
         search: SearchFieldProps;
-        articles: Array<Action & { id: string }>;
+        /** `body` holds the paragraphs. They show under the title while the article is open. */
+        articles: Array<Action & { id: string; body: readonly string[]; isOpen: boolean }>;
         searchStatus?: StateViewProps;
         serviceStatus?: StatusBadgeProps;
       };
@@ -69,8 +70,11 @@ export type E63ScreenProps = {
         events: Array<{ id: string; author: string; time: string; text: string }>;
         /** The time limit of the support access for this request. */
         access?: { title: string; detail?: string };
+        /** Shown for a closed request, which takes no reply. */
+        closedNotice?: { title: string; detail: string };
         reply?: DraftMessage;
         resolve?: Action;
+        giveAccess?: Action;
         revokeAccess?: Action;
       };
     }
@@ -90,7 +94,21 @@ export function E63Screen(props: E63ScreenProps) {
       {props.kind === 'ready' ? (
         <>
           {props.alert && (
-            <Callout tone="warning" title={props.alert.title}>
+            <Callout
+              tone="warning"
+              title={props.alert.title}
+              action={
+                props.alert.action && (
+                  <Button
+                    variant="secondary"
+                    onPress={props.alert.action.onPress}
+                    isDisabled={props.alert.action.disabled}
+                  >
+                    {props.alert.action.label}
+                  </Button>
+                )
+              }
+            >
               {props.alert.detail}
             </Callout>
           )}
@@ -102,9 +120,15 @@ export function E63Screen(props: E63ScreenProps) {
               <ul className="e63-list">
                 {props.help.articles.map((article) => (
                   <li key={article.id}>
-                    <Button variant="plain" onPress={article.onPress} isDisabled={article.disabled}>
+                    <Button
+                      variant="plain"
+                      onPress={article.onPress}
+                      isDisabled={article.disabled}
+                      aria-expanded={article.isOpen}
+                    >
                       {article.label}
                     </Button>
+                    {article.isOpen && article.body.map((text) => <p key={text}>{text}</p>)}
                   </li>
                 ))}
               </ul>
@@ -201,6 +225,11 @@ export function E63Screen(props: E63ScreenProps) {
                   </li>
                 ))}
               </ol>
+              {props.thread.closedNotice && (
+                <Callout tone="info" title={props.thread.closedNotice.title}>
+                  {props.thread.closedNotice.detail}
+                </Callout>
+              )}
               {props.thread.reply && (
                 <TextField
                   label={props.thread.reply.label}
@@ -224,6 +253,15 @@ export function E63Screen(props: E63ScreenProps) {
                     isDisabled={props.thread.resolve.disabled}
                   >
                     {props.thread.resolve.label}
+                  </Button>
+                )}
+                {props.thread.giveAccess && (
+                  <Button
+                    variant="secondary"
+                    onPress={props.thread.giveAccess.onPress}
+                    isDisabled={props.thread.giveAccess.disabled}
+                  >
+                    {props.thread.giveAccess.label}
                   </Button>
                 )}
                 {props.thread.revokeAccess && (

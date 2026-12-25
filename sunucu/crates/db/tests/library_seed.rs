@@ -45,6 +45,21 @@ async fn the_seed_writes_every_row_once_and_a_second_run_changes_nothing(
         assert!(n > 0, "{table} is empty");
     }
 
+    let pairs: Vec<(String, String)> = sqlx::query_as(
+        "SELECT a.name, b.name FROM ingredient_substitutes s \
+         JOIN ingredients a ON a.id = s.ingredient_id JOIN ingredients b ON b.id = s.substitute_id \
+         WHERE a.name = 'Fuggle US' ORDER BY s.position",
+    )
+    .fetch_all(&pool)
+    .await?;
+    assert_eq!(
+        pairs,
+        [
+            ("Fuggle US".to_owned(), "Willamette".to_owned()),
+            ("Fuggle US".to_owned(), "Newport".to_owned())
+        ]
+    );
+
     // A second run neither adds rows nor touches the existing ones (version stays 1).
     db::library::seed_library(&pool).await.unwrap();
     let (count, touched): (i64, i64) = sqlx::query_as(
@@ -63,17 +78,37 @@ async fn a_changed_value_is_restored_by_the_next_run(pool: PgPool) -> sqlx::Resu
     let owner = pool_as(&pool, Role::Owner).await;
     let hop = "md5('library:open-brewing-data:hops/varieties/admiral')::uuid";
     sqlx::query(sqlx::AssertSqlSafe(format!(
-        "UPDATE ingredient_hops SET alpha_pct = 1 WHERE id = {hop}"
+        "UPDATE ingredient_hops SET alpha_pct = 1, aroma = NULL WHERE id = {hop}"
+    )))
+    .execute(&owner)
+    .await?;
+    // A pair that the file does not have goes away; a missing pair comes back.
+    sqlx::query(sqlx::AssertSqlSafe(format!(
+        "UPDATE ingredient_substitutes SET substitute_id = {hop} WHERE position = 1"
     )))
     .execute(&owner)
     .await?;
     db::library::seed_library(&pool).await.unwrap();
-    let alpha: f64 = sqlx::query_scalar(sqlx::AssertSqlSafe(format!(
-        "SELECT alpha_pct FROM ingredient_hops WHERE id = {hop}"
+    let (alpha, aroma): (f64, Vec<String>) = sqlx::query_as(sqlx::AssertSqlSafe(format!(
+        "SELECT alpha_pct, aroma FROM ingredient_hops WHERE id = {hop}"
     )))
     .fetch_one(&pool)
     .await?;
     assert!((alpha - 14.5).abs() < 1e-9);
+    assert_eq!(aroma[0], "citrus");
+    // The record version follows a change of the detail, so that a cached read is not stale.
+    let version: i64 = sqlx::query_scalar(sqlx::AssertSqlSafe(format!(
+        "SELECT version FROM ingredients WHERE id = {hop}"
+    )))
+    .fetch_one(&pool)
+    .await?;
+    assert_eq!(version, 2);
+    let (pairs, wrong): (i64, i64) = sqlx::query_as(sqlx::AssertSqlSafe(format!(
+        "SELECT count(*), count(*) FILTER (WHERE substitute_id = {hop}) FROM ingredient_substitutes"
+    )))
+    .fetch_one(&pool)
+    .await?;
+    assert_eq!((pairs, wrong), (21, 0));
     Ok(())
 }
 

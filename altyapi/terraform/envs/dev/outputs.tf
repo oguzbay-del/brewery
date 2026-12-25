@@ -28,6 +28,11 @@ output "redis_port" {
   value       = module.redis.port
 }
 
+output "redis_server_ca_certs" {
+  description = "Redis TLS sunucu CA'ları (PEM demeti; TLS kapalıysa boş). gcp-sirlar.sh aynı değeri gcloud'dan okur ve REDIS_CA_CERT olarak yazar."
+  value       = module.redis.server_ca_certs
+}
+
 output "objects_bucket" {
   description = "Nesne kovası."
   value       = module.storage.objects_bucket_name

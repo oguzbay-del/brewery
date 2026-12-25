@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../../api/errors';
 
@@ -14,6 +14,8 @@ const grantsApi = vi.hoisted(() => ({
   listSupportAccessHistory: vi.fn(),
   revokeSupportGrant: vi.fn(),
 }));
+const stepUpApi = vi.hoisted(() => ({ runStepUp: vi.fn() }));
+vi.mock('../e48/api', () => stepUpApi);
 vi.mock('./api', () => api);
 vi.mock('./grantsApi', () => grantsApi);
 
@@ -59,7 +61,7 @@ const grant = {
   id: 'g-1',
   request_id: 'r-1',
   starts_at: '2026-12-01T08:00:00Z',
-  ends_at: '2026-12-04T08:00:00Z',
+  ends_at: '2999-12-04T08:00:00Z',
   emergency: false,
   revoked_at: null,
   version: 1,
@@ -165,6 +167,99 @@ describe('E63Route', () => {
         'key-1',
       ),
     );
+  });
+
+  const stepUpRequired = new ApiError(403, {
+    code: 'step_up_required',
+  } as ConstructorParameters<typeof ApiError>[1]);
+
+  it('gives access after the passkey check', async () => {
+    stub({ grants: [] });
+    grantsApi.createSupportGrant.mockRejectedValueOnce(stepUpRequired).mockResolvedValue(grant);
+    stepUpApi.runStepUp.mockResolvedValue(undefined);
+    renderRoute();
+    fireEvent.click(await screen.findByRole('button', { name: 'Cannot publish a version' }));
+    fireEvent.click(await screen.findByRole('button', { name: text.giveAccess }));
+    grantsApi.listSupportAccessHistory.mockResolvedValue({ grants: [grant], actions: [] });
+    fireEvent.click(await screen.findByRole('button', { name: text.stepUp.action }));
+    expect(await screen.findByText(text.accessUntil)).toBeInTheDocument();
+    expect(grantsApi.createSupportGrant).toHaveBeenCalledTimes(2);
+    expect(grantsApi.createSupportGrant).toHaveBeenLastCalledWith(
+      'w',
+      { request_id: 'r-1' },
+      'key-1',
+    );
+    expect(screen.queryByText(text.stepUp.title)).not.toBeInTheDocument();
+  });
+
+  it('gives no access when the passkey check fails', async () => {
+    stub({ grants: [] });
+    grantsApi.createSupportGrant.mockRejectedValue(stepUpRequired);
+    stepUpApi.runStepUp.mockRejectedValue(new Error('canceled'));
+    renderRoute();
+    fireEvent.click(await screen.findByRole('button', { name: 'Cannot publish a version' }));
+    fireEvent.click(await screen.findByRole('button', { name: text.giveAccess }));
+    fireEvent.click(await screen.findByRole('button', { name: text.stepUp.action }));
+    expect(await screen.findByText(text.stepUp.failed)).toBeInTheDocument();
+    expect(grantsApi.createSupportGrant).toHaveBeenCalledOnce();
+  });
+
+  it('does not show an expired or a revoked grant as open', async () => {
+    stub({
+      grants: [
+        { ...grant, ends_at: '2026-01-01T00:00:00Z' },
+        { ...grant, id: 'g-2', revoked_at: '2026-01-01T00:00:00Z' },
+      ],
+    });
+    renderRoute();
+    fireEvent.click(await screen.findByRole('button', { name: 'Cannot publish a version' }));
+    expect(await screen.findByRole('button', { name: text.giveAccess })).toBeInTheDocument();
+    expect(screen.queryByText(text.accessUntil)).not.toBeInTheDocument();
+  });
+
+  it('removes the access note when the grant ends', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true, now: Date.parse('2026-12-04T07:59:50Z') });
+    try {
+      stub({ grants: [{ ...grant, ends_at: '2026-12-04T08:00:00Z' }] });
+      renderRoute();
+      fireEvent.click(await screen.findByRole('button', { name: 'Cannot publish a version' }));
+      expect(await screen.findByText(text.accessUntil)).toBeInTheDocument();
+      await act(() => vi.advanceTimersByTimeAsync(31_000));
+      expect(screen.queryByText(text.accessUntil)).not.toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('tells that a closed request takes no reply', async () => {
+    stub({ grants: [] });
+    api.getSupportRequest.mockResolvedValue({
+      ...detail,
+      request: { ...request, status: 'closed' },
+    });
+    renderRoute();
+    fireEvent.click(await screen.findByRole('button', { name: 'Cannot publish a version' }));
+    expect(await screen.findByText(text.closedTitle)).toBeInTheDocument();
+    expect(screen.queryByRole('textbox', { name: text.reply })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: text.giveAccess })).not.toBeInTheDocument();
+  });
+
+  it('searches the help articles and opens one', async () => {
+    stub();
+    renderRoute();
+    const search = await screen.findByRole('searchbox', { name: text.helpSearch });
+    expect(screen.getByRole('button', { name: 'Restore a deleted record' })).toBeInTheDocument();
+    fireEvent.change(search, { target: { value: 'IBU' } });
+    expect(
+      screen.queryByRole('button', { name: 'Restore a deleted record' }),
+    ).not.toBeInTheDocument();
+    const article = screen.getByRole('button', { name: 'How IBU is calculated' });
+    expect(article).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(article);
+    expect(article).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByText(/The default formula is Tinseth/)).toBeInTheDocument();
+    fireEvent.change(search, { target: { value: 'xylophone' } });
+    expect(screen.getByText(text.helpNone)).toBeInTheDocument();
   });
 
   it('hides the access toggle without the grant permission', async () => {

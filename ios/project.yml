@@ -62,6 +62,11 @@ targets:
     settings:
       base:
         INFOPLIST_FILE: Demleme/Info.plist
+        # OAuth client id of type iOS from the Google Cloud console
+        # (`<number>-<name>.apps.googleusercontent.com`). It is not a secret. The owner gives it;
+        # while it is empty, the app shows no Google button. The server needs the same value in
+        # `GOOGLE_CLIENT_IDS`. The callback scheme needs no Info.plist entry (GoogleSignIn.swift).
+        GRISTORA_GOOGLE_CLIENT_ID: ""
         # Server base URL read by APIConfiguration. Override per build configuration.
         GRISTORA_API_BASE_URL: "http://localhost:8080"
         # Web host of the universal links (the `app.` host). Placeholder, to be changed per

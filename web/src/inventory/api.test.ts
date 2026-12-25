@@ -1,5 +1,11 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { getIngredient, getTotals, listIngredients, listLots } from './api';
+import {
+  getIngredient,
+  getTotals,
+  listIngredients,
+  listIngredientSubstitutes,
+  listLots,
+} from './api';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -38,6 +44,7 @@ it('uses the read endpoints and encodes documented filters and cursors', async (
     include_deleted: false,
   });
   await getIngredient('workspace', 'ingredient/1');
+  await listIngredientSubstitutes('workspace', 'ingredient/1');
 
   const urls = fetchMock.mock.calls.map((call) => new URL(String(call[0]), 'http://localhost'));
   expect(urls[0]?.pathname).toBe('/v1/workspaces/workspace/stock/totals');
@@ -61,4 +68,5 @@ it('uses the read endpoints and encodes documented filters and cursors', async (
   expect(urls[2]?.searchParams.get('sort')).toBe('-name');
   expect(urls[2]?.searchParams.get('updated_since')).toBe('2026-11-20T10:00:00Z');
   expect(urls[3]?.pathname).toBe('/v1/workspaces/workspace/ingredients/ingredient%2F1');
+  expect(urls[4]?.pathname).toBe('/v1/workspaces/workspace/ingredients/ingredient%2F1/substitutes');
 });

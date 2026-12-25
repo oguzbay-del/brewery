@@ -293,6 +293,53 @@ pub fn preset(key: &str) -> Option<&'static PresetRole> {
     PRESETS.iter().find(|p| p.key == key)
 }
 
+/// Preset roles of a workspace mode (`home` or `business`).
+fn presets_of(mode: &str) -> impl Iterator<Item = &'static PresetRole> {
+    let home = mode == "home";
+    PRESETS
+        .iter()
+        .filter(move |p| if home { p.home } else { p.business })
+}
+
+/// Adds one preset role with its permissions and returns its id.
+async fn insert_preset(
+    conn: &mut PgConnection,
+    workspace_id: Uuid,
+    preset: &PresetRole,
+    name: &str,
+    user_id: Uuid,
+) -> ApiResult<Uuid> {
+    let id = Uuid::now_v7();
+    sqlx::query(
+        "INSERT INTO roles (id, workspace_id, name, template_key, landing_screen, \
+                            created_by, updated_by) \
+         VALUES ($1, $2, $3, $4, $5, $6, $6)",
+    )
+    .bind(id)
+    .bind(workspace_id)
+    .bind(name)
+    .bind(preset.key)
+    .bind(preset.landing_screen)
+    .bind(user_id)
+    .execute(&mut *conn)
+    .await?;
+    sqlx::query(
+        "INSERT INTO role_permissions (workspace_id, role_id, permission, created_by) \
+         SELECT $1, $2, c, $3 FROM unnest($4::text[]) AS c",
+    )
+    .bind(workspace_id)
+    .bind(id)
+    .bind(user_id)
+    .bind(codes(preset.permissions))
+    .execute(&mut *conn)
+    .await?;
+    Ok(id)
+}
+
+fn codes(permissions: &[Permission]) -> Vec<String> {
+    permissions.iter().map(|x| x.as_str().to_owned()).collect()
+}
+
 /// Seeds the preset roles of `mode` (`home` or `business`) into a new workspace and returns
 /// the id of the administrator role. Runs in the creating transaction.
 ///
@@ -305,44 +352,98 @@ pub async fn seed_roles(
     user_id: Uuid,
 ) -> ApiResult<Uuid> {
     let mut admin = Uuid::nil();
-    for p in PRESETS
-        .iter()
-        .filter(|p| if mode == "home" { p.home } else { p.business })
-    {
-        let id = Uuid::now_v7();
-        sqlx::query(
-            "INSERT INTO roles (id, workspace_id, name, template_key, landing_screen, \
-                                created_by, updated_by) \
-             VALUES ($1, $2, $3, $4, $5, $6, $6)",
-        )
-        .bind(id)
-        .bind(workspace_id)
-        .bind(p.name)
-        .bind(p.key)
-        .bind(p.landing_screen)
-        .bind(user_id)
-        .execute(&mut *conn)
-        .await?;
-        sqlx::query(
-            "INSERT INTO role_permissions (workspace_id, role_id, permission, created_by) \
-             SELECT $1, $2, c, $3 FROM unnest($4::text[]) AS c",
-        )
-        .bind(workspace_id)
-        .bind(id)
-        .bind(user_id)
-        .bind(
-            p.permissions
-                .iter()
-                .map(|x| x.as_str().to_owned())
-                .collect::<Vec<_>>(),
-        )
-        .execute(&mut *conn)
-        .await?;
+    for p in presets_of(mode) {
+        let id = insert_preset(conn, workspace_id, p, p.name, user_id).await?;
         if p.key == "admin" {
             admin = id;
         }
     }
     Ok(admin)
+}
+
+/// Adds the preset roles of `mode` that the workspace never had, after a mode change, and
+/// returns their template keys. Existing roles stay as they are, and a preset role that an
+/// administrator deleted does not come back. The first change to Business also gives a complete
+/// administrator role the container permissions, which older Home workspaces do not have
+/// (migration 0252). A reduced administrator role stays reduced.
+///
+/// # Errors
+/// Database errors.
+pub async fn seed_missing_roles(
+    conn: &mut PgConnection,
+    workspace_id: Uuid,
+    mode: &str,
+    user_id: Uuid,
+) -> ApiResult<Vec<&'static str>> {
+    /// Added after the first release; Home workspaces of that time do not hold them.
+    const CONTAINER: [Permission; 3] = [FieldView, ContainerStatus, ContainerManage];
+
+    let known: Vec<String> = sqlx::query_scalar(
+        "SELECT DISTINCT template_key FROM roles \
+         WHERE workspace_id = $1 AND template_key IS NOT NULL",
+    )
+    .bind(workspace_id)
+    .fetch_all(&mut *conn)
+    .await?;
+    let mut added = Vec::new();
+    for p in presets_of(mode).filter(|p| !known.iter().any(|k| k == p.key)) {
+        let name = free_role_name(conn, workspace_id, p.name, mode).await?;
+        insert_preset(conn, workspace_id, p, &name, user_id).await?;
+        added.push(p.key);
+    }
+    let first_business = mode == "business"
+        && !known
+            .iter()
+            .any(|k| preset(k).is_some_and(|p| p.business && !p.home));
+    if first_business {
+        let container = codes(&CONTAINER);
+        let base: i64 = i64::try_from(Permission::ALL.len() - CONTAINER.len()).unwrap_or(i64::MAX);
+        sqlx::query(
+            "INSERT INTO role_permissions (workspace_id, role_id, permission, created_by) \
+             SELECT r.workspace_id, r.id, c, $2 FROM roles r CROSS JOIN unnest($3::text[]) AS c \
+             WHERE r.workspace_id = $1 AND r.template_key = 'admin' AND r.deleted_at IS NULL \
+               AND (SELECT count(*) FROM role_permissions p \
+                    WHERE p.workspace_id = r.workspace_id AND p.role_id = r.id \
+                      AND p.permission <> ALL ($3::text[])) = $4 \
+             ON CONFLICT DO NOTHING",
+        )
+        .bind(workspace_id)
+        .bind(user_id)
+        .bind(&container)
+        .bind(base)
+        .execute(&mut *conn)
+        .await?;
+    }
+    Ok(added)
+}
+
+/// A role name that no live role of the workspace has. The Home and the Business viewer have
+/// the same preset name, so the second one gets the mode as a suffix.
+async fn free_role_name(
+    conn: &mut PgConnection,
+    workspace_id: Uuid,
+    name: &str,
+    mode: &str,
+) -> ApiResult<String> {
+    let taken: Vec<String> = sqlx::query_scalar(
+        "SELECT lower(name) FROM roles WHERE workspace_id = $1 AND deleted_at IS NULL",
+    )
+    .bind(workspace_id)
+    .fetch_all(conn)
+    .await?;
+    let suffix = if mode == "home" { "Home" } else { "Business" };
+    let free = |candidate: &String| !taken.contains(&candidate.to_lowercase());
+    let mut candidate = name.to_owned();
+    let mut n = 1_u32;
+    while !free(&candidate) {
+        candidate = if n == 1 {
+            format!("{name} ({suffix})")
+        } else {
+            format!("{name} ({suffix} {n})")
+        };
+        n += 1;
+    }
+    Ok(candidate)
 }
 
 /// What a scoped assignment is limited to.

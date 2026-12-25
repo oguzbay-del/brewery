@@ -1,13 +1,16 @@
 # Canli: PostgreSQL ve Redis YOK; dış servisler (Cloud SQL, Memorystore) Secret ile bağlanır.
 # Ön koşul: `demleme` ad alanında bulut tarafında (ör. Secret Manager) üretilmiş iki Secret olmalı;
 # değerler depoya yazılmaz: `demleme-dis-servisler` (DATABASE_URL = app_api, WORKER_DATABASE_URL =
-# app_worker, REDIS_URL) ve `demleme-migrate` (MIGRATE_DATABASE_URL = göç rolü, APP_API_PASSWORD,
+# app_worker, REDIS_URL, REDIS_CA_CERT) ve `demleme-migrate` (MIGRATE_DATABASE_URL = göç rolü, APP_API_PASSWORD,
 # APP_WORKER_PASSWORD; yalnız göç Job'ı okur).
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: demleme
 resources:
   - ../../base
+# GKE Standard + Istio ambient, HTTPS kenar ve Cloudflare aralıkları.
+components:
+  - ../../istio-gke
 # Etiketler CI'da gerçek sürümle değiştirilir (kustomize edit set image); burada yer tutucu.
 # Kayıt defteri adresi doğrulanacak (ilk bulut: Google Cloud, Artifact Registry).
 images:

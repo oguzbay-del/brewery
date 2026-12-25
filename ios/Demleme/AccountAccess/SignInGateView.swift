@@ -7,7 +7,7 @@ struct SignInGateText: Sendable {
     let title: String
     let intro: String
     let verifyingLink: String
-    let appleFailed: String
+    let providerFailed: String
     let linkExpired: String
     let account: AccountAccessText
 
@@ -17,7 +17,7 @@ struct SignInGateText: Sendable {
             title: UiText.text("account.sign_in_title", locale: locale),
             intro: UiText.text("account.sign_in_intro", locale: locale),
             verifyingLink: UiText.text("account.verifying_link", locale: locale),
-            appleFailed: UiText.text("account.error_sign_in", locale: locale),
+            providerFailed: UiText.text("account.error_sign_in", locale: locale),
             linkExpired: UiText.text("account.error_link_expired", locale: locale),
             account: .catalog(locale: locale)
         )
@@ -30,7 +30,7 @@ struct SignInGateMessage: Sendable, Equatable {
     let message: String?
 }
 
-/// E62 (`pane-gi`) sign-in at first launch: Sign in with Apple and the e-mail link.
+/// E62 (`pane-gi`) sign-in at first launch: Apple, Google (with a client id) and the e-mail link.
 ///
 /// Plan › Kimlik ve giriş: no password and no sign-up form; the data is on the server, so
 /// the app asks for a sign-in at first launch. The view keeps no token: the account service
@@ -42,9 +42,12 @@ struct SignInGateView: View {
     /// Why the app signed out, for example after an account deletion request.
     var notice: String?
     let onSignedIn: () -> Void
+    /// Without a client id the screen has no Google button.
+    var googleConfiguration = GoogleSignInConfiguration.current()
 
     @Environment(\.colorScheme) private var colorScheme
     @State private var email = ""
+    @State private var ceremonies = SystemSignInCeremonies()
 
     var body: some View {
         NavigationStack {
@@ -71,6 +74,13 @@ struct SignInGateView: View {
                     appleButton
                 }
                 .accessibilityIdentifier("signin.apple.section")
+
+                if googleConfiguration != nil {
+                    Section {
+                        googleButton
+                    }
+                    .accessibilityIdentifier("signin.google.section")
+                }
 
                 emailSection
 
@@ -121,6 +131,18 @@ struct SignInGateView: View {
         .accessibilityIdentifier("signin.apple")
     }
 
+    private var googleButton: some View {
+        Button {
+            Task { await store.signInWithGoogle(ceremonies: ceremonies, deviceName: deviceName) }
+        } label: {
+            Text(text.account.openProvider(SignInProvider.google.rawValue))
+                .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.gristoraSecondary)
+        .disabled(store.isSaving)
+        .accessibilityIdentifier("signin.google")
+    }
+
     private var emailSection: some View {
         Section(text.account.emailTitle) {
             Text(text.account.emailPrompt)
@@ -155,7 +177,7 @@ struct SignInGateView: View {
 
     private var failureMessage: SignInGateMessage? {
         SignInGateView.failureMessage(
-            appleFailed: store.appleSignInFailed,
+            providerFailed: store.providerSignInFailed,
             failure: store.failure,
             text: text
         )
@@ -163,12 +185,12 @@ struct SignInGateView: View {
 
     /// The error that the screen shows. Internal so tests can check it.
     static func failureMessage(
-        appleFailed: Bool,
+        providerFailed: Bool,
         failure: AccountAccessFailure?,
         text: SignInGateText
     ) -> SignInGateMessage? {
-        if appleFailed {
-            return SignInGateMessage(title: text.appleFailed, message: nil)
+        if providerFailed {
+            return SignInGateMessage(title: text.providerFailed, message: nil)
         }
         switch failure {
         case .none:

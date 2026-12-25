@@ -12,7 +12,12 @@ use std::{
     time::Duration,
 };
 
-use redis::aio::{ConnectionManager, ConnectionManagerConfig};
+use redis::{
+    ConnectionAddr, ErrorKind, IntoConnectionInfo as _, RedisError, TlsCertificates,
+    aio::{ConnectionManager, ConnectionManagerConfig},
+};
+
+use crate::config::secret_from_lookup;
 
 /// Longest wait for one Redis command or connection attempt.
 pub const OP_TIMEOUT: Duration = Duration::from_millis(250);
@@ -43,9 +48,57 @@ impl Redis {
     }
 
     /// Prepares a lazily connecting handle. Fails only on an unparsable URL, never because the
-    /// server is down. Must be called inside the Tokio runtime.
+    /// server is down. Must be called inside the Tokio runtime. `rediss://` uses TLS and trusts
+    /// the system roots; see [`Self::connect_lazy_with_ca`] for a private CA.
     pub fn connect_lazy(url: &str) -> redis::RedisResult<Self> {
-        let client = redis::Client::open(url)?;
+        Self::connect_lazy_with_ca(url, None)
+    }
+
+    /// Like [`Self::connect_lazy`], with the CA from `REDIS_CA_CERT` or `REDIS_CA_CERT_FILE`
+    /// (PEM, one or more certificates) when one of them is set.
+    ///
+    /// # Errors
+    /// A bad `REDIS_CA_CERT*` setting, or see [`Self::connect_lazy_with_ca`].
+    pub fn connect_lazy_from_lookup<F>(url: &str, lookup: F) -> Result<Self, String>
+    where
+        F: Fn(&str) -> Option<String>,
+    {
+        let ca = secret_from_lookup(lookup, "REDIS_CA_CERT", "REDIS_CA_CERT_FILE")
+            .map_err(|e| e.to_string())?;
+        Self::connect_lazy_with_ca(url, ca.as_deref())
+            .map_err(|e| format!("invalid REDIS_URL or REDIS_CA_CERT: {e}"))
+    }
+
+    /// Like [`Self::connect_lazy`]. With `ca_pem`, TLS trusts only these CA certificates (a
+    /// Memorystore instance has its own CA, and two of them during a rotation). The chain and
+    /// the server name (or IP address) are always verified.
+    ///
+    /// # Errors
+    /// An unparsable URL, a CA with no certificate, or a CA with a URL that is not `rediss://`
+    /// (the traffic would go in clear text).
+    pub fn connect_lazy_with_ca(url: &str, ca_pem: Option<&str>) -> redis::RedisResult<Self> {
+        let info = url.into_connection_info()?;
+        if matches!(info.addr(), ConnectionAddr::TcpTls { .. }) {
+            // The process has two rustls providers (reqwest brings aws-lc-rs); without a default
+            // rustls panics. An error means that a default is set already.
+            let _ = rustls::crypto::ring::default_provider().install_default();
+        }
+        let client = match ca_pem {
+            Some(pem) if !pem.contains("-----BEGIN CERTIFICATE-----") => {
+                return Err(RedisError::from((
+                    ErrorKind::InvalidClientConfig,
+                    "the Redis CA has no PEM certificate",
+                )));
+            }
+            Some(pem) => redis::Client::build_with_tls(
+                info,
+                TlsCertificates {
+                    client_tls: None,
+                    root_cert: Some(pem.as_bytes().to_vec()),
+                },
+            )?,
+            None => redis::Client::open(info)?,
+        };
         let config = ConnectionManagerConfig::new()
             .set_connection_timeout(Some(OP_TIMEOUT))
             .set_response_timeout(Some(OP_TIMEOUT))

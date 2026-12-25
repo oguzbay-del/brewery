@@ -1806,3 +1806,243 @@ async fn session_lists_sorted_permissions_for_each_workspace(pool: PgPool) {
     );
     assert_ne!(in_a, in_b);
 }
+
+// --- workspace mode (E58) -------------------------------------------------------------------
+
+/// The problem code of an answer (not the code of a field).
+fn top_code(r: &Reply) -> &str {
+    r.body["code"].as_str().unwrap_or_default()
+}
+
+async fn mode_of(w: &World, ws: Uuid, u: &User) -> Reply {
+    get_as(w, &format!("/v1/workspaces/{ws}/mode"), u).await
+}
+
+async fn set_mode(w: &World, ws: Uuid, u: &User, version: Option<i64>, mode: &str) -> Reply {
+    let extra: Vec<_> = version
+        .map(|v| ("if-match", format!("\"{v}\"")))
+        .into_iter()
+        .collect();
+    call(
+        w,
+        "PUT",
+        &format!("/v1/workspaces/{ws}/mode"),
+        Some(&u.token),
+        Some(json!({"mode": mode})),
+        &extra,
+    )
+    .await
+}
+
+/// Changes the mode with the current version and returns the answer.
+async fn switch_mode(w: &World, ws: Uuid, u: &User, mode: &str) -> Value {
+    let version = mode_of(w, ws, u).await.body["version"].as_i64().unwrap();
+    let r = set_mode(w, ws, u, Some(version), mode).await;
+    assert_eq!(r.status, StatusCode::OK, "{:?}", r.body);
+    r.body
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn a_home_workspace_becomes_a_business_workspace_with_the_preset_roles(pool: PgPool) {
+    let w = world(&pool).await;
+    let owner = login(&w).await;
+    let ws = workspace(&w, &owner, "home").await;
+    let recipe = insert_recipe(&pool, ws, "IPA").await;
+    // An older Home administrator role has no container permissions (migration 0252).
+    sqlx::query(
+        "DELETE FROM role_permissions WHERE workspace_id = $1 \
+         AND permission IN ('field.view', 'container.status', 'container.manage')",
+    )
+    .bind(ws)
+    .execute(&pool)
+    .await
+    .unwrap();
+
+    let changed = switch_mode(&w, ws, &owner, "business").await;
+    assert_eq!(changed["mode"], "business");
+
+    let all = roles(&w, ws, &owner).await;
+    for key in [
+        "admin",
+        "brewmaster",
+        "operator",
+        "quality",
+        "warehouse",
+        "viewer",
+        "saha",
+        "share_editor",
+        "share_viewer",
+    ] {
+        assert_eq!(
+            all.iter().filter(|r| r["template_key"] == key).count(),
+            1,
+            "{key}"
+        );
+    }
+    let viewer = all.iter().find(|r| r["template_key"] == "viewer").unwrap();
+    assert_eq!(viewer["name"], "Viewer (Business)");
+    assert!(perms_of(&probe(&w, ws, &owner).await).contains("container.manage"));
+    let kept: i64 = sqlx::query_scalar("SELECT count(*) FROM recipes WHERE id = $1")
+        .bind(recipe)
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(kept, 1);
+    let modes: (Value, Value) = sqlx::query_as(
+        "SELECT previous_value, new_value FROM audit_log \
+         WHERE workspace_id = $1 AND action = 'workspace.mode_change'",
+    )
+    .bind(ws)
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert_eq!(
+        (&modes.0["mode"], &modes.1["mode"]),
+        (&json!("home"), &json!("business"))
+    );
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn a_change_to_home_hides_the_business_records_and_a_change_back_shows_them(pool: PgPool) {
+    let w = world(&pool).await;
+    let owner = login(&w).await;
+    let ws = workspace(&w, &owner, "business").await;
+    let all = roles(&w, ws, &owner).await;
+    let (operator, _) = join(
+        &w,
+        ws,
+        &owner,
+        json!({"role_id": role_id(&all, "operator")}),
+    )
+    .await;
+    // The administrator removed one preset role; it must not come back.
+    let quality = all.iter().find(|r| r["template_key"] == "quality").unwrap();
+    let r = call(
+        &w,
+        "DELETE",
+        &format!(
+            "/v1/workspaces/{ws}/roles/{}",
+            quality["id"].as_str().unwrap()
+        ),
+        Some(&owner.token),
+        None,
+        &[("if-match", format!("\"{}\"", quality["version"]))],
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::NO_CONTENT, "{:?}", r.body);
+
+    let home = switch_mode(&w, ws, &owner, "home").await;
+    assert_eq!(
+        (&home["mode"], &home["other_members"]),
+        (&json!("home"), &json!(1))
+    );
+    let r = get_as(&w, &format!("/v1/workspaces/{ws}/roles"), &owner).await;
+    assert_eq!(
+        (r.status, top_code(&r)),
+        (StatusCode::FORBIDDEN, "module_disabled")
+    );
+    // The member keeps the access of the role.
+    assert!(perms_of(&probe(&w, ws, &operator).await).contains("batch.record"));
+
+    switch_mode(&w, ws, &owner, "business").await;
+    let after = roles(&w, ws, &owner).await;
+    assert!(after.iter().all(|r| r["template_key"] != "quality"));
+    // The roles of before stay, and Home added its two sharing roles once.
+    assert_eq!(after.len(), all.len() - 1 + 2);
+    assert_eq!(role_id(&after, "operator"), role_id(&all, "operator"));
+    let changes = audit_actions(&pool, ws)
+        .await
+        .into_iter()
+        .filter(|a| a == "workspace.mode_change")
+        .count();
+    assert_eq!(changes, 2);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn a_mode_change_needs_the_permission_the_second_step_and_the_version(pool: PgPool) {
+    let w = world(&pool).await;
+    let owner = login(&w).await;
+    let ws = workspace(&w, &owner, "business").await;
+    let all = roles(&w, ws, &owner).await;
+    let (brewmaster, _) = join(
+        &w,
+        ws,
+        &owner,
+        json!({"role_id": role_id(&all, "brewmaster")}),
+    )
+    .await;
+    let stranger = login(&w).await;
+    let version = mode_of(&w, ws, &owner).await.body["version"]
+        .as_i64()
+        .unwrap();
+
+    let r = set_mode(&w, ws, &brewmaster, Some(version), "home").await;
+    assert_eq!(
+        (r.status, top_code(&r)),
+        (StatusCode::FORBIDDEN, "forbidden")
+    );
+    assert_eq!(
+        mode_of(&w, ws, &brewmaster).await.status,
+        StatusCode::FORBIDDEN
+    );
+    let r = set_mode(&w, ws, &stranger, Some(version), "home").await;
+    assert_eq!(r.status, StatusCode::NOT_FOUND);
+    let r = set_mode(&w, ws, &owner, Some(version), "club").await;
+    assert_eq!(r.status, StatusCode::UNPROCESSABLE_ENTITY, "{:?}", r.body);
+    let r = set_mode(&w, ws, &owner, None, "home").await;
+    assert_eq!(r.status, StatusCode::PRECONDITION_REQUIRED, "{:?}", r.body);
+    let r = set_mode(&w, ws, &owner, Some(version - 1), "home").await;
+    assert_eq!(r.status, StatusCode::PRECONDITION_FAILED, "{:?}", r.body);
+    assert_eq!(r.body["current"]["mode"], "business");
+
+    stale_step_up(&w, &owner).await;
+    let r = set_mode(&w, ws, &owner, Some(version), "home").await;
+    assert_eq!(
+        (r.status, top_code(&r)),
+        (StatusCode::FORBIDDEN, "step_up_required")
+    );
+    assert_eq!(mode_of(&w, ws, &owner).await.body["mode"], "business");
+
+    // A retry with the old version finds the mode already set: no error and no second record.
+    fresh_step_up(&w, &owner).await;
+    let first = set_mode(&w, ws, &owner, Some(version), "home").await;
+    let retry = set_mode(&w, ws, &owner, Some(version), "home").await;
+    assert_eq!(
+        (first.status, retry.status),
+        (StatusCode::OK, StatusCode::OK)
+    );
+    assert_eq!(first.body, retry.body);
+    let changes = audit_actions(&pool, ws)
+        .await
+        .into_iter()
+        .filter(|a| a == "workspace.mode_change")
+        .count();
+    assert_eq!(changes, 1);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn a_workspace_invitation_waits_while_the_workspace_is_in_home_mode(pool: PgPool) {
+    let w = world(&pool).await;
+    let owner = login(&w).await;
+    let ws = workspace(&w, &owner, "business").await;
+    let all = roles(&w, ws, &owner).await;
+    let email = unique_email();
+    let r = post_as(
+        &w,
+        &format!("/v1/workspaces/{ws}/invitations"),
+        &owner,
+        json!({"email": email, "role_id": role_id(&all, "operator")}),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::CREATED, "{:?}", r.body);
+    let token = token_for(&w, &email);
+    let guest = login(&w).await;
+
+    switch_mode(&w, ws, &owner, "home").await;
+    assert_eq!(
+        accept(&w, &guest, &token).await.status,
+        StatusCode::NOT_FOUND
+    );
+    switch_mode(&w, ws, &owner, "business").await;
+    assert_eq!(accept(&w, &guest, &token).await.status, StatusCode::OK);
+}

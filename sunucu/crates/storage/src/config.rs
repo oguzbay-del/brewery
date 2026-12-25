@@ -28,6 +28,9 @@ pub struct S3Config {
     pub path_style: bool,
     /// Create the bucket at startup when missing (local stack only).
     pub create_bucket: bool,
+    /// Bind uploads to `x-amz-checksum-sha256` and read it back (S3, `SeaweedFS`). GCS does not
+    /// document this header, so set it to false there; the API then hashes the stored object.
+    pub checksum_header: bool,
     /// Lifetime of presigned requests.
     pub presign_ttl: Duration,
 }
@@ -41,6 +44,7 @@ impl std::fmt::Debug for S3Config {
             .field("region", &self.region)
             .field("path_style", &self.path_style)
             .field("create_bucket", &self.create_bucket)
+            .field("checksum_header", &self.checksum_header)
             .field("presign_ttl", &self.presign_ttl)
             .finish_non_exhaustive()
     }
@@ -103,6 +107,7 @@ impl S3Config {
             secret_key: secret("S3_SECRET_KEY", "S3_SECRET_KEY_FILE")?,
             path_style: flag(&lookup, "S3_PATH_STYLE", true),
             create_bucket: flag(&lookup, "S3_CREATE_BUCKET", false),
+            checksum_header: flag(&lookup, "S3_CHECKSUM_HEADER", true),
             presign_ttl: Duration::from_secs(ttl),
         }))
     }
@@ -138,18 +143,19 @@ mod tests {
         let c = S3Config::from_lookup(lookup(&[])).unwrap().unwrap();
         assert_eq!(c.public_endpoint, "http://s3:8333");
         assert_eq!(c.region, "us-east-1");
-        assert!(c.path_style && !c.create_bucket);
+        assert!(c.path_style && !c.create_bucket && c.checksum_header);
         assert_eq!(c.presign_ttl, Duration::from_mins(10));
         let c = S3Config::from_lookup(lookup(&[
             ("S3_PUBLIC_ENDPOINT", "http://127.0.0.1:1"),
             ("S3_PRESIGN_TTL_SECS", "5"),
             ("S3_CREATE_BUCKET", "true"),
+            ("S3_CHECKSUM_HEADER", "false"),
         ]))
         .unwrap()
         .unwrap();
         assert_eq!(c.public_endpoint, "http://127.0.0.1:1");
         assert_eq!(c.presign_ttl, Duration::from_secs(5));
-        assert!(c.create_bucket);
+        assert!(c.create_bucket && !c.checksum_header);
     }
 
     #[test]

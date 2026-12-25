@@ -35,7 +35,8 @@ const text = {
     stepUpClose: 'Close',
     started: 'Deletion request created.',
     cancelled: 'Deletion request cancelled.',
-    lastAdmin: 'You are the last admin of a workspace. Give the admin role to someone else first.',
+    lastAdmin:
+      'You are the last admin of a Business workspace, or of a Home workspace with other members. First give the admin role to someone else, or remove the other members and use Home mode.',
     actionError: 'The action failed. Try again.',
     notFound: 'There is no pending deletion request.',
   },
@@ -68,7 +69,8 @@ const text = {
     stepUpClose: 'Kapat',
     started: 'Silme isteği oluşturuldu.',
     cancelled: 'Silme isteği iptal edildi.',
-    lastAdmin: 'Bir çalışma alanının son yöneticisisiniz. Önce yönetici rolünü başkasına verin.',
+    lastAdmin:
+      'Bir İşletme çalışma alanının ya da başka üyesi olan bir Ev çalışma alanının son yöneticisisiniz. Önce yönetici rolünü başkasına verin ya da diğer üyeleri çıkarıp Ev moduna geçin.',
     actionError: 'İşlem başarısız oldu. Tekrar deneyin.',
     notFound: 'Bekleyen bir silme isteği yok.',
   },

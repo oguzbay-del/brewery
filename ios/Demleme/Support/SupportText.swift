@@ -7,7 +7,13 @@ extension SupportScreenText {
         let tr = locale == .tr
         return SupportScreenText(
             title: UiText.text("support.title", locale: locale),
-            searchPlaceholder: tr ? "Taleplerimde ara" : "Search my requests",
+            searchPlaceholder: tr ? "Yardımda ve taleplerimde ara" : "Search help and my requests",
+            helpTitle: tr ? "Yardım" : "Help",
+            allArticles: tr ? "Tüm yardım konuları" : "All help topics",
+            noArticles: tr ? "Bu aramayla eşleşen yardım konusu yok." : "No help topic matches this search.",
+            articleFooter: tr
+                ? "Sorun sürüyorsa destek talebi aç."
+                : "If this does not solve the problem, open a support request.",
             requestsTitle: tr ? "Taleplerim" : "My requests",
             newRequestTitle: tr ? "Yeni talep" : "New request",
             newRequestButton: tr ? "Talep aç" : "New request",
@@ -24,8 +30,18 @@ extension SupportScreenText {
             resolveButton: tr ? "Çözüldü" : "Resolved",
             emptyTitle: tr ? "Talep yok" : "No requests",
             emptyMessage: tr ? "Açtığın destek talepleri burada görünür." : "Your support requests appear here.",
-            noSelection: tr ? "Bir talep seç" : "Select a request",
+            noRequestMatch: tr ? "Bu aramayla eşleşen talep yok." : "No request matches this search.",
+            noSelection: tr ? "Bir yardım konusu veya talep seç" : "Select a help topic or a request",
             loading: tr ? "Talepler yükleniyor" : "Loading requests",
+            loadingRequest: tr ? "Talep yükleniyor" : "Loading the request",
+            retracted: tr ? "Mesaj kaldırıldı" : "Message removed",
+            edited: tr ? "düzenlendi" : "edited",
+            resolvedNote: tr
+                ? "Bu talep çözüldü. Yanıt yazarsan yeniden açılır."
+                : "This request is resolved. It opens again if you reply.",
+            closedNote: tr
+                ? "Bu talep kapandı ve yeni mesaj almaz. Sorun sürüyorsa yeni talep aç."
+                : "This request is closed and takes no new message. If the problem continues, open a new request.",
             customerAuthor: tr ? "Sen" : "You",
             supportAuthor: tr ? "Destek" : "Support",
             topic: { Self.topicName($0, turkish: tr) },
@@ -43,7 +59,7 @@ extension SupportScreenText {
 
     private static func statusName(_ value: String, turkish tr: Bool) -> String {
         let values = tr
-            ? ["open": "Açık", "answered": "Yanıtlandı", "resolved": "Çözüldü", "closed": "Kapalı"]
+            ? ["open": "Açık", "answered": "Yanıtlandı", "resolved": "Çözüldü", "closed": "Kapandı"]
             : ["open": "Open", "answered": "Answered", "resolved": "Resolved", "closed": "Closed"]
         return values[value] ?? value
     }
@@ -60,10 +76,22 @@ extension SupportScreenText {
                 title: tr ? "Yetki yok" : "Access denied",
                 message: tr ? "Bu iş için çalışma alanı yetkisi gerekir." : "Workspace permission is required."
             )
+        case .conflict:
+            return SupportFailureText(
+                title: tr ? "Talep değişti" : "The request changed",
+                message: tr
+                    ? "İşlem yapılmadı. Talebin yeni durumuna bak."
+                    : "The action was not done. Check the new status of the request."
+            )
+        case .rateLimited:
+            return SupportFailureText(
+                title: tr ? "Çok fazla istek" : "Too many requests",
+                message: tr ? "Biraz bekle, sonra yeniden dene." : "Wait a moment, then try again."
+            )
         case let .unavailable(requestID):
             let suffix = requestID.map { " · \($0)" } ?? ""
             return SupportFailureText(
-                title: tr ? "Talep yüklenemedi" : "Could not load request",
+                title: tr ? "İstek tamamlanamadı" : "The request did not complete",
                 message: (tr ? "Yeniden dene." : "Try again.") + suffix
             )
         }

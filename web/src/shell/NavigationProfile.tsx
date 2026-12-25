@@ -40,6 +40,8 @@ export function profileFromSession(session: SessionInfo, workspaceId: string): N
 export function NavigationProfileProvider({ children }: { children: ReactNode }) {
   const workspace = useWorkspace();
   const workspaceId = workspace.status === 'ready' ? workspace.workspaceId : null;
+  // A mode change (E58) also changes the entries and the permissions.
+  const mode = workspace.status === 'ready' ? workspace.mode : undefined;
   const [state, setState] = useState<{ workspaceId: string; profile: NavigationProfile } | null>(
     null,
   );
@@ -58,7 +60,7 @@ export function NavigationProfileProvider({ children }: { children: ReactNode })
       },
     );
     return () => controller.abort();
-  }, [workspaceId]);
+  }, [workspaceId, mode]);
 
   const profile = state && state.workspaceId === workspaceId ? state.profile : UNKNOWN;
   return (

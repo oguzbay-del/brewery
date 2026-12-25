@@ -57,6 +57,14 @@ jobs:
       TF_VAR_notification_email: ${{ secrets.GCP_NOTIFICATION_EMAIL }}
       # İsteğe bağlı: eski bir KMS halkası aynı adla duruyorsa yeni ad için sonek (ör. -2).
       TF_VAR_kms_key_ring_suffix: ${{ vars.GCP_KMS_KEY_RING_SUFFIX }}
+      # İsteğe bağlı, ortam başına: nesne kovasına doğrudan yükleyecek web kökenleri (JSON listesi,
+      # ör. ["https://app.example.com"]). Boşsa kovada CORS yok. Değişkendir, iş akışı girdisi değil:
+      # gcp-apply aynı planı çağırır; elle girilen değer iki çalışma arasında farklı olabilirdi.
+      TF_VAR_storage_cors_origins: >-
+        ${{ (inputs.env == 'dev' && vars.GCP_STORAGE_CORS_ORIGINS_DEV)
+        || (inputs.env == 'test' && vars.GCP_STORAGE_CORS_ORIGINS_TEST)
+        || (inputs.env == 'canli' && vars.GCP_STORAGE_CORS_ORIGINS_CANLI)
+        || '[]' }}
     steps:
       - name: Ayar ve dal denetimi
         id: ayar
