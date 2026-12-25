@@ -2,7 +2,7 @@
 
 Bu dosya sozlesme/openapi/openapi.json kaynağından belgeler/uret-api-ozet.py ile üretilir. Kaynak sözleşmeyi değiştirin; bu dosyayı elle düzenlemeyin.
 
-Toplam **317** operasyon. Yetki ve adım bilgisi yalnız OpenAPI operasyon alanlarından alınır. Boş hücre, sözleşmede ilgili bilgi bulunmadığını gösterir.
+Toplam **319** operasyon. Yetki ve adım bilgisi yalnız OpenAPI operasyon alanlarından alınır. Boş hücre, sözleşmede ilgili bilgi bulunmadığını gösterir.
 
 ## access
 
@@ -125,11 +125,13 @@ Containers, scan codes, status changes, fills, recall and labels
 | POST | `/v1/workspaces/{workspace_id}/containers/fill` | Fills containers from a packaging run line. The whole request fails with `409` when one container is dirty, in maintenance, retired, already filled or of another package type. | container.status | required |  |
 | GET | `/v1/workspaces/{workspace_id}/containers/{id}` | Reads one container with its latest history. | field.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/containers/{id}/retire` | Retires a container for good. A retired container cannot be filled or changed. Repeat is safe. | container.manage |  |  |
+| POST | `/v1/workspaces/{workspace_id}/containers/{id}/status` | Changes the status of one container from its detail page, without a scan. The same rules as a scan apply: the same status is a no-op, and a retired container does not change. | container.status |  |  |
 | POST | `/v1/workspaces/{workspace_id}/labels` | Prints labels. Each target gets a new scan code whose token is in the QR code. The answer is one PDF with 24 labels on a page (A4 or US Letter by `paper`). Every call issues new codes. A reprint does not revoke earlier codes: retire a container to revoke its codes. | container.manage |  |  |
 | GET | `/v1/workspaces/{workspace_id}/package-types` | Lists the system package types and the package types of the workspace. | field.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/package-types` | Creates a package type in the workspace. | container.manage | required |  |
 | POST | `/v1/workspaces/{workspace_id}/packaging-runs` | Opens a packaging run for a batch. `container_fill` then attaches to a run line. | container.status | required |  |
 | GET | `/v1/workspaces/{workspace_id}/packaging-runs/{id}` | Reads a packaging run with its totals. | field.view |  |  |
+| POST | `/v1/workspaces/{workspace_id}/packaging-runs/{id}/lines` | Adds a line to a packaging run. The batch and the package type come from the run. | container.status | required |  |
 | GET | `/v1/workspaces/{workspace_id}/recall/lots/{lot_id}/containers` | Recall query: the containers filled from a stock lot. A container matches when its last fill names the lot, or when its last fill line belongs to a batch that consumed the lot. Each container is listed once. | field.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/scan/resolve` | Resolves a scanned code to its target and the actions the caller may do. | field.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/scan/status` | Changes the status of the container that a scanned code points to. | container.status |  |  |

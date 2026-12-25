@@ -174,3 +174,52 @@ pub async fn subscriptions(
         )
         .collect())
 }
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn trial_months_home_returns_three() {
+        assert_eq!(trial_months("home"), TRIAL_MONTHS_HOME);
+        assert_eq!(trial_months("home"), 3);
+    }
+
+    #[test]
+    fn trial_months_business_returns_one() {
+        assert_eq!(trial_months("business"), TRIAL_MONTHS_BUSINESS);
+        assert_eq!(trial_months("business"), 1);
+    }
+
+    #[test]
+    fn trial_months_unknown_mode_returns_business() {
+        assert_eq!(trial_months("enterprise"), TRIAL_MONTHS_BUSINESS);
+        assert_eq!(trial_months(""), TRIAL_MONTHS_BUSINESS);
+    }
+
+    #[test]
+    fn trial_end_adds_months_home() {
+        let created = DateTime::parse_from_rfc3339("2026-01-31T10:00:00Z")
+            .unwrap()
+            .with_timezone(&Utc);
+        let result = trial_end(created, "home");
+        let expected = created.checked_add_months(Months::new(3)).unwrap();
+        assert_eq!(result, expected);
+    }
+
+    #[test]
+    fn trial_end_adds_months_business() {
+        let created = DateTime::parse_from_rfc3339("2026-01-31T10:00:00Z")
+            .unwrap()
+            .with_timezone(&Utc);
+        let result = trial_end(created, "business");
+        let expected = created.checked_add_months(Months::new(1)).unwrap();
+        assert_eq!(result, expected);
+    }
+
+    #[test]
+    fn trial_end_overflow_returns_max_utc() {
+        let max = DateTime::<Utc>::MAX_UTC;
+        let result = trial_end(max, "home");
+        assert_eq!(result, DateTime::<Utc>::MAX_UTC);
+    }
+}
