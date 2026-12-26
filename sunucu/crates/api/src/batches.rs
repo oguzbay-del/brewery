@@ -2588,15 +2588,7 @@ pub async fn yeast_harvest_create(
     }
     let mut tx = ctx.begin(&state.db).await?;
     // Yeast harvests are for Business workspaces only (owner decision, 06.12.2026).
-    let mode: String = sqlx::query_scalar("SELECT mode FROM workspaces WHERE id = $1")
-        .bind(ws)
-        .fetch_optional(&mut *tx)
-        .await?
-        .ok_or_else(not_found)?;
-    if mode != "business" {
-        return Err(ApiError::new(ErrorCode::Forbidden)
-            .with_errors(vec![FieldIssue::new("/", "business_only")]));
-    }
+    require_business(&mut tx, ws).await?;
     // The lock keeps a stage transition away until the harvest is stored.
     let batch = fetch_batch(&mut tx, batch_id, true).await?;
     if matches!(batch.stage.as_str(), "planned" | "cancelled") {
@@ -2859,15 +2851,7 @@ pub async fn production_board_get(
     };
     let mut tx = ctx.begin(&state.db).await?;
     // The board is for Business workspaces only (owner decision K21, 13.12.2026).
-    let mode: String = sqlx::query_scalar("SELECT mode FROM workspaces WHERE id = $1")
-        .bind(ws)
-        .fetch_optional(&mut *tx)
-        .await?
-        .ok_or_else(not_found)?;
-    if mode != "business" {
-        return Err(ApiError::new(ErrorCode::Forbidden)
-            .with_errors(vec![FieldIssue::new("/", "business_only")]));
-    }
+    require_business(&mut tx, ws).await?;
     // One row for each open vessel occupancy of a batch; a batch without a vessel gives one row.
     // `next_step` and `due_at` come from the batch plan only (owner decision K22, 13.12.2026).
     let rows: Vec<BoardRow> = sqlx::query_as(
@@ -3005,7 +2989,22 @@ pub async fn batchdeviation_list(
     fetch_batch(&mut tx, id, false).await?;
     // An open ingredient deviation and its actual amount change in the same transaction.
     // A closed record has no snapshot of the quantity at the time of the deviation.
-    let sql = sqlx::AssertSqlSafe(format!(
+    let sql = deviation_sql(
+        "AND ($3::text IS NULL OR d.status = $3) ORDER BY d.created_at DESC, d.id DESC",
+    );
+    let items = sqlx::query_as(sql)
+        .bind(id)
+        .bind(ws)
+        .bind(status)
+        .fetch_all(&mut *tx)
+        .await?;
+    Ok(Json(BatchDeviationList { items }))
+}
+
+/// The deviation records of batch `$1` in workspace `$2`, narrowed by `tail`.
+/// `tail` is fixed text of this module, never input.
+fn deviation_sql(tail: &str) -> sqlx::AssertSqlSafe<String> {
+    sqlx::AssertSqlSafe(format!(
         "SELECT d.id, d.kind, a.line_kind || ':' || a.line_id AS line_ref, \
                 a.planned_amount_kg AS planned, \
                 CASE WHEN d.kind = 'ingredient_amount' AND d.status = 'open' \
@@ -3019,17 +3018,8 @@ pub async fn batchdeviation_list(
                 d.closed_at AS resolved_at, d.closed_by AS resolved_by \
          FROM deviations d \
          LEFT JOIN ({ACTUAL_SQL}) a ON a.id = d.actual_id \
-         WHERE d.workspace_id = $2 AND d.batch_id = $1 AND d.deleted_at IS NULL \
-           AND ($3::text IS NULL OR d.status = $3) \
-         ORDER BY d.created_at DESC, d.id DESC"
-    ));
-    let items = sqlx::query_as(sql)
-        .bind(id)
-        .bind(ws)
-        .bind(status)
-        .fetch_all(&mut *tx)
-        .await?;
-    Ok(Json(BatchDeviationList { items }))
+         WHERE d.workspace_id = $2 AND d.batch_id = $1 AND d.deleted_at IS NULL {tail}"
+    ))
 }
 
 /// Changes the status or the note of a deviation record. A resolved record cannot be reopened.
@@ -3110,23 +3100,7 @@ pub async fn batchdeviation_update(
     .bind(set_note)
     .execute(&mut *tx)
     .await?;
-    let sql = sqlx::AssertSqlSafe(format!(
-        "SELECT d.id, d.kind, a.line_kind || ':' || a.line_id AS line_ref, \
-                a.planned_amount_kg AS planned, \
-                CASE WHEN d.kind = 'ingredient_amount' AND d.status = 'open' \
-                     THEN a.actual_amount_kg END AS actual, \
-                CASE WHEN d.kind = 'ingredient_amount' AND d.status = 'open' \
-                          AND a.planned_amount_kg > 0 \
-                     THEN (a.actual_amount_kg - a.planned_amount_kg) / a.planned_amount_kg * 100.0 \
-                END AS percent, \
-                CASE WHEN d.status = 'closed' THEN 'resolved' ELSE d.status END AS status, \
-                d.closure_note AS note, d.created_at AS opened_at, \
-                d.closed_at AS resolved_at, d.closed_by AS resolved_by \
-         FROM deviations d \
-         LEFT JOIN ({ACTUAL_SQL}) a ON a.id = d.actual_id \
-         WHERE d.workspace_id = $2 AND d.batch_id = $1 AND d.deleted_at IS NULL \
-           AND d.id = $3"
-    ));
+    let sql = deviation_sql("AND d.id = $3");
     let result = sqlx::query_as(sql)
         .bind(id)
         .bind(ws)

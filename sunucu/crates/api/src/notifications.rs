@@ -24,6 +24,7 @@ use crate::{
     AppState,
     concurrency::{Concurrency, check_if_match, conditional_get, record_response},
     context::RequestContext,
+    dashboard_views::require_business,
     error::{ApiError, ApiJson, ApiQuery, ApiResult, ErrorCode},
     library::{id_cursor, issue, not_found, paging, workspace},
     pagination::{ListParams, Page},
@@ -590,20 +591,6 @@ fn rule_example() -> Value {
             "cooldown_min": 60},
         "priority": 1, "scope_kind": null, "scope_id": null, "enabled": true,
         "muted_until": null, "version": 1, "escalation": null})
-}
-
-/// Shifts and escalation are Business only (owner decision 2026-12-12, #1007).
-async fn require_business(tx: &mut PgConnection, ws: Uuid) -> ApiResult<()> {
-    let mode: String = sqlx::query_scalar("SELECT mode FROM workspaces WHERE id = $1")
-        .bind(ws)
-        .fetch_optional(tx)
-        .await?
-        .ok_or_else(not_found)?;
-    if mode != "business" {
-        return Err(ApiError::new(ErrorCode::Forbidden)
-            .with_errors(vec![crate::error::FieldIssue::new("/", "business_only")]));
-    }
-    Ok(())
 }
 
 /// Checks the parts of an escalation chain that need no database.
