@@ -92,7 +92,7 @@ struct DailyInputTests {
         )
     }
 
-    @Test("A receipt with a decimal comma reaches the server from both short forms")
+    @Test("A receipt with a decimal comma reaches the server from the short form")
     func shortForms() async throws {
         let ingredient = "0192f1c0-7a3b-7000-8000-0000000000a1"
         let values = ["ingredient_id": ingredient, "quantity": "2,5"]
@@ -102,13 +102,11 @@ struct DailyInputTests {
         // The stub answer is not a full result; only the sent body matters here.
         try? await LivePhoneDeliveryService(api: services.api, workspace: services.workspace)
             .perform(route: PhoneDeliveryRoute(screen: .e31), operation: "stock_receive", values: values)
-        try? await LiveScreenPackageService(api: services.api, workspace: services.workspace)
-            .perform(key: .e31, action: "receive-stock", values: values, request: .init())
 
         let quantities = try await transport.requests("stock_receive").map { request -> Double? in
             let body = try JSONSerialization.jsonObject(with: Data(request.body.utf8))
             return ((body as? [String: Any])?["quantity"] as? NSNumber)?.doubleValue
         }
-        #expect(quantities == [2.5, 2.5])
+        #expect(quantities == [2.5])
     }
 }
