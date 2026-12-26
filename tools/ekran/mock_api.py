@@ -169,9 +169,9 @@ VESSELS = [{
 
 
 def steps(batch):
-    names = [("mash", "Mash in at 66 °C"), ("mash", "Mash out at 76 °C"), ("lauter", "Lauter and sparge"),
-             ("boil", "Boil, 60 min"), ("boil", "Hop addition: Cascade"), ("whirlpool", "Whirlpool"),
-             ("chill", "Chill to 19 °C"), ("pitch", "Pitch yeast")]
+    names = [("mash", "Mash in at 66 °C"), ("mash_step", "Mash out at 76 °C"), ("transfer", "Lauter and sparge"),
+             ("boil", "Boil, 60 min"), ("boil", "Hop addition: Cascade"), ("boil", "Whirlpool"),
+             ("cool", "Chill to 19 °C"), ("pitch", "Pitch yeast")]
     done = 2 if BATCH_SPECS[batch][2] == "brewing" else len(names)
     out = []
     for n, (kind, name) in enumerate(names):
@@ -220,7 +220,7 @@ LOTS = [{"id": uid(410 + i), "ingredient_id": uid(400 + i), "ingredient_name": n
 TOTALS = {"items": [{"ingredient_id": uid(400 + i), "ingredient_name": name, "ingredient_kind": kind, "unit": unit,
                      "lots": 1, "quantity": qty, "cached_quantity": qty}
                     for i, (name, kind, unit, qty, _) in enumerate(STOCK)],
-          "warnings": [{"ingredient_id": uid(405), "ingredient_name": "Magnum", "kind": "low_stock", "quantity": 1.1}]}
+          "warnings": []}
 SHOPPING = page([{"id": uid(450 + n), "ingredient_id": uid(400 + i), "ingredient_name": STOCK[i][0],
                   "quantity": qty, "unit": STOCK[i][2], "checked": n == 2, **stamps(-2)}
                  for n, (i, qty) in enumerate([(5, 2.0), (4, 4.0), (6, 20)])])
@@ -244,8 +244,8 @@ TODAY = {
                    "next_step": "Lauter and sparge"}],
     "active_batches": [{"batch_id": batch_id(i), "stage": BATCHES[i]["stage"], "next_step_due_at": at(0, i + 2)}
                        for i in (1, 0, 2, 3)],
-    "due_tasks": [{"batch_id": batch_id(0), "step_id": uid(1001), "due_at": at(0, 2), "kind": "gravity"},
-                  {"batch_id": batch_id(2), "step_id": uid(1041), "due_at": at(0, 5), "kind": "temperature"}],
+    "due_tasks": [{"batch_id": batch_id(0), "step_id": uid(1001), "due_at": at(0, 2), "kind": "dry_hop"},
+                  {"batch_id": batch_id(2), "step_id": uid(1041), "due_at": at(0, 5), "kind": "cold_crash"}],
     "notifications": [{"id": uid(250), "kind": "task", "title": "Gravity reading due: FV-1", "created_at": at(0)},
                       {"id": uid(251), "kind": "stock", "title": "Magnum is running low", "created_at": at(-1)}],
 }
@@ -286,6 +286,27 @@ def brew_package(i):
             "signature": "sample", "key_id": "sample", "created_at": at(0)}
 
 
+# Sample names that a Turkish brewery would type in Turkish. The app shows them as data.
+TURKISH = {
+    "Mash in at 66 °C": "66 °C'de mash", "Mash out at 76 °C": "76 °C'de mash sonu",
+    "Lauter and sparge": "Süzme ve yıkama", "Boil, 60 min": "Kaynatma, 60 dk",
+    "Hop addition: Cascade": "Şerbetçiotu ekleme: Cascade", "Chill to 19 °C": "19 °C'ye soğutma",
+    "Pitch yeast": "Maya ekleme", "More late hops": "Geç şerbetçiotu artırıldı", "Dry hop": "Kuru şerbetçiotu",
+    "Gravity check": "Yoğunluk kontrolü", "Gravity reading": "Yoğunluk ölçümü", "Keg filling": "Fıçı dolumu",
+    "Fill kegs": "Fıçı dolumu", "Gravity reading due: FV-1": "Yoğunluk ölçümü zamanı: FV-1",
+    "Magnum is running low": "Magnum azalıyor", "Brewery well": "Kuyu suyu", "Hoppy pale": "Şerbetçiotlu pale",
+    "House beers": "Sürekli biralar", "Seasonal": "Mevsimlik",
+}
+
+
+def translate(value):
+    if isinstance(value, dict):
+        return {k: translate(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [translate(v) for v in value]
+    return TURKISH.get(value, value) if isinstance(value, str) else value
+
+
 def routes():
     exact = {
         "/v1/me/session": SESSION,
@@ -305,6 +326,7 @@ def routes():
         f"{W}/production/today": PRODUCTION_TODAY,
         f"{W}/today": TODAY,
         f"{W}/tank-tour": TANK_TOUR,
+        f"{W}/agent-records": {"items": []},
         f"{W}/calendar": CALENDAR,
         f"{W}/water-profiles": page(WATER),
         f"{W}/style-guides": page([STYLE_GUIDE]),
@@ -367,6 +389,8 @@ class Handler(BaseHTTPRequestHandler):
                 out.write(f"{status} {self.command} {self.path}\n")
 
     def answer(self, value):
+        if (self.headers.get("Accept-Language") or "").startswith("tr"):
+            value = translate(value)
         self.record(200)
         self.send(200, json.dumps(value).encode())
 
@@ -376,8 +400,11 @@ class Handler(BaseHTTPRequestHandler):
         self.send(404, json.dumps(body).encode(), "application/problem+json")
 
     def do_GET(self):
-        path = self.path.split("?", 1)[0]
+        path, _, query = self.path.partition("?")
         if path.startswith("/v1/"):
+            start = re.search(r"(?:^|&)from=(\d{4}-\d{2}-\d{2})", query)
+            if path == f"{W}/calendar" and start:
+                return self.answer({"items": [x for x in CALENDAR["items"] if x["planned_date"] >= start[1]]})
             if path in GET:
                 return self.answer(GET[path])
             return self.missing()

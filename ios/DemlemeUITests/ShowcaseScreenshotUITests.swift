@@ -123,16 +123,16 @@ final class ShowcaseScreenshotUITests: XCTestCase {
     @MainActor
     private func recipe(_ list: String, editor: String) {
         let app = launch(tab: "recipes")
-        _ = element("recipe_batch_list.row.\(Self.recipeID)", in: app).waitForExistence(timeout: 10)
+        _ = element("recipe_batch_list.row.recipe:\(Self.recipeID)", in: app).waitForExistence(timeout: 10)
         shoot(list, app)
-        tap("recipe_batch_list.row.\(Self.recipeID)", in: app)
+        tap("recipe_batch_list.row.recipe:\(Self.recipeID)", in: app)
         shoot(editor, app)
     }
 
     @MainActor
     private func brewDay(_ name: String) {
         let app = launch(tab: "batches")
-        tap("recipe_batch_list.row.\(Self.brewingID)", in: app)
+        tap("recipe_batch_list.row.batch:\(Self.brewingID)", in: app)
         tap("brew_day.open", in: app)
         shoot(name, app)
     }
@@ -140,7 +140,7 @@ final class ShowcaseScreenshotUITests: XCTestCase {
     @MainActor
     private func fermentation(_ name: String) {
         let app = launch(tab: "batches")
-        tap("recipe_batch_list.row.\(Self.fermentingID)", in: app)
+        tap("recipe_batch_list.row.batch:\(Self.fermentingID)", in: app)
         tap("batch.daily.menu", in: app)
         tap("batch.daily.fermentation", in: app)
         shoot(name, app)

@@ -44,17 +44,21 @@ jobs:
         run: |
           python3 -I ../tools/ekran/mock_api.py --static dist --log "$RUNNER_TEMP/web-requests.log" &
           sleep 2
-          node ../tools/ekran/web.mjs "$RUNNER_TEMP/shots/web" | tee "$RUNNER_TEMP/web.txt" || true
-          grep -v '^200' "$RUNNER_TEMP/web-requests.log" | sort | uniq -c > "$RUNNER_TEMP/shots/web-misses.txt" || true
-          cp "$RUNNER_TEMP/web.txt" "$RUNNER_TEMP/shots/web-errors.txt"
+          node ../tools/ekran/web.mjs "$RUNNER_TEMP/shots/web"
+          grep -v '^200' "$RUNNER_TEMP/web-requests.log" | sort | uniq -c | head -5 | sed 's/^/::notice::web miss /' || true
       - uses: actions/upload-artifact@v7
         with:
           name: shots-web
           path: ${{ runner.temp }}/shots
 
   ios:
+    name: ios (${{ matrix.device }})
     runs-on: macos-15
     timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        device: [iphone, ipad]
     steps:
       - uses: actions/checkout@v6
       - name: Select Xcode 26 or later
@@ -73,36 +77,40 @@ jobs:
           cd ios && xcodegen generate
       - name: Take screenshots
         working-directory: ios
+        env:
+          DEVICE: ${{ matrix.device }}
         run: |
           set -uo pipefail
           out="$RUNNER_TEMP/shots"
           mkdir -p "$out"
-          python3 -I ../tools/ekran/mock_api.py --log "$RUNNER_TEMP/ios-requests.log" &
+          python3 -I ../tools/ekran/mock_api.py --log "$RUNNER_TEMP/requests.log" &
           sleep 2
-          iphone=$(xcrun simctl list devices available iPhone | grep -oE 'iPhone [0-9]+[A-Za-z ]*' | sed -E 's/ +$//' | grep -vE 'SE|Air' | sort -V | tail -n 1)
-          ipad=$(xcrun simctl list devices available "iPad Pro" | grep -oE "iPad Pro 13-inch[^(]*\\([^)]*\\)" | sort -V | tail -n 1)
-          for name in "$iphone" "$ipad"; do
-            echo "Using simulator: $name"
-            TEST_RUNNER_SHOT_DIR="$out" xcodebuild test \
-              -project Demleme.xcodeproj \
-              -scheme Demleme \
-              -skipPackagePluginValidation \
-              -derivedDataPath "$RUNNER_TEMP/dd" \
-              -only-testing:DemlemeUITests/ShowcaseScreenshotUITests \
-              -destination "platform=iOS Simulator,name=$name" \
-              CODE_SIGNING_ALLOWED=NO \
-              CODE_SIGNING_REQUIRED=NO > "$RUNNER_TEMP/xcodebuild.log" 2>&1
-            status=$?
-            echo "exit $status on $name" >> "$out/ios-errors.txt"
-            grep -E "error:|No element|Failing tests|Test Case .*(failed|passed)" "$RUNNER_TEMP/xcodebuild.log" \
-              | cut -c1-400 | head -80 >> "$out/ios-errors.txt" || true
-          done
-          grep -v '^200' "$RUNNER_TEMP/ios-requests.log" | sort | uniq -c > "$out/ios-misses.txt" || true
+          if [ "$DEVICE" = ipad ]; then
+            name=$(xcrun simctl list devices available "iPad Pro" | grep -oE "iPad Pro 13-inch[^(]*\([^)]*\)" | sort -V | tail -n 1)
+          else
+            name=$(xcrun simctl list devices available iPhone | grep -oE 'iPhone [0-9]+[A-Za-z ]*' | sed -E 's/ +$//' | grep -vE 'SE|Air' | sort -V | tail -n 1)
+          fi
+          echo "Using simulator: $name"
+          status=0
+          TEST_RUNNER_SHOT_DIR="$out" xcodebuild test \
+            -project Demleme.xcodeproj \
+            -scheme Demleme \
+            -skipPackagePluginValidation \
+            -only-testing:DemlemeUITests/ShowcaseScreenshotUITests \
+            -destination "platform=iOS Simulator,name=$name" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO > "$RUNNER_TEMP/xcodebuild.log" 2>&1 || status=$?
+          # Annotations: a session without access to the logs can read them.
+          grep -E "error:|Failing tests" "$RUNNER_TEMP/xcodebuild.log" | cut -c1-300 | head -8 \
+            | sed "s/^/::warning::$DEVICE /" || true
+          grep -v '^200' "$RUNNER_TEMP/requests.log" | sed -E 's/^([0-9]+) ([A-Z]+) /\1 \2 /' | sort | uniq -c | head -5 \
+            | sed "s/^/::notice::$DEVICE miss /" || true
           find "$out" -name '*.png' -exec sips -Z 2000 {} \; >/dev/null
+          exit "$status"
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: shots-ios
+          name: shots-${{ matrix.device }}
           path: ${{ runner.temp }}/shots
 
   commit:
@@ -126,7 +134,10 @@ jobs:
           set -euo pipefail
           dest=belgeler/ekran-goruntuleri
           mkdir -p "$dest"
-          cp -R "$RUNNER_TEMP/shots/." "$dest/"
+          for d in web iphone ipad; do
+            if [ -d "$RUNNER_TEMP/shots/$d" ]; then cp -R "$RUNNER_TEMP/shots/$d" "$dest/"; fi
+          done
+          rm -f "$dest"/*.txt
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add "$dest"

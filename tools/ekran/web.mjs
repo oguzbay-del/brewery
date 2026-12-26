@@ -25,16 +25,20 @@ const SCREENS = [
   ['10-takvim', '/calendar'],
 ];
 
-const browser = await chromium.launch({
-  executablePath: process.env.PW_CHROMIUM_PATH ?? '/opt/pw-browsers/chromium',
-});
 let failed = 0;
 for (const locale of ['tr', 'en']) {
   mkdirSync(path.join(out, locale), { recursive: true });
+  const tag = locale === 'tr' ? 'tr-TR' : 'en-US';
+  // `--lang` also sets the format of the date fields.
+  const browser = await chromium.launch({
+    executablePath: process.env.PW_CHROMIUM_PATH ?? '/opt/pw-browsers/chromium',
+    args: [`--lang=${tag}`],
+    env: { ...process.env, LANG: `${tag.replace('-', '_')}.UTF-8`, LANGUAGE: tag },
+  });
   const context = await browser.newContext({
     viewport: { width: 1440, height: 900 },
     deviceScaleFactor: 1.5,
-    locale: locale === 'tr' ? 'tr-TR' : 'en-US',
+    locale: tag,
     reducedMotion: 'reduce',
   });
   await context.addInitScript((value) => window.localStorage.setItem('demleme.locale', value), locale);
@@ -46,13 +50,14 @@ for (const locale of ['tr', 'en']) {
       await page.reload();
       await page.waitForLoadState('networkidle');
       await page.waitForTimeout(400);
+      // The focus ring of the opened screen is not part of the picture.
+      await page.evaluate(() => document.activeElement?.blur());
       await page.screenshot({ path: path.join(out, locale, `${name}.png`) });
     } catch (error) {
       failed += 1;
       console.log(`${locale} ${name}: ${error.message}`);
     }
   }
-  await context.close();
+  await browser.close();
 }
-await browser.close();
 process.exit(failed ? 1 : 0);
