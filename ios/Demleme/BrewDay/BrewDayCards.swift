@@ -160,7 +160,7 @@ struct BrewDayReadingsCard: View {
             Text(Self.value(reading))
                 .monospacedDigit()
                 .foregroundStyle(DemlemeColor.label)
-            if store.isRejected(reading) {
+            if store.rejected.contains(reading.id) {
                 Label(BrewDayText.rejectedMark, systemImage: "exclamationmark.triangle")
                     .foregroundStyle(DemlemeColor.label)
             } else if store.isPending(reading) {

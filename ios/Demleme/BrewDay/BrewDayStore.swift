@@ -99,10 +99,6 @@ final class BrewDayStore {
         pending.contains(.measurement(measurement))
     }
 
-    func isRejected(_ measurement: BrewDayMeasurement) -> Bool {
-        rejected.contains(measurement.id)
-    }
-
     func clearNotice() {
         notice = nil
     }
@@ -212,7 +208,6 @@ final class BrewDayStore {
                 if case let .measurement(measurement) = write {
                     notice = .measurementFailed
                     rejected.insert(measurement.id)
-                    // A reading from an earlier start of the app is not in the list yet.
                     if !recorded.contains(where: { $0.id == measurement.id }) { recorded.insert(measurement, at: 0) }
                 } else {
                     notice = .stepFailed

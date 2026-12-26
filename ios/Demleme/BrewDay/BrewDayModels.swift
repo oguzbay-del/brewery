@@ -112,7 +112,7 @@ struct BrewDayStepChange: Equatable, Codable, Sendable {
     /// Time of the change on the device. It becomes the actual start or end of the step.
     let at: Date
     /// Why a completed batch is corrected.
-    var reason: String? = nil
+    var reason: String?
 }
 
 /// A write that waits for the connection. Only brew-day writes wait (plan › Veri).
