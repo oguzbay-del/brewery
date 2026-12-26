@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { ApiError } from '../../api/errors';
+import { unanswered } from './unanswered';
 import { newUuid } from '../../api/client';
 import { useTranslate } from '../../i18n/useText';
 import { Button, Callout, SelectField, TextField } from '../../kit';
@@ -23,13 +24,6 @@ type Failure = 'denied' | 'not_found' | 'conflict' | 'refused' | 'unanswered';
 interface Attempt {
   payload: string;
   key: string;
-}
-
-/** True when the server can have stored the run: the same key must go out again. */
-function unanswered(error: unknown): boolean {
-  if (!(error instanceof ApiError)) return true;
-  if (error.status >= 500 || error.status === 429 || error.status === 408) return true;
-  return String(error.code) === 'idempotency_in_progress';
 }
 
 function failureOf(error: unknown): Failure {

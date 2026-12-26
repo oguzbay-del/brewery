@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import {
   Button,
@@ -11,8 +11,10 @@ import {
 } from '../../kit';
 import type { DataTableColumn, StatusTone } from '../../kit';
 import { PageHeader } from '../../kit/PageHeader/PageHeader';
+import { newUuid } from '../../api/client';
 import { createCipRun } from './api';
 import type { CipRun, CipRunBody } from './api';
+import { unanswered } from './unanswered';
 import './E22Screen.css';
 
 export interface E22CipStep {
@@ -165,6 +167,8 @@ export function E22Screen(props: E22ScreenProps) {
   const [submitting, setSubmitting] = useState(false);
   const [submitFailed, setSubmitFailed] = useState(false);
   const [createdRuns, setCreatedRuns] = useState<CipRun[]>([]);
+  // The CIP request that has no final answer yet, with its idempotency key.
+  const pending = useRef<{ payload: string; key: string } | null>(null);
 
   const header = <PageHeader title={text.title} description={text.description} />;
 
@@ -231,7 +235,10 @@ export function E22Screen(props: E22ScreenProps) {
         ended_at: new Date(endedAt).toISOString(),
         result,
       };
-      const run = await createCipRun(workspaceId, body, {});
+      const payload = JSON.stringify(body);
+      if (pending.current?.payload !== payload) pending.current = { payload, key: newUuid() };
+      const run = await createCipRun(workspaceId, body, { idempotencyKey: pending.current.key });
+      pending.current = null;
       setCreatedRuns((previous) => [run, ...previous]);
       setProgram('');
       setResult('');
@@ -241,7 +248,8 @@ export function E22Screen(props: E22ScreenProps) {
       setConcentration('');
       setTemperature('');
       onCipRunCreated?.(run);
-    } catch {
+    } catch (error) {
+      if (!unanswered(error)) pending.current = null;
       setSubmitFailed(true);
     } finally {
       setSubmitting(false);

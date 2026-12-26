@@ -369,6 +369,26 @@ describe('containers screen', () => {
     expect(screen.getAllByRole('checkbox')).toHaveLength(2);
   });
 
+  it('sends one request for two presses on "Show more" and keeps the rows when it fails', async () => {
+    let containerRequests = 0;
+    stubApi({
+      containers: () => {
+        containerRequests += 1;
+        if (containerRequests === 1) return json({ ...list, next_cursor: 'cursor' });
+        return json({ code: 'internal' }, 500);
+      },
+    });
+    render(<App />);
+    const more = await screen.findByRole('button', { name: 'Show more' });
+    fireEvent.click(more);
+    fireEvent.click(more);
+
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(containerRequests).toBe(2);
+    expect(screen.getByRole('button', { name: 'KEG-0001' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Show more' })).toBeEnabled();
+  });
+
   it('requests the label PDF for the selected kegs', async () => {
     const fetchMock = stubApi();
     vi.stubGlobal(
