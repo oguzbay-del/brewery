@@ -160,7 +160,10 @@ struct BrewDayReadingsCard: View {
             Text(Self.value(reading))
                 .monospacedDigit()
                 .foregroundStyle(DemlemeColor.label)
-            if store.isPending(reading) {
+            if store.isRejected(reading) {
+                Label(BrewDayText.rejectedMark, systemImage: "exclamationmark.triangle")
+                    .foregroundStyle(DemlemeColor.label)
+            } else if store.isPending(reading) {
                 Image(systemName: "icloud.slash")
                     .foregroundStyle(DemlemeColor.label2)
                     .accessibilityLabel(BrewDayText.pendingMark)

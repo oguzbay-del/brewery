@@ -61,6 +61,7 @@ enum BrewDayText {
     static var nextStep: String { local("next_step") }
     static var savedCopy: String { local("saved_copy") }
     static var pendingMark: String { UiText.text("batches.brew_day_status_pending") }
+    static var rejectedMark: String { UiText.text("brew_day.reading_rejected") }
 
     static var pause: String { local("pause") }
     static var resume: String { local("resume") }

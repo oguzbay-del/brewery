@@ -112,6 +112,8 @@ struct BrewDayUserTests {
 
         #expect(brewDay.pending.isEmpty)
         #expect(brewDay.notice == .measurementFailed)
+        #expect(brewDay.recorded.count == 1)
+        #expect(brewDay.recorded.allSatisfy { brewDay.isRejected($0) })
     }
 
     @Test func aGroupedVolumeIsNotRecorded() async {
