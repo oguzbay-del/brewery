@@ -11,7 +11,6 @@ const text: E42Text = {
     actor: 'C-actor',
     action: 'C-action',
     target: 'C-target',
-    outcome: 'C-outcome',
   },
   filters: { actorLabel: 'F-actor', actionLabel: 'F-action' },
   loading: { title: 'S-loading' },
@@ -31,8 +30,6 @@ function props(over: Partial<E42ScreenProps> = {}): E42ScreenProps {
         actor: 'V-actor',
         action: 'V-action',
         target: 'V-target',
-        outcomeLabel: 'V-ok',
-        outcomeTone: 'success',
       },
     ],
     actorQuery: '',
@@ -52,8 +49,7 @@ describe('E42Screen', () => {
     expect(screen.getByRole('heading', { name: 'T-title' })).toBeTruthy();
     expect(screen.getByRole('grid', { name: 'T-table' })).toBeTruthy();
     expect(screen.getByText('V-actor')).toBeTruthy();
-    expect(screen.getByText('V-ok')).toBeTruthy();
-    expect(screen.getByText('C-outcome')).toBeTruthy();
+    expect(screen.getByText('V-target')).toBeTruthy();
   });
 
   it('reports actor filter changes', () => {

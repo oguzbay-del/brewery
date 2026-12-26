@@ -9,6 +9,8 @@ on:
       - "arayuz/**"
       - "formuller/**"
       - "araclar/**"
+      - "altyapi/compose/**"
+      - "ios/scripts/**"
       - "tasarim-sistemi/**"
       - "erisilebilirlik/**"
       - "belgeler/**"
@@ -22,6 +24,8 @@ on:
       - "arayuz/**"
       - "formuller/**"
       - "araclar/**"
+      - "altyapi/compose/**"
+      - "ios/scripts/**"
       - "tasarim-sistemi/**"
       - "erisilebilirlik/**"
       - "belgeler/**"
@@ -52,20 +56,17 @@ jobs:
         run: python3 -I araclar/tutarlilik.py
       - name: API summary matches OpenAPI
         run: python3 -I belgeler/uret-api-ozet.py --check
-      - name: DeepSeek gate tests
-        run: python3 -I .github/scripts/test_deepseek_gate.py
-      - name: Dependency guard tests
-        run: python3 -I .github/scripts/test_dependency_guard.py
-      - name: Empty file guard tests
-        run: python3 -I .github/scripts/test_empty_file_guard.py
-      - name: CI fix dispatcher tests
+      # Klasör bazında bulunur; yeni bir test dosyası elle listeye eklenmeden koşar.
+      - name: Python testleri
         run: |
-          python3 -I .github/scripts/test_ci_fix_dispatcher.py
-          python3 -I .github/scripts/test_ci_fix_run.py
-      - name: Claude hook tests
-        run: python3 -I -m unittest discover -s .claude/hooks
-      - name: Branch sync tests
-        run: python3 -I .github/scripts/test_branch_sync.py
+          set -euo pipefail
+          for d in .github/scripts altyapi/compose araclar ios/scripts belgeler/scripts belgeler/dongu/tests .claude/hooks; do
+            echo "::group::$d"
+            python3 -I -m unittest discover -s "$d"
+            echo "::endgroup::"
+          done
+      - name: Compose dosyası denetimi
+        run: python3 -I altyapi/compose/check_compose.py
       - name: Formül test vektörleri
         working-directory: formuller
         run: |

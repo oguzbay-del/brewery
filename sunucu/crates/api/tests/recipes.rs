@@ -2003,3 +2003,58 @@ async fn recipes_that_use_an_ingredient(pool: PgPool) {
     assert_eq!(theirs.status, StatusCode::OK, "{}", theirs.body);
     assert_eq!(theirs.body["items"], json!([]));
 }
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn every_field_of_a_line_comes_back_as_it_was_sent(pool: PgPool) {
+    // The insert binds the columns by position, so two fields of the same type must not swap.
+    // Every value of a line is different from the others.
+    let w = world(&pool).await;
+    let lines = [
+        (
+            "fermentables",
+            json!({"name": "Acid malt", "amount_kg": 1.1, "usage": "mash", "grain_type": "grain",
+                "yield_pct": 71.0, "color_srm": 3.5, "not_fermentable": true,
+                "late_extract_min": 12.0, "max_in_batch_pct": 13.0, "ibu_l_per_kg": 14.0,
+                "acid_pct": 2.5}),
+        ),
+        (
+            "hops",
+            json!({"name": "Hop", "amount_kg": 0.021, "alpha_pct": 11.0, "form": "leaf",
+                "usage": "whirlpool", "time_min": 22.0, "whirlpool_temp_c": 82.0}),
+        ),
+        (
+            "yeasts",
+            json!({"name": "Yeast", "form": "dry", "min_attenuation_pct": 72.0,
+                "max_attenuation_pct": 78.0, "tolerance_abv_pct": 9.0, "add_to_secondary": true,
+                "total_cells_billion": 200.0, "viable_cells_billion": 180.0, "packs": 3.0,
+                "viability_pct": 91.0, "use_packages": false, "amount_kg": 0.011,
+                "cells_per_ml_billion": 1.5, "dry_pitch_rate_g_per_hl": 65.0}),
+        ),
+        (
+            "miscs",
+            json!({"name": "Fining", "amount": 0.005, "is_liquid": true, "usage": "boil",
+                "time_min": 15.0}),
+        ),
+        (
+            "water_additions",
+            json!({"agent": "lactic_acid", "stage": "sparge", "amount_kg": 0.002,
+                "concentration_pct": 88.0}),
+        ),
+    ];
+    let mut body = ipa();
+    for (section, line) in &lines {
+        body["version"][*section] = json!([line]);
+    }
+    let version = draft_of(&w, body).await;
+    let read = get(&w, &format!("/recipe-versions/{version}")).await;
+    assert_eq!(read.status, StatusCode::OK, "{}", read.body);
+    for (section, line) in &lines {
+        for (field, sent) in line.as_object().unwrap() {
+            let got = &read.body[*section][0][field];
+            match sent.as_f64() {
+                Some(number) => assert_eq!(got.as_f64(), Some(number), "{section}.{field}"),
+                None => assert_eq!(got, sent, "{section}.{field}"),
+            }
+        }
+    }
+}

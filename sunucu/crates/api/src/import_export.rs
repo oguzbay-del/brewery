@@ -200,7 +200,9 @@ fn preview(row: ImportRow) -> ApiResult<ImportPreview> {
         .filter_map(|r| r.equipment.as_ref().map(|e| e.name.clone()))
         .chain(doc.equipment.iter().map(|e| e.name.clone()))
         .collect();
-    equipment.dedup();
+    // Keeps the first of equal names, also when they are not next to each other.
+    let mut seen = std::collections::HashSet::new();
+    equipment.retain(|name| seen.insert(name.clone()));
     Ok(ImportPreview {
         id: row.id,
         format: row.format,

@@ -139,6 +139,15 @@ async fn inbox_shows_own_notifications_and_actions_change_them(pool: PgPool) {
     )
     .await;
     assert_eq!(r.body["items"].as_array().unwrap().len(), 0);
+
+    // A comma separates two or more statuses; one unknown value refuses the whole list.
+    let count = |query: &str| call("GET", &format!("{base}?status={query}"), w.user, None);
+    let r = send(&w.app, count("open,snoozed")).await;
+    assert_eq!(r.body["items"].as_array().unwrap().len(), 0, "{}", r.body);
+    let r = send(&w.app, count("acknowledged,dismissed,resolved")).await;
+    assert_eq!(r.body["items"].as_array().unwrap().len(), 1, "{}", r.body);
+    let r = send(&w.app, count("open,lost")).await;
+    assert_eq!(r.status, StatusCode::UNPROCESSABLE_ENTITY);
 }
 
 #[sqlx::test(migrator = "db::MIGRATOR")]

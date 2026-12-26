@@ -5,6 +5,8 @@ import { StateView } from '../../kit';
 import { useModuleAccess } from '../../modules/ModulesProvider';
 import {
   actionNotification,
+  HISTORY_STATUSES,
+  INBOX_STATUSES,
   listNotifications,
   type Notification,
   type NotificationAction,
@@ -16,7 +18,7 @@ type View = 'inbox' | 'history';
 type LoadState =
   | { workspaceId: string; kind: 'loading' }
   | { workspaceId: string; kind: 'error'; denied: boolean }
-  | { workspaceId: string; kind: 'ready'; items: Notification[] };
+  | { workspaceId: string; kind: 'ready'; items: Notification[]; historyCursor: string | null };
 
 export interface NotificationInboxProps {
   workspaceId: string;
@@ -49,18 +51,27 @@ function catalogNotificationText(item: Notification): string {
   return translate(CATALOG_KEYS[item.text_key] ?? item.text_key, locale, params);
 }
 
+function merged(current: Notification[], next: Notification[]): Notification[] {
+  return [...new Map([...current, ...next].map((item) => [item.id, item])).values()];
+}
+
+/** Every open notification, and the first page of the history. The history grows without end. */
 async function loadNotifications(
   workspaceId: string,
   signal: AbortSignal,
-): Promise<Notification[]> {
-  const items = new Map<string, Notification>();
+): Promise<{ items: Notification[]; historyCursor: string | null }> {
+  const history = listNotifications(workspaceId, HISTORY_STATUSES, null, signal);
+  // The inbox can fail first; the history request must not stay without a handler.
+  history.catch(() => undefined);
+  let items: Notification[] = [];
   let cursor: string | null = null;
   do {
-    const page = await listNotifications(workspaceId, cursor, signal);
-    for (const item of page.items) items.set(item.id, item);
+    const page = await listNotifications(workspaceId, INBOX_STATUSES, cursor, signal);
+    items = merged(items, page.items);
     cursor = page.next_cursor ?? null;
   } while (cursor);
-  return [...items.values()];
+  const first = await history;
+  return { items: merged(items, first.items), historyCursor: first.next_cursor ?? null };
 }
 
 export default function NotificationInbox({
@@ -79,6 +90,8 @@ export default function NotificationInbox({
   const [deniedWorkspace, setDeniedWorkspace] = useState<string | null>(null);
   const [actionErrorWorkspace, setActionErrorWorkspace] = useState<string | null>(null);
   const [postponeUntil, setPostponeUntil] = useState('');
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [moreFailed, setMoreFailed] = useState(false);
   const activeWorkspace = useRef(workspaceId);
   const loadGeneration = useRef(0);
 
@@ -87,9 +100,11 @@ export default function NotificationInbox({
     loadGeneration.current += 1;
     const controller = new AbortController();
     loadNotifications(workspaceId, controller.signal).then(
-      (items) => {
+      (loaded) => {
         if (!controller.signal.aborted) {
-          setLoad({ workspaceId, kind: 'ready', items });
+          setLoadingMore(false);
+          setMoreFailed(false);
+          setLoad({ workspaceId, kind: 'ready', ...loaded });
           setSelectedId((current) => (current?.workspaceId === workspaceId ? current : null));
         }
       },
@@ -113,10 +128,14 @@ export default function NotificationInbox({
   const currentSelection = selectedId?.workspaceId === workspaceId ? selectedId.id : null;
   const visibleItems =
     current.kind === 'ready'
-      ? current.items.filter((item) =>
-          view === 'inbox' ? isInboxNotification(item) : !isInboxNotification(item),
-        )
+      ? current.items
+          .filter((item) =>
+            view === 'inbox' ? isInboxNotification(item) : !isInboxNotification(item),
+          )
+          // Newest first, as the server sends them; identifiers grow with time.
+          .sort((left, right) => right.id.localeCompare(left.id))
       : [];
+  const historyCursor = current.kind === 'ready' ? current.historyCursor : null;
   const selected =
     visibleItems.find((item) => item.id === currentSelection) ?? visibleItems[0] ?? null;
 
@@ -169,6 +188,30 @@ export default function NotificationInbox({
     },
     [canWrite, pending, postponeUntil, strings, workspaceId],
   );
+
+  async function loadMore(cursor: string): Promise<void> {
+    if (loadingMore) return;
+    const targetGeneration = loadGeneration.current;
+    setLoadingMore(true);
+    setMoreFailed(false);
+    try {
+      const page = await listNotifications(workspaceId, HISTORY_STATUSES, cursor);
+      if (loadGeneration.current !== targetGeneration) return;
+      setLoad((state) =>
+        state.kind === 'ready'
+          ? {
+              ...state,
+              items: merged(state.items, page.items),
+              historyCursor: page.next_cursor ?? null,
+            }
+          : state,
+      );
+    } catch {
+      if (loadGeneration.current === targetGeneration) setMoreFailed(true);
+    } finally {
+      if (loadGeneration.current === targetGeneration) setLoadingMore(false);
+    }
+  }
 
   return (
     <section className="notification-inbox" aria-labelledby={`${detailHeadingId}-title`}>
@@ -235,6 +278,18 @@ export default function NotificationInbox({
                   </li>
                 ))}
               </ul>
+            )}
+            {view === 'history' && historyCursor && (
+              <>
+                {moreFailed && <p role="alert">{strings.error}</p>}
+                <button
+                  type="button"
+                  disabled={loadingMore}
+                  onClick={() => void loadMore(historyCursor)}
+                >
+                  {strings.loadMore}
+                </button>
+              </>
             )}
           </aside>
           <section className="notification-inbox__detail" aria-labelledby={detailHeadingId}>

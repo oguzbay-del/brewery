@@ -159,7 +159,6 @@ const text: Record<'tr' | 'en', AuditRouteText> = {
       actor: 'Actor',
       action: 'Action',
       target: 'Resource',
-      outcome: 'Summary',
     },
     filters: { actorLabel: 'Actor ID', actorPlaceholder: 'User UUID', actionLabel: 'Action' },
     loading: { title: 'Loading audit entries…' },
@@ -184,7 +183,6 @@ const text: Record<'tr' | 'en', AuditRouteText> = {
       actor: 'Kullanıcı',
       action: 'İşlem',
       target: 'Kaynak',
-      outcome: 'Özet',
     },
     filters: {
       actorLabel: 'Kullanıcı kimliği',
