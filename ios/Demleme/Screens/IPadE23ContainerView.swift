@@ -89,7 +89,10 @@ struct IPadE23ContainerView: View {
         VStack(alignment: .leading, spacing: DemlemeMetric.space3) {
             HStack(spacing: DemlemeMetric.space2) {
                 Spacer()
-                Button(UiText.text("keg.scan_open")) { scanPresented = true }
+                Button(UiText.text("keg.scan_open")) {
+                    scanMissing = false
+                    scanPresented = true
+                }
                     .buttonStyle(.gristoraSecondary)
                     .accessibilityIdentifier("keg.scan.open")
                 Button(UiText.text("keg.create_open")) { createPresented = true }
