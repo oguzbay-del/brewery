@@ -389,9 +389,10 @@ async fn rapt_and_brewfather_formats_and_unpaired_devices(pool: PgPool) {
         .await;
     assert_eq!(status, StatusCode::NOT_FOUND);
     // Nobody paired the devices: the readings only set `last_data_at`.
+    let mut done: i64 = 0;
     for _ in 0..50 {
         s.relay().await;
-        let done: i64 = sqlx::query_scalar(
+        done = sqlx::query_scalar(
             "SELECT count(*) FROM external_events WHERE source = 'device' AND processed_at IS NOT NULL",
         )
         .fetch_one(&pool)
@@ -402,6 +403,8 @@ async fn rapt_and_brewfather_formats_and_unpaired_devices(pool: PgPool) {
         }
         tokio::time::sleep(Duration::from_millis(100)).await;
     }
+    // Without this, the check below passes when the events are never processed.
+    assert_eq!(done, 2, "the device events were not processed");
     assert!(device_measurements(&pool, &rapt_id).await.is_empty());
     let last: Option<chrono::DateTime<chrono::Utc>> =
         sqlx::query_scalar("SELECT last_data_at FROM devices WHERE id = $1::uuid")

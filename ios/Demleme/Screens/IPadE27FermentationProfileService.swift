@@ -298,7 +298,8 @@ private struct ProfileDetailDTO: Decodable {
             name: name,
             notes: notes,
             version: version,
-            steps: steps.map(\.step)
+            // Two steps can have the same name, so the position is part of the id.
+            steps: steps.enumerated().map { $1.step(position: $0) }
         )
     }
 }
@@ -309,9 +310,9 @@ private struct StepDTO: Decodable {
     let durationMin: Double?
     let rampMin: Double?
 
-    var step: FermentationProfileStep {
+    func step(position: Int) -> FermentationProfileStep {
         FermentationProfileStep(
-            id: name ?? "",
+            id: "\(position)-\(name ?? "")",
             name: name ?? "",
             temperatureC: tempC,
             durationHours: durationMin.map { $0 / 60 },

@@ -259,10 +259,10 @@ struct IPadE27FermentationProfileDetailView: View {
             steps: detail.steps.map { FermentationProfileStepInput(step: $0) },
             version: detail.version
         )
-        await detailStore.run(isEmpty: { _ in false }, {
-            try await service.update(id: profileID, input)
-        })
-        if case .failed = detailStore.state {
+        do {
+            detailStore.apply(try await service.update(id: profileID, input))
+        } catch {
+            // The form and the typed name stay on the screen.
             saveError = DeliveryText(
                 key: "e27.save.failed",
                 fallback: "Could not save the profile"
@@ -313,6 +313,9 @@ private struct IPadE27FermentationProfileHistoryView: View {
                 action: nil
             )
         } else {
+            if let restoreError {
+                Callout(tone: .error, title: restoreError)
+            }
             DeliveryStateView(
                 state: store.state,
                 loading: DeliveryText(key: "e27.history.loading", fallback: "Loading history"),

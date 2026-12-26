@@ -81,7 +81,8 @@ private struct AuditRecordRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: DemlemeMetric.space1) {
             field("audit_log.col_time", Self.time(row.occurredAt))
-            field("audit_log.col_user", row.actorName)
+            // The server does not send names (owner rule), so the field can be empty.
+            field("audit_log.col_user", row.actorName.isEmpty ? UiText.text("audit_log.unknown_user") : row.actorName)
             field("audit_log.col_record", "\(row.resourceType) · \(row.action)")
             field("audit_log.col_change", row.summary)
         }

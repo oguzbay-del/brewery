@@ -118,6 +118,23 @@ struct PackageDefinitionsStoreTests {
         #expect(requestID == "req-42")
     }
 
+    @Test func e59SaveFailureKeepsTheList() async {
+        let type = samplePackageType(id: "keg-30", kind: .keg)
+        let store = PackageDefinitionsStore(
+            service: FakePackageDefinitionsService(types: .success([type]))
+        )
+        await store.load()
+
+        let saved = await store.createContainer(ContainerCreateDraft(packageTypeID: "keg-30", label: "KEG-1"))
+
+        #expect(!saved)
+        #expect(store.saveFailed)
+        guard case .ready = store.state else {
+            Issue.record("expected a ready state")
+            return
+        }
+    }
+
     @Test func e59LoadShowsTheContainersOfTheServer() async {
         let service = FakePackageDefinitionsService(existing: [sampleContainer(id: "c1", state: .filled)])
         let store = PackageDefinitionsStore(service: service)
