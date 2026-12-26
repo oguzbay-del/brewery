@@ -73,6 +73,9 @@ def bolum_bul(metin, baslik_re):
 
 
 ek = bolum_bul(plan, r"^## Ekran listesi\s*$")
+if ek is None:
+    hata("Plan içinde '## Ekran listesi' başlığı bulunamadı.")
+    sys.exit(1)
 ek_son = re.search(r"^## ", plan[ek.end():], re.M)
 ek_metin = plan[ek.end(): ek.end() + (ek_son.start() if ek_son else len(plan))]
 ek_ofs = ek.end()
@@ -381,8 +384,6 @@ if hatalar == n0:
 # ---------------------------------------------------------------- 9
 baslik(9, '"doğrulanacak" sayımı')
 sayim = Counter()
-for i, ln in enumerate(plan_satir):
-    pass
 bas = "(giriş)"
 n_plan = 0
 for ln in plan_satir:
