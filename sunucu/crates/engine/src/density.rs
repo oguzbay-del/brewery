@@ -1113,15 +1113,22 @@ pub fn carb_calories(total_kcal: f64, alc_kcal: f64) -> f64 {
 
 // --- §8 colour -------------------------------------------------------------------------
 
+/// Shared MCU sum and volume for [`recipe_color`] and [`recipe_color_checked`].
+fn mcu_and_volume(r: &RecipeInput) -> (f64, f64) {
+    let mcu_total: f64 = r
+        .fermentables
+        .iter()
+        .map(|g| (g.amount_oz / 16.0) * g.color_srm)
+        .sum();
+    let volume_gal = (r.volume_floz + r.equipment.trub_loss_floz) / 128.0;
+    (mcu_total, volume_gal)
+}
+
 /// Recipe colour (SRM), §8.1 Morey: all fermentables (no phase filter), volume
 /// `(volume + trub loss) / 128` gallons; 0 when that volume is not positive.
 #[must_use]
 pub fn recipe_color(r: &RecipeInput) -> f64 {
-    let mut mcu_total = 0.0;
-    for g in &r.fermentables {
-        mcu_total += (g.amount_oz / 16.0) * g.color_srm;
-    }
-    let volume_gal = (r.volume_floz + r.equipment.trub_loss_floz) / 128.0;
+    let (mcu_total, volume_gal) = mcu_and_volume(r);
     if volume_gal <= 0.0 {
         return 0.0;
     }
@@ -1131,15 +1138,13 @@ pub fn recipe_color(r: &RecipeInput) -> f64 {
 /// [`recipe_color`] for recipes that come from callers: errors on non-finite or negative
 /// amounts/colours (the reference would return a complex number or NaN).
 pub fn recipe_color_checked(r: &RecipeInput) -> Result<f64> {
-    let mut mcu_total = 0.0;
     for g in &r.fermentables {
         ensure_finite("amount_oz", g.amount_oz)?;
         ensure_finite("color_srm", g.color_srm)?;
-        mcu_total += (g.amount_oz / 16.0) * g.color_srm;
     }
     ensure_finite("volume_floz", r.volume_floz)?;
     ensure_finite("trub_loss_floz", r.equipment.trub_loss_floz)?;
-    let volume_gal = (r.volume_floz + r.equipment.trub_loss_floz) / 128.0;
+    let (mcu_total, volume_gal) = mcu_and_volume(r);
     if volume_gal <= 0.0 {
         return Ok(0.0);
     }
