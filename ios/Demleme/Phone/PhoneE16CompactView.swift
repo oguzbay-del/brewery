@@ -179,7 +179,7 @@ extension PhoneE16CompactView {
             decimalField(
                 PhoneE16Text.volumeLabel,
                 text: $carbonationVolumeL,
-                identifier: "volume"
+                identifier: "carbonation_volume"
             )
             decimalField(
                 PhoneE16Text.co2Label,
@@ -218,7 +218,7 @@ extension PhoneE16CompactView {
             decimalField(
                 PhoneE16Text.volumeLabel,
                 text: $dilutionVolumeL,
-                identifier: "volume"
+                identifier: "dilution_volume"
             )
             decimalField(
                 PhoneE16Text.gravityLabel,
