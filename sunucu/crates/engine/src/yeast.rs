@@ -1012,8 +1012,8 @@ pub struct MeadFermInput {
     pub method: MeadMethod,
 }
 
-/// `MeadTotFermO`, grams: Fermaid-O total, only for method 0 (else 0).
-pub fn mead_tot_ferm_o(p: &MeadFermInput) -> Result<f64> {
+/// Shared helper: total nutrient grams when method matches, else 0.
+fn mead_tot_ferm(p: &MeadFermInput, expected: MeadMethod, divisor: f64) -> Result<f64> {
     let MeadFermInput {
         sg,
         v_gal,
@@ -1022,64 +1022,31 @@ pub fn mead_tot_ferm_o(p: &MeadFermInput) -> Result<f64> {
         method,
     } = *p;
     ensure_finite("v_gal", v_gal)?;
-    if method == MeadMethod::Tosna {
-        Ok(mead_yan_target(sg, pct, fac)? * v_gal / 50.0)
+    if method == expected {
+        Ok(mead_yan_target(sg, pct, fac)? * v_gal / divisor)
     } else {
         mead_yan_target(sg, pct, fac).map(|_| 0.0)
     }
+}
+
+/// `MeadTotFermO`, grams: Fermaid-O total, only for method 0 (else 0).
+pub fn mead_tot_ferm_o(p: &MeadFermInput) -> Result<f64> {
+    mead_tot_ferm(p, MeadMethod::Tosna, 50.0)
 }
 
 /// `MeadTotFermK`, grams: Fermaid-K total, only for method 1 (else 0).
 pub fn mead_tot_ferm_k(p: &MeadFermInput) -> Result<f64> {
-    let MeadFermInput {
-        sg,
-        v_gal,
-        yan_pct: pct,
-        fac,
-        method,
-    } = *p;
-    ensure_finite("v_gal", v_gal)?;
-    if method == MeadMethod::Tiosna {
-        Ok(mead_yan_target(sg, pct, fac)? * v_gal / 100.0)
-    } else {
-        mead_yan_target(sg, pct, fac).map(|_| 0.0)
-    }
+    mead_tot_ferm(p, MeadMethod::Tiosna, 100.0)
 }
 
 /// `MeadFermO`, grams: one of the four Fermaid-O additions.
 pub fn mead_ferm_o(p: &MeadFermInput) -> Result<f64> {
-    let MeadFermInput {
-        sg,
-        v_gal,
-        yan_pct: pct,
-        fac,
-        method,
-    } = *p;
-    Ok(mead_tot_ferm_o(&MeadFermInput {
-        sg,
-        v_gal,
-        yan_pct: pct,
-        fac,
-        method,
-    })? / 4.0)
+    Ok(mead_tot_ferm_o(p)? / 4.0)
 }
 
 /// `MeadFermK`, grams: one of the four Fermaid-K additions.
 pub fn mead_ferm_k(p: &MeadFermInput) -> Result<f64> {
-    let MeadFermInput {
-        sg,
-        v_gal,
-        yan_pct: pct,
-        fac,
-        method,
-    } = *p;
-    Ok(mead_tot_ferm_k(&MeadFermInput {
-        sg,
-        v_gal,
-        yan_pct: pct,
-        fac,
-        method,
-    })? / 4.0)
+    Ok(mead_tot_ferm_k(p)? / 4.0)
 }
 
 /// A fermentable for [`mead_pct_honey`]: `F_G_TYPE`, subtype and OG points.
