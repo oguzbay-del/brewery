@@ -1,5 +1,6 @@
 .e56-screen {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-6);
   min-inline-size: 0;
   padding: var(--space-4);
@@ -28,6 +29,7 @@
 
 .e56-panel {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
   min-inline-size: 0;
   padding: var(--space-4);
@@ -50,6 +52,7 @@
 
 .e56-columns > section {
   flex: 1 1 max-content;
+  max-inline-size: 100%;
 }
 
 .e56-cards {

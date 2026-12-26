@@ -282,7 +282,7 @@ extension IPadVisualUITests {
     @MainActor
     func testRecipeWizardFixture() throws {
         try verifyFixtureScreen("e01", screen: nil) {
-            $0.descendants(matching: .any)["ipad.package.inspector_toggle"]
+            $0.descendants(matching: .any)["ipad.screen.e01"]
         }
     }
 

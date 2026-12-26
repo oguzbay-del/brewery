@@ -3,7 +3,6 @@ import SwiftUI
 struct IPadE01E10View: View {
     @State private var store: IPadE01E10Store
     @SceneStorage("ipad.e01e10.screen") private var screenRaw = IPadScreenKey.e01.rawValue
-    @SceneStorage("ipad.e01e10.inspector") private var showInspector = false
     private let templateFlow: RecipeTemplateFlow?
     /// The live services of the pane actions. `nil` keeps the read summary (fixtures, previews).
     private let live: AppLive?
@@ -58,24 +57,6 @@ struct IPadE01E10View: View {
                 .navigationTitle(selectedScreen.title)
                 .navigationBarTitleDisplayMode(.inline)
                 .modifier(BlankRecipeToolbar(live: live, isShown: selectedScreen == .e01))
-                .toolbar {
-                    ToolbarItem(placement: .primaryAction) {
-                        Button {
-                            showInspector.toggle()
-                        } label: {
-                            Label(IPadText.state("details"), systemImage: "sidebar.trailing")
-                        }
-                        .accessibilityIdentifier("ipad.package.inspector_toggle")
-                    }
-                }
-                .inspector(isPresented: $showInspector) {
-                    IPadScreenInspector(screen: selectedScreen)
-                        .inspectorColumnWidth(
-                            min: DemlemeMetric.inspectorMin,
-                            ideal: DemlemeMetric.inspectorIdeal,
-                            max: DemlemeMetric.inspectorMax
-                        )
-                }
                 .task(id: selectedScreen) {
                     // A working view loads its own data.
                     guard live == nil || !IPadE01E10Features.replacedOverviews.contains(selectedScreen) else { return }
@@ -184,16 +165,6 @@ struct IPadE01E10View: View {
                     productionBoard(snapshot)
                 } else {
                     standardSections(snapshot)
-                }
-
-                if let gap = selectedScreen.implementationGap,
-                   live == nil || !IPadE01E10Features.handledScreens.contains(selectedScreen) {
-                    Callout(
-                        tone: .info,
-                        title: IPadText.state("gap"),
-                        message: gap
-                    )
-                    .accessibilityIdentifier("ipad.package.gap.\(selectedScreen.rawValue)")
                 }
             }
         }
@@ -362,31 +333,5 @@ private struct IPadRecordCard: View {
         )
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("ipad.record.\(record.id)")
-    }
-}
-
-private struct IPadScreenInspector: View {
-    let screen: IPadScreenKey
-
-    var body: some View {
-        List {
-            Section(IPadText.state("screen")) {
-                LabeledContent(IPadText.state("screen"), value: screen.displayKey)
-                LabeledContent("Panel", value: screen.panelID)
-                LabeledContent(IPadText.state("mode"), value: screen.mode.title(locale: .device))
-            }
-            Section(IPadText.state("api")) {
-                ForEach(screen.apiNames, id: \.self) { operation in
-                    Text(operation)
-                        .textSelection(.enabled)
-                }
-            }
-            if let gap = screen.implementationGap {
-                Section(IPadText.state("gap")) {
-                    Text(gap)
-                }
-            }
-        }
-        .accessibilityIdentifier("ipad.package.inspector")
     }
 }

@@ -1,12 +1,15 @@
 .alerts {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
   padding: 1rem;
+  overflow-wrap: anywhere;
 }
 .alerts__header,
 .alerts__actions,
 .alerts__list li {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.75rem;
   align-items: center;
 }

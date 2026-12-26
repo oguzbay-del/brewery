@@ -59,6 +59,12 @@ test.describe('product screen report', () => {
         await expectScreen(page, current, locale);
 
         const findings = await reportCells(page, testInfo, cells);
+        // The job log is the record that a session without the artifacts can read.
+        for (const { rule, element, cells: seen } of findings) {
+          console.log(
+            `[finding] ${current.screen.key} ${current.state} ${locale} ${browserName} ${rule} | ${element} | ${seen.join(' ')}`,
+          );
+        }
         await attachJsonReport(testInfo, 'screen-findings.json', {
           screen: current.screen.key,
           state: current.state,
