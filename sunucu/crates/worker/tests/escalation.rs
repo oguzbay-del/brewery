@@ -346,23 +346,8 @@ async fn a_home_workspace_and_a_rule_without_levels_start_no_chain(base: PgPool)
 async fn the_channel_of_a_level_selects_the_delivery(base: PgPool) {
     let c = chain(&base).await;
     let fake = Fake::start(|_| (200, json!({}))).await;
-    let d = Deliverer::new(
-        Some(ApnsConfig {
-            base_url: Some(fake.url.clone()),
-            topic: "app.demleme.test".to_owned(),
-            signer: None,
-        }),
-        None,
-    );
-    sqlx::query(
-        "INSERT INTO push_targets (id, user_id, environment, token)
-         SELECT gen_random_uuid(), user_id, 'sandbox', 'ab' || replace(id::text, '-', '')
-         FROM workspace_members WHERE workspace_id = $1",
-    )
-    .bind(c.s.ws)
-    .execute(&base)
-    .await
-    .unwrap();
+    let d = apns_to(&fake);
+    push_targets_for_all(&base, c.s.ws).await;
     let pool = worker_pool(&base).await;
     evaluate(&pool, &c, c.start).await;
     tick_at(&pool, &c, 10).await;
@@ -374,16 +359,7 @@ async fn the_channel_of_a_level_selects_the_delivery(base: PgPool) {
             .unwrap();
     assert_eq!(rows.len(), 2);
     for (id, channel) in rows {
-        sqlx::query("UPDATE notifications SET delivered_at = NULL WHERE id = $1")
-            .bind(id)
-            .execute(&base)
-            .await
-            .unwrap();
-        let mut tx = pool.begin().await.unwrap();
-        enter_workspace(&mut tx, c.s.ws).await.unwrap();
-        let far = Utc::now() + Duration::days(1);
-        let outcome = deliver_one(&mut tx, &d, c.s.ws, id, far).await.unwrap();
-        tx.rollback().await.unwrap();
+        let outcome = deliver_again(&base, &pool, &d, &c, id).await;
         let pushes = usize::from(channel.as_deref() == Some("push"));
         assert_eq!(
             outcome,
