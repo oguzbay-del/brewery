@@ -34,8 +34,7 @@ export function getAuditEntries(
 
 /**
  * Converts one entry of the audit API into one row of the screen.
- * The audit contract has no outcome field. The summary text is shown as the outcome
- * text with a neutral tone.
+ * The `summary` of the API repeats the action code, so the screen does not show it.
  */
 export function toAuditEntry(entry: AuditEntry): E42AuditEntry {
   return {
@@ -44,7 +43,5 @@ export function toAuditEntry(entry: AuditEntry): E42AuditEntry {
     actor: entry.actor.display_name,
     action: entry.action,
     target: entry.resource_type,
-    outcomeLabel: entry.summary,
-    outcomeTone: 'neutral',
   };
 }

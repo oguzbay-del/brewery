@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import type { ReactNode } from 'react';
-import { DataTable, SelectField, StateView, StatusBadge, TextField } from '../../kit';
-import type { DataTableColumn, StatusTone } from '../../kit';
+import { DataTable, SelectField, StateView, TextField } from '../../kit';
+import type { DataTableColumn } from '../../kit';
 import { PageHeader } from '../../kit/PageHeader/PageHeader';
 import './E42Screen.css';
 
@@ -11,8 +11,6 @@ export interface E42AuditEntry {
   actor: string;
   action: string;
   target: string;
-  outcomeLabel: string;
-  outcomeTone: StatusTone;
 }
 
 export interface E42FilterOption {
@@ -24,7 +22,7 @@ export interface E42Text {
   title: string;
   description?: string;
   tableLabel: string;
-  columns: { occurredAt: string; actor: string; action: string; target: string; outcome: string };
+  columns: { occurredAt: string; actor: string; action: string; target: string };
   filters: {
     actorLabel: string;
     actorPlaceholder?: string;
@@ -67,11 +65,6 @@ export function E42Screen({
       { id: 'actor', header: text.columns.actor, isRowHeader: true, render: (r) => r.actor },
       { id: 'action', header: text.columns.action, render: (r) => r.action },
       { id: 'target', header: text.columns.target, render: (r) => r.target },
-      {
-        id: 'outcome',
-        header: text.columns.outcome,
-        render: (r) => <StatusBadge tone={r.outcomeTone} label={r.outcomeLabel} />,
-      },
     ],
     [text.columns],
   );

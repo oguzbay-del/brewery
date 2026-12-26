@@ -57,8 +57,6 @@ describe('toAuditEntry', () => {
       actor: 'Ada',
       action: 'recipe.approve',
       target: 'recipe',
-      outcomeLabel: 'Recipe approved',
-      outcomeTone: 'neutral',
     });
   });
 });

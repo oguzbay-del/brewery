@@ -60,7 +60,7 @@ it.each(['tr', 'en'] as const)(
     const headers = screen.getAllByRole('rowheader');
     expect(headers.length).toBeGreaterThan(0);
     for (const header of headers) expect(header.textContent?.trim()).not.toBe('');
-    expect(screen.getByText('Recipe approved')).toBeInTheDocument();
+    expect(screen.queryByText('Recipe approved')).not.toBeInTheDocument();
   },
 );
 

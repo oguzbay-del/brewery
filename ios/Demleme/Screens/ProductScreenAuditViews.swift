@@ -74,7 +74,7 @@ struct AuditRecordScreen: View {
     }
 }
 
-/// One audit entry: time, user, record type, action and summary.
+/// One audit entry: time, user, record type and action. The server `summary` repeats the action.
 private struct AuditRecordRow: View {
     let row: AuditLogRow
 
@@ -84,7 +84,6 @@ private struct AuditRecordRow: View {
             // The server does not send names (owner rule), so the field can be empty.
             field("audit_log.col_user", row.actorName.isEmpty ? UiText.text("audit_log.unknown_user") : row.actorName)
             field("audit_log.col_record", "\(row.resourceType) · \(row.action)")
-            field("audit_log.col_change", row.summary)
         }
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("screen.e42.row.\(row.id)")
