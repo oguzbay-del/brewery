@@ -15,6 +15,7 @@ const mocks = vi.hoisted(() => ({
   } as Record<string, unknown>,
   access: 'on' as string,
   readerMounts: 0,
+  adjustMounts: 0,
 }));
 
 vi.mock('../../workspace/useWorkspace', () => ({ useWorkspace: () => mocks.workspace }));
@@ -49,8 +50,15 @@ vi.mock('./api', () => ({
 vi.mock('../../recipes/adjust/TargetAdjustPanel', async () => {
   const React = await import('react');
   return {
-    TargetAdjustPanel: (props: { workspaceId: string; versionId: string; onSaved?: () => void }) =>
-      React.createElement(
+    TargetAdjustPanel: (props: {
+      workspaceId: string;
+      versionId: string;
+      onSaved?: () => void;
+    }) => {
+      React.useEffect(() => {
+        mocks.adjustMounts += 1;
+      }, []);
+      return React.createElement(
         'div',
         { 'data-testid': 'target-adjust' },
         `${props.workspaceId}/${props.versionId}`,
@@ -59,7 +67,8 @@ vi.mock('../../recipes/adjust/TargetAdjustPanel', async () => {
           { type: 'button', onClick: () => props.onSaved?.() },
           'adjust-saved',
         ),
-      ),
+      );
+    },
   };
 });
 vi.mock('../../recipes/editor/RecipeVersionReader', async () => {
@@ -139,6 +148,7 @@ beforeEach(() => {
   };
   mocks.access = 'on';
   mocks.readerMounts = 0;
+  mocks.adjustMounts = 0;
   localStorage.setItem('demleme.locale', 'en');
 });
 
@@ -181,6 +191,8 @@ describe('E02Route', () => {
     ]);
     // The reader loads the saved version again.
     await waitFor(() => expect(mocks.readerMounts).toBe(2));
+    // The adjust panel reads the saved version again, so its save does not get 412.
+    await waitFor(() => expect(mocks.adjustMounts).toBe(2));
 
     fireEvent.click(screen.getByRole('button', { name: draftLabels.calculate }));
     const result = await screen.findByRole('region', { name: text.calculationHeading });
