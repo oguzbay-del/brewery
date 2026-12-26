@@ -9,12 +9,16 @@ function base(workspaceId: string): string {
   return `/v1/workspaces/${encodeURIComponent(workspaceId)}/notifications`;
 }
 
+export const INBOX_STATUSES = 'open,snoozed';
+export const HISTORY_STATUSES = 'acknowledged,dismissed,resolved';
+
 export function listNotifications(
   workspaceId: string,
+  status: string,
   cursor?: string | null,
   signal?: AbortSignal,
 ): Promise<NotificationPage> {
-  const query = new URLSearchParams({ limit: '200' });
+  const query = new URLSearchParams({ limit: '200', status });
   if (cursor) query.set('cursor', cursor);
   return apiFetch(`${base(workspaceId)}?${query.toString()}`, { signal });
 }

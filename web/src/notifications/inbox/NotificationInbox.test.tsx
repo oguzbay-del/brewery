@@ -86,8 +86,10 @@ describe('NotificationInbox', () => {
 
   it('shows a retryable load error', async () => {
     api.listNotifications
+      // One load sends two requests: the history page and the open notifications.
       .mockRejectedValueOnce(new Error('network'))
-      .mockResolvedValueOnce({ items: [], next_cursor: null });
+      .mockRejectedValueOnce(new Error('network'))
+      .mockResolvedValue({ items: [], next_cursor: null });
     render(<NotificationInbox workspaceId="ws-1" />);
     expect(await screen.findByText('Notifications could not be loaded.')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
@@ -126,28 +128,43 @@ describe('NotificationInbox', () => {
     expect(screen.queryByText('text:notification.reminder')).not.toBeInTheDocument();
   });
 
-  it('loads and de-duplicates every notification page', async () => {
-    api.listNotifications
-      .mockResolvedValueOnce({
-        items: [openNotification],
-        next_cursor: 'cursor-1',
-      })
-      .mockResolvedValueOnce({
-        items: [openNotification, acknowledgedNotification],
-        next_cursor: null,
-      });
+  it('loads every open page and one history page, then more history on request', async () => {
+    const older = { ...acknowledgedNotification, id: 'notification-0', text_key: 'notification.x' };
+    api.listNotifications.mockImplementation(
+      (_workspaceId: string, status: string, cursor: string | null) => {
+        if (status === 'open,snoozed') {
+          return Promise.resolve(
+            cursor
+              ? { items: [openNotification], next_cursor: null }
+              : { items: [openNotification], next_cursor: 'open-1' },
+          );
+        }
+        return Promise.resolve(
+          cursor
+            ? { items: [older], next_cursor: null }
+            : { items: [acknowledgedNotification], next_cursor: 'history-1' },
+        );
+      },
+    );
     render(<NotificationInbox workspaceId="ws-1" />);
     await screen.findByRole('button', {
       name: 'Select notification: text:notification.reminder',
     });
-    expect(api.listNotifications).toHaveBeenNthCalledWith(1, 'ws-1', null, expect.anything());
-    expect(api.listNotifications).toHaveBeenNthCalledWith(2, 'ws-1', 'cursor-1', expect.anything());
+    expect(api.listNotifications).toHaveBeenCalledTimes(3);
+    expect(screen.queryByRole('button', { name: 'Show more' })).not.toBeInTheDocument();
+
     fireEvent.click(screen.getByRole('button', { name: 'History' }));
+    expect(screen.queryByText('text:notification.x')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Show more' }));
     expect(
-      screen.getAllByRole('button', {
-        name: 'Select notification: text:notification.old',
-      }),
-    ).toHaveLength(1);
+      await screen.findByRole('button', { name: 'Select notification: text:notification.x' }),
+    ).toBeInTheDocument();
+    expect(api.listNotifications).toHaveBeenLastCalledWith(
+      'ws-1',
+      'acknowledged,dismissed,resolved',
+      'history-1',
+    );
+    expect(screen.queryByRole('button', { name: 'Show more' })).not.toBeInTheDocument();
   });
 
   it('selects a notification and navigates to its batch', async () => {

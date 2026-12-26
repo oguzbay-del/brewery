@@ -20,9 +20,9 @@ function stubResponse(body: unknown): void {
 describe('notification inbox API', () => {
   it('loads notifications at the API limit and with a cursor', async () => {
     stubResponse({ items: [], next_cursor: null });
-    await listNotifications('ws / 1', 'next / cursor');
+    await listNotifications('ws / 1', 'open,snoozed', 'next / cursor');
     expect(fetch).toHaveBeenCalledWith(
-      '/v1/workspaces/ws%20%2F%201/notifications?limit=200&cursor=next+%2F+cursor',
+      '/v1/workspaces/ws%20%2F%201/notifications?limit=200&status=open%2Csnoozed&cursor=next+%2F+cursor',
       expect.objectContaining({ credentials: 'include', method: 'GET' }),
     );
   });

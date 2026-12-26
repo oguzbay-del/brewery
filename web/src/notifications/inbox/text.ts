@@ -26,6 +26,7 @@ export interface NotificationInboxText {
   denied: string;
   writeUnavailable: string;
   actionError: string;
+  loadMore: string;
   /** Labels of the API values of `Notification.status`. */
   statuses: Record<string, string>;
   /** Labels of `Notification.priority`: 1 critical, 2 normal, 3 low. */
@@ -58,6 +59,7 @@ const en: NotificationInboxText = {
   denied: 'You do not have permission to update notifications.',
   writeUnavailable: 'Notification actions are unavailable in this workspace.',
   actionError: 'The notification could not be updated.',
+  loadMore: 'Show more',
   statuses: {
     open: 'Open',
     snoozed: 'Postponed',
@@ -94,6 +96,7 @@ const tr: NotificationInboxText = {
   denied: 'Bildirimleri güncelleme izniniz yok.',
   writeUnavailable: 'Bu çalışma alanında bildirim eylemleri kullanılamıyor.',
   actionError: 'Bildirim güncellenemedi.',
+  loadMore: 'Daha fazla göster',
   statuses: {
     open: 'Açık',
     snoozed: 'Ertelendi',

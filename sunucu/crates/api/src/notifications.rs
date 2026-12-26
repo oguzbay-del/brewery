@@ -71,7 +71,8 @@ const COLUMNS: &str = "id, priority, kind, text_key, params, batch_id, batch_ste
 /// Filter of the inbox.
 #[derive(Debug, Default, Deserialize, ToSchema)]
 pub struct InboxFilter {
-    /// `open`, `snoozed`, `acknowledged`, `dismissed` or `resolved`.
+    /// `open`, `snoozed`, `acknowledged`, `dismissed` or `resolved`. A comma separates two or
+    /// more values.
     pub status: Option<String>,
 }
 
@@ -329,24 +330,29 @@ pub async fn notification_list(
     ApiQuery(filter): ApiQuery<InboxFilter>,
 ) -> ApiResult<Json<Page<Notification>>> {
     let paging = paging(&params, &["id"], "-id")?;
-    if filter
+    let statuses: Option<Vec<String>> = filter
         .status
         .as_deref()
-        .is_some_and(|s| !["open", "snoozed", "acknowledged", "dismissed", "resolved"].contains(&s))
+        .map(|list| list.split(',').map(str::to_owned).collect());
+    let known = ["open", "snoozed", "acknowledged", "dismissed", "resolved"];
+    if statuses
+        .iter()
+        .flatten()
+        .any(|status| !known.contains(&status.as_str()))
     {
         return Err(issue("status", "invalid_value"));
     }
     let (cmp, dir) = paging.dir();
     let sql = sqlx::AssertSqlSafe(format!(
         "SELECT {COLUMNS} FROM notifications WHERE recipient_member_id = $1 AND deleted_at IS NULL \
-           AND ($2::text IS NULL OR status = $2) AND ($3::uuid IS NULL OR id {cmp} $3) \
+           AND ($2::text[] IS NULL OR status = ANY($2)) AND ($3::uuid IS NULL OR id {cmp} $3) \
          ORDER BY id {dir} LIMIT $4"
     ));
     let mut tx = ctx.begin(&state.db).await?;
     let member = member_id(&mut tx, &ctx).await?;
     let rows: Vec<Notification> = sqlx::query_as(sql)
         .bind(member)
-        .bind(&filter.status)
+        .bind(&statuses)
         .bind(paging.id)
         .bind(i64::from(paging.limit) + 1)
         .fetch_all(&mut *tx)
