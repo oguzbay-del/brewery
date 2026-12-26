@@ -756,7 +756,8 @@ async fn each_tool_answers_with_real_data(pool: PgPool) {
     assert_eq!(shopping["items"].as_array().unwrap().len(), 1, "{shopping}");
 
     let calc = ok(&w, t, "calculate_recipe", json!({"version_id": d.version})).await;
-    assert!(calc.to_string().contains("ibu"), "{calc}");
+    let ibu = calc["ibu"].as_f64();
+    assert!(ibu.is_some_and(|v| v > 0.0), "ibu should be > 0: {calc}");
     let scaled = ok(
         &w,
         t,
