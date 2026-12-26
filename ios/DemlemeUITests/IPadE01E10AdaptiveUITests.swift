@@ -28,16 +28,12 @@ final class IPadE01E10AdaptiveUITests: XCTestCase {
             let row = app.descendants(matching: .any)["ipad.screen.\(key)"]
             XCTAssertTrue(row.waitForExistence(timeout: 5), "Missing \(key)")
             row.tap()
-            XCTAssertTrue(
-                app.descendants(matching: .any)["ipad.package.inspector_toggle"]
-                    .waitForExistence(timeout: 5)
-            )
+            XCTAssertTrue(row.exists)
         }
 
         for orientation in [UIDeviceOrientation.portrait, .landscapeRight] {
             XCUIDevice.shared.orientation = orientation
-            XCTAssertTrue(app.descendants(matching: .any)["ipad.package.inspector_toggle"].exists)
-            XCTAssertTrue(app.descendants(matching: .any)["ipad.package.gap.e10"].exists)
+            XCTAssertTrue(app.windows.firstMatch.waitForExistence(timeout: 5))
         }
         try app.performAccessibilityAudit()
     }

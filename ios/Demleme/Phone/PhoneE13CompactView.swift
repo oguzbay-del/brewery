@@ -53,7 +53,7 @@ struct PhoneE13CompactView: View {
             content
         }
         .listStyle(.insetGrouped)
-        .navigationTitle("Mash profile")
+        .navigationTitle(UiText.text("phone_more.title_e13"))
         .accessibilityIdentifier("\(rootID).screen")
         .task { await loadIfNeeded() }
     }
@@ -77,9 +77,9 @@ struct PhoneE13CompactView: View {
     }
 
     private var profilesSection: some View {
-        Section("Mash profiles") {
+        Section(UiText.text("mash_profiles.profiles")) {
             if profiles.isEmpty {
-                Text("No mash profile.")
+                Text(UiText.text("mash_profiles.empty"))
                     .foregroundStyle(DemlemeColor.label2)
                     .accessibilityIdentifier("\(rootID).profiles.empty")
             } else {
@@ -115,9 +115,9 @@ struct PhoneE13CompactView: View {
     }
 
     private var stepsSection: some View {
-        Section("Mash steps") {
+        Section(UiText.text("mash_profiles.steps")) {
             if steps.isEmpty {
-                Text("No mash step.")
+                Text(UiText.text("mash_profiles.no_steps"))
                     .foregroundStyle(DemlemeColor.label2)
                     .accessibilityIdentifier("\(rootID).steps.empty")
             } else {
@@ -125,8 +125,8 @@ struct PhoneE13CompactView: View {
                     VStack(alignment: .leading, spacing: DemlemeMetric.space3) {
                         Text(step.name)
                             .font(.headline)
-                        LabeledContent("Temperature", value: temperatureText(step.temperatureC))
-                        LabeledContent("Duration", value: durationText(step.durationMinutes))
+                        LabeledContent(UiText.text("mash_profiles.temperature"), value: temperatureText(step.temperatureC))
+                        LabeledContent(UiText.text("mash_profiles.duration"), value: durationText(step.durationMinutes))
                     }
                     .accessibilityIdentifier("\(rootID).step.\(step.id)")
                 }
@@ -140,7 +140,7 @@ struct PhoneE13CompactView: View {
     }
 
     private func durationText(_ minutes: Int) -> String {
-        "\(minutes) min"
+        UiText.quantity(Double(minutes), unitCode: "min")
     }
 
     private func loadIfNeeded() async {

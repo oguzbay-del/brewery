@@ -50,7 +50,7 @@ struct PhoneE17CompactView: View {
             content
         }
         .listStyle(.insetGrouped)
-        .navigationTitle("Ingredients")
+        .navigationTitle(UiText.text("phone_more.title_e17"))
         .accessibilityIdentifier("phone.e17.screen")
         .task { await load() }
     }
@@ -62,14 +62,14 @@ struct PhoneE17CompactView: View {
             ProgressView()
                 .accessibilityIdentifier("phone.e17.list.loading")
         case .empty:
-            Text("No ingredients")
+            Text(UiText.text("phone_more.no_ingredients"))
                 .foregroundStyle(.secondary)
                 .accessibilityIdentifier("phone.e17.list.empty")
         case .failed(let message):
             VStack(alignment: .leading, spacing: 8) {
                 Text(message)
                     .font(.headline)
-                Button("Retry") {
+                Button(UiText.text("phone_more.retry")) {
                     Task { await load() }
                 }
                 .accessibilityIdentifier("phone.e17.list.retry")
@@ -117,7 +117,7 @@ struct PhoneE17DetailView: View {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(message)
                         .font(.headline)
-                    Button("Retry") {
+                    Button(UiText.text("phone_more.retry")) {
                         Task { await load() }
                     }
                     .accessibilityIdentifier("phone.e17.detail.retry")
