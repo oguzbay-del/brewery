@@ -52,6 +52,10 @@ struct PaperTransferView: View {
             if let notice = store.notice {
                 Callout(tone: .error, title: notice.message)
             }
+            if store.needsReason {
+                TextField(UiText.text("paper_transfer.reason"), text: Bindable(store).reason, axis: .vertical)
+                    .accessibilityIdentifier("e05.reason")
+            }
             if steps.isEmpty {
                 Text(UiText.text("paper_transfer.empty"))
                     .foregroundStyle(DemlemeColor.label2)

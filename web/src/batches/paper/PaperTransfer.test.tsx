@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { StaleVersionError } from '../../api/errors';
+import { ApiError, StaleVersionError } from '../../api/errors';
 import { PaperTransfer, type PaperTransferLabels } from './PaperTransfer';
 import type { PaperStep } from './api';
 
@@ -21,6 +21,8 @@ const labels: PaperTransferLabels = {
   actionError: 'Save failed',
   stale: 'Data changed',
   invalidRange: 'End must not be before start',
+  reason: 'Reason',
+  reasonRequired: 'Write the reason',
   unknownStatus: 'Unknown',
   statuses: { pending: 'Pending', running: 'Running', done: 'Done', skipped: 'Skipped' },
 };
@@ -112,6 +114,37 @@ describe('PaperTransfer', () => {
     );
     expect(await screen.findByText(labels.readOnly)).toBeVisible();
     expect(screen.getAllByRole('button', { name: 'Save: Boil' })[1]).toBeDisabled();
+  });
+
+  it('asks for a reason on a completed batch and sends it with the next save', async () => {
+    const listSteps = vi.fn().mockResolvedValue({ items: [step], next_cursor: null });
+    const problem = {
+      code: 'validation_failed',
+      errors: [{ field: '/reason', code: 'required' }],
+    } as unknown as ConstructorParameters<typeof ApiError>[1];
+    const updateStep = vi
+      .fn()
+      .mockRejectedValueOnce(new ApiError(422, problem))
+      .mockResolvedValue({ ...step, version: 2 });
+    render(
+      <PaperTransfer
+        workspaceId="workspace"
+        batchId="batch"
+        canRecord
+        labels={labels}
+        callbacks={{ listSteps, updateStep }}
+      />,
+    );
+
+    expect(screen.queryByLabelText(labels.reason)).not.toBeInTheDocument();
+    fireEvent.click(await screen.findByRole('button', { name: 'Save: Boil' }));
+    fireEvent.change(await screen.findByLabelText(labels.reason), {
+      target: { value: ' Wrong time ' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Save: Boil' }));
+
+    await waitFor(() => expect(updateStep).toHaveBeenCalledTimes(2));
+    expect(updateStep.mock.calls[1]?.[3]).toMatchObject({ reason: 'Wrong time' });
   });
 
   it('shows an explicit retry after a stale version response', async () => {

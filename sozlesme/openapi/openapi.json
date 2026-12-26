@@ -13636,6 +13636,13 @@
               "null"
             ]
           },
+          "reason": {
+            "description": "Why a completed batch is corrected. Required when the batch is completed.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "status": {
             "description": "`pending`, `running`, `done`, `skipped`.",
             "type": [

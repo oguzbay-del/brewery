@@ -79,6 +79,8 @@ export function paperTransferLabels(translate: Translate): PaperTransferLabels {
     actionError: translate('ui.paper_transfer.action_error'),
     stale: translate('ui.paper_transfer.stale'),
     invalidRange: translate('ui.paper_transfer.invalid_range'),
+    reason: translate('ui.paper_transfer.reason'),
+    reasonRequired: translate('ui.paper_transfer.reason_required'),
     unknownStatus: translate('ui.paper_transfer.unknown_status'),
     statuses: {
       pending: translate('ui.paper_transfer.status_pending'),

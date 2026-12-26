@@ -51,6 +51,10 @@ use crate::{
 pub const PLAN_PERMISSION: &str = "batch.plan";
 /// Permission that records brewing data.
 pub const RECORD_PERMISSION: &str = "batch.record";
+/// Permission to correct a completed batch.
+const CORRECT_CLOSED_PERMISSION: &str = "batch.correct_closed";
+/// Longest reason of a correction, in characters.
+const CORRECTION_REASON_MAX: usize = 500;
 
 /// Longest tasting note, in characters.
 const TASTING_NOTE_MAX: usize = 4000;
@@ -394,6 +398,8 @@ pub struct StepPatch {
     pub actual_end_at: Option<DateTime<Utc>>,
     /// `timer`, `manual`, `paper`.
     pub input_source: Option<String>,
+    /// Why a completed batch is corrected. Required when the batch is completed.
+    pub reason: Option<String>,
 }
 
 /// Body of an actual amount.
@@ -1165,7 +1171,7 @@ pub async fn batchstep_list(
 pub async fn batchstep_update(
     State(state): State<AppState>,
     ctx: RequestContext,
-    Path((_ws, id, step_id)): Path<(Uuid, Uuid, Uuid)>,
+    Path((ws, id, step_id)): Path<(Uuid, Uuid, Uuid)>,
     headers: HeaderMap,
     MergePatch(patch): MergePatch<StepPatch>,
 ) -> ApiResult<Response> {
@@ -1186,10 +1192,26 @@ pub async fn batchstep_update(
     }
     let user = ctx.identity.user_id;
     let mut tx = ctx.begin(&state.db).await?;
-    let batch = fetch_batch(&mut tx, id, false).await?;
+    // Locked, so the batch cannot complete between this check and the write.
+    let batch = fetch_batch(&mut tx, id, true).await?;
     if batch.stage == "cancelled" {
         return Err(conflict("/stage", "batch_closed"));
     }
+    // A completed batch is closed (ADR-0007 section 5): a correction needs its own permission
+    // and a reason, and it goes to the audit log.
+    let correction = if batch.stage == "completed" {
+        ctx.require(CORRECT_CLOSED_PERMISSION)?;
+        let reason = patch.reason.as_deref().map(str::trim).unwrap_or_default();
+        if reason.is_empty() {
+            return Err(issue("/reason", "required"));
+        }
+        if reason.chars().count() > CORRECTION_REASON_MAX {
+            return Err(issue("/reason", "length_out_of_range"));
+        }
+        Some(reason.to_owned())
+    } else {
+        None
+    };
     let before: BatchStep = sqlx::query_as(sqlx::AssertSqlSafe(format!(
         "SELECT {STEP_COLUMNS} FROM batch_steps WHERE id = $1 AND batch_id = $2 \
          AND deleted_at IS NULL FOR UPDATE"
@@ -1236,12 +1258,39 @@ pub async fn batchstep_update(
     .bind(step_id)
     .fetch_one(&mut *tx)
     .await?;
+    if let Some(reason) = correction {
+        db::append_audit(
+            &mut tx,
+            ws,
+            &db::NewAuditEntry {
+                actor_kind: ctx.identity.actor_kind,
+                actor_id: Some(user),
+                event: db::AuditEvent::BatchClosedCorrection,
+                record_kind: "batch_step".to_owned(),
+                record_id: Some(step_id),
+                previous_value: Some(step_audit_value(&before)),
+                new_value: Some(step_audit_value(&row)),
+                reason: Some(reason),
+            },
+        )
+        .await?;
+    }
     tx.commit().await?;
     Ok(concurrency::record_response(
         StatusCode::OK,
         row.version,
         &row,
     ))
+}
+
+/// The fields of a step that a correction can change, for the audit log.
+fn step_audit_value(step: &BatchStep) -> Value {
+    json!({
+        "status": step.status,
+        "actual_start_at": step.actual_start_at,
+        "actual_end_at": step.actual_end_at,
+        "input_source": step.input_source,
+    })
 }
 
 // --- actual amounts -----------------------------------------------------------------------

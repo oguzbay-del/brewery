@@ -10881,6 +10881,8 @@ export interface components {
             actual_start_at?: string | null;
             /** @description `timer`, `manual`, `paper`. */
             input_source?: string | null;
+            /** @description Why a completed batch is corrected. Required when the batch is completed. */
+            reason?: string | null;
             /** @description `pending`, `running`, `done`, `skipped`. */
             status?: string | null;
         };

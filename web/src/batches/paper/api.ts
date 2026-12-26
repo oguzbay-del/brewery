@@ -4,7 +4,7 @@ import { apiFetch } from '../../api/client';
 export type PaperStep = components['schemas']['BatchStep'];
 export type PaperStepPatch = Pick<
   components['schemas']['StepPatch'],
-  'actual_start_at' | 'actual_end_at' | 'status'
+  'actual_start_at' | 'actual_end_at' | 'status' | 'reason'
 >;
 
 function base(workspaceId: string, batchId: string): string {

@@ -2836,3 +2836,40 @@ async fn deviation_patch_writes_the_user_and_null_clears_the_note(pool: PgPool) 
     );
     assert_eq!(erased.body["errors"][0]["code"], "resolved_read_only");
 }
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn a_step_of_a_completed_batch_needs_the_correction_permission_and_a_reason(pool: PgPool) {
+    let _key_guard = PACKAGE_KEY_TEST_LOCK.lock().await;
+    key();
+    let w = world(&pool).await;
+    let (_, version) = published_recipe(&w, ipa()).await;
+    let batch = start_batch(&w, &version, json!({})).await;
+    let id: Uuid = batch["id"].as_str().unwrap().parse().unwrap();
+    let steps = get(&w, &format!("/batches/{id}/steps")).await;
+    let step = steps.body["items"][0]["id"].as_str().unwrap().to_owned();
+    set_stage(&pool, id, "completed", 0).await;
+    let path = format!("/batches/{id}/steps/{step}");
+
+    w.auth.add(w.other, w.ws, &["recipe.view", "batch.record"]);
+    let body = json!({"status": "done", "reason": "Wrong time on the sheet"});
+    let r = call_as(&w, w.other, "PATCH", &path, Some(body.clone()), &[]).await;
+    assert_eq!(r.status, StatusCode::FORBIDDEN, "{}", r.body);
+
+    w.auth.add(
+        w.other,
+        w.ws,
+        &["recipe.view", "batch.record", "batch.correct_closed"],
+    );
+    let no_reason = json!({"status": "done", "reason": "  "});
+    let r = call_as(&w, w.other, "PATCH", &path, Some(no_reason), &[]).await;
+    assert_eq!(r.status, StatusCode::UNPROCESSABLE_ENTITY, "{}", r.body);
+    let audited = "SELECT count(*) FROM audit_log WHERE action = 'batch.closed_correction'";
+    let count: i64 = sqlx::query_scalar(audited).fetch_one(&pool).await.unwrap();
+    assert_eq!(count, 0);
+
+    let r = call_as(&w, w.other, "PATCH", &path, Some(body), &[]).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    assert_eq!(r.body["status"], "done");
+    let count: i64 = sqlx::query_scalar(audited).fetch_one(&pool).await.unwrap();
+    assert_eq!(count, 1);
+}
