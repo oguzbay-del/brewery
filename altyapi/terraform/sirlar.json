@@ -14,7 +14,7 @@
     { "id": "app-worker-password", "secret": "demleme-migrate", "anahtar": "APP_WORKER_PASSWORD", "zorunlu": true },
     { "id": "migrate-db-password", "secret": null, "anahtar": null, "zorunlu": true },
     { "id": "internal-proxy-token", "secret": "demleme-dis-servisler", "anahtar": "INTERNAL_PROXY_TOKEN", "zorunlu": true },
-    { "id": "csrf-hmac-key", "secret": "demleme-dis-servisler", "anahtar": "CSRF_HMAC_KEY", "zorunlu": false },
+    { "id": "csrf-hmac-key", "secret": "demleme-dis-servisler", "anahtar": "CSRF_HMAC_KEY", "zorunlu": true },
     { "id": "provider-token-key", "secret": "demleme-dis-servisler", "anahtar": "PROVIDER_TOKEN_KEY", "zorunlu": false },
     { "id": "brew-package-key", "secret": "demleme-dis-servisler", "anahtar": "BREW_PACKAGE_KEY", "zorunlu": false },
     { "id": "google-client-secret", "secret": "demleme-dis-servisler", "anahtar": "GOOGLE_CLIENT_SECRET", "zorunlu": false },
