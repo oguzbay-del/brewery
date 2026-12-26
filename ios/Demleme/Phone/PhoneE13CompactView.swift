@@ -125,7 +125,10 @@ struct PhoneE13CompactView: View {
                     VStack(alignment: .leading, spacing: DemlemeMetric.space3) {
                         Text(step.name)
                             .font(.headline)
-                        LabeledContent(UiText.text("mash_profiles.temperature"), value: temperatureText(step.temperatureC))
+                        LabeledContent(
+                            UiText.text("mash_profiles.temperature"),
+                            value: temperatureText(step.temperatureC)
+                        )
                         LabeledContent(UiText.text("mash_profiles.duration"), value: durationText(step.durationMinutes))
                     }
                     .accessibilityIdentifier("\(rootID).step.\(step.id)")
