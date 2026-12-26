@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import {
   Button,
@@ -165,6 +165,10 @@ export function E22Screen(props: E22ScreenProps) {
   const [submitting, setSubmitting] = useState(false);
   const [submitFailed, setSubmitFailed] = useState(false);
   const [createdRuns, setCreatedRuns] = useState<CipRun[]>([]);
+  const idempotencyRef = useRef<{
+    key: string;
+    body: CipRunBody;
+  } | null>(null);
 
   const header = <PageHeader title={text.title} description={text.description} />;
 
@@ -231,7 +235,14 @@ export function E22Screen(props: E22ScreenProps) {
         ended_at: new Date(endedAt).toISOString(),
         result,
       };
-      const run = await createCipRun(workspaceId, body, {});
+      const run = await createCipRun(workspaceId, body, {
+        idempotencyKey:
+          idempotencyRef.current !== null &&
+          JSON.stringify(idempotencyRef.current.body) === JSON.stringify(body)
+            ? idempotencyRef.current.key
+            : crypto.randomUUID(),
+      });
+      idempotencyRef.current = null;
       setCreatedRuns((previous) => [run, ...previous]);
       setProgram('');
       setResult('');
@@ -243,6 +254,7 @@ export function E22Screen(props: E22ScreenProps) {
       onCipRunCreated?.(run);
     } catch {
       setSubmitFailed(true);
+      idempotencyRef.current = { key: crypto.randomUUID(), body };
     } finally {
       setSubmitting(false);
     }
