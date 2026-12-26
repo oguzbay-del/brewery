@@ -12,7 +12,7 @@ enum ModulesPhase: Sendable, Equatable {
     case failed(requestID: String?)
 }
 
-/// Problem the API returned for a write (403 `module_disabled` or `module_read_only`).
+/// Problem the API returned for a write (403 `module_disabled` or `entitlement_required`).
 enum ModuleNotice: Sendable, Equatable {
     case disabled
     case readOnly
@@ -87,7 +87,7 @@ final class ModulesStore {
     func noteWriteError(_ error: any Error) {
         switch APIError.unwrap(error)?.code {
         case "module_disabled": notice = .disabled
-        case "module_read_only": notice = .readOnly
+        case "entitlement_required": notice = .readOnly
         default: break
         }
     }

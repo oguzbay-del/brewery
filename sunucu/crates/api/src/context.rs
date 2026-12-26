@@ -277,6 +277,15 @@ async fn module_access(
     Ok(access)
 }
 
+/// A read-only module answers `entitlement_required` (ADR-0008, ADR-0015).
+fn refusal(access: modules::ModuleAccess) -> ErrorCode {
+    if matches!(access, modules::ModuleAccess::ReadOnly) {
+        ErrorCode::EntitlementRequired
+    } else {
+        ErrorCode::ModuleDisabled
+    }
+}
+
 fn allows_method(access: modules::ModuleAccess, method: &Method, path: &str) -> bool {
     match access {
         // Requests that end access pass even when the module is off (Home has no Team
@@ -366,7 +375,7 @@ pub async fn device_module_layer(
     };
     match module_access(&services.db, &db_context, workspace_id, module_id).await {
         Ok(access) if allows_method(access, req.method(), &path) => next.run(req).await,
-        Ok(_) => ApiError::new(ErrorCode::ModuleDisabled).into_response(),
+        Ok(access) => ApiError::new(refusal(access)).into_response(),
         Err(error) => error.into_response(),
     }
 }
@@ -387,8 +396,8 @@ pub async fn layer(State(state): State<AppState>, mut req: Request, next: Next) 
             {
                 match module_access(&state.db, &ctx.db_context(), workspace_id, module_id).await {
                     Ok(access) if allows_method(access, &method, &path) => {}
-                    Ok(_) => {
-                        return ApiError::new(ErrorCode::ModuleDisabled).into_response();
+                    Ok(access) => {
+                        return ApiError::new(refusal(access)).into_response();
                     }
                     Err(error) => return error.into_response(),
                 }

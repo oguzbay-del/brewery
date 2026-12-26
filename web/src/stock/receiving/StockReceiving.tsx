@@ -651,7 +651,7 @@ function loadError(
 ): Extract<LotLoad, { kind: 'error' | 'staleWorkspace' | 'denied' | 'readOnly' }>['kind'] {
   if (error instanceof ApiError) {
     if (error.status === 403) {
-      return String(error.code) === 'module_read_only' ? 'readOnly' : 'denied';
+      return error.code === 'entitlement_required' ? 'readOnly' : 'denied';
     }
     if (error.status === 404 || error.status === 410 || error.status === 412) {
       return 'staleWorkspace';
@@ -674,7 +674,7 @@ function submitError(
 > {
   if (error instanceof ApiError) {
     if (error.status === 403) {
-      return String(error.code) === 'module_read_only' ? 'readOnly' : 'denied';
+      return error.code === 'entitlement_required' ? 'readOnly' : 'denied';
     }
     if (error.status === 422 && String(error.code) === 'validation_failed') return 'validation';
     if (error.status === 422 && String(error.code) === 'idempotency_mismatch') {

@@ -75,7 +75,7 @@ function WaterProfilesInstance({
         if (controller.signal.aborted) return;
         if (error instanceof ApiError) {
           if (error.status === 403) {
-            setLoad({ kind: String(error.code) === 'module_read_only' ? 'readOnly' : 'denied' });
+            setLoad({ kind: error.code === 'entitlement_required' ? 'readOnly' : 'denied' });
           } else if (error.status === 412) {
             setLoad({ kind: 'stale' });
           } else {

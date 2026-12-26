@@ -10,8 +10,8 @@ describe('moduleErrorKind', () => {
     expect(moduleErrorKind(apiError(403, 'module_disabled'))).toBe('disabled');
   });
 
-  it('returns read_only for module_read_only', () => {
-    expect(moduleErrorKind(apiError(403, 'module_read_only'))).toBe('read_only');
+  it('returns read_only for entitlement_required', () => {
+    expect(moduleErrorKind(apiError(403, 'entitlement_required'))).toBe('read_only');
   });
 
   it('returns null for other 403 codes', () => {

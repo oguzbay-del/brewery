@@ -148,8 +148,8 @@ describe('moduleErrorKind', () => {
     expect(moduleErrorKind(error)).toBe('disabled');
   });
 
-  it('returns read_only for a 403 module_read_only error', () => {
-    const error = new ApiError(403, makeProblem({ code: 'module_read_only' }));
+  it('returns read_only for a 403 entitlement_required error', () => {
+    const error = new ApiError(403, makeProblem({ code: 'entitlement_required' }));
     expect(moduleErrorKind(error)).toBe('read_only');
   });
 

@@ -3,7 +3,7 @@ import { ApiError, apiErrorFromResponse, moduleErrorKind, type ModuleErrorKind }
 type ModuleErrorListener = (kind: ModuleErrorKind) => void;
 const moduleErrorListeners = new Set<ModuleErrorListener>();
 
-/** Calls `listener` when a request fails with 403 `module_disabled` or `module_read_only`. */
+/** Calls `listener` when a request fails with 403 `module_disabled` or `entitlement_required`. */
 export function onModuleError(listener: ModuleErrorListener): () => void {
   moduleErrorListeners.add(listener);
   return () => {

@@ -75,7 +75,7 @@ async fn real_team_routes_reach_input_validation_and_keep_reads_open(pool: PgPoo
         .await;
         if access == "expired" {
             assert_eq!(reply.status, StatusCode::FORBIDDEN, "{}", reply.body);
-            assert_eq!(reply.body["code"], "module_disabled");
+            assert_eq!(reply.body["code"], "entitlement_required");
         } else {
             // Missing name and permissions are rejected by the real request extractor.
             // This proves the gate opened, not successful role creation or step-up.
@@ -316,9 +316,9 @@ async fn team_routes_require_business_mode_and_one_active_paid_feature(pool: PgP
     let request = support::req("POST", &path, Some(user))
         .body(Body::empty())
         .unwrap();
-    let disabled = send(&app, request).await;
-    assert_eq!(disabled.status, StatusCode::FORBIDDEN);
-    assert_eq!(disabled.body["code"], "module_disabled");
+    let read_only = send(&app, request).await;
+    assert_eq!(read_only.status, StatusCode::FORBIDDEN);
+    assert_eq!(read_only.body["code"], "entitlement_required");
 
     insert_paid_feature(&pool, workspace).await;
     let request = support::req("POST", &path, Some(user))
@@ -474,7 +474,7 @@ async fn production_creates_and_reads_follow_trial_and_entitlement(pool: PgPool)
                     "{resource}: {}",
                     reply.body
                 );
-                assert_eq!(reply.body["code"], "module_disabled", "{resource}");
+                assert_eq!(reply.body["code"], "entitlement_required", "{resource}");
             } else {
                 assert_eq!(
                     reply.status,
@@ -552,7 +552,10 @@ async fn every_registered_paid_workspace_write_is_blocked_after_expiry(pool: PgP
                 "{method} {template}: {}",
                 reply.body
             );
-            assert_eq!(reply.body["code"], "module_disabled", "{method} {template}");
+            assert_eq!(
+                reply.body["code"], "entitlement_required",
+                "{method} {template}"
+            );
             checked += 1;
         }
     }

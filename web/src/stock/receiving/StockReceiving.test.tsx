@@ -238,7 +238,7 @@ describe('StockReceiving', () => {
   });
 
   it('shows the read-only load state when the module is read only', async () => {
-    api.listStockLots.mockRejectedValueOnce(apiError(403, 'module_read_only'));
+    api.listStockLots.mockRejectedValueOnce(apiError(403, 'entitlement_required'));
     show();
 
     expect(await screen.findByText('Read only')).toBeInTheDocument();

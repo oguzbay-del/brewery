@@ -84,7 +84,7 @@ struct ModuleWriteButton: View {
     }
 }
 
-/// Callout for a 403 `module_disabled` or `module_read_only` answer to a write.
+/// Callout for a 403 `module_disabled` or `entitlement_required` answer to a write.
 struct ModuleNoticeView: View {
     let store: ModulesStore
 

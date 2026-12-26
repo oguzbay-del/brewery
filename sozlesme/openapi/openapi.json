@@ -26821,6 +26821,16 @@
             "content": {
               "application/problem+json": {
                 "examples": {
+                  "entitlement_required": {
+                    "summary": "Subscription required",
+                    "value": {
+                      "code": "entitlement_required",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 403,
+                      "title": "Subscription required",
+                      "type": "/errors/entitlement_required"
+                    }
+                  },
                   "module_disabled": {
                     "summary": "Module disabled",
                     "value": {
@@ -26837,7 +26847,7 @@
                 }
               }
             },
-            "description": "Module disabled"
+            "description": "Module disabled; Subscription required"
           },
           "404": {
             "content": {
@@ -27093,6 +27103,16 @@
             "content": {
               "application/problem+json": {
                 "examples": {
+                  "entitlement_required": {
+                    "summary": "Subscription required",
+                    "value": {
+                      "code": "entitlement_required",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 403,
+                      "title": "Subscription required",
+                      "type": "/errors/entitlement_required"
+                    }
+                  },
                   "module_disabled": {
                     "summary": "Module disabled",
                     "value": {
@@ -27109,7 +27129,7 @@
                 }
               }
             },
-            "description": "Module disabled"
+            "description": "Module disabled; Subscription required"
           },
           "404": {
             "content": {
@@ -27381,6 +27401,16 @@
             "content": {
               "application/problem+json": {
                 "examples": {
+                  "entitlement_required": {
+                    "summary": "Subscription required",
+                    "value": {
+                      "code": "entitlement_required",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 403,
+                      "title": "Subscription required",
+                      "type": "/errors/entitlement_required"
+                    }
+                  },
                   "module_disabled": {
                     "summary": "Module disabled",
                     "value": {
@@ -27397,7 +27427,7 @@
                 }
               }
             },
-            "description": "Module disabled"
+            "description": "Module disabled; Subscription required"
           },
           "404": {
             "content": {
@@ -44046,6 +44076,16 @@
             "content": {
               "application/problem+json": {
                 "examples": {
+                  "entitlement_required": {
+                    "summary": "Subscription required",
+                    "value": {
+                      "code": "entitlement_required",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 403,
+                      "title": "Subscription required",
+                      "type": "/errors/entitlement_required"
+                    }
+                  },
                   "forbidden": {
                     "summary": "Forbidden",
                     "value": {
@@ -44072,7 +44112,7 @@
                 }
               }
             },
-            "description": "Forbidden; Module disabled"
+            "description": "Forbidden; Module disabled; Subscription required"
           },
           "404": {
             "content": {
@@ -44368,6 +44408,16 @@
             "content": {
               "application/problem+json": {
                 "examples": {
+                  "entitlement_required": {
+                    "summary": "Subscription required",
+                    "value": {
+                      "code": "entitlement_required",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 403,
+                      "title": "Subscription required",
+                      "type": "/errors/entitlement_required"
+                    }
+                  },
                   "forbidden": {
                     "summary": "Forbidden",
                     "value": {
@@ -44394,7 +44444,7 @@
                 }
               }
             },
-            "description": "Forbidden; Module disabled"
+            "description": "Forbidden; Module disabled; Subscription required"
           },
           "404": {
             "content": {
@@ -44852,6 +44902,16 @@
             "content": {
               "application/problem+json": {
                 "examples": {
+                  "entitlement_required": {
+                    "summary": "Subscription required",
+                    "value": {
+                      "code": "entitlement_required",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 403,
+                      "title": "Subscription required",
+                      "type": "/errors/entitlement_required"
+                    }
+                  },
                   "forbidden": {
                     "summary": "Forbidden",
                     "value": {
@@ -44878,7 +44938,7 @@
                 }
               }
             },
-            "description": "Forbidden; Module disabled"
+            "description": "Forbidden; Module disabled; Subscription required"
           },
           "404": {
             "content": {
@@ -45171,6 +45231,16 @@
             "content": {
               "application/problem+json": {
                 "examples": {
+                  "entitlement_required": {
+                    "summary": "Subscription required",
+                    "value": {
+                      "code": "entitlement_required",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 403,
+                      "title": "Subscription required",
+                      "type": "/errors/entitlement_required"
+                    }
+                  },
                   "forbidden": {
                     "summary": "Forbidden",
                     "value": {
@@ -45197,7 +45267,7 @@
                 }
               }
             },
-            "description": "Forbidden; Module disabled"
+            "description": "Forbidden; Module disabled; Subscription required"
           },
           "404": {
             "content": {
@@ -45590,6 +45660,16 @@
             "content": {
               "application/problem+json": {
                 "examples": {
+                  "entitlement_required": {
+                    "summary": "Subscription required",
+                    "value": {
+                      "code": "entitlement_required",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 403,
+                      "title": "Subscription required",
+                      "type": "/errors/entitlement_required"
+                    }
+                  },
                   "forbidden": {
                     "summary": "Forbidden",
                     "value": {
@@ -45616,7 +45696,7 @@
                 }
               }
             },
-            "description": "Forbidden; Module disabled"
+            "description": "Forbidden; Module disabled; Subscription required"
           },
           "404": {
             "content": {
@@ -46014,6 +46094,16 @@
             "content": {
               "application/problem+json": {
                 "examples": {
+                  "entitlement_required": {
+                    "summary": "Subscription required",
+                    "value": {
+                      "code": "entitlement_required",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 403,
+                      "title": "Subscription required",
+                      "type": "/errors/entitlement_required"
+                    }
+                  },
                   "forbidden": {
                     "summary": "Forbidden",
                     "value": {
@@ -46040,7 +46130,7 @@
                 }
               }
             },
-            "description": "Forbidden; Module disabled"
+            "description": "Forbidden; Module disabled; Subscription required"
           },
           "404": {
             "content": {
@@ -46329,6 +46419,16 @@
             "content": {
               "application/problem+json": {
                 "examples": {
+                  "entitlement_required": {
+                    "summary": "Subscription required",
+                    "value": {
+                      "code": "entitlement_required",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 403,
+                      "title": "Subscription required",
+                      "type": "/errors/entitlement_required"
+                    }
+                  },
                   "forbidden": {
                     "summary": "Forbidden",
                     "value": {
@@ -46355,7 +46455,7 @@
                 }
               }
             },
-            "description": "Forbidden; Module disabled"
+            "description": "Forbidden; Module disabled; Subscription required"
           },
           "404": {
             "content": {
@@ -46716,6 +46816,16 @@
             "content": {
               "application/problem+json": {
                 "examples": {
+                  "entitlement_required": {
+                    "summary": "Subscription required",
+                    "value": {
+                      "code": "entitlement_required",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 403,
+                      "title": "Subscription required",
+                      "type": "/errors/entitlement_required"
+                    }
+                  },
                   "forbidden": {
                     "summary": "Forbidden",
                     "value": {
@@ -46742,7 +46852,7 @@
                 }
               }
             },
-            "description": "Forbidden; Module disabled"
+            "description": "Forbidden; Module disabled; Subscription required"
           },
           "404": {
             "content": {
@@ -62797,6 +62907,16 @@
             "content": {
               "application/problem+json": {
                 "examples": {
+                  "entitlement_required": {
+                    "summary": "Subscription required",
+                    "value": {
+                      "code": "entitlement_required",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 403,
+                      "title": "Subscription required",
+                      "type": "/errors/entitlement_required"
+                    }
+                  },
                   "forbidden": {
                     "summary": "Forbidden",
                     "value": {
@@ -62823,7 +62943,7 @@
                 }
               }
             },
-            "description": "Forbidden; Module disabled"
+            "description": "Forbidden; Module disabled; Subscription required"
           },
           "404": {
             "content": {
@@ -63040,6 +63160,16 @@
             "content": {
               "application/problem+json": {
                 "examples": {
+                  "entitlement_required": {
+                    "summary": "Subscription required",
+                    "value": {
+                      "code": "entitlement_required",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 403,
+                      "title": "Subscription required",
+                      "type": "/errors/entitlement_required"
+                    }
+                  },
                   "forbidden": {
                     "summary": "Forbidden",
                     "value": {
@@ -63076,7 +63206,7 @@
                 }
               }
             },
-            "description": "Forbidden; Second factor required; Module disabled"
+            "description": "Forbidden; Second factor required; Module disabled; Subscription required"
           },
           "404": {
             "content": {
@@ -63403,6 +63533,16 @@
             "content": {
               "application/problem+json": {
                 "examples": {
+                  "entitlement_required": {
+                    "summary": "Subscription required",
+                    "value": {
+                      "code": "entitlement_required",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 403,
+                      "title": "Subscription required",
+                      "type": "/errors/entitlement_required"
+                    }
+                  },
                   "forbidden": {
                     "summary": "Forbidden",
                     "value": {
@@ -63429,7 +63569,7 @@
                 }
               }
             },
-            "description": "Forbidden; Module disabled"
+            "description": "Forbidden; Module disabled; Subscription required"
           },
           "404": {
             "content": {
@@ -63668,6 +63808,16 @@
             "content": {
               "application/problem+json": {
                 "examples": {
+                  "entitlement_required": {
+                    "summary": "Subscription required",
+                    "value": {
+                      "code": "entitlement_required",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 403,
+                      "title": "Subscription required",
+                      "type": "/errors/entitlement_required"
+                    }
+                  },
                   "forbidden": {
                     "summary": "Forbidden",
                     "value": {
@@ -63694,7 +63844,7 @@
                 }
               }
             },
-            "description": "Forbidden; Module disabled"
+            "description": "Forbidden; Module disabled; Subscription required"
           },
           "404": {
             "content": {
@@ -68618,6 +68768,16 @@
             "content": {
               "application/problem+json": {
                 "examples": {
+                  "entitlement_required": {
+                    "summary": "Subscription required",
+                    "value": {
+                      "code": "entitlement_required",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 403,
+                      "title": "Subscription required",
+                      "type": "/errors/entitlement_required"
+                    }
+                  },
                   "forbidden": {
                     "summary": "Forbidden",
                     "value": {
@@ -68644,7 +68804,7 @@
                 }
               }
             },
-            "description": "Forbidden; Module disabled"
+            "description": "Forbidden; Module disabled; Subscription required"
           },
           "404": {
             "content": {
@@ -68838,6 +68998,16 @@
             "content": {
               "application/problem+json": {
                 "examples": {
+                  "entitlement_required": {
+                    "summary": "Subscription required",
+                    "value": {
+                      "code": "entitlement_required",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 403,
+                      "title": "Subscription required",
+                      "type": "/errors/entitlement_required"
+                    }
+                  },
                   "forbidden": {
                     "summary": "Forbidden",
                     "value": {
@@ -68864,7 +69034,7 @@
                 }
               }
             },
-            "description": "Forbidden; Module disabled"
+            "description": "Forbidden; Module disabled; Subscription required"
           },
           "404": {
             "content": {
@@ -69110,6 +69280,16 @@
             "content": {
               "application/problem+json": {
                 "examples": {
+                  "entitlement_required": {
+                    "summary": "Subscription required",
+                    "value": {
+                      "code": "entitlement_required",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 403,
+                      "title": "Subscription required",
+                      "type": "/errors/entitlement_required"
+                    }
+                  },
                   "forbidden": {
                     "summary": "Forbidden",
                     "value": {
@@ -69146,7 +69326,7 @@
                 }
               }
             },
-            "description": "Forbidden; Second factor required; Module disabled"
+            "description": "Forbidden; Second factor required; Module disabled; Subscription required"
           },
           "404": {
             "content": {
@@ -69504,6 +69684,16 @@
             "content": {
               "application/problem+json": {
                 "examples": {
+                  "entitlement_required": {
+                    "summary": "Subscription required",
+                    "value": {
+                      "code": "entitlement_required",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 403,
+                      "title": "Subscription required",
+                      "type": "/errors/entitlement_required"
+                    }
+                  },
                   "forbidden": {
                     "summary": "Forbidden",
                     "value": {
@@ -69540,7 +69730,7 @@
                 }
               }
             },
-            "description": "Forbidden; Second factor required; Module disabled"
+            "description": "Forbidden; Second factor required; Module disabled; Subscription required"
           },
           "404": {
             "content": {
@@ -69877,6 +70067,16 @@
             "content": {
               "application/problem+json": {
                 "examples": {
+                  "entitlement_required": {
+                    "summary": "Subscription required",
+                    "value": {
+                      "code": "entitlement_required",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 403,
+                      "title": "Subscription required",
+                      "type": "/errors/entitlement_required"
+                    }
+                  },
                   "forbidden": {
                     "summary": "Forbidden",
                     "value": {
@@ -69903,7 +70103,7 @@
                 }
               }
             },
-            "description": "Forbidden; Module disabled"
+            "description": "Forbidden; Module disabled; Subscription required"
           },
           "404": {
             "content": {
@@ -72128,6 +72328,16 @@
             "content": {
               "application/problem+json": {
                 "examples": {
+                  "entitlement_required": {
+                    "summary": "Subscription required",
+                    "value": {
+                      "code": "entitlement_required",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 403,
+                      "title": "Subscription required",
+                      "type": "/errors/entitlement_required"
+                    }
+                  },
                   "forbidden": {
                     "summary": "Forbidden",
                     "value": {
@@ -72154,7 +72364,7 @@
                 }
               }
             },
-            "description": "Forbidden; Module disabled"
+            "description": "Forbidden; Module disabled; Subscription required"
           },
           "404": {
             "content": {
@@ -72435,6 +72645,16 @@
             "content": {
               "application/problem+json": {
                 "examples": {
+                  "entitlement_required": {
+                    "summary": "Subscription required",
+                    "value": {
+                      "code": "entitlement_required",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 403,
+                      "title": "Subscription required",
+                      "type": "/errors/entitlement_required"
+                    }
+                  },
                   "forbidden": {
                     "summary": "Forbidden",
                     "value": {
@@ -72461,7 +72681,7 @@
                 }
               }
             },
-            "description": "Forbidden; Module disabled"
+            "description": "Forbidden; Module disabled; Subscription required"
           },
           "404": {
             "content": {
@@ -72848,6 +73068,16 @@
             "content": {
               "application/problem+json": {
                 "examples": {
+                  "entitlement_required": {
+                    "summary": "Subscription required",
+                    "value": {
+                      "code": "entitlement_required",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 403,
+                      "title": "Subscription required",
+                      "type": "/errors/entitlement_required"
+                    }
+                  },
                   "forbidden": {
                     "summary": "Forbidden",
                     "value": {
@@ -72874,7 +73104,7 @@
                 }
               }
             },
-            "description": "Forbidden; Module disabled"
+            "description": "Forbidden; Module disabled; Subscription required"
           },
           "404": {
             "content": {
@@ -73252,6 +73482,16 @@
             "content": {
               "application/problem+json": {
                 "examples": {
+                  "entitlement_required": {
+                    "summary": "Subscription required",
+                    "value": {
+                      "code": "entitlement_required",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 403,
+                      "title": "Subscription required",
+                      "type": "/errors/entitlement_required"
+                    }
+                  },
                   "forbidden": {
                     "summary": "Forbidden",
                     "value": {
@@ -73278,7 +73518,7 @@
                 }
               }
             },
-            "description": "Forbidden; Module disabled"
+            "description": "Forbidden; Module disabled; Subscription required"
           },
           "404": {
             "content": {
@@ -73570,6 +73810,16 @@
             "content": {
               "application/problem+json": {
                 "examples": {
+                  "entitlement_required": {
+                    "summary": "Subscription required",
+                    "value": {
+                      "code": "entitlement_required",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 403,
+                      "title": "Subscription required",
+                      "type": "/errors/entitlement_required"
+                    }
+                  },
                   "forbidden": {
                     "summary": "Forbidden",
                     "value": {
@@ -73596,7 +73846,7 @@
                 }
               }
             },
-            "description": "Forbidden; Module disabled"
+            "description": "Forbidden; Module disabled; Subscription required"
           },
           "404": {
             "content": {
@@ -74557,6 +74807,16 @@
             "content": {
               "application/problem+json": {
                 "examples": {
+                  "entitlement_required": {
+                    "summary": "Subscription required",
+                    "value": {
+                      "code": "entitlement_required",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 403,
+                      "title": "Subscription required",
+                      "type": "/errors/entitlement_required"
+                    }
+                  },
                   "forbidden": {
                     "summary": "Forbidden",
                     "value": {
@@ -74583,7 +74843,7 @@
                 }
               }
             },
-            "description": "Forbidden; Module disabled"
+            "description": "Forbidden; Module disabled; Subscription required"
           },
           "404": {
             "content": {
@@ -87571,6 +87831,16 @@
             "content": {
               "application/problem+json": {
                 "examples": {
+                  "entitlement_required": {
+                    "summary": "Subscription required",
+                    "value": {
+                      "code": "entitlement_required",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 403,
+                      "title": "Subscription required",
+                      "type": "/errors/entitlement_required"
+                    }
+                  },
                   "forbidden": {
                     "summary": "Forbidden",
                     "value": {
@@ -87597,7 +87867,7 @@
                 }
               }
             },
-            "description": "Forbidden; Module disabled"
+            "description": "Forbidden; Module disabled; Subscription required"
           },
           "404": {
             "content": {
@@ -87818,6 +88088,16 @@
             "content": {
               "application/problem+json": {
                 "examples": {
+                  "entitlement_required": {
+                    "summary": "Subscription required",
+                    "value": {
+                      "code": "entitlement_required",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 403,
+                      "title": "Subscription required",
+                      "type": "/errors/entitlement_required"
+                    }
+                  },
                   "forbidden": {
                     "summary": "Forbidden",
                     "value": {
@@ -87844,7 +88124,7 @@
                 }
               }
             },
-            "description": "Forbidden; Module disabled"
+            "description": "Forbidden; Module disabled; Subscription required"
           },
           "404": {
             "content": {
@@ -88180,6 +88460,16 @@
             "content": {
               "application/problem+json": {
                 "examples": {
+                  "entitlement_required": {
+                    "summary": "Subscription required",
+                    "value": {
+                      "code": "entitlement_required",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 403,
+                      "title": "Subscription required",
+                      "type": "/errors/entitlement_required"
+                    }
+                  },
                   "forbidden": {
                     "summary": "Forbidden",
                     "value": {
@@ -88206,7 +88496,7 @@
                 }
               }
             },
-            "description": "Forbidden; Module disabled"
+            "description": "Forbidden; Module disabled; Subscription required"
           },
           "404": {
             "content": {
@@ -88568,6 +88858,16 @@
             "content": {
               "application/problem+json": {
                 "examples": {
+                  "entitlement_required": {
+                    "summary": "Subscription required",
+                    "value": {
+                      "code": "entitlement_required",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 403,
+                      "title": "Subscription required",
+                      "type": "/errors/entitlement_required"
+                    }
+                  },
                   "forbidden": {
                     "summary": "Forbidden",
                     "value": {
@@ -88604,7 +88904,7 @@
                 }
               }
             },
-            "description": "Forbidden; Second factor required; Module disabled"
+            "description": "Forbidden; Second factor required; Module disabled; Subscription required"
           },
           "404": {
             "content": {
@@ -88968,6 +89268,16 @@
             "content": {
               "application/problem+json": {
                 "examples": {
+                  "entitlement_required": {
+                    "summary": "Subscription required",
+                    "value": {
+                      "code": "entitlement_required",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 403,
+                      "title": "Subscription required",
+                      "type": "/errors/entitlement_required"
+                    }
+                  },
                   "forbidden": {
                     "summary": "Forbidden",
                     "value": {
@@ -88994,7 +89304,7 @@
                 }
               }
             },
-            "description": "Forbidden; Module disabled"
+            "description": "Forbidden; Module disabled; Subscription required"
           },
           "404": {
             "content": {
@@ -89358,6 +89668,16 @@
             "content": {
               "application/problem+json": {
                 "examples": {
+                  "entitlement_required": {
+                    "summary": "Subscription required",
+                    "value": {
+                      "code": "entitlement_required",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 403,
+                      "title": "Subscription required",
+                      "type": "/errors/entitlement_required"
+                    }
+                  },
                   "forbidden": {
                     "summary": "Forbidden",
                     "value": {
@@ -89384,7 +89704,7 @@
                 }
               }
             },
-            "description": "Forbidden; Module disabled"
+            "description": "Forbidden; Module disabled; Subscription required"
           },
           "404": {
             "content": {
@@ -89735,6 +90055,16 @@
             "content": {
               "application/problem+json": {
                 "examples": {
+                  "entitlement_required": {
+                    "summary": "Subscription required",
+                    "value": {
+                      "code": "entitlement_required",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 403,
+                      "title": "Subscription required",
+                      "type": "/errors/entitlement_required"
+                    }
+                  },
                   "forbidden": {
                     "summary": "Forbidden",
                     "value": {
@@ -89761,7 +90091,7 @@
                 }
               }
             },
-            "description": "Forbidden; Module disabled"
+            "description": "Forbidden; Module disabled; Subscription required"
           },
           "404": {
             "content": {
@@ -90131,6 +90461,16 @@
             "content": {
               "application/problem+json": {
                 "examples": {
+                  "entitlement_required": {
+                    "summary": "Subscription required",
+                    "value": {
+                      "code": "entitlement_required",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 403,
+                      "title": "Subscription required",
+                      "type": "/errors/entitlement_required"
+                    }
+                  },
                   "forbidden": {
                     "summary": "Forbidden",
                     "value": {
@@ -90157,7 +90497,7 @@
                 }
               }
             },
-            "description": "Forbidden; Module disabled"
+            "description": "Forbidden; Module disabled; Subscription required"
           },
           "404": {
             "content": {
@@ -93851,6 +94191,16 @@
             "content": {
               "application/problem+json": {
                 "examples": {
+                  "entitlement_required": {
+                    "summary": "Subscription required",
+                    "value": {
+                      "code": "entitlement_required",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 403,
+                      "title": "Subscription required",
+                      "type": "/errors/entitlement_required"
+                    }
+                  },
                   "forbidden": {
                     "summary": "Forbidden",
                     "value": {
@@ -93887,7 +94237,7 @@
                 }
               }
             },
-            "description": "Forbidden; Second factor required; Module disabled"
+            "description": "Forbidden; Second factor required; Module disabled; Subscription required"
           },
           "404": {
             "content": {
@@ -112139,6 +112489,16 @@
             "content": {
               "application/problem+json": {
                 "examples": {
+                  "entitlement_required": {
+                    "summary": "Subscription required",
+                    "value": {
+                      "code": "entitlement_required",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 403,
+                      "title": "Subscription required",
+                      "type": "/errors/entitlement_required"
+                    }
+                  },
                   "forbidden": {
                     "summary": "Forbidden",
                     "value": {
@@ -112165,7 +112525,7 @@
                 }
               }
             },
-            "description": "Forbidden; Module disabled"
+            "description": "Forbidden; Module disabled; Subscription required"
           },
           "404": {
             "content": {
@@ -112436,6 +112796,16 @@
             "content": {
               "application/problem+json": {
                 "examples": {
+                  "entitlement_required": {
+                    "summary": "Subscription required",
+                    "value": {
+                      "code": "entitlement_required",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 403,
+                      "title": "Subscription required",
+                      "type": "/errors/entitlement_required"
+                    }
+                  },
                   "forbidden": {
                     "summary": "Forbidden",
                     "value": {
@@ -112462,7 +112832,7 @@
                 }
               }
             },
-            "description": "Forbidden; Module disabled"
+            "description": "Forbidden; Module disabled; Subscription required"
           },
           "404": {
             "content": {
@@ -112798,6 +113168,16 @@
             "content": {
               "application/problem+json": {
                 "examples": {
+                  "entitlement_required": {
+                    "summary": "Subscription required",
+                    "value": {
+                      "code": "entitlement_required",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 403,
+                      "title": "Subscription required",
+                      "type": "/errors/entitlement_required"
+                    }
+                  },
                   "forbidden": {
                     "summary": "Forbidden",
                     "value": {
@@ -112824,7 +113204,7 @@
                 }
               }
             },
-            "description": "Forbidden; Module disabled"
+            "description": "Forbidden; Module disabled; Subscription required"
           },
           "404": {
             "content": {
@@ -113165,6 +113545,16 @@
             "content": {
               "application/problem+json": {
                 "examples": {
+                  "entitlement_required": {
+                    "summary": "Subscription required",
+                    "value": {
+                      "code": "entitlement_required",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 403,
+                      "title": "Subscription required",
+                      "type": "/errors/entitlement_required"
+                    }
+                  },
                   "forbidden": {
                     "summary": "Forbidden",
                     "value": {
@@ -113191,7 +113581,7 @@
                 }
               }
             },
-            "description": "Forbidden; Module disabled"
+            "description": "Forbidden; Module disabled; Subscription required"
           },
           "404": {
             "content": {
@@ -113466,6 +113856,16 @@
             "content": {
               "application/problem+json": {
                 "examples": {
+                  "entitlement_required": {
+                    "summary": "Subscription required",
+                    "value": {
+                      "code": "entitlement_required",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 403,
+                      "title": "Subscription required",
+                      "type": "/errors/entitlement_required"
+                    }
+                  },
                   "forbidden": {
                     "summary": "Forbidden",
                     "value": {
@@ -113492,7 +113892,7 @@
                 }
               }
             },
-            "description": "Forbidden; Module disabled"
+            "description": "Forbidden; Module disabled; Subscription required"
           },
           "404": {
             "content": {
@@ -113835,6 +114235,16 @@
             "content": {
               "application/problem+json": {
                 "examples": {
+                  "entitlement_required": {
+                    "summary": "Subscription required",
+                    "value": {
+                      "code": "entitlement_required",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 403,
+                      "title": "Subscription required",
+                      "type": "/errors/entitlement_required"
+                    }
+                  },
                   "forbidden": {
                     "summary": "Forbidden",
                     "value": {
@@ -113861,7 +114271,7 @@
                 }
               }
             },
-            "description": "Forbidden; Module disabled"
+            "description": "Forbidden; Module disabled; Subscription required"
           },
           "404": {
             "content": {
@@ -114126,6 +114536,16 @@
             "content": {
               "application/problem+json": {
                 "examples": {
+                  "entitlement_required": {
+                    "summary": "Subscription required",
+                    "value": {
+                      "code": "entitlement_required",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 403,
+                      "title": "Subscription required",
+                      "type": "/errors/entitlement_required"
+                    }
+                  },
                   "forbidden": {
                     "summary": "Forbidden",
                     "value": {
@@ -114152,7 +114572,7 @@
                 }
               }
             },
-            "description": "Forbidden; Module disabled"
+            "description": "Forbidden; Module disabled; Subscription required"
           },
           "404": {
             "content": {
@@ -114487,6 +114907,16 @@
             "content": {
               "application/problem+json": {
                 "examples": {
+                  "entitlement_required": {
+                    "summary": "Subscription required",
+                    "value": {
+                      "code": "entitlement_required",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 403,
+                      "title": "Subscription required",
+                      "type": "/errors/entitlement_required"
+                    }
+                  },
                   "forbidden": {
                     "summary": "Forbidden",
                     "value": {
@@ -114513,7 +114943,7 @@
                 }
               }
             },
-            "description": "Forbidden; Module disabled"
+            "description": "Forbidden; Module disabled; Subscription required"
           },
           "404": {
             "content": {
@@ -114935,6 +115365,16 @@
             "content": {
               "application/problem+json": {
                 "examples": {
+                  "entitlement_required": {
+                    "summary": "Subscription required",
+                    "value": {
+                      "code": "entitlement_required",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 403,
+                      "title": "Subscription required",
+                      "type": "/errors/entitlement_required"
+                    }
+                  },
                   "forbidden": {
                     "summary": "Forbidden",
                     "value": {
@@ -114961,7 +115401,7 @@
                 }
               }
             },
-            "description": "Forbidden; Module disabled"
+            "description": "Forbidden; Module disabled; Subscription required"
           },
           "404": {
             "content": {
@@ -118597,6 +119037,16 @@
             "content": {
               "application/problem+json": {
                 "examples": {
+                  "entitlement_required": {
+                    "summary": "Subscription required",
+                    "value": {
+                      "code": "entitlement_required",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 403,
+                      "title": "Subscription required",
+                      "type": "/errors/entitlement_required"
+                    }
+                  },
                   "forbidden": {
                     "summary": "Forbidden",
                     "value": {
@@ -118633,7 +119083,7 @@
                 }
               }
             },
-            "description": "Forbidden; Second factor required; Module disabled"
+            "description": "Forbidden; Second factor required; Module disabled; Subscription required"
           },
           "404": {
             "content": {
@@ -118909,6 +119359,16 @@
             "content": {
               "application/problem+json": {
                 "examples": {
+                  "entitlement_required": {
+                    "summary": "Subscription required",
+                    "value": {
+                      "code": "entitlement_required",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 403,
+                      "title": "Subscription required",
+                      "type": "/errors/entitlement_required"
+                    }
+                  },
                   "forbidden": {
                     "summary": "Forbidden",
                     "value": {
@@ -118945,7 +119405,7 @@
                 }
               }
             },
-            "description": "Forbidden; Second factor required; Module disabled"
+            "description": "Forbidden; Second factor required; Module disabled; Subscription required"
           },
           "404": {
             "content": {
@@ -119231,6 +119691,16 @@
             "content": {
               "application/problem+json": {
                 "examples": {
+                  "entitlement_required": {
+                    "summary": "Subscription required",
+                    "value": {
+                      "code": "entitlement_required",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 403,
+                      "title": "Subscription required",
+                      "type": "/errors/entitlement_required"
+                    }
+                  },
                   "forbidden": {
                     "summary": "Forbidden",
                     "value": {
@@ -119267,7 +119737,7 @@
                 }
               }
             },
-            "description": "Forbidden; Second factor required; Module disabled"
+            "description": "Forbidden; Second factor required; Module disabled; Subscription required"
           },
           "404": {
             "content": {
@@ -119556,6 +120026,16 @@
             "content": {
               "application/problem+json": {
                 "examples": {
+                  "entitlement_required": {
+                    "summary": "Subscription required",
+                    "value": {
+                      "code": "entitlement_required",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 403,
+                      "title": "Subscription required",
+                      "type": "/errors/entitlement_required"
+                    }
+                  },
                   "forbidden": {
                     "summary": "Forbidden",
                     "value": {
@@ -119592,7 +120072,7 @@
                 }
               }
             },
-            "description": "Forbidden; Second factor required; Module disabled"
+            "description": "Forbidden; Second factor required; Module disabled; Subscription required"
           },
           "404": {
             "content": {
@@ -119919,6 +120399,16 @@
             "content": {
               "application/problem+json": {
                 "examples": {
+                  "entitlement_required": {
+                    "summary": "Subscription required",
+                    "value": {
+                      "code": "entitlement_required",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 403,
+                      "title": "Subscription required",
+                      "type": "/errors/entitlement_required"
+                    }
+                  },
                   "forbidden": {
                     "summary": "Forbidden",
                     "value": {
@@ -119955,7 +120445,7 @@
                 }
               }
             },
-            "description": "Forbidden; Second factor required; Module disabled"
+            "description": "Forbidden; Second factor required; Module disabled; Subscription required"
           },
           "404": {
             "content": {
@@ -120241,6 +120731,16 @@
             "content": {
               "application/problem+json": {
                 "examples": {
+                  "entitlement_required": {
+                    "summary": "Subscription required",
+                    "value": {
+                      "code": "entitlement_required",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 403,
+                      "title": "Subscription required",
+                      "type": "/errors/entitlement_required"
+                    }
+                  },
                   "forbidden": {
                     "summary": "Forbidden",
                     "value": {
@@ -120277,7 +120777,7 @@
                 }
               }
             },
-            "description": "Forbidden; Second factor required; Module disabled"
+            "description": "Forbidden; Second factor required; Module disabled; Subscription required"
           },
           "404": {
             "content": {

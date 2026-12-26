@@ -17119,7 +17119,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Module disabled */
+            /** @description Module disabled; Subscription required */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -17236,7 +17236,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Module disabled */
+            /** @description Module disabled; Subscription required */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -17366,7 +17366,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Module disabled */
+            /** @description Module disabled; Subscription required */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -24355,7 +24355,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Forbidden; Module disabled */
+            /** @description Forbidden; Module disabled; Subscription required */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -24497,7 +24497,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Forbidden; Module disabled */
+            /** @description Forbidden; Module disabled; Subscription required */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -24695,7 +24695,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Forbidden; Module disabled */
+            /** @description Forbidden; Module disabled; Subscription required */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -24834,7 +24834,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Forbidden; Module disabled */
+            /** @description Forbidden; Module disabled; Subscription required */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -24999,7 +24999,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Forbidden; Module disabled */
+            /** @description Forbidden; Module disabled; Subscription required */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -25177,7 +25177,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Forbidden; Module disabled */
+            /** @description Forbidden; Module disabled; Subscription required */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -25308,7 +25308,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Forbidden; Module disabled */
+            /** @description Forbidden; Module disabled; Subscription required */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -25466,7 +25466,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Forbidden; Module disabled */
+            /** @description Forbidden; Module disabled; Subscription required */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -32291,7 +32291,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Forbidden; Module disabled */
+            /** @description Forbidden; Module disabled; Subscription required */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -32397,7 +32397,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Forbidden; Second factor required; Module disabled */
+            /** @description Forbidden; Second factor required; Module disabled; Subscription required */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -32523,7 +32523,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Forbidden; Module disabled */
+            /** @description Forbidden; Module disabled; Subscription required */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -32628,7 +32628,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Forbidden; Module disabled */
+            /** @description Forbidden; Module disabled; Subscription required */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -34751,7 +34751,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Forbidden; Module disabled */
+            /** @description Forbidden; Module disabled; Subscription required */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -34839,7 +34839,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Forbidden; Module disabled */
+            /** @description Forbidden; Module disabled; Subscription required */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -34953,7 +34953,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Forbidden; Second factor required; Module disabled */
+            /** @description Forbidden; Second factor required; Module disabled; Subscription required */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -35105,7 +35105,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Forbidden; Second factor required; Module disabled */
+            /** @description Forbidden; Second factor required; Module disabled; Subscription required */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -35233,7 +35233,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Forbidden; Module disabled */
+            /** @description Forbidden; Module disabled; Subscription required */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -36185,7 +36185,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Forbidden; Module disabled */
+            /** @description Forbidden; Module disabled; Subscription required */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -36312,7 +36312,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Forbidden; Module disabled */
+            /** @description Forbidden; Module disabled; Subscription required */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -36471,7 +36471,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Forbidden; Module disabled */
+            /** @description Forbidden; Module disabled; Subscription required */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -36625,7 +36625,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Forbidden; Module disabled */
+            /** @description Forbidden; Module disabled; Subscription required */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -36753,7 +36753,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Forbidden; Module disabled */
+            /** @description Forbidden; Module disabled; Subscription required */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -37157,7 +37157,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Forbidden; Module disabled */
+            /** @description Forbidden; Module disabled; Subscription required */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -42615,7 +42615,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Forbidden; Module disabled */
+            /** @description Forbidden; Module disabled; Subscription required */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -42725,7 +42725,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Forbidden; Module disabled */
+            /** @description Forbidden; Module disabled; Subscription required */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -42854,7 +42854,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Forbidden; Module disabled */
+            /** @description Forbidden; Module disabled; Subscription required */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -43012,7 +43012,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Forbidden; Second factor required; Module disabled */
+            /** @description Forbidden; Second factor required; Module disabled; Subscription required */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -43170,7 +43170,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Forbidden; Module disabled */
+            /** @description Forbidden; Module disabled; Subscription required */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -43332,7 +43332,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Forbidden; Module disabled */
+            /** @description Forbidden; Module disabled; Subscription required */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -43488,7 +43488,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Forbidden; Module disabled */
+            /** @description Forbidden; Module disabled; Subscription required */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -43663,7 +43663,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Forbidden; Module disabled */
+            /** @description Forbidden; Module disabled; Subscription required */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -45228,7 +45228,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Forbidden; Second factor required; Module disabled */
+            /** @description Forbidden; Second factor required; Module disabled; Subscription required */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -52945,7 +52945,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Forbidden; Module disabled */
+            /** @description Forbidden; Module disabled; Subscription required */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -53078,7 +53078,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Forbidden; Module disabled */
+            /** @description Forbidden; Module disabled; Subscription required */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -53234,7 +53234,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Forbidden; Module disabled */
+            /** @description Forbidden; Module disabled; Subscription required */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -53334,7 +53334,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Forbidden; Module disabled */
+            /** @description Forbidden; Module disabled; Subscription required */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -53490,7 +53490,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Forbidden; Module disabled */
+            /** @description Forbidden; Module disabled; Subscription required */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -53637,7 +53637,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Forbidden; Module disabled */
+            /** @description Forbidden; Module disabled; Subscription required */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -53756,7 +53756,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Forbidden; Module disabled */
+            /** @description Forbidden; Module disabled; Subscription required */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -53898,7 +53898,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Forbidden; Module disabled */
+            /** @description Forbidden; Module disabled; Subscription required */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -54070,7 +54070,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Forbidden; Module disabled */
+            /** @description Forbidden; Module disabled; Subscription required */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -55594,7 +55594,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Forbidden; Second factor required; Module disabled */
+            /** @description Forbidden; Second factor required; Module disabled; Subscription required */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -55709,7 +55709,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Forbidden; Second factor required; Module disabled */
+            /** @description Forbidden; Second factor required; Module disabled; Subscription required */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -55836,7 +55836,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Forbidden; Second factor required; Module disabled */
+            /** @description Forbidden; Second factor required; Module disabled; Subscription required */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -55965,7 +55965,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Forbidden; Second factor required; Module disabled */
+            /** @description Forbidden; Second factor required; Module disabled; Subscription required */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -56091,7 +56091,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Forbidden; Second factor required; Module disabled */
+            /** @description Forbidden; Second factor required; Module disabled; Subscription required */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -56210,7 +56210,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Forbidden; Second factor required; Module disabled */
+            /** @description Forbidden; Second factor required; Module disabled; Subscription required */
             403: {
                 headers: {
                     [name: string]: unknown;

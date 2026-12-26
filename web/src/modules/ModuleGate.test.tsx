@@ -122,7 +122,7 @@ describe('module gating', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(text('ui.modules.api_disabled'));
   });
 
-  it('shows the read-only message when the API answers 403 module_read_only', async () => {
+  it('shows the read-only message when the API answers 403 entitlement_required', async () => {
     stubApi({ enabled: true, read_only: false });
     render(<App />);
     await screen.findByRole('link', { name: /Recipes/ });
@@ -131,7 +131,7 @@ describe('module gating', () => {
       vi
         .fn()
         .mockResolvedValue(
-          json({ code: 'module_read_only', status: 403, title: 'Read only', type: 'x' }, 403),
+          json({ code: 'entitlement_required', status: 403, title: 'Read only', type: 'x' }, 403),
         ),
     );
     await expect(apiFetch('/v1/x', { method: 'POST', body: {} })).rejects.toThrow();

@@ -311,7 +311,7 @@ describe('StartBatchForm', () => {
 
   it.each([
     { code: 'forbidden', message: 'Denied' },
-    { code: 'module_read_only', message: 'Read only' },
+    { code: 'entitlement_required', message: 'Read only' },
   ] as const)('maps a submit 403 $code response to $message', async ({ code, message }) => {
     const error = await apiErrorFromResponse(
       Response.json(

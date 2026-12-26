@@ -99,7 +99,7 @@ export function ModuleWriteButton({ moduleId, onClick, children }: ModuleWriteBu
   );
 }
 
-/** Alert for a 403 `module_disabled` or `module_read_only` answer to a write. */
+/** Alert for a 403 `module_disabled` or `entitlement_required` answer to a write. */
 export function ModuleNotice() {
   const { notice, dismiss } = useModuleNotice();
   const disabled = useText('ui.modules.api_disabled');
