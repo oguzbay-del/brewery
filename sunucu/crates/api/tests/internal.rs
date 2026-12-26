@@ -6,11 +6,19 @@ mod support;
 
 use std::sync::Arc;
 
-use api::{internal::InternalConfig, redis_client::Redis};
+use api::{
+    auth::session::{ClientKind, SessionStore},
+    internal::InternalConfig,
+    redis_client::Redis,
+};
 use axum::{body::Body, http::StatusCode};
+use chrono::{Duration, Utc};
 use serde_json::{Value, json};
 use sqlx::PgPool;
-use support::{FakeAuth, Reply, config, insert_user, insert_workspace, req, send, state_with};
+use support::{
+    FakeAuth, Reply, app_pool, config, insert_user, insert_workspace, redis_url, req, send,
+    state_with,
+};
 use uuid::Uuid;
 
 const TOKEN: &str = "proxy-secret";
@@ -25,6 +33,10 @@ struct World {
 }
 
 async fn world(pool: PgPool, internal: bool) -> World {
+    world_with(pool, internal, Redis::disabled()).await
+}
+
+async fn world_with(pool: PgPool, internal: bool, redis: Redis) -> World {
     let (ws, user, member) = (Uuid::now_v7(), Uuid::now_v7(), Uuid::now_v7());
     insert_workspace(&pool, ws).await;
     insert_user(&pool, user).await;
@@ -37,7 +49,7 @@ async fn world(pool: PgPool, internal: bool) -> World {
         .unwrap();
     let auth = Arc::new(FakeAuth::default());
     auth.add(user, ws, &["support.grant", "recipe.view"]);
-    let mut state = state_with(&pool, Redis::disabled(), auth, config("postgres://unused")).await;
+    let mut state = state_with(&pool, redis, auth, config("postgres://unused")).await;
     if internal {
         state = state.with_internal(InternalConfig::new(TOKEN));
     }
@@ -518,4 +530,112 @@ async fn panel_operations(pool: PgPool) {
     )
     .await;
     assert_eq!(r.status, StatusCode::NOT_FOUND);
+}
+
+/// Inserts an open web session with a random token hash and returns the hash.
+async fn open_session(pool: &PgPool, user: Uuid) -> Vec<u8> {
+    let hash = [
+        Uuid::now_v7().as_bytes().as_slice(),
+        Uuid::new_v4().as_bytes(),
+    ]
+    .concat();
+    sqlx::query(
+        "INSERT INTO sessions (id, user_id, token_hash, client_kind, expires_at)
+         VALUES ($1, $2, $3, $4, now() + interval '1 day')",
+    )
+    .bind(Uuid::now_v7())
+    .bind(user)
+    .bind(&hash)
+    .bind(ClientKind::Web.as_str())
+    .execute(pool)
+    .await
+    .unwrap();
+    hash
+}
+
+async fn revoke_in_panel(w: &World, ws: Uuid, user: Uuid) -> Reply {
+    panel(
+        w,
+        "POST",
+        &format!("/internal/v1/workspaces/{ws}/users/{user}/sessions/revoke"),
+        Some("ann@company.example"),
+        Some(json!({"reason": "Account takeover report"})),
+    )
+    .await
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn a_session_that_the_panel_closes_leaves_the_cache(pool: PgPool) {
+    let redis = Redis::connect_lazy(&redis_url()).unwrap();
+    let w = world_with(pool.clone(), true, redis.clone()).await;
+    staff(&pool, "ann@company.example", "support").await;
+    let store = SessionStore::new(app_pool(&pool).await, redis);
+    let hash = open_session(&pool, w.user).await;
+    // The first lookup puts the record in the cache.
+    let record = store.lookup(&hash).await.unwrap().unwrap();
+    assert!(record.is_active(Utc::now()));
+
+    let r = revoke_in_panel(&w, w.ws, w.user).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+
+    let record = store.lookup(&hash).await.unwrap();
+    assert!(record.is_none_or(|r| !r.is_active(Utc::now())));
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn activity_does_not_cache_a_closed_session_again(pool: PgPool) {
+    let redis = Redis::connect_lazy(&redis_url()).unwrap();
+    let w = world_with(pool.clone(), true, redis.clone()).await;
+    let store = SessionStore::new(app_pool(&pool).await, redis);
+    let hash = open_session(&pool, w.user).await;
+    let record = store.lookup(&hash).await.unwrap().unwrap();
+    // The row closes while the record is still in the cache.
+    sqlx::query("UPDATE sessions SET revoked_at = now() WHERE token_hash = $1")
+        .bind(&hash)
+        .execute(&pool)
+        .await
+        .unwrap();
+
+    let touched = store
+        .touch(&record, &hash, Utc::now() + Duration::minutes(2))
+        .await;
+    assert!(touched.revoked_at.is_some());
+    let cached = store.lookup(&hash).await.unwrap();
+    assert!(cached.is_none_or(|r| r.revoked_at.is_some()));
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn the_panel_closes_sessions_of_members_of_the_workspace_only(pool: PgPool) {
+    let w = world(pool.clone(), true).await;
+    staff(&pool, "ann@company.example", "support").await;
+    let (other_ws, outsider) = (Uuid::now_v7(), Uuid::now_v7());
+    insert_workspace(&pool, other_ws).await;
+    insert_user(&pool, outsider).await;
+    sqlx::query("INSERT INTO workspace_members (id, workspace_id, user_id) VALUES ($1, $2, $3)")
+        .bind(Uuid::now_v7())
+        .bind(other_ws)
+        .bind(outsider)
+        .execute(&pool)
+        .await
+        .unwrap();
+    open_session(&pool, outsider).await;
+
+    let r = revoke_in_panel(&w, w.ws, outsider).await;
+    assert_eq!(r.status, StatusCode::NOT_FOUND, "{}", r.body);
+    assert_eq!(
+        count(
+            &pool,
+            "SELECT count(*) FROM sessions WHERE revoked_at IS NULL"
+        )
+        .await,
+        1
+    );
+    assert_eq!(
+        count(
+            &pool,
+            "SELECT count(*) FROM audit_log WHERE action = 'session.revoke'"
+        )
+        .await,
+        0
+    );
 }

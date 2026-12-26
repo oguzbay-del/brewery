@@ -32,6 +32,7 @@ use uuid::Uuid;
 
 use crate::{
     AppState,
+    auth::session::SessionStore,
     error::{ApiError, ApiJson, ApiQuery, ApiResult, ErrorCode, FieldIssue},
 };
 
@@ -599,21 +600,26 @@ async fn sessions_revoke(
 ) -> ApiResult<Json<Value>> {
     let why = reason(b.reason.as_deref())?;
     let mut tx = staff_tx(&state, ws, Some(user)).await?;
-    let member: Option<i32> =
-        sqlx::query_scalar("SELECT 1 FROM workspace_members WHERE user_id = $1")
-            .bind(user)
-            .fetch_optional(&mut *tx)
-            .await?;
+    // The user context also shows the user's memberships in other workspaces, so the filter
+    // names the workspace. A disabled member stays in: closing their sessions is safe.
+    let member: Option<i32> = sqlx::query_scalar(
+        "SELECT 1 FROM workspace_members
+         WHERE workspace_id = $1 AND user_id = $2 AND deleted_at IS NULL",
+    )
+    .bind(ws)
+    .bind(user)
+    .fetch_optional(&mut *tx)
+    .await?;
     if member.is_none() {
         return Err(ApiError::new(ErrorCode::NotFound));
     }
-    let n = sqlx::query(
-        "UPDATE sessions SET revoked_at = now() WHERE user_id = $1 AND revoked_at IS NULL",
+    let hashes: Vec<Vec<u8>> = sqlx::query_scalar(
+        "UPDATE sessions SET revoked_at = now() WHERE user_id = $1 AND revoked_at IS NULL \
+         RETURNING token_hash",
     )
     .bind(user)
-    .execute(&mut *tx)
-    .await?
-    .rows_affected();
+    .fetch_all(&mut *tx)
+    .await?;
     panel::record_action(
         &mut tx,
         ws,
@@ -637,7 +643,12 @@ async fn sessions_revoke(
     )
     .await?;
     tx.commit().await?;
-    Ok(Json(json!({"revoked": n})))
+    // The cache answers before the database, so the closed sessions must leave it.
+    let sessions = SessionStore::new(state.db.clone(), state.redis.clone());
+    for hash in &hashes {
+        sessions.forget(hash).await;
+    }
+    Ok(Json(json!({"revoked": hashes.len()})))
 }
 
 /// Replaces the data key of a device with a random one. The old key stops working. The new key

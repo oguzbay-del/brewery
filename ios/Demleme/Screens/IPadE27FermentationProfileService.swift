@@ -14,6 +14,7 @@ struct FermentationProfileStep: Identifiable, Equatable, Sendable {
     let temperatureC: Double?
     let durationHours: Double?
     let kind: String?
+    var rampMinutes: Double?
 }
 
 struct FermentationProfileDetail: Identifiable, Equatable, Sendable {
@@ -36,19 +37,28 @@ struct FermentationProfileStepInput: Sendable, Equatable {
     let temperatureC: Double?
     let durationHours: Double?
     let kind: String?
+    let rampMinutes: Double?
 
     init(step: FermentationProfileStep) {
         self.name = step.name
         self.temperatureC = step.temperatureC
         self.durationHours = step.durationHours
         self.kind = step.kind
+        self.rampMinutes = step.rampMinutes
     }
 
-    init(name: String, temperatureC: Double?, durationHours: Double?, kind: String?) {
+    init(
+        name: String,
+        temperatureC: Double?,
+        durationHours: Double?,
+        kind: String?,
+        rampMinutes: Double? = nil
+    ) {
         self.name = name
         self.temperatureC = temperatureC
         self.durationHours = durationHours
         self.kind = kind
+        self.rampMinutes = rampMinutes
     }
 }
 
@@ -104,6 +114,7 @@ struct LiveFermentationProfileService: FermentationProfileService {
         .init(
             duration_min: (step.durationHours ?? 0) * 60,
             name: step.name,
+            ramp_min: step.rampMinutes,
             temp_c: step.temperatureC ?? 0
         )
     }
@@ -296,6 +307,7 @@ private struct StepDTO: Decodable {
     let name: String?
     let tempC: Double?
     let durationMin: Double?
+    let rampMin: Double?
 
     var step: FermentationProfileStep {
         FermentationProfileStep(
@@ -303,7 +315,8 @@ private struct StepDTO: Decodable {
             name: name ?? "",
             temperatureC: tempC,
             durationHours: durationMin.map { $0 / 60 },
-            kind: nil
+            kind: nil,
+            rampMinutes: rampMin
         )
     }
 }
