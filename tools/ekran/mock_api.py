@@ -168,6 +168,14 @@ VESSELS = [{
     ("Fermenter 4", "FV-4", "fermenter", 500, "dirty")])]
 
 
+# The brew day runs now, so the timer of the running step shows time that is left.
+REAL_NOW = dt.datetime.now(dt.timezone.utc).replace(second=0, microsecond=0)
+
+
+def clock(minutes):
+    return (REAL_NOW + dt.timedelta(minutes=minutes)).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
 def steps(batch):
     names = [("mash", "Mash in at 66 °C"), ("mash_step", "Mash out at 76 °C"), ("transfer", "Lauter and sparge"),
              ("boil", "Boil, 60 min"), ("boil", "Hop addition: Cascade"), ("boil", "Whirlpool"),
@@ -176,11 +184,12 @@ def steps(batch):
     out = []
     for n, (kind, name) in enumerate(names):
         status = "done" if n < done else ("running" if n == done else "pending")
+        start = (n - done) * 60 - 20
         out.append({
             "id": uid(1000 + batch * 20 + n), "batch_id": batch_id(batch), "position": n, "kind": kind,
-            "name": name, "status": status, "planned_start_at": at(0, n), "planned_end_at": at(0, n + 1),
-            "actual_start_at": at(0, n) if status != "pending" else None,
-            "actual_end_at": at(0, n + 1) if status == "done" else None,
+            "name": name, "status": status, "planned_start_at": clock(start), "planned_end_at": clock(start + 60),
+            "actual_start_at": clock(start) if status != "pending" else None,
+            "actual_end_at": clock(start + 60) if status == "done" else None,
             "input_source": None, "payload": {}, "timers": [], "version": 1,
         })
     return out
@@ -359,9 +368,17 @@ def routes():
 GET = routes()
 
 
+SCAN_TANK = {"kind": "vessel", "id": uid(300), "label": "FV-1", "scan_code_id": uid(900), "actions": ["view"],
+             "vessel": {k: VESSELS[0][k] for k in ("id", "code", "name", "kind", "capacity_l", "cleaning_status")}}
+
+
 def post_answer(path):
+    if path == f"{W}/scan/resolve":
+        return SCAN_TANK
     if path.endswith("/calculate") and "/recipe-versions/" in path:
-        return WATER_RESULT
+        version = path.split("/")[-2]
+        spec = next((x for i, x in enumerate(RECIPE_SPECS) if version_id(i) == version), RECIPE_SPECS[0])
+        return {**calc(spec), **WATER_RESULT}
     if path.endswith("/cost"):
         return COST
     return None

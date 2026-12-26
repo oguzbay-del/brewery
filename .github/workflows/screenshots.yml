@@ -105,7 +105,15 @@ jobs:
             | sed "s/^/::warning::$DEVICE /" || true
           grep -v '^200' "$RUNNER_TEMP/requests.log" | sed -E 's/^([0-9]+) ([A-Z]+) /\1 \2 /' | sort | uniq -c | head -5 \
             | sed "s/^/::notice::$DEVICE miss /" || true
+          # First lines of a crash of the app, if there is one.
+          for report in "$HOME"/Library/Logs/DiagnosticReports/Demleme-*.ips; do
+            [ -f "$report" ] || continue
+            python3 -I ../tools/ekran/crash.py "$report" | sed "s/^/::warning::$DEVICE crash /"
+            break
+          done
           find "$out" -name '*.png' -exec sips -Z 2000 {} \; >/dev/null
+          # A landscape iPad picture is stored as portrait pixels.
+          if [ "$DEVICE" = ipad ]; then find "$out" -name '*.png' -exec sips -r 270 {} \; >/dev/null; fi
           exit "$status"
       - uses: actions/upload-artifact@v7
         if: always()

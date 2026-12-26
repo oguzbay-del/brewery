@@ -43,12 +43,15 @@ final class ShowcaseScreenshotUITests: XCTestCase {
     private func capturePad() {
         shoot("01-ana-sayfa", launch(tab: "home"))
         shoot("02-bugun", launch(tab: "ipad.today"))
-        workspacePane("03-uretim-panosu", pane: "e09")
+        workspacePane("03-uretim-panosu", title: language == "tr" ? "Üretim panosu" : "Production board")
         recipe("04-tarif-listesi", editor: "05-tarif-editoru")
         shoot("06-su-ve-mash-ph", launch(tab: "ipad.waterMash"))
         brewDay("07-demleme-gunu")
         fermentation("08-fermantasyon")
-        workspacePane("09-stok", pane: "e07")
+        workspacePane(
+            "09-stok",
+            title: language == "tr" ? "Stok ve alışveriş listesi" : "Inventory and shopping list"
+        )
         shoot("10-takvim", launch(tab: "ipad.calendar"))
     }
 
@@ -60,7 +63,7 @@ final class ShowcaseScreenshotUITests: XCTestCase {
         recipe("04-tarif-listesi", editor: "05-tarif-okuyucu")
         more("06-su-ve-mash-ph", row: "e12")
         brewDay("07-demleme-gunu")
-        fermentation("08-fermantasyon")
+        tankFermentation("08-fermantasyon")
         more("09-stok", row: "e07")
         more("10-takvim", row: "e32")
     }
@@ -108,6 +111,7 @@ final class ShowcaseScreenshotUITests: XCTestCase {
             alert.buttons.element(boundBy: alert.buttons.count - 1).tap()
         }
         _ = app.activityIndicators.firstMatch.waitForNonExistence(timeout: 10)
+        XCTAssertEqual(app.state, .runningForeground, "The app is not open for \(name)")
         let data = XCUIScreen.main.screenshot().pngRepresentation
         XCTAssertNoThrow(try data.write(to: folder.appendingPathComponent("\(name).png")))
     }
@@ -146,11 +150,30 @@ final class ShowcaseScreenshotUITests: XCTestCase {
         shoot(name, app)
     }
 
-    /// A pane of the iPad brewing workspace (E01-E10).
+    /// The iPhone opens the fermentation readings from a scanned tank code.
     @MainActor
-    private func workspacePane(_ name: String, pane: String) {
+    private func tankFermentation(_ name: String) {
+        let app = launch(tab: "home")
+        let field = element("scan.code_field", in: app)
+        if field.waitForExistence(timeout: 10) {
+            field.tap()
+            field.typeText("FV-1")
+        }
+        tap("scan.resolve", in: app)
+        tap("scan.short.measure", in: app)
+        shoot(name, app)
+    }
+
+    /// A pane of the iPad brewing workspace (E01-E10), selected by its row title.
+    @MainActor
+    private func workspacePane(_ name: String, title: String) {
         let app = launch(tab: "ipad.brewing")
-        tap("ipad.screen.\(pane)", in: app)
+        let row = app.cells.staticTexts[title].firstMatch
+        if row.waitForExistence(timeout: 10) {
+            row.tap()
+        } else {
+            XCTFail("No row \(title)\n\(app.debugDescription)")
+        }
         shoot(name, app)
     }
 }
