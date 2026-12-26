@@ -118,6 +118,10 @@ struct ContentView: View {
             }
         }
         .task {
+            #if DEBUG
+            // Screenshot UI tests open one tab or iPad route directly.
+            if let tab = ProcessInfo.processInfo.environment["GRISTORA_UITEST_TAB"] { tabRaw = tab }
+            #endif
             ensureSignInStore()
             // A shared device starts without a session, so there is nothing to read.
             if !session.isSignedOut { await reload() }
