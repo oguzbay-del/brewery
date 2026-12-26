@@ -99,7 +99,7 @@ Sahibin WIF komutu için iki not:
 
 **Tek liste:** `altyapi/terraform/sirlar.json`. Terraform her sır için Secret Manager'da boş kap açar (`<önek><id>`, önek `demleme-<env>-<us|uk>-`); `altyapi/scripts/gcp-sirlar.sh` aynı listeden değerleri okur ve Kubernetes Secret'larına yazar. Liste podların okuduğu her Secret anahtarını kapsar; `test_betikler.py` (`SirListesiTest`) bunu, Terraform köklerinin listeyi okuduğunu ve betiğin türetilen anahtarları kurduğunu denetler. Değer depoya, Terraform durumuna ya da komut satırına girmez (tek istisna: `app_migrate` kullanıcısı açılırken `gcloud sql users create --password`; Cloud Shell tek kullanıcılıdır).
 
-- **Zorunlu (dev için):** `app-api-password`, `app-worker-password`, `migrate-db-password`, `internal-proxy-token`. Önerilen: `csrf-hmac-key` (en az 16 karakter; yoksa her pod kendi rastgele anahtarını üretir).
+- **Zorunlu (dev için):** `app-api-password`, `app-worker-password`, `migrate-db-password`, `internal-proxy-token`, `csrf-hmac-key` (en az 16 karakter; bütün pod'lar aynı anahtarı kullanır).
 - **İsteğe bağlı:** `provider-token-key`, `brew-package-key`, `google-client-secret`, `apple-private-key`, `s3-access-key`, `s3-secret-key`, `github-*`, `apns-*`, `paddle-*`, `sentry-dsn`, `oauth2-proxy-*` (yoksa destek paneli başlamaz), `github-app-key`, `apns-key`, `tls-crt` ve `tls-key` (kenar sertifikası; test ve canlıda gerekli, › 6.10).
 - **Türetilen (Secret Manager'da yok):** `DATABASE_URL` (`app_api`), `WORKER_DATABASE_URL` (`app_worker`), `MIGRATE_DATABASE_URL` (`app_migrate`): Cloud SQL özel IP'si, `sslmode=require` (Cloud SQL `ENCRYPTED_ONLY`; sunucunun `sqlx` paketi `tls-rustls` ile derlenir). `REDIS_URL`: `redis://:<AUTH>@<host>:6379/0` (AUTH `gcloud redis instances get-auth-string` ile okunur; ayrı Secret Manager kabı yok). Redis TLS açıksa `rediss://` olur ve `REDIS_CA_CERT` (örneğin CA'ları, PEM) eklenir.
 - **Kubernetes Secret'ları:** `demleme-dis-servisler`, `demleme-migrate`, `demleme-oauth2-proxy`, `demleme-github`, `demleme-apns`, `demleme-kenar-tls` (anahtarları olmayan Secret açılmaz). Betik sunucu tarafı apply kullanır: değer `last-applied-configuration` ek açıklamasına girmez.
@@ -229,7 +229,7 @@ Seçenek 2 için aynı 2. ve 3. adımlar `SA=<AJAN_SA>` ile çalışır; 1., 4. 
 5. Bu değişiklik main'e girince `gcp-plan` (`env=dev`): beklenen yaklaşık 75 ekleme, 0 değişiklik, 0 silme; Redis `transit_encryption_mode = DISABLED`, kümede `gateway_api_config`.
 6. `gcp-apply` (`env=dev`, `confirm=apply-dev`), `gcp-dev` onayı. İş sonunda `terraform output` yazar; çıktıyı `cikti.json` olarak kaydetmek için Cloud Shell'de `terraform output -json` ya da değerleri elle kullan.
 7. `gcp-images` (`env=dev`): main SHA'sı için 6 imaj.
-8. Secret Manager değerleri (› 5): en az `app-api-password`, `app-worker-password`, `migrate-db-password`, `internal-proxy-token`; önerilen `csrf-hmac-key`.
+8. Secret Manager değerleri (› 5): en az `app-api-password`, `app-worker-password`, `migrate-db-password`, `internal-proxy-token`, `csrf-hmac-key`.
 9. `altyapi/scripts/gcp-sirlar.sh --project <PROJE>` (kuru), sonra `--yes`: `app_migrate` kullanıcısı ve Secret'lar.
 10. `altyapi/scripts/gcp-dagit.sh --tag <sha> --project <PROJE>` (kuru), sonra `--yes`: göç Job'ı ve 5 Deployment.
 11. Duman testi (› 1, adım 9). Gateway IP'sinin hazır olması birkaç dakika sürer.

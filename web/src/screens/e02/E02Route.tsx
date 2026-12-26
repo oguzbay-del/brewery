@@ -368,6 +368,8 @@ function DraftPanel({ workspaceId, recipeId, text, onChanged }: DraftPanelProps)
           />
           {permission === 'allowed' && (
             <TargetAdjustPanel
+              // The panel holds the version that it loaded. A save in the editor makes that old.
+              key={savedEtag?.key === key ? savedEtag.etag : current.etag}
               workspaceId={workspaceId}
               versionId={current.version.id}
               onSaved={() => {

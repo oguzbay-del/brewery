@@ -34,6 +34,8 @@ final class BrewDayStore {
     private(set) var isBusy = false
     /// Readings entered on this screen, newest first.
     private(set) var recorded: [BrewDayMeasurement] = []
+    /// Ids of waiting readings that the server refused. The list shows them as not saved.
+    private(set) var rejected: Set<String> = []
     /// Pause and extra time of the running step (device only).
     private(set) var timerState: BrewDayTimerState?
 
@@ -194,6 +196,7 @@ final class BrewDayStore {
         guard !isSending else { return }
         isSending = true
         defer { isSending = false }
+        var stepRefused = false
         // The token of another user must not send the writes of this user.
         while let write = pending.first, local.isCurrentUser {
             do {
@@ -202,10 +205,23 @@ final class BrewDayStore {
                 // A lost connection, a closed session or a busy server: the write waits.
                 guard APIError.isFinalRefusal(error) else { return }
                 // The server refused the write; a repeat cannot succeed.
-                if case .measurement = write { notice = .measurementFailed } else { notice = .stepFailed }
+                if case let .measurement(measurement) = write {
+                    notice = .measurementFailed
+                    rejected.insert(measurement.id)
+                    if !recorded.contains(where: { $0.id == measurement.id }) { recorded.insert(measurement, at: 0) }
+                } else {
+                    notice = .stepFailed
+                    stepRefused = true
+                }
             }
             pending.removeFirst()
             local.savePending(pending, batchID: batchID)
+        }
+        // A refused step change is still on the screen. The server steps replace it.
+        if stepRefused, let fresh = try? await service.steps(batchID: batchID) {
+            steps = fresh
+            for case let .step(change) in pending { applyLocally(change) }
+            saveSnapshot()
         }
     }
 

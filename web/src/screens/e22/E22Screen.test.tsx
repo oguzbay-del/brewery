@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { E22Screen } from './E22Screen';
 import type { E22CipRecord, E22PackageRecord, E22ScreenProps, E22Text } from './E22Screen';
@@ -163,6 +163,27 @@ describe('E22Screen', () => {
     );
     expect(onCipRunCreated).toHaveBeenCalledTimes(1);
     expect(onCipRunCreated).toHaveBeenCalledWith(run);
+  });
+
+  it('sends the same key again when the server did not answer', async () => {
+    vi.mocked(createCipRun).mockReset();
+    vi.mocked(createCipRun).mockRejectedValue(new TypeError('offline'));
+    setup({ workspaceId: 'ws-1', cipTarget: { kind: 'container', id: 'c-1' } });
+    fireEvent.change(screen.getByLabelText('t-program'), { target: { value: 'caustic-rinse' } });
+    fireEvent.click(screen.getByRole('radio', { name: 't-pass' }));
+    fireEvent.change(screen.getByLabelText('t-started'), { target: { value: '2026-01-01T00:00' } });
+    fireEvent.change(screen.getByLabelText('t-ended'), { target: { value: '2026-01-01T00:30' } });
+    const submit = () => fireEvent.click(screen.getByRole('button', { name: 't-submit' }));
+
+    submit();
+    await waitFor(() => expect(createCipRun).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.getByRole('button', { name: 't-submit' })).toBeEnabled());
+    submit();
+    await waitFor(() => expect(createCipRun).toHaveBeenCalledTimes(2));
+
+    const [first, second] = vi.mocked(createCipRun).mock.calls;
+    expect(first?.[2]?.idempotencyKey).toBeTruthy();
+    expect(second?.[2]?.idempotencyKey).toBe(first?.[2]?.idempotencyKey);
   });
 
   it('does not submit and shows errors when required fields are empty', () => {

@@ -68,6 +68,8 @@ protocol PackageDefinitionsServicing: Sendable {
 final class PackageDefinitionsStore {
     private(set) var state: DeliveryScreenState<PackageDefinitionsModel> = .loading
     private(set) var isSaving = false
+    /// True when the last write failed. The lists stay on the screen.
+    private(set) var saveFailed = false
     var selectedContainerID: String?
 
     @ObservationIgnored private let service: any PackageDefinitionsServicing
@@ -113,6 +115,7 @@ final class PackageDefinitionsStore {
     func savePackageType(_ draft: PackageTypeDraft) async -> Bool {
         guard draft.canSave else { return false }
         isSaving = true
+        saveFailed = false
         defer { isSaving = false }
         do {
             let created = try await service.createPackageType(draft)
@@ -121,7 +124,7 @@ final class PackageDefinitionsStore {
             publish()
             return true
         } catch {
-            fail(error)
+            saveFailed = !(error is CancellationError)
             return false
         }
     }
@@ -130,6 +133,7 @@ final class PackageDefinitionsStore {
     func createContainer(_ draft: ContainerCreateDraft) async -> Bool {
         guard draft.canSave else { return false }
         isSaving = true
+        saveFailed = false
         defer { isSaving = false }
         do {
             let created = try await service.createContainer(draft)
@@ -139,7 +143,7 @@ final class PackageDefinitionsStore {
             publish()
             return true
         } catch {
-            fail(error)
+            saveFailed = !(error is CancellationError)
             return false
         }
     }
@@ -148,6 +152,7 @@ final class PackageDefinitionsStore {
     func fillContainer(_ draft: ContainerFillDraft) async -> Bool {
         guard draft.canSave else { return false }
         isSaving = true
+        saveFailed = false
         defer { isSaving = false }
         do {
             let updated = try await service.fillContainer(draft)
@@ -160,7 +165,7 @@ final class PackageDefinitionsStore {
             publish()
             return true
         } catch {
-            fail(error)
+            saveFailed = !(error is CancellationError)
             return false
         }
     }
@@ -220,6 +225,12 @@ struct PackageDefinitionsScreen: View {
                     )
                 ) { model in
                     lists(model)
+                }
+                if store.saveFailed {
+                    Callout(
+                        tone: .error,
+                        title: DeliveryText(key: "packages.save_failed", fallback: "Could not save").localized()
+                    )
                 }
                 editor
             }

@@ -47,7 +47,7 @@ describe('onModuleError', () => {
   });
 
   it('calls the listener with "read_only"', async () => {
-    stubFetch(moduleProblem('module_read_only'));
+    stubFetch(moduleProblem('entitlement_required'));
 
     const listener = vi.fn();
     subscribe(listener);

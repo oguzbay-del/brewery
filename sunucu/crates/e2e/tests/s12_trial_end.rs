@@ -104,9 +104,8 @@ async fn business_trial_container_read_is_available() {
         .unwrap();
     assert_eq!(response.status(), StatusCode::FORBIDDEN);
     let problem: Value = response.json().await.unwrap();
-    // The contract only defines `module_disabled` for blocked module writes; a read-only
-    // module rejects writes with the same code as a disabled one (sozlesme/openapi).
-    assert_eq!(problem["code"], "module_disabled");
+    // A read-only module rejects writes with `entitlement_required` (ADR-0008, ADR-0015).
+    assert_eq!(problem["code"], "entitlement_required");
 
     let after_denied_write = assert_production_state(&ctx, &owner, id, true).await;
     assert_eq!(after_denied_write, before_expiry);

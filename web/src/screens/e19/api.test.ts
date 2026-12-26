@@ -70,7 +70,7 @@ describe('getOperatorToday', () => {
   });
 
   it('propagates a 403 error from the client', async () => {
-    const error = Object.assign(new Error('HTTP 403 (module_read_only)'), { status: 403 });
+    const error = Object.assign(new Error('HTTP 403 (entitlement_required)'), { status: 403 });
     mockFetch.mockImplementationOnce(() => Promise.reject(error));
 
     await expect(getOperatorToday('ws-1', '2026-12-06')).rejects.toBe(error);

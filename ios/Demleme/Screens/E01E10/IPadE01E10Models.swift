@@ -167,7 +167,6 @@ enum IPadScreenFailure: Error, Equatable, Sendable {
         switch apiError.status {
         case 401: return .signInRequired
         case 403: return .forbidden
-        case 404: return .forbidden
         default: return .request(requestID: apiError.requestId)
         }
     }

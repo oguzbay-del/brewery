@@ -28,6 +28,8 @@ export interface PaperTransferLabels {
   actionError: string;
   stale: string;
   invalidRange: string;
+  reason: string;
+  reasonRequired: string;
   unknownStatus: string;
   statuses: Record<StepStatus, string>;
 }
@@ -99,7 +101,9 @@ export function PaperTransfer({
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState<LoadState | null>(null);
   const [pendingStep, setPendingStep] = useState<string | null>(null);
-  const [notice, setNotice] = useState<'error' | 'stale' | null>(null);
+  const [notice, setNotice] = useState<'error' | 'stale' | 'reason' | null>(null);
+  // Set when the server says that the batch is completed and the correction needs a reason.
+  const [reason, setReason] = useState<{ key: string; text: string } | null>(null);
   const [invalidStep, setInvalidStep] = useState<string | null>(null);
   const key = JSON.stringify([workspaceId, batchId, attempt]);
   const latestKey = useRef(key);
@@ -193,6 +197,7 @@ export function PaperTransfer({
         actual_start_at: actualStart,
         actual_end_at: actualEnd,
         status: edit.status,
+        ...(reason?.key === ready.key && reason.text.trim() ? { reason: reason.text.trim() } : {}),
       });
       setState((valueState) =>
         valueState?.key === requestKey && valueState.status === 'ready'
@@ -212,7 +217,12 @@ export function PaperTransfer({
       );
     } catch (error) {
       if (latestKey.current !== requestKey) return;
-      setNotice(error instanceof StaleVersionError ? 'stale' : 'error');
+      if (error instanceof ApiError && error.errors.some((issue) => issue.field === '/reason')) {
+        setReason((value) => (value?.key === requestKey ? value : { key: requestKey, text: '' }));
+        setNotice('reason');
+      } else {
+        setNotice(error instanceof StaleVersionError ? 'stale' : 'error');
+      }
     } finally {
       if (latestKey.current === requestKey) setPendingStep(null);
     }
@@ -234,6 +244,18 @@ export function PaperTransfer({
           {!canRecord && <Callout tone="warning" title={labels.readOnly} />}
           {notice === 'error' && <Callout tone="error" title={labels.actionError} />}
           {notice === 'stale' && <Callout tone="warning" title={labels.stale} action={retry} />}
+          {notice === 'reason' && <Callout tone="warning" title={labels.reasonRequired} />}
+          {reason?.key === ready.key && (
+            <label>
+              {labels.reason}{' '}
+              <input
+                type="text"
+                maxLength={500}
+                value={reason.text}
+                onChange={(event) => setReason({ key: reason.key, text: event.target.value })}
+              />
+            </label>
+          )}
         </>
       )}
       {/* Not in the ready block: a new read of the steps must not remove the upload preview. */}

@@ -381,6 +381,8 @@ function ContainersForWorkspace({ workspaceId }: { workspaceId: string }) {
   const [more, setMore] = useState<Container[]>([]);
   const [moreCursor, setMoreCursor] = useState<string | null | undefined>(undefined);
   const [reload, setReload] = useState(0);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [moreFailed, setMoreFailed] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [detailId, setDetailId] = useState<string | null>(null);
   const [paper, setPaper] = useState<PaperSize>('a4');
@@ -402,6 +404,8 @@ function ContainersForWorkspace({ workspaceId }: { workspaceId: string }) {
         if (controller.signal.aborted) return;
         setMore([]);
         setMoreCursor(undefined);
+        setLoadingMore(false);
+        setMoreFailed(false);
         setCounts(data.status_counts);
         setPage({ key, state: 'ready', data });
       },
@@ -479,16 +483,21 @@ function ContainersForWorkspace({ workspaceId }: { workspaceId: string }) {
   const nextCursor = moreCursor === undefined ? (data?.next_cursor ?? null) : moreCursor;
 
   const showMore = (): void => {
-    if (!nextCursor) return;
+    if (!nextCursor || loadingMore) return;
     const requestGeneration = generation.current;
+    setLoadingMore(true);
+    setMoreFailed(false);
     listContainers(workspaceId, { status: filter ?? undefined, cursor: nextCursor }).then(
       (next) => {
         if (requestGeneration !== generation.current) return;
         setMore((existing) => [...existing, ...next.items]);
         setMoreCursor(next.next_cursor ?? null);
+        setLoadingMore(false);
       },
       () => {
-        if (requestGeneration === generation.current) setPage({ key, state: 'error' });
+        if (requestGeneration !== generation.current) return;
+        setLoadingMore(false);
+        setMoreFailed(true);
       },
     );
   };
@@ -701,8 +710,9 @@ function ContainersForWorkspace({ workspaceId }: { workspaceId: string }) {
               </table>
             </div>
           )}
+          {moreFailed && <p role="alert">{failed}</p>}
           {nextCursor && (
-            <button type="button" onClick={showMore}>
+            <button type="button" onClick={showMore} disabled={loadingMore}>
               {moreLabel}
             </button>
           )}

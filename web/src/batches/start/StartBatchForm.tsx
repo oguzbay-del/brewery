@@ -435,5 +435,5 @@ function ShoppingSummary({
 
 function accessError(error: unknown): 'denied' | 'readOnly' | null {
   if (!(error instanceof ApiError) || error.status !== 403) return null;
-  return String(error.code) === 'module_read_only' ? 'readOnly' : 'denied';
+  return error.code === 'entitlement_required' ? 'readOnly' : 'denied';
 }

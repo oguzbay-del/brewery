@@ -228,14 +228,6 @@ struct Basis {
     pack_size: f64,
 }
 
-/// Cells after a starter stage of `litres`, or 0 when the stage is not planned.
-fn stage_cells(planned: bool, from: f64, litres: f64, stir: bool) -> Result<f64, Status> {
-    if !planned {
-        return Ok(0.0);
-    }
-    yeast::cells_starter(from, litres, stir).map_err(|e| from_engine(&e))
-}
-
 /// Starter plan: recommended volumes, DME, cells after each stage and packs needed.
 fn starter_plan(s: &StarterOptions, in_recipe: bool, b: &Basis) -> Result<StarterPlan, Status> {
     let stir = s.stir_plate;
@@ -264,7 +256,7 @@ fn starter_plan(s: &StarterOptions, in_recipe: bool, b: &Basis) -> Result<Starte
         0.0
     };
     let dme_g = |litres: f64| convert::oz_to_g(yeast::dme_oz(convert::l_to_floz(litres), sg));
-    let cells1 = stage_cells(true, b.avail, stage1, stir)?;
+    let cells1 = yeast::cells_starter(b.avail, stage1, stir).map_err(|e| from_engine(&e))?;
     let cells2 = if s.two_stage {
         yeast::cells_sec_starter(cells1, stage2, stir).map_err(|e| from_engine(&e))?
     } else {
@@ -285,10 +277,7 @@ fn starter_plan(s: &StarterOptions, in_recipe: bool, b: &Basis) -> Result<Starte
             if s.two_stage { dme_g(stage2) } else { 0.0 },
         )?,
         stage1_cells_billion: out("starter.stage1_cells_billion", cells1)?,
-        stage2_cells_billion: out(
-            "starter.stage2_cells_billion",
-            stage_cells(false, 0.0, 0.0, stir)? + cells2,
-        )?,
+        stage2_cells_billion: out("starter.stage2_cells_billion", cells2)?,
         pitched_m_per_ml: out(
             "starter.pitched_m_per_ml",
             yeast::est_cells_ml(after, b.wort_ml),

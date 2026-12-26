@@ -87,7 +87,7 @@ struct ModulesStoreTests {
         let store = ModulesStore(service: StubService(result: .success(modules)))
         store.noteWriteError(APIError.problem(code: "module_disabled", status: 403, requestId: nil, title: nil))
         #expect(store.notice == .disabled)
-        store.noteWriteError(APIError.problem(code: "module_read_only", status: 403, requestId: nil, title: nil))
+        store.noteWriteError(APIError.problem(code: "entitlement_required", status: 403, requestId: nil, title: nil))
         #expect(store.notice == .readOnly)
         store.dismissNotice()
         #expect(store.notice == nil)

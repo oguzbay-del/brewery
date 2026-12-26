@@ -24,11 +24,13 @@ enum PaperNotice: Equatable, Sendable {
     case invalidRange
     case stale
     case readOnly
+    case reasonRequired
     case failed
 
     var message: String {
         switch self {
         case .invalidRange: UiText.text("paper_transfer.invalid_range")
+        case .reasonRequired: UiText.text("paper_transfer.reason_required")
         case .stale: UiText.text("paper_transfer.stale")
         case .readOnly: UiText.text("paper_transfer.read_only")
         case .failed: UiText.text("paper_transfer.action_error")
@@ -39,6 +41,8 @@ enum PaperNotice: Equatable, Sendable {
         switch APIError.unwrap(error)?.status {
         case 403: .readOnly
         case 412: .stale
+        // The range is checked before the send, so the server only rejects a missing reason.
+        case 422: .reasonRequired
         default: .failed
         }
     }
@@ -47,9 +51,10 @@ enum PaperNotice: Equatable, Sendable {
 protocol PaperTransferService: Sendable {
     func steps(batchID: String) async throws -> [BrewDayStep]
     /// Writes the paper values of one step (`input_source` = `paper`) with `If-Match`.
-    func save(batchID: String, step: BrewDayStep, edit: PaperStepEdit) async throws -> BrewDayStep
+    /// A completed batch needs a `reason`.
+    func save(batchID: String, step: BrewDayStep, edit: PaperStepEdit, reason: String?) async throws -> BrewDayStep
     /// Closes one step now, without the timer.
-    func complete(batchID: String, step: BrewDayStep, at: Date) async throws -> BrewDayStep
+    func complete(batchID: String, step: BrewDayStep, at: Date, reason: String?) async throws -> BrewDayStep
 }
 
 /// `batchstep_list` and `batchstep_update`.
@@ -63,17 +68,18 @@ struct LivePaperTransferService: PaperTransferService {
         try await brewDay.steps(batchID: batchID)
     }
 
-    func complete(batchID: String, step: BrewDayStep, at: Date) async throws -> BrewDayStep {
-        let change = BrewDayStepChange(stepID: step.id, status: .done, at: at)
+    func complete(batchID: String, step: BrewDayStep, at: Date, reason: String?) async throws -> BrewDayStep {
+        let change = BrewDayStepChange(stepID: step.id, status: .done, at: at, reason: reason)
         return try await brewDay.updateStep(batchID: batchID, change: change, version: step.version)
     }
 
-    func save(batchID: String, step: BrewDayStep, edit: PaperStepEdit) async throws -> BrewDayStep {
+    func save(batchID: String, step: BrewDayStep, edit: PaperStepEdit, reason: String?) async throws -> BrewDayStep {
         let workspaceID = try await PhoneLiveRead.workspaceID(workspace)
         let patch = Components.Schemas.StepPatch(
             actual_end_at: edit.hasEnd ? edit.end : nil,
             actual_start_at: edit.hasStart ? edit.start : nil,
             input_source: "paper",
+            reason: reason,
             status: edit.status.rawValue
         )
         let ifMatch = "\"\(step.version)\""
@@ -100,6 +106,13 @@ final class PaperTransferStore {
     private(set) var isSaving = false
     private(set) var notice: PaperNotice?
     var edits: [String: PaperStepEdit] = [:]
+    /// The server asked for the reason of a correction (completed batch).
+    private(set) var needsReason = false
+    var reason = ""
+    private var sentReason: String? {
+        let text = reason.trimmingCharacters(in: .whitespacesAndNewlines)
+        return text.isEmpty ? nil : text
+    }
 
     @ObservationIgnored private let service: any PaperTransferService
     @ObservationIgnored private let now: @Sendable () -> Date
@@ -123,13 +136,13 @@ final class PaperTransferStore {
             notice = .invalidRange
             return
         }
-        await write(step.id) { try await service.save(batchID: batchID, step: step, edit: edit) }
+        await write(step.id) { try await service.save(batchID: batchID, step: step, edit: edit, reason: sentReason) }
     }
 
     func complete(_ step: BrewDayStep) async {
         guard step.isOpen else { return }
         let time = now()
-        await write(step.id) { try await service.complete(batchID: batchID, step: step, at: time) }
+        await write(step.id) { try await service.complete(batchID: batchID, step: step, at: time, reason: sentReason) }
     }
 
     /// Reads the steps and fills the edit rows; the `kept` rows stay as the user typed them.
@@ -162,6 +175,7 @@ final class PaperTransferStore {
             load = .ready(steps.map { $0.id == saved.id ? saved : $0 })
         } catch {
             notice = .of(error)
+            if notice == .reasonRequired { needsReason = true }
             guard notice == .stale else { return }
             // Only the stale step takes the server values; unsaved input of other steps stays.
             await fetch(keeping: edits.filter { $0.key != stepID && $0.value != filled[$0.key] })

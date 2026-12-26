@@ -61,6 +61,29 @@ struct PaperTransferTests {
         #expect(model.notice == nil)
     }
 
+    @Test("A completed batch asks for a reason and the next save sends it")
+    func reason() async throws {
+        let transport = transport(update: (422, "{\"code\":\"validation_failed\"}"))
+        let model = store(transport)
+        await model.reload()
+        guard case let .ready(steps) = model.load, let step = steps.first else {
+            Issue.record("not ready")
+            return
+        }
+
+        await model.save(step)
+        #expect(model.notice == .reasonRequired)
+        #expect(model.needsReason)
+
+        model.reason = " Wrong time "
+        await model.save(step)
+
+        let requests = await transport.requests("batchstep_update")
+        #expect(requests.count == 2)
+        #expect(requests.first?.body.contains("reason") == false)
+        #expect(requests.last?.body.contains("\"reason\":\"Wrong time\"") == true)
+    }
+
     @Test("An end before the start sends nothing")
     func invalidRange() async {
         let transport = transport(update: (200, Self.saved))

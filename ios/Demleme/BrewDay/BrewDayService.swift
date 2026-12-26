@@ -107,6 +107,7 @@ struct LiveBrewDayService: BrewDayService {
             actual_end_at: change.status == .done ? change.at : nil,
             actual_start_at: change.status == .running ? change.at : nil,
             input_source: "manual",
+            reason: change.reason,
             status: change.status.rawValue
         )
         // The generated header parameter percent-encodes the quotes of the entity tag, so the
