@@ -15,7 +15,6 @@ permissions:
 
 jobs:
   web:
-    if: false
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -53,7 +52,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        device: [ipad]
+        device: [iphone, ipad]
     steps:
       - uses: actions/checkout@v6
       - name: Select Xcode 26 or later
