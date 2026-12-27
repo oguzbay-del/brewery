@@ -72,7 +72,7 @@ struct LiveIPadE32CalendarService: IPadE32CalendarService {
             }
             guard case .ok = output else { throw APIError.unexpected(status: 0) }
         }
-        let title = IPadText.state("plan")
+        let title = "Plan"
         return IPadScreenSnapshot(sections: try decodeSections(data, title: title))
     }
 }
@@ -100,6 +100,9 @@ private extension LiveIPadE32CalendarService {
 
     func decodeSections(_ data: Data, title: String) throws -> [IPadScreenSection] {
         let object = try JSONSerialization.jsonObject(with: data)
+        if let page = object as? [String: Any], let section = contractSection(page, title: title) {
+            return [section]
+        }
         if let array = object as? [[String: Any]] {
             return [section(title: title, objects: array)]
         }
@@ -119,6 +122,17 @@ private extension LiveIPadE32CalendarService {
             return [section(title: title, objects: arrays[0].1)]
         }
         return arrays.map { section(title: IPadText.state($0.0), objects: $0.1) }
+    }
+
+    /// The two answers of the contract: the batches of a range and the backward plan.
+    func contractSection(_ page: [String: Any], title: String) -> IPadScreenSection? {
+        if let items = page["items"] as? [[String: Any]], items.allSatisfy({ $0["batch_id"] is String }) {
+            return IPadScreenSection(title: title, records: IPadOperatorRows.calendarRecords(items))
+        }
+        if page["brew_date"] is String {
+            return IPadScreenSection(title: title, records: [IPadOperatorRows.planRecord(page)])
+        }
+        return nil
     }
 
     func section(title: String, objects: [[String: Any]]) -> IPadScreenSection {

@@ -111,5 +111,12 @@ class CatalogCheckTests(unittest.TestCase):
         self.assertEqual(validate.catalog_ref_errors(refs, CATALOG, "Demleme/V.swift"), [])
 
 
+class IPadStateKeyTest(unittest.TestCase):
+    def test_reports_a_key_that_the_table_does_not_have(self):
+        table = '        "close": ("Kapat", "Close"),\n'
+        source = 'Button(IPadText.state("close")) {}\nText(IPadText.state("water"))\n'
+        self.assertEqual(validate.missing_ipad_state_keys(table, source), ["water"])
+
+
 if __name__ == "__main__":
     unittest.main()

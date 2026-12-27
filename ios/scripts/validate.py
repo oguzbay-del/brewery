@@ -284,6 +284,35 @@ def check_catalog_keys():
         errors.extend(catalog_ref_errors(scan_catalog_refs(source), catalog, str(relpath)))
 
 
+# --- iPad state texts -------------------------------------------------------
+#
+# IPadText.state("key") reads its own table, not the text catalog. A literal key that is not in
+# the table shows the neutral word on screen.
+
+_IPAD_STATE_RE = re.compile(r'IPadText\s*\.\s*state\(\s*"([^"\\]+)"')
+_IPAD_STATE_KEY_RE = re.compile(r'^\s*"([^"]+)":', re.M)
+
+
+def missing_ipad_state_keys(table_source, source):
+    """Return the literal keys that the source uses and the table does not have."""
+    have = set(_IPAD_STATE_KEY_RE.findall(table_source))
+    return sorted(set(_IPAD_STATE_RE.findall(source)) - have)
+
+
+def check_ipad_state_texts():
+    source_root = IOS / "Demleme"
+    table = source_root / "Screens" / "E01E10" / "IPadStateTexts.swift"
+    try:
+        table_source = table.read_text(encoding="utf-8")
+    except OSError as exc:
+        err(f"iPad state text check: {table.name}: {exc}")
+        return
+    for path in sorted(source_root.rglob("*.swift")):
+        relpath = path.relative_to(IOS)
+        for key in missing_ipad_state_keys(table_source, path.read_text(encoding="utf-8")):
+            err(f"{relpath}: IPadText.state key {key!r} is not in IPadStateTexts.swift")
+
+
 # --- App Intents texts -----------------------------------------------------
 #
 # App Intents reads its texts at build time from .strings files, not from UiText. This check
@@ -329,6 +358,7 @@ def main():
     check_brand()
     check_generator()
     check_catalog_keys()
+    check_ipad_state_texts()
     check_shortcut_strings()
     if errors:
         print("\n".join(f"ERROR: {e}" for e in errors), file=sys.stderr)

@@ -218,40 +218,8 @@ enum IPadText {
     }
 
     static func state(_ key: String, locale: KatalogLocale = .device) -> String {
-        let values: [String: (tr: String, en: String)] = [
-            "loading": ("Yükleniyor", "Loading"),
-            "empty": ("Veri yok", "No data"),
-            "error": ("Veri yüklenemedi", "Could not load data"),
-            "retry": ("Yeniden dene", "Try again"),
-            "permission": ("Bu içeriği görüntüleme izni yok", "You do not have permission to view this content"),
-            "no_workspace": ("Bir çalışma alanı seç", "Choose a workspace"),
-            "sign_in": ("Oturum aç", "Sign in"),
-            "signed_in": ("Oturum açık", "Signed in"),
-            "sign_in_required": ("Oturum gerekli", "Sign in required"),
-            "account": ("Hesap", "Account"),
-            "empty_message": (
-                "Sunucu bu çalışma alanı için kayıt döndürmedi.",
-                "The server returned no records for this workspace."
-            ),
-            "error_message": ("Bağlantıyı denetle ve yeniden dene.", "Check the connection and try again."),
-            "first_launch_title": ("Kurulum", "Setup"),
-            "first_launch_message": (
-                "Modu ve bölgeyi seç. Ekipmanı ekle. Sonra oturum aç.",
-                "Choose the mode and the region. Add the equipment. Then sign in."
-            ),
-            "api": ("API", "API"),
-            "gap": ("Uygulama açığı", "Implementation gap"),
-            "screen": ("Ekran", "Screen"),
-            "mode": ("Mod", "Mode"),
-            "records": ("Kayıt", "Records"),
-            "details": ("Ayrıntılar", "Details"),
-            "fixture": ("UI sınama kaydı", "UI test fixture"),
-            "calendar": ("Takvim", "Calendar"),
-            "plan": ("Planla", "Plan"),
-            "target_date": ("Hazır olma tarihi", "Ready date"),
-            "recipe_version_id": ("Tarif sürümü kimliği", "Recipe version ID"),
-        ]
-        let value = values[key]!
+        // An unknown key gives a neutral label, because a crash is worse than a general word.
+        let value = stateValues[key] ?? (tr: "Kayıt", en: "Records")
         return localized("ipad.e01e10.state.\(key)", tr: value.tr, en: value.en, locale: locale)
     }
 

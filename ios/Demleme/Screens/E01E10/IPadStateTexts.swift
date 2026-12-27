@@ -1,0 +1,68 @@
+import Foundation
+
+/// The texts of `IPadText.state(_:)`, as Turkish and English pairs.
+/// `ios/scripts/validate.py` checks that each literal key in the app is in this table.
+extension IPadText {
+    static let stateValues: [String: (tr: String, en: String)] = [
+        "loading": ("Yükleniyor", "Loading"),
+        "empty": ("Veri yok", "No data"),
+        "error": ("Veri yüklenemedi", "Could not load data"),
+        "retry": ("Yeniden dene", "Try again"),
+        "permission": ("Bu içeriği görüntüleme izni yok", "You do not have permission to view this content"),
+        "no_workspace": ("Bir çalışma alanı seç", "Choose a workspace"),
+        "sign_in": ("Oturum aç", "Sign in"),
+        "signed_in": ("Oturum açık", "Signed in"),
+        "sign_in_required": ("Oturum gerekli", "Sign in required"),
+        "account": ("Hesap", "Account"),
+        "empty_message": (
+            "Sunucu bu çalışma alanı için kayıt döndürmedi.",
+            "The server returned no records for this workspace."
+        ),
+        "error_message": ("Bağlantıyı denetle ve yeniden dene.", "Check the connection and try again."),
+        "first_launch_title": ("Kurulum", "Setup"),
+        "first_launch_message": (
+            "Modu ve bölgeyi seç. Ekipmanı ekle. Sonra oturum aç.",
+            "Choose the mode and the region. Add the equipment. Then sign in."
+        ),
+        "api": ("API", "API"),
+        "gap": ("Uygulama açığı", "Implementation gap"),
+        "screen": ("Ekran", "Screen"),
+        "mode": ("Mod", "Mode"),
+        "records": ("Kayıt", "Records"),
+        "details": ("Ayrıntılar", "Details"),
+        "fixture": ("UI sınama kaydı", "UI test fixture"),
+        "calendar": ("Takvim", "Calendar"),
+        "plan": ("Planla", "Plan"),
+        "target_date": ("Hazır olma tarihi", "Ready date"),
+        "recipe_version_id": ("Tarif sürümü kimliği", "Recipe version ID"),
+        "close": ("Kapat", "Close"),
+        "forbidden": ("Bu içeriği görüntüleme izni yok", "You do not have permission to view this content"),
+        "unavailable": ("Bu içerik şu anda kullanılamıyor", "This content is not available now"),
+        "request_failed": ("İstek tamamlanamadı", "The request failed"),
+        "water": ("Su", "Water"),
+        "mash": ("Mash", "Mash"),
+        "recipe.kind.title": ("Mead, cider, seltzer", "Mead, cider, seltzer"),
+        "recipe.kind.empty": ("Henüz tarif yok", "No recipes yet"),
+        "recipe.kind.mead": ("Mead", "Mead"),
+        "recipe.kind.cider": ("Cider", "Cider"),
+        "recipe.kind.seltzer": ("Seltzer", "Seltzer"),
+        "recipe.open": ("Tarifin ayrıntılarını açar", "Opens the recipe details"),
+        "searchTitle": ("Arama", "Search"),
+        "searchPlaceholder": ("Tarif, parti veya malzeme ara", "Search recipes, batches, or ingredients"),
+        "searchHint": ("Bir sözcük yaz ve Ara tuşuna bas.", "Type a word and press Search."),
+        "searchNoResults": ("Sonuç yok", "No results"),
+        "searchRetry": ("Yeniden dene", "Try again"),
+        "searchClear": ("Aramayı temizle", "Clear search"),
+        "searchFailed": ("Arama başarısız", "Search failed"),
+        "searchForbidden": ("Arama erişimi yok", "Search access denied"),
+        "searchSignInRequired": ("Aramak için oturum aç", "Sign in to search"),
+        "searchNoWorkspace": ("Aramak için bir çalışma alanı seç", "Choose a workspace to search"),
+        "items": ("Öğeler", "Items"),
+        "entries": ("Girdiler", "Entries"),
+        "events": ("Etkinlikler", "Events"),
+        "days": ("Günler", "Days"),
+        "steps": ("Adımlar", "Steps"),
+        "milestones": ("Aşamalar", "Milestones"),
+        "schedule": ("Program", "Schedule"),
+    ]
+}
