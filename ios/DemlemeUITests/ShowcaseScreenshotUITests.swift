@@ -111,6 +111,11 @@ final class ShowcaseScreenshotUITests: XCTestCase {
             alert.buttons.element(boundBy: alert.buttons.count - 1).tap()
         }
         _ = app.activityIndicators.firstMatch.waitForNonExistence(timeout: 10)
+        // The notification prompt of the brew day can come late.
+        if alert.exists {
+            alert.buttons.element(boundBy: alert.buttons.count - 1).tap()
+            _ = alert.waitForNonExistence(timeout: 5)
+        }
         // A picture of the home screen is not a product screenshot: fail and write nothing.
         guard app.state == .runningForeground else {
             XCTFail("The app is not open for \(name)")
