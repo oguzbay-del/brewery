@@ -184,7 +184,7 @@ def steps(batch):
     out = []
     for n, (kind, name) in enumerate(names):
         status = "done" if n < done else ("running" if n == done else "pending")
-        start = (n - done) * 60 - 20
+        start = (n - done) * 60 - 5
         out.append({
             "id": uid(1000 + batch * 20 + n), "batch_id": batch_id(batch), "position": n, "kind": kind,
             "name": name, "status": status, "planned_start_at": clock(start), "planned_end_at": clock(start + 60),

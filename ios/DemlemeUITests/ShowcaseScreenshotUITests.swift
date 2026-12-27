@@ -112,7 +112,7 @@ final class ShowcaseScreenshotUITests: XCTestCase {
         }
         _ = app.activityIndicators.firstMatch.waitForNonExistence(timeout: 10)
         // The notification prompt of the brew day can come late.
-        if alert.exists {
+        if alert.waitForExistence(timeout: 3) {
             alert.buttons.element(boundBy: alert.buttons.count - 1).tap()
             _ = alert.waitForNonExistence(timeout: 5)
         }
