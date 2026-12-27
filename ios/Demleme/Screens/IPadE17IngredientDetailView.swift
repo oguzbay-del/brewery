@@ -277,62 +277,70 @@ private extension IPadE17IngredientDetailView {
 /// when the catalog does not have the key yet. The binding of the keys is task #849.
 extension IPadE17Text {
     static var loading: String {
-        text("state.loading", fallback: "Loading")
+        text("state.loading", tr: "Yükleniyor", fallback: "Loading")
     }
 
     static var emptyTitle: String {
-        text("state.empty", fallback: "No ingredient")
+        text("state.empty", tr: "Malzeme yok", fallback: "No ingredient")
     }
 
     static var emptyMessage: String {
-        text("state.empty.ingredient", fallback: "The server returned no value for this ingredient.")
+        text(
+            "state.empty.ingredient",
+            tr: "Sunucu bu malzeme için değer döndürmedi.",
+            fallback: "The server returned no value for this ingredient."
+        )
     }
 
     static var reloadAction: String {
-        text("action.reload", fallback: "Reload")
+        text("action.reload", tr: "Yenile", fallback: "Reload")
     }
 
     static var retryAction: String {
-        text("action.retry", fallback: "Try again")
+        text("action.retry", tr: "Yeniden dene", fallback: "Try again")
     }
 
     static var retryMessage: String {
-        text("state.retry", fallback: "Check the connection and try again.")
+        text("state.retry", tr: "Bağlantıyı denetle ve yeniden dene.", fallback: "Check the connection and try again.")
     }
 
     static var saveAction: String {
-        text("action.save", fallback: "Save")
+        text("action.save", tr: "Kaydet", fallback: "Save")
     }
 
     static var saving: String {
-        text("state.saving", fallback: "Saving")
+        text("state.saving", tr: "Kaydediliyor", fallback: "Saving")
     }
 
     static var saveFailed: String {
-        text("state.save_failed", fallback: "The server did not save the change. Try again.")
+        text(
+            "state.save_failed",
+            tr: "Sunucu değişikliği kaydetmedi. Yeniden dene.",
+            fallback: "The server did not save the change. Try again."
+        )
     }
 
     static var detailsSection: String {
-        text("section.details", fallback: "Details")
+        text("section.details", tr: "Ayrıntılar", fallback: "Details")
     }
 
     static var stateSignInRequired: String {
-        text("state.sign_in_required", fallback: "Sign in again")
+        text("state.sign_in_required", tr: "Yeniden oturum aç", fallback: "Sign in again")
     }
 
     static var stateForbidden: String {
-        text("state.forbidden", fallback: "No permission")
+        text("state.forbidden", tr: "İzin yok", fallback: "No permission")
     }
 
     static var stateNoWorkspace: String {
-        text("state.no_workspace", fallback: "No workspace")
+        text("state.no_workspace", tr: "Çalışma alanı yok", fallback: "No workspace")
     }
 
     static var stateUnavailable: String {
-        text("state.unavailable", fallback: "The server is not available")
+        text("state.unavailable", tr: "Sunucuya ulaşılamıyor", fallback: "The server is not available")
     }
 
     static var stateRequestFailed: String {
-        text("state.request_failed", fallback: "The request failed")
+        text("state.request_failed", tr: "İstek tamamlanamadı", fallback: "The request failed")
     }
 }

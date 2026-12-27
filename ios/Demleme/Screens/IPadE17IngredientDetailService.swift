@@ -64,8 +64,14 @@ enum IPadE17IngredientDetailServiceError: Error, Equatable, Sendable {
 /// does not have yet shows the fallback text, so the screen never shows a raw
 /// key. The binding of the new keys is task #849.
 enum IPadE17Text {
-    static func text(_ key: String, fallback: String, locale: KatalogLocale = .device) -> String {
-        UiText.text(key, locale: locale, fallback: fallback)
+    /// `tr` is the Turkish fallback; `fallback` is the English one.
+    static func text(
+        _ key: String,
+        tr: String? = nil,
+        fallback: String,
+        locale: KatalogLocale = .device
+    ) -> String {
+        UiText.text(key, locale: locale, fallback: locale == .tr ? tr ?? fallback : fallback)
     }
 
     /// Label of a server field key, for example `alpha_acid` gives "Alpha acid".
@@ -76,8 +82,8 @@ enum IPadE17Text {
     /// Yes or no text for a server boolean value.
     static func boolean(_ value: Bool) -> String {
         value
-            ? text("state.yes", fallback: "Yes")
-            : text("state.no", fallback: "No")
+            ? text("state.yes", tr: "Evet", fallback: "Yes")
+            : text("state.no", tr: "Hayır", fallback: "No")
     }
 
     /// A key as readable text: `alpha_acid` gives "Alpha acid".
