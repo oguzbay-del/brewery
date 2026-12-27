@@ -111,7 +111,11 @@ final class ShowcaseScreenshotUITests: XCTestCase {
             alert.buttons.element(boundBy: alert.buttons.count - 1).tap()
         }
         _ = app.activityIndicators.firstMatch.waitForNonExistence(timeout: 10)
-        XCTAssertEqual(app.state, .runningForeground, "The app is not open for \(name)")
+        // A picture of the home screen is not a product screenshot: fail and write nothing.
+        guard app.state == .runningForeground else {
+            XCTFail("The app is not open for \(name)")
+            return
+        }
         let data = XCUIScreen.main.screenshot().pngRepresentation
         XCTAssertNoThrow(try data.write(to: folder.appendingPathComponent("\(name).png")))
     }

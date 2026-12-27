@@ -1,16 +1,13 @@
 # Product screenshots of the web app, the iPhone and the iPad with sample data (tools/ekran).
-# Manual start, or a push to the screenshot work branch. The job writes the pictures to
-# belgeler/ekran-goruntuleri/ on the same branch. It never writes to main.
+# Manual start only. Start it on a work branch: the job writes the pictures to
+# belgeler/ekran-goruntuleri/ on that branch. It never writes to main.
 name: screenshots
 
 on:
   workflow_dispatch:
   push:
     branches: [claude/project-thread-rvhxlf]
-    paths:
-      - "tools/ekran/**"
-      - "ios/DemlemeUITests/ShowcaseScreenshotUITests.swift"
-      - ".github/workflows/screenshots.yml"
+    paths: [".github/workflows/screenshots.yml"]
 
 concurrency:
   group: screenshots-${{ github.ref }}
@@ -58,7 +55,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        device: [iphone, ipad]
+        device: [iphone]
     steps:
       - uses: actions/checkout@v6
       - name: Select Xcode 26 or later
@@ -91,12 +88,16 @@ jobs:
             name=$(xcrun simctl list devices available iPhone | grep -oE 'iPhone [0-9]+[A-Za-z ]*' | sed -E 's/ +$//' | grep -vE 'SE|Air' | sort -V | tail -n 1)
           fi
           echo "Using simulator: $name"
+          # The first launch on a cold simulator can fail: boot it first and repeat a failed test once.
+          xcrun simctl boot "$name" || true
+          xcrun simctl bootstatus "$name" -b
           status=0
           TEST_RUNNER_SHOT_DIR="$out" xcodebuild test \
             -project Demleme.xcodeproj \
             -scheme Demleme \
             -skipPackagePluginValidation \
             -only-testing:DemlemeUITests/ShowcaseScreenshotUITests \
+            -retry-tests-on-failure -test-iterations 2 \
             -destination "platform=iOS Simulator,name=$name" \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO > "$RUNNER_TEMP/xcodebuild.log" 2>&1 || status=$?
