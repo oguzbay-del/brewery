@@ -299,7 +299,7 @@ function StockDeduction({
   return (
     <div className="actuals__deduction">
       <p className="actuals__hint">{text.deductHint}</p>
-      <Button isDisabled={state.kind === 'busy'} onPress={() => void deduct()}>
+      <Button variant="secondary" isDisabled={state.kind === 'busy'} onPress={() => void deduct()}>
         {text.deduct}
       </Button>
       {state.kind === 'busy' && <p role="status">{text.deducting}</p>}

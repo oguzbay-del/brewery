@@ -110,7 +110,7 @@ function Row({
           disabled={busy}
           onChange={(event) => setName(event.target.value)}
         />
-        <Button variant="primary" type="submit" isDisabled={busy || !next || next === item.name}>
+        <Button variant="secondary" type="submit" isDisabled={busy || !next || next === item.name}>
           {texts.save}
         </Button>
         <Button
@@ -156,7 +156,7 @@ function AddForm({
         disabled={busy}
         onChange={(event) => setName(event.target.value)}
       />
-      <Button variant="primary" type="submit" isDisabled={busy || !name.trim()}>
+      <Button variant="secondary" type="submit" isDisabled={busy || !name.trim()}>
         {texts.add}
       </Button>
     </Form>

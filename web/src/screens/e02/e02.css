@@ -117,13 +117,6 @@
   cursor: pointer;
 }
 
-.e02__publish button.e02__primary {
-  border-color: var(--tint-fill);
-  background: var(--tint-fill);
-  color: var(--tint-ink);
-  font-weight: 600;
-}
-
 .e02__publish button:disabled {
   cursor: not-allowed;
   opacity: 0.6;

@@ -13,6 +13,7 @@ export const galleryText = {
   destructiveButton: 'Partiyi arşivle / Archive batch',
   plainButton: 'Daha sonra / Later',
   smallButton: 'Küçük eylem / Small action',
+  linkButton: 'Ekranı aç / Open screen',
   iconButton: 'Diğer eylemler / More actions',
   toggleLabel: 'Bildirimleri etkinleştir / Enable notifications',
   actionComplete: 'Kayıt doğrulandı / Record validated',

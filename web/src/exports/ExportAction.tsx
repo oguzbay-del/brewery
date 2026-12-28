@@ -164,7 +164,7 @@ export function ExportAction({
           </div>
         )}
         <div>
-          <Button type="submit" isDisabled={working}>
+          <Button variant="secondary" type="submit" isDisabled={working}>
             {text.start}
             {formats.length === 1 ? ` (${text.formats[format] ?? format})` : ''}
           </Button>

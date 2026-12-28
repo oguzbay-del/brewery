@@ -29,6 +29,7 @@ import {
   Tooltip,
 } from '../index';
 import type { CalloutTone, Selection, StateViewProps, StatusTone } from '../index';
+import { TextLink } from '../Elements/Elements';
 import { galleryText as text } from './catalog';
 import '../../styles/tokens.css';
 import './gallery.css';
@@ -70,7 +71,10 @@ function Gallery() {
           <Button size="sm" variant="secondary">
             {text.smallButton}
           </Button>
-          <Button iconOnly aria-label={text.iconButton}>
+          <TextLink look="button" href="#kit-gallery-controls-title">
+            {text.linkButton}
+          </TextLink>
+          <Button iconOnly variant="secondary" aria-label={text.iconButton}>
             <svg
               aria-hidden="true"
               focusable="false"
