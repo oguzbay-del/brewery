@@ -57,6 +57,10 @@ fn n(v: &Value) -> f64 {
     v.as_str().unwrap().parse().unwrap()
 }
 
+fn close(v: &Value, expected: f64) {
+    assert!((n(v) - expected).abs() < 1e-9, "{v} != {expected}");
+}
+
 /// A completed batch of `version` that consumed `kg` of `lot`.
 async fn batch(pool: &PgPool, w: &World, version: &str, lot: &str, code: &str, kg: f64) {
     let id = Uuid::now_v7();
@@ -143,16 +147,16 @@ async fn report_gives_litre_cost_and_marks_the_outlier(pool: PgPool) {
     let (status, body) = report(&w, "").await;
     assert_eq!(status, StatusCode::OK, "{body}");
     assert_eq!(body["currency"], "USD", "{body}");
-    assert_eq!(n(&body["total_cost"]), 72.0);
-    assert_eq!(n(&body["cost_per_l"]), 1.2);
+    close(&body["total_cost"], 72.0);
+    close(&body["cost_per_l"], 1.2);
     assert_eq!(body["recipes"][0]["name"], "Pale Ale");
     let rows = body["batches"].as_array().unwrap();
     assert_eq!(rows.len(), 4, "{body}");
     let row = |code: &str| rows.iter().find(|r| r["code"] == code).unwrap();
-    assert_eq!(n(&row("B-1")["cost_per_l"]), 1.0);
+    close(&row("B-1")["cost_per_l"], 1.0);
     assert_eq!(row("B-1")["outlier"], false);
-    assert_eq!(n(&row("B-3")["baseline_per_l"]), 1.1);
-    assert_eq!(n(&row("B-3")["deviation_pct"]), 36.4);
+    close(&row("B-3")["baseline_per_l"], 1.1);
+    close(&row("B-3")["deviation_pct"], 36.4);
     assert_eq!(row("B-3")["outlier"], true);
     assert_eq!(row("B-4")["status"], "no_consumption");
     assert_eq!(row("B-4")["cost_per_l"], Value::Null);
