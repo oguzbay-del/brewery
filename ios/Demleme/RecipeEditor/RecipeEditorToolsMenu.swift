@@ -10,6 +10,7 @@ struct RecipeEditorToolsMenu: View {
     var body: some View {
         Menu {
             scaleLink
+            boilProgramLink
             explanationLink
             styleFitLink
             compareLink
@@ -30,6 +31,19 @@ struct RecipeEditorToolsMenu: View {
             Label(RecipeEditorToolsText.scale, systemImage: "arrow.up.left.and.arrow.down.right")
         }
         .accessibilityIdentifier("recipe_editor.scale")
+    }
+
+    /// E03 (`pane-tl`): the boil program of the version on the screen, read only.
+    private var boilProgramLink: some View {
+        NavigationLink {
+            BoilProgramView(
+                service: LiveBoilProgramService(api: live.api, workspace: live.workspace),
+                source: .version(document.id)
+            )
+        } label: {
+            Label(UiText.text("boil_program.title"), systemImage: "timeline.selection")
+        }
+        .accessibilityIdentifier("recipe_editor.boil_program")
     }
 
     private var explanationLink: some View {

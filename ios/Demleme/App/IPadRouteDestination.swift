@@ -41,15 +41,6 @@ struct IPadRouteDestination: View {
         let api = live.api
         let workspace = live.workspace
         switch route {
-        case .brewing:
-            IPadE01E10View(
-                service: LiveIPadE01E10Service(api: api, workspace: workspace),
-                templateFlow: RecipeTemplateFlow(
-                    templates: LiveRecipeTemplateService(api: api, workspace: workspace),
-                    editor: LiveRecipeEditorService(api: api, workspace: workspace)
-                ),
-                live: live
-            )
         case .waterMash:
             IPadE12WaterMashView(service: LiveIPadE12WaterMashService(api: api, workspace: workspace))
         case .mashYeast:
@@ -98,6 +89,10 @@ struct IPadRouteDestination: View {
         let api = live.api
         let workspace = live.workspace
         switch route {
+        case .stock:
+            StockShoppingView(live: live)
+        case .productionBoard:
+            IPadE55Route(api: api, workspace: workspace, copy: .productionBoard)
         case .today:
             IPadE19TodayView(service: LiveIPadE19TodayService(api: api, workspace: workspace))
         case .`operator`:
@@ -106,6 +101,17 @@ struct IPadRouteDestination: View {
             IPadNotificationInboxRoute(service: LivePhoneE61Service(api: api, workspace: workspace))
         case .approvals:
             IPadE20ApprovalView(service: LiveIPadE20ApprovalService(api: api, workspace: workspace))
+        default:
+            otherProductionScreen(live)
+        }
+    }
+
+    /// The remaining production screens (E25–E26, E31–E32, E39, E45, E56).
+    @ViewBuilder
+    private func otherProductionScreen(_ live: AppLive) -> some View {
+        let api = live.api
+        let workspace = live.workspace
+        switch route {
         case .yeast:
             IPadE25YeastView(store: IPadE25YeastStore(service: LiveYeastHarvestService(api: api, workspace: workspace)))
         case .reports:
