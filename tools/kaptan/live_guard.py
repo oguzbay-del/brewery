@@ -125,7 +125,10 @@ def has_claim(number):
                 continue
             run = api("actions/runs/" + lease[1])
             if (run.get("id") != int(lease[1]) or
-                    run.get("path", "").split("@", 1)[0] != ".github/workflows/deepseek-agent.yml" or
+                    run.get("path", "").split("@", 1)[0] not in {
+                        ".github/workflows/deepseek-agent.yml",
+                        ".github/workflows/grok-agent.yml",
+                    } or
                     run.get("status") not in {"queued", "in_progress", "completed", "waiting", "requested", "pending"}):
                 raise ValueError("Unverified workflow lease")
             if run["status"] != "completed":
@@ -227,11 +230,11 @@ def issue_reservations(issues):
             continue
         # Task issues and claimed issues keep the strict template check (fail closed).
         # Other in-progress issues, such as review specs, reserve only a declared scope.
-        task = "assigned-deepseek" in labels or "assigned-kaptan" in labels
+        task = "assigned-deepseek" in labels or "assigned-kaptan" in labels or "assigned-grok" in labels
         # Owner decision 2026-12-12: an issue owned by another actor (ChatGPT, Codex, Claude,
         # Copilot) may have no task template. Its open PR files are reserved in pr_reservations.
         # An unknown owner keeps the strict check (fail closed).
-        other_actor = any(l.startswith("assigned-") and l not in ("assigned-deepseek", "assigned-kaptan") for l in labels)
+        other_actor = any(l.startswith("assigned-") and l not in ("assigned-deepseek", "assigned-kaptan", "assigned-grok") for l in labels)
         if task or (claimed and not other_actor):
             paths = active_paths(issue)
         else:
@@ -262,7 +265,7 @@ def pr_reservations(prs, is_fix):
         head = pr["head"]
         branch = head["ref"]
         same_repo = head["repo"]["full_name"] == REPO
-        match = re.fullmatch(r"(?:deepseek|kaptan)/issue-([1-9][0-9]*)", branch) if same_repo else None
+        match = re.fullmatch(r"(?:deepseek|kaptan|grok)/issue-([1-9][0-9]*)", branch) if same_repo else None
         declaration = None
         if not match:
             declaration = declared_scope(pr, is_pr=True)

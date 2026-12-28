@@ -7,7 +7,7 @@ import json
 import re
 import sys
 
-OWNERS = {"assigned-deepseek", "assigned-kaptan"}
+OWNERS = {"assigned-deepseek", "assigned-kaptan", "assigned-grok"}
 STOPS = {"loop:pause", "loop:needs-owner"}
 FIELDS = {"number", "state", "is_pr", "labels", "targets", "claims",
           "dependencies_done", "source_ready"}
