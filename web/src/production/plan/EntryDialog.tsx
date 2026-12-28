@@ -3,6 +3,7 @@ import { Button, Callout, Dialog } from '../../kit';
 import { batchHref, formatDay } from './TankPlanScreen';
 import { removePlannedPlacement, type TankPlanEntry } from './api';
 import { tankPlanText } from './text';
+import { TextLink } from '../../kit/Elements/Elements';
 
 /** The details of one entry. A planned entry can be removed here. */
 export function EntryDialog({
@@ -58,7 +59,7 @@ export function EntryDialog({
         </p>
         {failed && <Callout tone="error" title={text.removeError} />}
         <p>
-          <a href={batchHref(entry)}>{text.openBatch}</a>
+          <TextLink href={batchHref(entry)}>{text.openBatch}</TextLink>
         </p>
         {entry.planned && canPlan && (
           <Button variant="destructive" isDisabled={pending} onPress={remove}>
