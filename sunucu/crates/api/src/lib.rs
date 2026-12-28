@@ -7,6 +7,7 @@ pub mod api_gaps;
 pub mod app_version;
 pub mod auth;
 pub mod authz;
+pub mod batch_cost_report;
 pub mod batches;
 pub mod billing_api;
 pub mod brew_day;

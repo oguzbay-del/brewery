@@ -6,7 +6,7 @@ import { useNavigationProfile } from './NavigationProfile';
 export type NavEntryAccess = Exclude<ModuleAccess, 'off'> | 'hidden';
 
 /** The module ids that navigation entries can need. A test keeps this list complete. */
-export const NAV_MODULE_IDS = ['core', 'stock', 'production', 'team'] as const;
+export const NAV_MODULE_IDS = ['core', 'stock', 'production', 'team', 'cost_reports'] as const;
 
 export function entryModuleId(entry: NavEntry): string | null {
   return entry.kind === 'route' ? ROUTE_MODULES[entry.route] : screenRoute(entry.key).moduleId;
@@ -22,12 +22,14 @@ export function useNavAccess(): (entry: NavEntry) => NavEntryAccess {
   const stock = useModuleAccess('stock');
   const production = useModuleAccess('production');
   const team = useModuleAccess('team');
+  const costReports = useModuleAccess('cost_reports');
   const profile = useNavigationProfile();
   const byModule: Record<(typeof NAV_MODULE_IDS)[number], ModuleAccess> = {
     core,
     stock,
     production,
     team,
+    cost_reports: costReports,
   };
 
   return (entry) => {

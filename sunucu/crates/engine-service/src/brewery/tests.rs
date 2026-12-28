@@ -1948,3 +1948,55 @@ async fn tax_chain_status_needs_every_step_verified() {
         .unwrap();
     assert_eq!(res.row_status, TaxRowStatus::Unverified as i32);
 }
+
+// --------------------------------------------------------------------------- BatchCostReport
+
+fn report_batch(id: &str, group: &str, price: &str, comparable: bool) -> crate::proto::ReportBatch {
+    crate::proto::ReportBatch {
+        id: id.into(),
+        group: group.into(),
+        comparable,
+        cost: Some(BatchCostRequest {
+            ingredients: vec![CostIngredient {
+                name: "malt".into(),
+                lots: vec![lot("A", "1", price)],
+                quantity: "1".into(),
+            }],
+            pack_units: "0".into(),
+            pack_unit_cost: "0".into(),
+            packaged_l: "20".into(),
+            ..Default::default()
+        }),
+    }
+}
+
+#[tokio::test]
+async fn batch_cost_report_marks_the_outlier_of_a_recipe() {
+    // 08 §1.5 TV1.7: median of 1.000, 1.100, 1.500 is 1.100.
+    let req = crate::proto::BatchCostReportRequest {
+        batches: vec![
+            report_batch("1", "ipa", "20", true),
+            report_batch("2", "ipa", "22", true),
+            report_batch("3", "ipa", "30", true),
+            report_batch("4", "lager", "18", true),
+            report_batch("5", "ipa", "5", false),
+        ],
+        outlier_threshold_pct: String::new(),
+    };
+    let r = H
+        .batch_cost_report(Request::new(req))
+        .await
+        .unwrap()
+        .into_inner();
+    same(r.batches[0].deviation_pct.as_deref().unwrap(), "-9.1");
+    assert!(!r.batches[0].outlier);
+    same(r.batches[2].baseline_per_l.as_deref().unwrap(), "1.100");
+    same(r.batches[2].deviation_pct.as_deref().unwrap(), "36.4");
+    assert!(r.batches[2].outlier);
+    // One batch of a recipe and a batch with a missing price have no baseline.
+    assert_eq!(r.batches[3].baseline_per_l, None);
+    assert_eq!(r.batches[4].baseline_per_l, None);
+    same(&r.total_cost, "90");
+    same(&r.packaged_l, "80");
+    same(r.average_per_l.as_deref().unwrap(), "1.125");
+}
