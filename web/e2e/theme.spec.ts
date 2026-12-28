@@ -52,7 +52,9 @@ test('theme and skip link work', async ({ page }) => {
   await choose('Light');
   await expect(html).toHaveAttribute('data-theme', 'light');
 
-  await page.keyboard.press('Escape');
+  // Press on the select, because focus can still be moving back to it.
+  await expect(page.getByRole('listbox')).toHaveCount(0);
+  await theme.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
   const skip = page.getByRole('link', { name: 'Skip to content' });
