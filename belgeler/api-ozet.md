@@ -2,7 +2,7 @@
 
 Bu dosya sozlesme/openapi/openapi.json kaynağından belgeler/uret-api-ozet.py ile üretilir. Kaynak sözleşmeyi değiştirin; bu dosyayı elle düzenlemeyin.
 
-Toplam **324** operasyon. Yetki ve adım bilgisi yalnız OpenAPI operasyon alanlarından alınır. Boş hücre, sözleşmede ilgili bilgi bulunmadığını gösterir.
+Toplam **327** operasyon. Yetki ve adım bilgisi yalnız OpenAPI operasyon alanlarından alınır. Boş hücre, sözleşmede ilgili bilgi bulunmadığını gösterir.
 
 ## access
 
@@ -489,6 +489,16 @@ Service status and version
 | GET | `/healthz` | Liveness probe (unversioned). |  |  |  |
 | GET | `/readyz` | Readiness probe (unversioned): the database must answer. |  |  |  |
 | GET | `/v1/version` | Reports the API and engine versions. |  |  |  |
+
+## tank plan
+
+Vessel occupancy over days and planned placements
+
+| Yöntem | Yol | Açıklama | Yetki / ek adım | Idempotency-Key | If-Match |
+|---|---|---|---|---|---|
+| GET | `/v1/workspaces/{workspace_id}/tank-plan` | Reads the tank plan: the vessels, the actual and planned occupancies, the cleanings and the conflicts. | recipe.view |  |  |
+| POST | `/v1/workspaces/{workspace_id}/vessels/{id}/planned-placements` | Plans a batch for a vessel. An overlap with another entry is allowed; `tank_plan_get` reports it as a conflict. | batch.plan | required |  |
+| DELETE | `/v1/workspaces/{workspace_id}/vessels/{id}/planned-placements/{occupancy_id}` | Removes a planned placement. An actual occupancy cannot be removed here. | batch.plan |  |  |
 
 ## tools
 
