@@ -45,6 +45,7 @@ pub mod stock;
 pub mod subscription;
 pub mod support;
 pub mod support_access;
+pub mod tank_plan;
 pub mod tools;
 pub mod trash;
 

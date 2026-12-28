@@ -24,6 +24,7 @@ export type ScreenRouteId =
   | 'E07'
   | 'E08'
   | 'E09'
+  | 'E09P'
   | 'E12'
   | 'E14'
   | 'E16'
@@ -97,6 +98,8 @@ export const SCREEN_ROUTES: readonly ScreenRoute[] = [
   { key: 'E50', pattern: '/stock/trace', moduleId: 'stock' },
   { key: 'E08', pattern: '/settings/connected-apps', moduleId: null },
   { key: 'E09', pattern: '/production', moduleId: 'production' },
+  // The tank plan is a part of E09 (concept panel `pane-pr`) with its own route.
+  { key: 'E09P', pattern: '/production/plan', moduleId: 'production' },
   { key: 'E36', pattern: '/search', moduleId: 'core' },
   { key: 'E38', pattern: '/style-guides/compare', moduleId: 'core' },
   { key: 'E27', pattern: '/fermentation-profiles', moduleId: 'core' },
@@ -204,6 +207,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
     label: 'ui.nav.group_production',
     entries: [
       screen('E09', 'ui.nav.production_board'),
+      screen('E09P', 'ui.nav.tank_plan'),
       screen('E55', 'ui.nav.operator'),
       screen('E20', 'ui.nav.approvals', { mode: 'business', permission: 'recipe.approve' }),
       route('/containers'),

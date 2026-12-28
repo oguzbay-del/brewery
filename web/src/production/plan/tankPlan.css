@@ -1,0 +1,243 @@
+.tank-plan {
+  color: var(--label);
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.tank-plan__cards {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+}
+
+.tank-plan__controls,
+.tank-plan__steps,
+.tank-plan__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.tank-plan__controls {
+  align-items: center;
+  justify-content: space-between;
+}
+
+.tank-plan__scroll {
+  background: var(--card);
+  border: 1px solid var(--sep);
+  border-radius: var(--radius-md);
+  overflow-x: auto; /* allowed: the chart scrolls on a narrow screen */
+}
+
+.tank-plan__chart {
+  min-width: 48rem;
+}
+
+.tank-plan__rows,
+.tank-plan__conflicts,
+.tank-plan__legend {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.tank-plan__row {
+  display: grid;
+  grid-template-columns: 10rem minmax(0, 1fr);
+}
+
+.tank-plan__rows > .tank-plan__row {
+  border-top: 1px solid var(--sep);
+}
+
+.tank-plan__vessel {
+  align-content: center;
+  border-inline-end: 1px solid var(--sep);
+  display: grid;
+  padding: var(--space-2) var(--space-3);
+}
+
+.tank-plan__vessel a {
+  color: var(--label);
+  font-weight: 600;
+}
+
+.tank-plan__slot small {
+  color: var(--label2);
+  font-size: var(--t-caption-2-size);
+}
+
+.tank-plan__vessel small,
+.tank-plan__row--head,
+.tank-plan__legend {
+  color: var(--label2);
+}
+
+.tank-plan__row--head .tank-plan__track {
+  display: grid;
+  grid-template-columns: repeat(var(--days), minmax(0, 1fr));
+  height: auto;
+  padding-block: var(--space-2);
+}
+
+.tank-plan__day {
+  display: grid;
+  justify-items: center;
+}
+
+.tank-plan__day[data-today] {
+  color: var(--tint);
+  font-weight: 700;
+}
+
+.tank-plan__track {
+  --lane-height: 3.25rem;
+
+  height: calc(var(--lanes, 1) * var(--lane-height) + var(--space-2));
+  position: relative;
+}
+
+.tank-plan__now {
+  background: var(--tint);
+  bottom: 0;
+  position: absolute;
+  top: 0;
+  width: 2px;
+}
+
+.tank-plan__slot,
+.tank-plan__cip,
+.tank-plan__clash {
+  box-sizing: border-box;
+  height: calc(var(--lane-height) - var(--space-1));
+  position: absolute;
+  top: calc(var(--lane, 0) * var(--lane-height) + var(--space-1));
+}
+
+.tank-plan__slot {
+  padding-inline: 1px;
+}
+
+.tank-plan__slot > .kit-button {
+  align-content: center;
+  border: 1px solid var(--sep);
+  border-radius: var(--radius-md);
+  display: grid;
+  font-size: var(--t-footnote-size);
+  height: 100%;
+  justify-content: start;
+  line-height: 1.25;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden; /* allowed: a long batch name is cut at the end of the bar */
+  padding: 0 var(--space-2);
+  text-align: start;
+  white-space: nowrap;
+  width: 100%;
+}
+
+.tank-plan__slot[data-stage] > .kit-button {
+  background: color-mix(in srgb, var(--stage) 30%, var(--card));
+  border-inline-start: 4px solid var(--stage);
+  color: var(--label);
+}
+
+.tank-plan__slot[data-estimate] > .kit-button {
+  background: color-mix(in srgb, var(--stage) 12%, var(--card));
+  border-inline-start-width: 1px;
+}
+
+.tank-plan__slot[data-stage='plan'] > .kit-button {
+  background: var(--card);
+  border: 2px dashed var(--tint);
+}
+
+/* The color of each stage, for the bars and the legend. */
+.tank-plan__slot,
+.tank-plan__legend li {
+  --stage: var(--label2);
+}
+
+.tank-plan__slot[data-stage='brewing'],
+.tank-plan__legend li[data-stage='brewing'] {
+  --stage: var(--tint-fill);
+}
+
+.tank-plan__slot[data-stage='fermenting'],
+.tank-plan__legend li[data-stage='fermenting'] {
+  --stage: var(--green);
+}
+
+.tank-plan__slot[data-stage='conditioning'],
+.tank-plan__legend li[data-stage='conditioning'] {
+  --stage: var(--blue);
+}
+
+.tank-plan__slot[data-stage='packaging'],
+.tank-plan__legend li[data-stage='packaging'] {
+  --stage: var(--chart-3);
+}
+
+.tank-plan__cip {
+  background: var(--fill);
+  color: var(--label2);
+  display: grid;
+  font-size: var(--t-caption-2-size);
+  place-content: center;
+}
+
+.tank-plan__clash {
+  border: 2px solid var(--red);
+  border-radius: var(--radius-md);
+  height: calc(var(--lanes, 1) * var(--lane-height) - var(--space-1));
+  pointer-events: none;
+}
+
+.tank-plan__conflicts li {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.tank-plan__conflicts strong {
+  color: var(--red);
+}
+
+.tank-plan__legend li::before {
+  background: color-mix(in srgb, var(--stage) 30%, var(--card));
+  border-inline-start: 4px solid var(--stage);
+  content: '';
+  display: inline-block;
+  height: 0.75em;
+  margin-inline-end: var(--space-2);
+  width: 1rem;
+}
+
+.tank-plan__legend li[data-stage='plan']::before {
+  background: var(--card);
+  border: 2px dashed var(--tint);
+}
+
+.tank-plan__legend li[data-stage='cip']::before {
+  background: var(--fill);
+  border: 0;
+}
+
+.tank-plan__legend li[data-stage='clash']::before {
+  background: var(--card);
+  border: 2px solid var(--red);
+}
+
+.tank-plan__form {
+  display: grid;
+  gap: var(--space-3);
+}
+
+@media (forced-colors: active) {
+  .tank-plan__now {
+    background: CanvasText;
+  }
+}
