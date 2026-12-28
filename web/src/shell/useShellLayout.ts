@@ -1,17 +1,15 @@
 import { useSyncExternalStore } from 'react';
 
-export type ShellLayout = 'compact' | 'medium' | 'wide';
+export type ShellLayout = 'compact' | 'wide';
 
-// Both values repeat tokens.json (bp-sidebar, bp-inspector); a unit test compares them with shell.css too. The inspector follows bp-inspector.
+// The value repeats tokens.json (bp-sidebar); a unit test compares them.
 export const SHELL_MEDIA = {
   sidebar: '(min-width: 740px)',
-  inspector: '(min-width: 1060px)',
 } as const;
 
 function getLayout(): ShellLayout {
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return 'compact';
-  if (window.matchMedia(SHELL_MEDIA.inspector).matches) return 'wide';
-  return window.matchMedia(SHELL_MEDIA.sidebar).matches ? 'medium' : 'compact';
+  return window.matchMedia(SHELL_MEDIA.sidebar).matches ? 'wide' : 'compact';
 }
 
 function subscribe(onChange: () => void) {

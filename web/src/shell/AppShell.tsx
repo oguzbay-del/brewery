@@ -2,16 +2,16 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { setLocale, useLocale } from '../i18n/locale';
 import { useText, useTranslate } from '../i18n/useText';
 import { Dialog } from '../kit/Dialog/Dialog';
-import { InspectorPanel } from '../kit/InspectorPanel/InspectorPanel';
+import { Button } from '../kit/Button/Button';
 import { Toolbar, type ToolbarAction } from '../kit/Toolbar/Toolbar';
-import { useModuleAccess, type ModuleAccess } from '../modules/ModulesProvider';
 import { BrandSymbol } from './BrandSymbol';
 import { useNavAccess, type NavEntryAccess } from './navAccess';
 import { currentNavTarget, type NavTarget } from './navCurrent';
-import { NAV_GROUPS, ROUTE_MODULES, screenHash, type AppRoute, type NavEntry } from './navigation';
-import { useHashLocation, useHashRoute } from './routes';
+import { NAV_GROUPS, screenHash, type AppRoute, type NavEntry } from './navigation';
+import { useHashLocation } from './routes';
 import { useTheme, type ThemeChoice } from './ThemeProvider';
 import { useShellLayout } from './useShellLayout';
+import { useSidebarCollapsed } from './useSidebarCollapsed';
 import { Label, Option, SelectBox, TextLink } from '../kit/Elements/Elements';
 
 export interface ShellLabels {
@@ -34,7 +34,7 @@ export interface ShellLabels {
 interface AppShellProps {
   labels: ShellLabels;
   children: ReactNode;
-  /** E60: the "back to brew day" strip: above the sidebar, or under the content when narrow. */
+  /** E60: the "back to brew day" strip: above the sidebar, or under the content when the sidebar does not show. */
   returnStrip?: ReactNode;
 }
 
@@ -75,6 +75,18 @@ function isModalDialogOpen(): boolean {
   return document.querySelector('dialog[open], [role="dialog"], [role="alertdialog"]') !== null;
 }
 
+/** A window with a side column (the usual sidebar symbol). */
+function SidebarSymbol() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+      <g fill="none" stroke="currentColor" strokeWidth="1.6">
+        <rect x="2" y="3.5" width="16" height="13" rx="2.5" />
+        <path d="M7.5 3.5v13" />
+      </g>
+    </svg>
+  );
+}
+
 function NavLink({
   entry,
   label,
@@ -112,14 +124,12 @@ function NavLink({
 export function AppShell({ labels, children, returnStrip }: AppShellProps) {
   const { theme, setTheme } = useTheme();
   const layout = useShellLayout();
-  const currentRoute = useHashRoute();
   const target = currentNavTarget(useHashLocation());
   const navAccess = useNavAccess();
   const translate = useTranslate();
-  const moduleId = ROUTE_MODULES[currentRoute];
-  const moduleAccess = useModuleAccess(moduleId);
   const openNavigation = useText('ui.shell.open_navigation');
-  const inspector = useText('ui.shell.inspector');
+  const hideNavigation = useText('ui.shell.hide_navigation');
+  const showNavigation = useText('ui.shell.show_navigation');
   const close = useText('ui.shell.close');
   const toolbarLabel = useText('ui.shell.actions');
   const more = useText('ui.shell.more');
@@ -127,22 +137,15 @@ export function AppShell({ labels, children, returnStrip }: AppShellProps) {
   const languageLabel = useText('ui.shell.language');
   const turkish = useText('ui.shell.language_tr');
   const english = useText('ui.shell.language_en');
-  const moduleStatus: Record<ModuleAccess, string> = {
-    on: useText('ui.modules.on'),
-    off: useText('ui.modules.off'),
-    read_only: labels.readOnly,
-    loading: useText('ui.modules.loading'),
-    unknown: useText('ui.modules.error'),
-  };
   const [previousLayout, setPreviousLayout] = useState(layout);
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [inspectorOpen, setInspectorOpen] = useState(false);
+  const [collapsed, toggleSidebar] = useSidebarCollapsed();
   const searchShortcut = searchShortcutLabel();
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (!(event.metaKey || event.ctrlKey) || event.altKey || event.shiftKey) return;
       if (event.key.toLowerCase() !== 'k') return;
-      if (sidebarOpen || inspectorOpen || isModalDialogOpen()) return;
+      if (sidebarOpen || isModalDialogOpen()) return;
       const searchEntry = findSearchEntry();
       if (!searchEntry) return;
       event.preventDefault();
@@ -150,14 +153,13 @@ export function AppShell({ labels, children, returnStrip }: AppShellProps) {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [sidebarOpen, inspectorOpen]);
+  }, [sidebarOpen]);
   if (previousLayout !== layout) {
     setPreviousLayout(layout);
     setSidebarOpen(false);
-    setInspectorOpen(false);
   }
   const compact = layout === 'compact';
-  const wide = layout === 'wide';
+  const sidebarHidden = !compact && collapsed;
   const routeLabels: Record<AppRoute, string> = {
     '/': labels.home,
     '/recipes': labels.recipes,
@@ -172,14 +174,6 @@ export function AppShell({ labels, children, returnStrip }: AppShellProps) {
       id: 'navigation',
       label: openNavigation,
       onAction: () => setSidebarOpen(true),
-      opensDialog: true,
-    });
-  }
-  if (!wide) {
-    actions.push({
-      id: 'inspector',
-      label: inspector,
-      onAction: () => setInspectorOpen(true),
       opensDialog: true,
     });
   }
@@ -225,7 +219,11 @@ export function AppShell({ labels, children, returnStrip }: AppShellProps) {
   );
 
   return (
-    <div className="app-shell" data-layout={layout}>
+    <div
+      className="app-shell"
+      data-layout={layout}
+      data-sidebar={sidebarHidden ? 'collapsed' : 'open'}
+    >
       <TextLink
         className="app-shell__skip-link"
         href="#main-content"
@@ -238,10 +236,25 @@ export function AppShell({ labels, children, returnStrip }: AppShellProps) {
         {labels.skipToContent}
       </TextLink>
       <header className="app-shell__header">
-        <TextLink className="app-shell__brand" href="#/" aria-label={labels.appName}>
-          <BrandSymbol />
-          <span className="app-shell__wordmark">{labels.appName}</span>
-        </TextLink>
+        <div className="app-shell__start">
+          {!compact && (
+            <Button
+              variant="plain"
+              iconOnly
+              className="app-shell__sidebar-toggle"
+              aria-label={collapsed ? showNavigation : hideNavigation}
+              aria-expanded={!collapsed}
+              aria-controls="app-shell-sidebar"
+              onPress={toggleSidebar}
+            >
+              <SidebarSymbol />
+            </Button>
+          )}
+          <TextLink className="app-shell__brand" href="#/" aria-label={labels.appName}>
+            <BrandSymbol />
+            <span className="app-shell__wordmark">{labels.appName}</span>
+          </TextLink>
+        </div>
         <Label className="app-shell__theme-control">
           <span>{labels.theme}</span>
           <SelectBox
@@ -291,26 +304,15 @@ export function AppShell({ labels, children, returnStrip }: AppShellProps) {
           {navigation}
         </Dialog>
       ) : (
-        <div className="app-shell__sidebar">
-          {returnStrip}
+        <div className="app-shell__sidebar" id="app-shell-sidebar" hidden={collapsed}>
+          {!collapsed && returnStrip}
           {navigation}
         </div>
       )}
       <main className="app-shell__main" id="main-content" tabIndex={-1}>
         {children}
-        {compact && returnStrip}
+        {(compact || sidebarHidden) && returnStrip}
       </main>
-      <InspectorPanel
-        title={inspector}
-        mode={wide ? 'persistent' : 'sheet'}
-        closeLabel={close}
-        sheet={{ isOpen: inspectorOpen, onOpenChange: setInspectorOpen }}
-      >
-        <p className="app-shell__inspector-context">
-          {routeLabels[currentRoute]}
-          {moduleId && <span>{moduleStatus[moduleAccess]}</span>}
-        </p>
-      </InspectorPanel>
     </div>
   );
 }

@@ -21,6 +21,10 @@ enum DemlemeColor {
     static let yellow = Color("yellow")
     static let red = Color("red")
     static let blue = Color("blue")
+    static let sideBg = Color("side-bg")
+    static let sideLabel = Color("side-label")
+    static let sideLabel2 = Color("side-label2")
+    static let sideSep = Color("side-sep")
     static let chart1 = Color("chart-1")
     static let chart2 = Color("chart-2")
     static let chart3 = Color("chart-3")
@@ -57,6 +61,10 @@ enum DemlemeColor {
         "yellow",
         "red",
         "blue",
+        "side-bg",
+        "side-label",
+        "side-label2",
+        "side-sep",
         "chart-1",
         "chart-2",
         "chart-3",

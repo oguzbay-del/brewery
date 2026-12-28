@@ -94,6 +94,23 @@ describe('app shell', () => {
     expect(systemTheme()).toBe('high-contrast');
   });
 
+  it('collapses the sidebar, keeps the choice and opens it again', () => {
+    Object.defineProperty(window, 'matchMedia', {
+      configurable: true,
+      value: media({ '(min-width: 740px)': true }),
+    });
+    const first = renderShell();
+    fireEvent.click(screen.getByRole('button', { name: 'Hide menu' }));
+    expect(screen.queryByRole('navigation')).not.toBeInTheDocument();
+    expect(window.localStorage.getItem('demleme.sidebar')).toBe('collapsed');
+    first.unmount();
+
+    renderShell();
+    fireEvent.click(screen.getByRole('button', { name: 'Show menu' }));
+    expect(screen.getByRole('navigation', { name: 'Primary navigation' })).toBeInTheDocument();
+    expect(window.localStorage.getItem('demleme.sidebar')).toBe('open');
+  });
+
   it('accepts only supported hash routes', () => {
     expect(readHashRoute('#/recipes')).toBe('/recipes');
     expect(readHashRoute('#/batches')).toBe('/batches');

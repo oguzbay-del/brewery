@@ -6,7 +6,7 @@ import { ApiErrorState } from '../components/RootErrorBoundary';
 import { translate } from '../i18n/catalog';
 import { ModuleWriteButton } from './ModuleGate';
 
-vi.mock('../shell/useShellLayout', () => ({ useShellLayout: () => 'medium' }));
+vi.mock('../shell/useShellLayout', () => ({ useShellLayout: () => 'wide' }));
 
 const workspaceId = '12345678-1234-4234-8234-123456789abc';
 

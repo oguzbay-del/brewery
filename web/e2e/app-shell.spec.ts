@@ -50,9 +50,7 @@ for (const { label, width, height } of viewports) {
         await expect(main.getByRole('status')).toHaveCount(0);
       }
       const nav = page.getByRole('navigation', { name: 'Main navigation' });
-      const aside = page.getByRole('complementary', { name: 'Inspector' });
       await expect(nav).toHaveCount(width < 740 ? 0 : 1);
-      await expect(aside).toHaveCount(width < 1060 ? 0 : 1);
 
       const overflow = await page.evaluate(() => ({
         page: document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -62,16 +60,13 @@ for (const { label, width, height } of viewports) {
       expect(overflow).toEqual({ page: 0, content: 0 });
       const content = (await main.boundingBox())!;
       const sidebar = width >= 740 ? await nav.boundingBox() : null;
-      const inspector = width >= 1060 ? await aside.boundingBox() : null;
       if (sidebar) expect(sidebar.x + sidebar.width).toBeLessThanOrEqual(content.x);
-      if (inspector) expect(content.x + content.width).toBeLessThanOrEqual(inspector.x);
 
       const { violations } = await new AxeBuilder({ page }).analyze();
       expect(
         violations.map(({ id, nodes }) => ({ id, targets: nodes.map((node) => node.target) })),
       ).toEqual([]);
       if (path === '/' && screenshotWidths.includes(width)) {
-        if (width < 1060) await page.getByRole('button', { name: 'Inspector' }).click();
         const screenshot = await page.screenshot({ animations: 'disabled', fullPage: true });
         await info.attach(`app-shell-${label}`, { body: screenshot, contentType: 'image/png' });
       }
@@ -79,7 +74,7 @@ for (const { label, width, height } of viewports) {
   }
 }
 
-test('compact and medium overlays support keyboard navigation and restore focus', async ({
+test('the drawer and the collapsible sidebar support keyboard navigation and restore focus', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -98,23 +93,16 @@ test('compact and medium overlays support keyboard navigation and restore focus'
   await expect(page).toHaveURL(/#\/recipes$/);
   await expect(sidebar).toHaveCount(0);
 
-  const inspector = page.getByRole('button', { name: 'Inspector' });
-  await inspector.click();
-  const sheet = page.getByRole('dialog', { name: 'Inspector' });
-  await expect(sheet.getByText('Recipes')).toBeVisible();
+  await page.setViewportSize({ width: 1180, height: 820 });
+  const main = page.getByRole('main');
+  const menu = page.getByRole('navigation', { name: 'Main navigation' });
+  await page.getByRole('button', { name: 'Hide menu' }).click();
+  await expect(menu).toHaveCount(0);
+  expect((await main.boundingBox())!.width).toBe(1180);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-  await sheet.getByRole('button', { name: 'Close' }).click();
-  await expect(inspector).toBeFocused();
-
-  await page.setViewportSize({ width: 1059, height: 850 });
-  await inspector.click();
-  await expect(sheet).toBeVisible();
-  await page.setViewportSize({ width: 1060, height: 850 });
-  await expect(sheet).toHaveCount(0);
-  await expect(page.getByRole('complementary', { name: 'Inspector' })).toBeVisible();
-  await page.setViewportSize({ width: 1059, height: 850 });
-  await expect(inspector).toBeVisible();
-  await expect(sheet).toHaveCount(0);
+  await page.reload();
+  await page.getByRole('button', { name: 'Show menu' }).click();
+  await expect(menu).toBeVisible();
 
   const skip = page.getByRole('link', { name: 'Skip to content' });
   await skip.focus();
