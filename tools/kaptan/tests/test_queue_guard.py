@@ -65,6 +65,7 @@ class GuardTests(unittest.TestCase):
         self.assertEqual([x["number"] for x in result["selected"]], [1, 2, 3])
         self.assertEqual(len(result["skips"]), 2)
         self.assertFalse(select_tasks([issue(1), issue(1, "kaptan")], [])["selected"])
+        self.assertEqual([x["number"] for x in select_tasks([issue(9, "grok")], [])["selected"]], [9])
 
     def test_closed_and_invalid_paths(self):
         paths = [".github/workflows/build.yml", "adr/1.md", "web/package.json",

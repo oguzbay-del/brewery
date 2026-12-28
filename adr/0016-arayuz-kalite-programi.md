@@ -35,6 +35,7 @@ Program tanımı, bileşen standardı ve iş listesi: `gelistirme/uiq/README.md`
 
 ### 3. Web ikonları ve grafikler
 
+- **Bu maddenin ikon kısmının yerini aldı: [ADR-0021](0021-web-ikon-seti.md)** (Lucide'den kopyalanan çizimler, `web/src/kit/Icon/`). Aşağıdaki ilk metin kayıt için durur; dış ikon paketi eklenmemesi kuralı sürer.
 - SF Symbols ve Apple yazıları web'e gömülmez. Web için GRISTORA'nın kendi küçük SVG ikon seti `web/src/kit/icons/` altında, SF Symbols'e benzemeyen özgün çizimle, 24 px ızgara ve `currentColor` ile çizilir. Dış ikon paketi eklenmez.
 - Grafik kütüphanesi eklenmez. Web'de `ChartContainer` başlık, metin özet ve tablo alternatifi taşıyan bir çerçevedir; çizgi ve çubuk grafik yalın SVG ile çizilir. iOS'ta Swift Charts. Grafik verisi sunucudan hazır gelir; istemci hesap yapmaz, yalnız ölçekler.
 

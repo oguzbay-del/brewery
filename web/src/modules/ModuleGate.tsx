@@ -2,8 +2,9 @@ import { useId, type MouseEvent, type ReactNode } from 'react';
 import { resolveLocale, translate } from '../i18n/catalog';
 import { useText } from '../i18n/useText';
 import { useModuleAccess, useModuleNotice } from './ModulesProvider';
-import { Heading, TextLink } from '../kit/Elements/Elements';
+import { TextLink } from '../kit/Elements/Elements';
 import { Button } from '../kit/Button/Button';
+import { Callout } from '../kit/Callout/Callout';
 
 /** Display name of a module id from the text catalog; falls back to the id. */
 export function useModuleName(moduleId: string): string {
@@ -20,12 +21,16 @@ function UpgradeMessage({ moduleId }: { moduleId: string }) {
   const body = useText('ui.modules.upgrade_body', { module: name });
   const link = useText('ui.modules.upgrade_link');
   return (
-    <section className="module-message" aria-labelledby="module-upgrade-heading">
-      <Heading level={2} id="module-upgrade-heading">
-        {title}
-      </Heading>
-      <p>{body}</p>
-      <TextLink href="#/settings">{link}</TextLink>
+    <section className="module-gate" aria-labelledby="module-upgrade-heading">
+      <Callout
+        tone="info"
+        title={title}
+        headingLevel={2}
+        titleId="module-upgrade-heading"
+        action={<TextLink href="#/settings">{link}</TextLink>}
+      >
+        {body}
+      </Callout>
     </section>
   );
 }
@@ -34,9 +39,9 @@ function ReadOnlyBanner({ moduleId }: { moduleId: string }) {
   const name = useModuleName(moduleId);
   const text = useText('ui.modules.read_only_banner', { module: name });
   return (
-    <p className="module-banner" role="status">
-      {text}
-    </p>
+    <div className="module-gate">
+      <Callout tone="info" title={text} />
+    </div>
   );
 }
 
@@ -112,11 +117,17 @@ export function ModuleNotice() {
   const close = useText('ui.modules.dismiss');
   if (!notice) return null;
   return (
-    <div className="module-notice" role="alert">
-      <span>{notice === 'disabled' ? disabled : readOnly}</span>{' '}
-      <Button variant="secondary" type="button" onClick={dismiss}>
-        {close}
-      </Button>
+    <div className="module-gate">
+      <Callout
+        tone="error"
+        role="alert"
+        title={notice === 'disabled' ? disabled : readOnly}
+        action={
+          <Button variant="secondary" type="button" onClick={dismiss}>
+            {close}
+          </Button>
+        }
+      />
     </div>
   );
 }

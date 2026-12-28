@@ -217,21 +217,9 @@
   font-size: 0.75em;
 }
 
-.module-message,
-.module-banner,
-.module-notice {
+.module-gate {
   max-width: 40rem;
   margin-block: var(--space-4);
-  padding: var(--space-4);
-  border: 1px solid var(--sep);
-  border-radius: var(--radius-sm);
-  background: var(--card);
-  color: var(--label);
-}
-
-.module-banner,
-.module-notice {
-  border-inline-start: 4px solid var(--tint);
 }
 
 .module-reason {

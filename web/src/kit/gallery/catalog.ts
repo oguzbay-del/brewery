@@ -101,6 +101,9 @@ export const galleryText = {
     { id: 'fv2', name: 'FV2', style: 'Lager', temperature: '11,0' },
     { id: 'fv3', name: 'FV3', style: 'Stout', temperature: '19,2' },
   ],
+  iconsTitle: 'İkonlar / Icons',
+  iconSizes: ['Tank, 16 px', 'Tank, 20 px', 'Tank, 24 px'],
+  iconOnlyButton: 'Tarif ara / Search recipes',
   cases: [
     { id: 'normal', label: 'Normal', title: 'Ölçüm hazır', detail: 'Hedef 19 °C' },
     { id: 'disabled', label: 'Pasif eylem', title: 'Salt okunur', detail: 'Kayıt değiştirilemez' },
@@ -112,6 +115,16 @@ export const galleryText = {
     },
     { id: 'dense', label: 'Yoğun görünüm', title: 'FV2', detail: '19 °C hedef' },
     { id: 'error', label: 'Hata', title: 'Ölçüm alınamadı', detail: 'Bağlantıyı denetle.' },
+  ],
+  calloutTonesTitle: 'Uyarı kutuları / Callouts',
+  calloutTones: [
+    {
+      tone: 'info',
+      title: 'Bu çalışma alanında modül salt okunur durumda, kayıtlar değiştirilemez',
+    },
+    { tone: 'success', title: 'Fermentasyon ölçümleri eksiksiz olarak kaydedildi' },
+    { tone: 'warning', title: 'Sıcaklık hedef aralığın dışına çıkmak üzere, tankı denetleyin' },
+    { tone: 'error', title: 'Ölçüm kaydedilemedi, bağlantıyı denetleyip yeniden deneyin' },
   ],
   retry: 'Yeniden dene',
   loading: 'Yükleniyor',

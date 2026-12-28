@@ -1,0 +1,88 @@
+# Grok Build coding agent (owner decision 2026-12-28).
+# Pickup starts one cloud agent for a ready issue with the single owner label assigned-grok.
+# The workflow does not push to main and does not merge. It launches the agent through the
+# Cloud Agents API. Secret: CURSOR_API_KEY, or GROK_API_KEY when the first name is unset.
+# Do not print the key. A missing key leaves ready issues unchanged. A failed launch is not retried.
+name: grok-agent
+
+on:
+  pull_request:
+    paths:
+      - "tools/grok/**"
+      - "tools/kaptan/**"
+      - ".github/workflows/grok-agent.yml"
+  issues:
+    types: [labeled]
+  push:
+    branches: [main]
+  schedule:
+    - cron: "11,26,41,56 * * * *"
+  workflow_dispatch:
+    inputs:
+      issue:
+        description: "Optional issue number. Empty: pick up ready assigned-grok issues now."
+        required: false
+        type: string
+
+permissions:
+  contents: write
+  pull-requests: read
+  issues: write
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+  LOOP_CONTROL_ISSUE: "344"
+
+jobs:
+  pickup:
+    name: Pick up ready Grok issues
+    if: >-
+      github.event_name != 'pull_request' &&
+      (
+        github.event_name != 'issues' ||
+        github.event.label.name == 'assigned-grok' ||
+        github.event.label.name == 'status:ready'
+      )
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: grok-pickup
+      cancel-in-progress: false
+    steps:
+      - name: Check out the default branch
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 1
+          ref: ${{ github.event.repository.default_branch }}
+
+      - name: Start ready Grok tasks
+        shell: bash
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          CURSOR_API_KEY: ${{ secrets.CURSOR_API_KEY }}
+          GROK_API_KEY: ${{ secrets.GROK_API_KEY }}
+          REQUESTED_ISSUE: ${{ github.event_name == 'workflow_dispatch' && inputs.issue || '' }}
+        run: |
+          set -euo pipefail
+          if [[ -n "${REQUESTED_ISSUE}" && ! "${REQUESTED_ISSUE}" =~ ^[1-9][0-9]*$ ]]; then
+            echo "::error::Issue number is invalid."
+            exit 1
+          fi
+          python3 -I tools/grok/pickup.py pickup
+
+  tests:
+    name: Grok pickup tests
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Run pickup and shared coding-guard tests
+        run: |
+          python3 -m unittest discover -s tools/grok/tests -v
+          python3 -m unittest discover -s tools/kaptan/tests -v
