@@ -4,6 +4,36 @@
   min-inline-size: 0;
 }
 
+.e02 {
+  container-type: inline-size;
+}
+
+.e02__regions {
+  display: grid;
+  gap: var(--space-5);
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+}
+
+.e02__main,
+.e02__side {
+  display: grid;
+  gap: var(--space-5);
+  min-inline-size: 0;
+}
+
+/* The values sit beside the recipe when there is room for both. */
+@container (min-width: 46rem) {
+  .e02__regions {
+    grid-template-columns: minmax(0, 1fr) minmax(15rem, 18rem);
+  }
+}
+
+.e02__side .kit-inspector-panel {
+  border: 1px solid var(--sep);
+  border-radius: var(--radius-lg);
+}
+
 .e02__draft {
   display: grid;
   gap: var(--space-4);
