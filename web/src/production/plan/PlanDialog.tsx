@@ -70,7 +70,14 @@ export function PlanDialog({
       onSaved();
     } catch (cause) {
       if (cause instanceof ApiError) {
-        request.current = null;
+        if (cause.errors.some((issue) => issue.code === 'work_already_committed')) {
+          onSaved();
+          return;
+        }
+        // A new key only after a clear answer: else a retry could save the plan two times.
+        if (cause.status < 500 && cause.code !== 'idempotency_in_progress') {
+          request.current = null;
+        }
         const known = cause.errors.map((issue) => text.errors[issue.code]).filter(Boolean);
         setError(known.join(' ') || text.saveError);
       } else {
