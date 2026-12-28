@@ -320,6 +320,10 @@ Write the plan of a change before the code. The template and the place of the pl
 - When the work leaves the plan, update the plan in the same push and write a `## Plan deviation` section.
 - This section changes no pickup, label, merge, security, production or permission rule.
 
+## 12a. Grok agent (owner decision, 2026-12-28)
+
+The owner label is `assigned-grok`. One owner label only. A ready issue with that label starts from `.github/workflows/grok-agent.yml` on the label event, on a push to main, on the schedule, or on workflow dispatch. The workflow creates branch `grok/issue-<N>` when it is absent, reserves the task files, and starts one cloud agent. The agent does not merge. A failed start is not retried. The repository secret is `CURSOR_API_KEY`, or `GROK_API_KEY` when the first secret is unset. A missing secret leaves the ready issue unchanged.
+
 ## 12. DeepSeek agent (owner approval 2026-11-29)
 
 **Scope (owner decision 2026-11-29, ADR-0017).** The agent does class A, B and C tasks (`marketing-site/CHATGPT-SCOPE.md` › Permission classes). Class A and B run at once. Class C runs only with a valid approval (see Gate). Typical class C tasks: Rust, database, API, iOS and infrastructure work that follows an approved design. No approval opens the paths of "Closed paths" in the Gate section.
