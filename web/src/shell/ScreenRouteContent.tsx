@@ -76,6 +76,9 @@ const E06Route = lazy(() =>
 );
 const InventoryRoute = lazy(() => import('../inventory/InventoryRoute'));
 const ConnectedAppsRoute = lazy(() => import('../connected/ConnectedAppsRoute'));
+const TankPlanScreen = lazy(() =>
+  import('../production/plan/TankPlanScreen').then((m) => ({ default: m.TankPlanScreen })),
+);
 const E09Route = lazy(() =>
   import('../production/board/E09Route').then((m) => ({ default: m.E09Route })),
 );
@@ -156,6 +159,17 @@ export function ScreenRouteContent({ match }: { match: ScreenRouteMatch }) {
             canWrite &&
             (workspace.permissions === undefined ||
               workspace.permissions.includes('settings.equipment'))
+          }
+        />
+      );
+    case 'E09P':
+      return (
+        <TankPlanScreen
+          workspaceId={workspaceId}
+          allowed={canRead}
+          canPlan={
+            canWrite &&
+            (workspace.permissions === undefined || workspace.permissions.includes('batch.plan'))
           }
         />
       );
