@@ -150,7 +150,7 @@ class GitHub:
         return done
 
     def head(self, branch):
-        if not isinstance(branch, str) or not re.fullmatch(r"(?:deepseek|kaptan)/issue-[1-9][0-9]*", branch):
+        if not isinstance(branch, str) or not re.fullmatch(r"(?:deepseek|kaptan|grok)/issue-[1-9][0-9]*", branch):
             raise ValueError("invalid branch")
         try:
             result = self.request("GET", "/git/ref/heads/" + branch)
