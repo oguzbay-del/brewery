@@ -11,6 +11,8 @@ import {
   Dialog,
   FieldGroup,
   FormField,
+  Icon,
+  ICON_NAMES,
   Menu,
   NumberField,
   Popover,
@@ -210,6 +212,26 @@ function Gallery() {
           selectAllLabel={text.tableSelectAll}
           selectRowLabel={(row) => `${text.tableSelectRow}${row.name}`}
         />
+      </section>
+      <section className="kit-gallery-controls" aria-labelledby="kit-gallery-icons-title">
+        <h2 id="kit-gallery-icons-title">{text.iconsTitle}</h2>
+        <div className="kit-gallery-control-row">
+          <Icon name="tank" size={16} label={text.iconSizes[0]} />
+          <Icon name="tank" size={20} label={text.iconSizes[1]} />
+          <Icon name="tank" size={24} label={text.iconSizes[2]} />
+          <Button variant="secondary" iconOnly aria-label={text.iconOnlyButton}>
+            <Icon name="search" />
+          </Button>
+        </div>
+        <ul className="kit-gallery-icons">
+          {ICON_NAMES.map((name) => (
+            <li key={name}>
+              <Icon name={name} size={24} />
+              <Icon name={name} size={16} />
+              <span>{name}</span>
+            </li>
+          ))}
+        </ul>
       </section>
       <div className="kit-gallery-grid">
         {text.cases.map((item) => {
