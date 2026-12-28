@@ -6,7 +6,11 @@ for (const width of [400, 1280]) {
     test(`header brand at ${width}px in ${theme} theme`, async ({ page }, testInfo) => {
       await page.setViewportSize({ width, height: 900 });
       await page.goto('/');
-      await page.locator('.app-shell__theme-control select').selectOption(theme);
+      await page.getByRole('button', { name: /(Theme|Tema)$/ }).click();
+      await page
+        .getByRole('option', { name: theme === 'dark' ? /^(Dark|Koyu)$/ : /^(Light|Açık)$/ })
+        .click();
+      await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
       const brand = page.locator('.app-shell__brand');
       await expect(brand).toHaveAttribute('href', '#/');
       await expect(brand).toHaveAccessibleName(/GRISTORA/i);
