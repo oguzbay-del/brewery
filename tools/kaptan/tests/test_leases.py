@@ -90,6 +90,7 @@ class LeaseTests(unittest.TestCase):
         with self.assertRaises(APIError):
             HeadFake(APIError(403)).head("kaptan/issue-2")
         self.assertEqual(HeadFake({"object": {"sha": "a" * 40}}).head("deepseek/issue-1"), "a" * 40)
+        self.assertEqual(HeadFake(APIError(404)).head("grok/issue-3"), "0" * 40)
         with self.assertRaises(ValueError):
             HeadFake({"object": {"sha": "a" * 64}}).head("deepseek/issue-1")
         with self.assertRaises(ValueError):
