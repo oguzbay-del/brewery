@@ -49,6 +49,19 @@ struct GristoraDestructiveButtonStyle: ButtonStyle {
     }
 }
 
+/// The primary style for the one main action of a screen, the secondary style for the others.
+struct MainActionStyle: ViewModifier {
+    let isMain: Bool
+
+    func body(content: Content) -> some View {
+        if isMain {
+            content.buttonStyle(.gristoraPrimary)
+        } else {
+            content.buttonStyle(.gristoraSecondary)
+        }
+    }
+}
+
 extension ButtonStyle where Self == GristoraPrimaryButtonStyle {
     static var gristoraPrimary: GristoraPrimaryButtonStyle { GristoraPrimaryButtonStyle() }
 }
