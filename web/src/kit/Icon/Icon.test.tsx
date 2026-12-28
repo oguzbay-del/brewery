@@ -6,7 +6,19 @@ import { Icon, ICON_NAMES } from './Icon';
 describe('Icon', () => {
   it('has the brewing icons', () => {
     expect(ICON_NAMES).toEqual(
-      expect.arrayContaining(['tank', 'fermenter', 'hop', 'hydrometer', 'grain', 'water', 'yeast']),
+      expect.arrayContaining([
+        'tank',
+        'fermenter',
+        'hop',
+        'hydrometer',
+        'grain',
+        'water',
+        'yeast',
+        'kettle',
+        'bottle',
+        'keg',
+        'cip',
+      ]),
     );
   });
 
