@@ -1,0 +1,60 @@
+---
+import { screens } from "../data/productScreens";
+
+interface Step {
+  key: keyof typeof screens;
+  title: string;
+  body: string;
+  href: string;
+  link: string;
+}
+
+interface Props {
+  lang: "en" | "tr";
+  heading: string;
+  intro: string;
+  steps: Step[];
+}
+
+const { lang, heading, intro, steps } = Astro.props;
+const tr = lang === "tr";
+const base = import.meta.env.BASE_URL;
+---
+<section class="sx-band section-pad" id="approach" aria-labelledby="approach-title">
+  <div class="shell">
+    <div class="sx-heading">
+      <h2 id="approach-title">{heading}</h2>
+      <p>{intro}</p>
+      <p class="screen-intro-note">{tr ? "Konsept önizlemesi · Türkçe arayüz" : "Concept preview · Turkish interface"}</p>
+    </div>
+    <ol class="home-story" id="product-screens">
+      {steps.map((step, index) => {
+        const screen = screens[step.key];
+        const [screenTitle, caption] = screen[lang];
+        const src = `${base}images/product/${step.key}.webp`;
+        const truncated = step.key === "fe";
+        return (
+          <li class="home-story-step">
+            <div class="home-story-copy">
+              <p class="sx-num">{String(index + 1).padStart(2, "0")}</p>
+              <h3>{step.title}</h3>
+              <p>{step.body}</p>
+              <a class="text-link" href={step.href}>{step.link} <span aria-hidden="true">→</span></a>
+            </div>
+            <figure class="home-story-screen">
+              <div class="screen-frame">
+                <img src={src} width={screen.width} height={screen.height} alt={screenTitle} loading="lazy" decoding="async" />
+                <a href={src} aria-label={tr ? `${screenTitle} · Tam boy aç` : `${screenTitle} · Open full size`}>{tr ? "Tam boy aç" : "Open full size"} ↗</a>
+              </div>
+              <figcaption>
+                <strong>{screenTitle}</strong>
+                <p>{caption}</p>
+                {truncated && <p class="screen-note">{tr ? "Kaynak görselin alt bölümü eksik." : "The source image is cut off at the bottom."}</p>}
+              </figcaption>
+            </figure>
+          </li>
+        );
+      })}
+    </ol>
+  </div>
+</section>

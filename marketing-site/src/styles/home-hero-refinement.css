@@ -240,20 +240,55 @@
   .sx-home-hero * { scroll-behavior: auto; transition-duration: .01ms !important; }
 }
 
-.batch-example {
-  list-style: none;
-  padding-inline-start: 0;
+/* Homepage batch story: one decision, then the matching concept screen. */
+#approach .screen-intro-note { margin: 10px 0 0; color: var(--muted); font-size: .95rem; }
+.home-story { display: grid; gap: clamp(36px, 5vw, 64px); margin: 0; padding: 0; list-style: none; }
+.home-story-step {
+  display: grid;
+  grid-template-columns: minmax(0, .42fr) minmax(0, .58fr);
+  gap: clamp(24px, 4vw, 48px);
+  align-items: center;
+  min-inline-size: 0;
 }
-.batch-example > li {
-  margin: 0;
+.home-story-copy { min-inline-size: 0; }
+.home-story-copy .sx-num { margin-bottom: 12px; }
+.home-story-copy h3 {
+  margin: 0 0 12px;
+  font-family: var(--display);
+  font-size: clamp(26px, 2.4vw, 34px);
+  font-weight: 600;
+  letter-spacing: -.4px;
+  line-height: 1.15;
 }
-.batch-example .text-link {
-  margin-top: auto;
+.home-story-copy > p { margin: 0 0 18px; max-width: 36ch; color: var(--muted); font-size: 17px; line-height: 1.6; }
+.home-story-copy .text-link { min-height: 44px; }
+.home-story-screen { margin: 0; min-inline-size: 0; }
+.home-story-screen .screen-frame {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  padding: 12px;
+  border-radius: var(--radius-card);
+  background: var(--sx-card);
+  box-shadow: var(--card-shadow);
 }
-
-/* Homepage product screens: match the other homepage section headings. */
-#product-screens .eyebrow { margin: 0 0 14px; color: var(--amber); font-size: 12px; font-weight: 700; letter-spacing: .12em; }
-#product-screens h2 { margin: 0 0 6px; font-family: var(--display); font-size: clamp(36px, 4.2vw, 54px); font-weight: 600; letter-spacing: -1px; line-height: 1.08; }
+.home-story-screen img { display: block; width: 100%; height: auto; border-radius: 10px; }
+.home-story-screen .screen-frame a {
+  display: block;
+  width: fit-content;
+  margin: 10px 0 0 auto;
+  color: var(--ink);
+  font-size: .87rem;
+  text-decoration: underline;
+}
+.home-story-screen figcaption { padding: 14px 2px 0; }
+.home-story-screen figcaption strong { font-family: var(--display); font-size: 1.05rem; color: var(--ink); }
+.home-story-screen figcaption p { margin: .35rem 0 0; color: var(--muted); }
+.home-story-screen .screen-note { color: var(--ink); font-size: .87rem; }
+@media (max-width: 900px) {
+  .home-story-step { grid-template-columns: 1fr; align-items: start; }
+  .home-story-copy > p { max-width: none; }
+}
 
 /* Homepage feature cards: one line of context under each title. */
 .sx-card-link h3:has(+ .sx-card-desc) { margin-bottom: 10px; }

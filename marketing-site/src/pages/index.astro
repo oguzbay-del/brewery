@@ -1,5 +1,5 @@
 ---
-import ProductScreens from "../components/ProductScreens.astro";
+import HomeBatchStory from "../components/HomeBatchStory.astro";
 import PagePhoto from "../components/PagePhoto.astro";
 import FontPreload from "../components/FontPreload.astro";
 import SiteHeader from "../components/SiteHeader.astro";
@@ -84,38 +84,17 @@ const structuredData = buildHomeStructuredData({
         </div>
       </section>
 
-      <section class="sx-band section-pad" id="approach">
-        <div class="shell">
-          <div class="sx-heading">
-            <h2>Inside one batch record</h2>
-            <p>Follow the planned workflow for one pale ale. The figures are illustrative.</p>
-          </div>
-          <ol class="sx-card-grid sx-cols-4 batch-example">
-            <li class="sx-card">
-              <h3>Recipe target</h3>
-              <p>The pale ale recipe calls for a 500-litre batch.</p>
-              <a class="text-link" href={`${base}features/recipe-design/`}>Recipe design</a>
-            </li>
-            <li class="sx-card">
-              <h3>Brew day</h3>
-              <p>The team records 490 litres transferred to the fermenter.</p>
-              <a class="text-link" href={`${base}features/brew-day/`}>Brew day records</a>
-            </li>
-            <li class="sx-card">
-              <h3>Fermentation</h3>
-              <p>On day two, the team records a temperature of 19 °C in the same tank.</p>
-              <a class="text-link" href={`${base}features/fermentation-monitoring/`}>Fermentation monitoring</a>
-            </li>
-            <li class="sx-card">
-              <h3>Batch review</h3>
-              <p>The brewer compares the 500-litre target with the recorded transfer of 490 litres.</p>
-              <a class="text-link" href={`${base}features/production-management/`}>Production management</a>
-            </li>
-          </ol>
-        </div>
-      </section>
-
-      <ProductScreens page="home" lang="en" />
+      <HomeBatchStory
+        lang="en"
+        heading="Inside one batch record"
+        intro="Follow the planned workflow for one pale ale. The figures are illustrative."
+        steps={[
+          { key: "ed", title: "Recipe target", body: "The pale ale recipe calls for a 500-litre batch.", href: `${base}features/recipe-design/`, link: "Recipe design" },
+          { key: "bd", title: "Brew day", body: "The team records 490 litres transferred to the fermenter.", href: `${base}features/brew-day/`, link: "Brew day records" },
+          { key: "fe", title: "Fermentation", body: "On day two, the team records a temperature of 19 °C in the same tank.", href: `${base}features/fermentation-monitoring/`, link: "Fermentation monitoring" },
+          { key: "bs", title: "Batch review", body: "The brewer compares the 500-litre target with the recorded transfer of 490 litres.", href: `${base}features/production-management/`, link: "Production management" },
+        ]}
+      />
       <section class="sx-quote-wrap">
         <div class="shell">
           <div class="sx-quote">
