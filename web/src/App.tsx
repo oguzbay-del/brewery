@@ -1,4 +1,5 @@
 import { BrewReturnStrip } from './brew-return/BrewReturnStrip';
+import { PaddleCheckoutHost } from './settings/PaddleCheckoutHost';
 import { useLocale } from './i18n/locale';
 import { useText } from './i18n/useText';
 import { OfflineBoundary } from './offline/OfflineBoundary';
@@ -37,6 +38,7 @@ export default function App() {
             <AppShell labels={labels} returnStrip={<BrewReturnStrip />}>
               {/* Screens read the locale when they mount, so a new locale mounts them again. */}
               <OfflineBoundary>
+                <PaddleCheckoutHost />
                 <RouteContent key={locale} labels={labels} />
               </OfflineBoundary>
             </AppShell>

@@ -99,6 +99,8 @@ pub struct AppState {
     /// Paddle API client for checkout and portal (B3); `None` answers them with
     /// `503 billing_unavailable`.
     pub paddle: Option<Arc<billing_api::PaddleApi>>,
+    /// Public Paddle.js token for the web checkout overlay; `None` when the token is unset.
+    pub paddle_js: Option<Arc<billing_api::PaddleJs>>,
     /// Settings of the `StoreKit` transaction sync (B3); `None` answers it with
     /// `503 billing_unavailable`.
     pub apple_sync: Option<Arc<billing::apple_sync::AppleSyncSettings>>,
@@ -127,6 +129,7 @@ impl AppState {
             engine: engine::EngineClient::disabled(),
             internal: None,
             paddle: None,
+            paddle_js: None,
             apple_sync: None,
         }
     }
@@ -142,6 +145,13 @@ impl AppState {
     #[must_use]
     pub fn with_paddle(mut self, paddle: billing_api::PaddleApi) -> Self {
         self.paddle = Some(Arc::new(paddle));
+        self
+    }
+
+    /// Turns the Paddle.js checkout overlay on.
+    #[must_use]
+    pub fn with_paddle_js(mut self, paddle_js: billing_api::PaddleJs) -> Self {
+        self.paddle_js = Some(Arc::new(paddle_js));
         self
     }
 

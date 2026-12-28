@@ -59,8 +59,14 @@ function E35Content({
   const locale = useLocale();
   const billing = useBilling(workspaceId);
   const token = useCsrfToken();
-  const actions = useBillingActions(workspaceId, token);
   const data: BillingView | undefined = billing.status === 'ready' ? billing.data : undefined;
+  const paddleEnvironment = data?.paddle_environment;
+  const paddle =
+    data?.paddle_client_token &&
+    (paddleEnvironment === 'sandbox' || paddleEnvironment === 'production')
+      ? { token: data.paddle_client_token, environment: paddleEnvironment }
+      : null;
+  const actions = useBillingActions(workspaceId, token, paddle);
   const subscription = data?.subscription;
   const appStore = data?.active_source === 'app_store' || actions.problem === 'other_source_active';
   const permitted = canManage && !actions.denied && token !== '';

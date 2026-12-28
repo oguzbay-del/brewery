@@ -5468,6 +5468,10 @@ export interface components {
              *     none does.
              */
             active_source?: string | null;
+            /** @description Public Paddle.js client-side token. Absent when checkout cannot open in the browser. */
+            paddle_client_token?: string | null;
+            /** @description `sandbox` or `production` for Paddle.js. Absent when the token is absent. */
+            paddle_environment?: string | null;
             /** @description Access level, plan, seats and subscriptions. */
             subscription: components["schemas"]["SubscriptionState"];
             /** @description Whether web checkout and the customer portal are configured on this server. */
@@ -14152,6 +14156,8 @@ export interface operations {
                     /**
                      * @example {
                      *       "active_source": "web",
+                     *       "paddle_client_token": "test_example",
+                     *       "paddle_environment": "sandbox",
                      *       "subscription": {
                      *         "access": "full",
                      *         "access_source": "subscription",
@@ -14404,7 +14410,7 @@ export interface operations {
                 content: {
                     /**
                      * @example {
-                     *       "checkout_url": "https://checkout.example/pay/txn_01"
+                     *       "checkout_url": "https://checkout.example/pay?_ptxn=txn_01"
                      *     }
                      */
                     "application/json": components["schemas"]["CheckoutView"];

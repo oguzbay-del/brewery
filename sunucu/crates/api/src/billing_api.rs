@@ -251,6 +251,47 @@ pub struct BillingView {
     pub active_source: Option<String>,
     /// Whether web checkout and the customer portal are configured on this server.
     pub web_billing_available: bool,
+    /// Public Paddle.js client-side token. Absent when checkout cannot open in the browser.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub paddle_client_token: Option<String>,
+    /// `sandbox` or `production` for Paddle.js. Absent when the token is absent.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub paddle_environment: Option<String>,
+}
+
+/// Public Paddle.js settings. The token is not a secret.
+#[derive(Clone, Debug)]
+pub struct PaddleJs {
+    token: String,
+    environment: &'static str,
+}
+
+impl PaddleJs {
+    /// Reads `PADDLE_CLIENT_TOKEN`. A sandbox token starts with `test_`; a live token starts
+    /// with `live_`. Any other value is ignored.
+    #[must_use]
+    pub fn from_lookup(lookup: impl Fn(&str) -> Option<String>) -> Option<Self> {
+        let token = lookup("PADDLE_CLIENT_TOKEN")?.trim().to_owned();
+        let environment = if token.starts_with("test_") {
+            "sandbox"
+        } else if token.starts_with("live_") {
+            "production"
+        } else {
+            return None;
+        };
+        let ok = token.len() >= 8
+            && token.len() <= 200
+            && token
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b == b'_');
+        ok.then_some(Self { token, environment })
+    }
+
+    /// Reads the token from the process environment.
+    #[must_use]
+    pub fn from_env() -> Option<Self> {
+        Self::from_lookup(|name| std::env::var(name).ok())
+    }
 }
 
 /// Body of `POST /v1/billing/checkout`.
@@ -387,7 +428,9 @@ pub fn routes(state: &AppState) -> Router<AppState> {
                 }]
             },
             "active_source": "web",
-            "web_billing_available": true
+            "web_billing_available": true,
+            "paddle_client_token": "test_example",
+            "paddle_environment": "sandbox"
         })
     ))
 )]
@@ -402,10 +445,13 @@ pub async fn billing_get(
     let a = access::access(&mut tx, ws).await?;
     let subs = access::subscriptions(&mut tx, ws).await?;
     let active_source = live_source(&mut tx, ws).await?;
+    let paddle_js = state.paddle_js.as_deref();
     Ok(Json(BillingView {
         subscription: state_view(a, subs),
         active_source,
         web_billing_available: state.paddle.is_some(),
+        paddle_client_token: paddle_js.map(|js| js.token.clone()),
+        paddle_environment: paddle_js.map(|js| js.environment.to_owned()),
     }))
 }
 
@@ -421,7 +467,7 @@ pub async fn billing_get(
         status = 200,
         description = "Checkout address",
         body = CheckoutView,
-        example = json!({"checkout_url": "https://checkout.example/pay/txn_01"})
+        example = json!({"checkout_url": "https://checkout.example/pay?_ptxn=txn_01"})
     ))
 )]
 pub async fn billing_checkout(
@@ -702,3 +748,37 @@ pub const MODULE: crate::modules::Module = crate::modules::Module {
     operations: spec::OPERATIONS,
     openapi: <ModuleDoc as utoipa::OpenApi>::openapi,
 };
+
+#[cfg(test)]
+mod paddle_js_tests {
+    use super::PaddleJs;
+
+    #[test]
+    fn sandbox_token_is_accepted() {
+        let js = PaddleJs::from_lookup(|name| {
+            (name == "PADDLE_CLIENT_TOKEN").then(|| "test_exampletoken".to_owned())
+        })
+        .expect("sandbox token");
+        assert_eq!(js.environment, "sandbox");
+        assert_eq!(js.token, "test_exampletoken");
+    }
+
+    #[test]
+    fn live_token_is_accepted() {
+        let js = PaddleJs::from_lookup(|name| {
+            (name == "PADDLE_CLIENT_TOKEN").then(|| "live_exampletoken".to_owned())
+        })
+        .expect("live token");
+        assert_eq!(js.environment, "production");
+    }
+
+    #[test]
+    fn api_key_is_rejected() {
+        assert!(
+            PaddleJs::from_lookup(|name| {
+                (name == "PADDLE_CLIENT_TOKEN").then(|| "pdl_sdbx_apikey_example".to_owned())
+            })
+            .is_none()
+        );
+    }
+}

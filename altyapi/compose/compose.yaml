@@ -30,6 +30,7 @@ x-rust-service: &rust-service
     PADDLE_PRICE_BUSINESS: ${PADDLE_PRICE_BUSINESS:-}
     PADDLE_PRICE_MAP: ${PADDLE_PRICE_MAP:-}
     PADDLE_WEBHOOK_SECRET: ${PADDLE_WEBHOOK_SECRET:-}
+    PADDLE_CLIENT_TOKEN: ${PADDLE_CLIENT_TOKEN:-}
   depends_on: &rust-deps
     postgres: { condition: service_healthy }
     migrate: { condition: service_completed_successfully }

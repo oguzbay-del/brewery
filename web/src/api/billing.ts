@@ -19,6 +19,8 @@ export interface BillingView {
   };
   active_source?: string | null;
   web_billing_available: boolean;
+  paddle_client_token?: string | null;
+  paddle_environment?: 'sandbox' | 'production' | null;
 }
 
 export function fetchBilling(workspaceId: string, signal?: AbortSignal): Promise<BillingView> {

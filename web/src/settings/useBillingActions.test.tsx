@@ -9,6 +9,11 @@ vi.mock('../api/billing', () => ({
   createPortal: vi.fn(),
 }));
 vi.mock('./billingErrors', () => ({ billingProblem: vi.fn() }));
+const openCheckout = vi.hoisted(() => vi.fn());
+vi.mock('./paddleCheckout', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./paddleCheckout')>()),
+  openPaddleCheckout: openCheckout,
+}));
 
 type CheckoutResult = Awaited<ReturnType<typeof createCheckout>>;
 type PortalResult = Awaited<ReturnType<typeof createPortal>>;
@@ -18,7 +23,8 @@ const checkout = vi.mocked(createCheckout);
 const portal = vi.mocked(createPortal);
 const problem = vi.mocked(billingProblem);
 
-const checkoutUrl = 'https://checkout.example/pay';
+const checkoutUrl = 'https://checkout.example/pay?_ptxn=txn_01abc';
+const paddle = { token: 'test_example', environment: 'sandbox' as const };
 const portalUrl = 'https://billing.example/portal';
 
 function checkoutResult(): CheckoutResult {
@@ -41,20 +47,23 @@ afterEach(() => {
   portal.mockReset();
   problem.mockReset();
   assign.mockReset();
+  openCheckout.mockReset();
+  openCheckout.mockResolvedValue(undefined);
 });
 
 describe('useBillingActions', () => {
   it('sends a checkout request and opens the address', async () => {
     checkout.mockResolvedValue(checkoutResult());
 
-    const { result } = renderHook(() => useBillingActions('ws-1', 'csrf-1'));
+    const { result } = renderHook(() => useBillingActions('ws-1', 'csrf-1', paddle));
 
     await act(async () => {
       await result.current.checkout('home', 2);
     });
 
     expect(checkout).toHaveBeenCalledWith('ws-1', 'home', 2, 'csrf-1');
-    expect(assign).toHaveBeenCalledWith(checkoutUrl);
+    expect(openCheckout).toHaveBeenCalledWith('txn_01abc', paddle);
+    expect(assign).not.toHaveBeenCalled();
     expect(result.current.pending).toBe(false);
     expect(result.current.problem).toBeNull();
     expect(result.current.denied).toBe(false);
@@ -81,7 +90,7 @@ describe('useBillingActions', () => {
     });
     checkout.mockReturnValue(request);
 
-    const { result } = renderHook(() => useBillingActions('ws-1', 'csrf-1'));
+    const { result } = renderHook(() => useBillingActions('ws-1', 'csrf-1', paddle));
 
     let first: Promise<void> = Promise.resolve();
     await act(async () => {
@@ -99,8 +108,8 @@ describe('useBillingActions', () => {
       await first;
     });
 
-    expect(assign).toHaveBeenCalledTimes(1);
-    expect(assign).toHaveBeenCalledWith(checkoutUrl);
+    expect(openCheckout).toHaveBeenCalledTimes(1);
+    expect(openCheckout).toHaveBeenCalledWith('txn_01abc', paddle);
     expect(result.current.pending).toBe(false);
   });
 
@@ -136,6 +145,20 @@ describe('useBillingActions', () => {
 
     expect(result.current.problem).toBe('unknown');
     expect(result.current.denied).toBe(false);
+  });
+
+  it('does not open checkout when the Paddle.js token is missing', async () => {
+    checkout.mockResolvedValue(checkoutResult());
+
+    const { result } = renderHook(() => useBillingActions('ws-1', 'csrf-1'));
+
+    await act(async () => {
+      await result.current.checkout('home', 1);
+    });
+
+    expect(openCheckout).not.toHaveBeenCalled();
+    expect(assign).not.toHaveBeenCalled();
+    expect(result.current.problem).toBe('unknown');
   });
 
   it('does not open an address that is not https', async () => {

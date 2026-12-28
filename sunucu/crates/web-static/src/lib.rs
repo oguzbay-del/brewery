@@ -105,10 +105,18 @@ impl ObjectStoreOrigin {
 }
 
 /// The content security policy. `blob:` pictures are the previews of uploaded files.
+/// Paddle.js loads from the Paddle CDN and opens checkout in a frame.
 fn content_security_policy(object_store: Option<&ObjectStoreOrigin>) -> String {
     let store = object_store.map_or_else(String::new, |o| format!(" {}", o.0));
     format!(
-        "default-src 'self'; connect-src 'self'{store}; img-src 'self' blob:; \
+        "default-src 'self'; \
+         script-src 'self' https://cdn.paddle.com; \
+         style-src 'self' 'unsafe-inline' https://cdn.paddle.com https://sandbox-cdn.paddle.com; \
+         connect-src 'self'{store} https://cdn.paddle.com https://sandbox-cdn.paddle.com \
+         https://api.paddle.com https://sandbox-api.paddle.com \
+         https://checkout-service.paddle.com https://sandbox-checkout-service.paddle.com; \
+         img-src 'self' blob: https://cdn.paddle.com https://sandbox-cdn.paddle.com; \
+         frame-src https://buy.paddle.com https://sandbox-buy.paddle.com; \
          frame-ancestors 'none'; base-uri 'self'; object-src 'none'"
     )
 }
@@ -450,8 +458,15 @@ mod tests {
             let r = get(&fx, uri).await;
             assert_eq!(
                 hdr(&r, "content-security-policy"),
-                "default-src 'self'; connect-src 'self'; img-src 'self' blob:; \
-                 frame-ancestors 'none'; base-uri 'self'; object-src 'none'",
+                "default-src 'self'; \
+         script-src 'self' https://cdn.paddle.com; \
+         style-src 'self' 'unsafe-inline' https://cdn.paddle.com https://sandbox-cdn.paddle.com; \
+         connect-src 'self' https://cdn.paddle.com https://sandbox-cdn.paddle.com \
+         https://api.paddle.com https://sandbox-api.paddle.com \
+         https://checkout-service.paddle.com https://sandbox-checkout-service.paddle.com; \
+         img-src 'self' blob: https://cdn.paddle.com https://sandbox-cdn.paddle.com; \
+         frame-src https://buy.paddle.com https://sandbox-buy.paddle.com; \
+         frame-ancestors 'none'; base-uri 'self'; object-src 'none'",
                 "{uri}"
             );
             assert_eq!(hdr(&r, "strict-transport-security"), HSTS, "{uri}");
@@ -471,7 +486,7 @@ mod tests {
         let r = get_with(router_with(&fx.0, None, Some(&store)), "/").await;
         let csp = hdr(&r, "content-security-policy");
         assert!(
-            csp.contains("; connect-src 'self' https://files.example.com; img-src 'self' blob:;"),
+            csp.contains("connect-src 'self' https://files.example.com https://cdn.paddle.com"),
             "{csp}"
         );
     }
