@@ -21,7 +21,6 @@ enum IPadRouteSection: String, CaseIterable, Identifiable, Sendable {
 /// and needs no record id. The iPhone does not show these routes (plan › iPhone kapsamı).
 /// The device split is a user interface rule only; the server checks the permission.
 enum IPadRoute: String, CaseIterable, Identifiable, Sendable {
-    case brewing // E01–E10
     case waterMash // E12
     case mashYeast // E13
     case tools // E16
@@ -32,10 +31,12 @@ enum IPadRoute: String, CaseIterable, Identifiable, Sendable {
     case today // E19
     case todayLayout // E56
     case `operator` // E55
+    case productionBoard // E09
     case inbox // E61
     case approvals // E20
     case yeast // E25
     case reports // E26
+    case stock // E07
     case receiving // E31
     case vesselMove // E39
     case lotTrace // E50
@@ -101,9 +102,13 @@ enum IPadRoute: String, CaseIterable, Identifiable, Sendable {
 
     // A table, not a switch: one switch with 20 cases is over the SwiftLint complexity limit.
     private static let infos: [IPadRoute: IPadRouteInfo] = [
-        .brewing: IPadRouteInfo(
-            screenKeys: "E01–E10", section: .recipes, systemImage: "square.grid.2x2", moduleID: "core",
-            titleKey: nil, english: "Brewing workspace", turkish: "Demleme çalışma alanı", ownsNavigation: true
+        .stock: IPadRouteInfo(
+            screenKeys: "E07", section: .production, systemImage: "shippingbox", moduleID: "stock",
+            titleKey: "daily.stock_title", english: "Stock and shopping", turkish: "Stok ve alışveriş"
+        ),
+        .productionBoard: IPadRouteInfo(
+            screenKeys: "E09", section: .production, systemImage: "chart.bar", moduleID: "production",
+            titleKey: "production_board.title", english: "Production board", turkish: "Üretim panosu"
         ),
         .waterMash: IPadRouteInfo(
             screenKeys: "E12", section: .recipes, systemImage: "drop.triangle", moduleID: "core",
