@@ -8,6 +8,8 @@ import { getBatch, transitionBatch, type Batch } from './api';
 import { createMeasurements, type NewMeasurement } from './fermentation/api';
 import { handoffText, type HandoffText } from './text';
 import './batches.css';
+import { Form, Input, Label } from '../kit/Elements/Elements';
+import { Button } from '../kit/Button/Button';
 
 interface Props {
   workspaceId: string;
@@ -112,21 +114,21 @@ export default function FermentationHandoffSheet({ workspaceId, batchId, stage, 
 
   return (
     <div className="batches__handoff">
-      <button type="button" onClick={() => setOpen(true)}>
+      <Button variant="secondary" type="button" onClick={() => setOpen(true)}>
         {text.open}
-      </button>
+      </Button>
       <Dialog title={text.title} closeLabel={text.cancel} isOpen={isOpen} onOpenChange={setOpen}>
-        <form className="batches__handoff-form" noValidate onSubmit={(event) => void save(event)}>
-          <label htmlFor={ogId}>{text.og}</label>
-          <input
+        <Form className="batches__handoff-form" noValidate onSubmit={(event) => void save(event)}>
+          <Label htmlFor={ogId}>{text.og}</Label>
+          <Input
             id={ogId}
             inputMode="decimal"
             value={og}
             readOnly={saved || pending}
             onChange={(event) => setOg(event.target.value)}
           />
-          <label htmlFor={volumeId}>{text.volume}</label>
-          <input
+          <Label htmlFor={volumeId}>{text.volume}</Label>
+          <Input
             id={volumeId}
             inputMode="decimal"
             value={volume}
@@ -136,10 +138,10 @@ export default function FermentationHandoffSheet({ workspaceId, batchId, stage, 
           {saved && <p role="status">{text.readingsSaved}</p>}
           {pending && <p role="status">{text.saving}</p>}
           {error !== null && <p role="alert">{error}</p>}
-          <button type="submit" aria-disabled={pending}>
+          <Button variant="primary" type="submit" aria-disabled={pending}>
             {text.save}
-          </button>
-        </form>
+          </Button>
+        </Form>
       </Dialog>
     </div>
   );

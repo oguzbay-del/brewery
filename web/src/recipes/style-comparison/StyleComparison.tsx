@@ -11,6 +11,21 @@ import {
   type StyleGuide,
 } from './api';
 import './style-comparison.css';
+import {
+  FieldSet,
+  HeaderCell,
+  Heading,
+  Label,
+  Legend,
+  Option,
+  PlainTable,
+  SelectBox,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableRow,
+} from '../../kit/Elements/Elements';
+import { Button } from '../../kit/Button/Button';
 
 type MetricKey = 'og' | 'fg' | 'ibu' | 'color' | 'abv' | 'co2';
 
@@ -158,35 +173,38 @@ function ChoiceControls({
   choice: StyleChoice;
 }) {
   return (
-    <fieldset>
-      <legend>{label}</legend>
-      <label>
+    <FieldSet>
+      <Legend>{label}</Legend>
+      <Label>
         {guideLabel}
-        <select value={choice.guideId} onChange={(event) => choice.selectGuide(event.target.value)}>
-          <option value="">{labels.chooseGuide}</option>
+        <SelectBox
+          value={choice.guideId}
+          onChange={(event) => choice.selectGuide(event.target.value)}
+        >
+          <Option value="">{labels.chooseGuide}</Option>
           {guides.map((guide) => (
-            <option key={guide.id} value={guide.id}>
+            <Option key={guide.id} value={guide.id}>
               {labels.guide(guide)}
-            </option>
+            </Option>
           ))}
-        </select>
-      </label>
-      <label>
+        </SelectBox>
+      </Label>
+      <Label>
         {styleLabel}
-        <select
+        <SelectBox
           value={choice.styleId}
           disabled={choice.guideState?.kind !== 'ready' || choice.styles.length === 0}
           onChange={(event) => choice.selectStyle(event.target.value)}
         >
-          <option value="">{labels.chooseStyle}</option>
+          <Option value="">{labels.chooseStyle}</Option>
           {choice.styles.map((style) => (
-            <option key={style.id} value={style.id}>
+            <Option key={style.id} value={style.id}>
               {labels.style(style)}
-            </option>
+            </Option>
           ))}
-        </select>
-      </label>
-    </fieldset>
+        </SelectBox>
+      </Label>
+    </FieldSet>
   );
 }
 
@@ -245,15 +263,21 @@ export default function StyleComparison({
 
   return (
     <section className="style-comparison" aria-labelledby={titleId}>
-      <h1 id={titleId}>{labels.title}</h1>
+      <Heading level={1} id={titleId}>
+        {labels.title}
+      </Heading>
       {current?.kind === 'error' ? (
         <StateView
           kind="error"
           title={current.access ? labels.access : labels.error}
           action={
-            <button type="button" onClick={() => setRetry((value) => value + 1)}>
+            <Button
+              variant="secondary"
+              type="button"
+              onClick={() => setRetry((value) => value + 1)}
+            >
               {labels.retry}
-            </button>
+            </Button>
           }
         />
       ) : current?.kind === 'ready' ? (
@@ -300,9 +324,9 @@ export default function StyleComparison({
                 kind="error"
                 title={access ? labels.access : labels.error}
                 action={
-                  <button type="button" onClick={loadError.retry}>
+                  <Button variant="secondary" type="button" onClick={loadError.retry}>
                     {labels.retry}
-                  </button>
+                  </Button>
                 }
               />
             ) : first.style && second.style ? (
@@ -316,28 +340,32 @@ export default function StyleComparison({
                   aria-label={labels.table}
                   tabIndex={0}
                 >
-                  <table>
-                    <thead>
-                      <tr>
-                        <th scope="col">{labels.metric}</th>
-                        <th scope="col">{labels.recipe}</th>
-                        <th scope="col">{labels.style(first.style)}</th>
-                        <th scope="col">{labels.style(second.style)}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
+                  <PlainTable>
+                    <TableHead>
+                      <TableRow>
+                        <HeaderCell scope="col">{labels.metric}</HeaderCell>
+                        <HeaderCell scope="col">{labels.recipe}</HeaderCell>
+                        <HeaderCell scope="col">{labels.style(first.style)}</HeaderCell>
+                        <HeaderCell scope="col">{labels.style(second.style)}</HeaderCell>
+                      </TableRow>
+                    </TableHead>
+                    <TableBody>
                       {metrics.map((metric) => (
-                        <tr key={metric}>
-                          <th scope="row">{labels.metricName(metric)}</th>
-                          <td>
+                        <TableRow key={metric}>
+                          <HeaderCell scope="row">{labels.metricName(metric)}</HeaderCell>
+                          <TableCell>
                             {labels.recipeValue(metric, current.data.values) || labels.missing}
-                          </td>
-                          <td>{labels.range(metric, first.style!) || labels.missing}</td>
-                          <td>{labels.range(metric, second.style!) || labels.missing}</td>
-                        </tr>
+                          </TableCell>
+                          <TableCell>
+                            {labels.range(metric, first.style!) || labels.missing}
+                          </TableCell>
+                          <TableCell>
+                            {labels.range(metric, second.style!) || labels.missing}
+                          </TableCell>
+                        </TableRow>
                       ))}
-                    </tbody>
-                  </table>
+                    </TableBody>
+                  </PlainTable>
                 </div>
               </>
             ) : (

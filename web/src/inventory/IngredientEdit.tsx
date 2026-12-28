@@ -2,6 +2,8 @@ import { useState, type FormEvent } from 'react';
 import { ApiError } from '../api/errors';
 import { resolveLocale } from '../i18n/catalog';
 import { updateIngredient, type Ingredient, type IngredientEdit as Patch } from './api';
+import { Form, Input, Label, TextArea } from '../kit/Elements/Elements';
+import { Button } from '../kit/Button/Button';
 
 const TEXTS = {
   en: {
@@ -98,38 +100,43 @@ export function IngredientEdit({
     <div className="inventory-edit">
       {failure && <p role="alert">{texts[failure]}</p>}
       {!open ? (
-        <button type="button" onClick={() => setOpen(true)}>
+        <Button variant="secondary" type="button" onClick={() => setOpen(true)}>
           {texts.edit}
-        </button>
+        </Button>
       ) : (
-        <form onSubmit={submit}>
-          <label>
+        <Form onSubmit={submit}>
+          <Label>
             {texts.name}
-            <input name="name" defaultValue={ingredient.name} maxLength={200} required />
-          </label>
-          <label>
+            <Input name="name" defaultValue={ingredient.name} maxLength={200} required />
+          </Label>
+          <Label>
             {texts.manufacturer}
-            <input
+            <Input
               name="manufacturer"
               defaultValue={ingredient.manufacturer ?? ''}
               maxLength={200}
             />
-          </label>
-          <label>
+          </Label>
+          <Label>
             {texts.origin}
-            <input name="origin" defaultValue={ingredient.origin ?? ''} maxLength={100} />
-          </label>
-          <label>
+            <Input name="origin" defaultValue={ingredient.origin ?? ''} maxLength={100} />
+          </Label>
+          <Label>
             {texts.notes}
-            <textarea name="notes" defaultValue={ingredient.notes ?? ''} />
-          </label>
-          <button type="submit" disabled={busy}>
+            <TextArea name="notes" defaultValue={ingredient.notes ?? ''} />
+          </Label>
+          <Button variant="primary" type="submit" isDisabled={busy}>
             {texts.save}
-          </button>
-          <button type="button" disabled={busy} onClick={() => setOpen(false)}>
+          </Button>
+          <Button
+            variant="secondary"
+            type="button"
+            isDisabled={busy}
+            onClick={() => setOpen(false)}
+          >
             {texts.cancel}
-          </button>
-        </form>
+          </Button>
+        </Form>
       )}
     </div>
   );

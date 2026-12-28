@@ -10,6 +10,7 @@ import {
   type DataTableColumn,
 } from '../../kit';
 import './E47Screen.css';
+import { Form, Heading } from '../../kit/Elements/Elements';
 
 export interface E47ScreenState {
   kind: 'loading' | 'empty' | 'error' | 'forbidden';
@@ -91,7 +92,7 @@ export function E47Screen(props: E47ScreenProps) {
   return (
     <div className="screen-e47">
       <header className="screen-e47__header">
-        <h1>{props.title}</h1>
+        <Heading level={1}>{props.title}</Heading>
         {props.description && <p>{props.description}</p>}
       </header>
       {state ? (
@@ -103,7 +104,7 @@ export function E47Screen(props: E47ScreenProps) {
         />
       ) : (
         <>
-          <form
+          <Form
             className="screen-e47__form"
             onSubmit={(event) => {
               event.preventDefault();
@@ -154,7 +155,7 @@ export function E47Screen(props: E47ScreenProps) {
                 {props.previewLabel}
               </Button>
             </div>
-          </form>
+          </Form>
           {props.summary && <SummaryCard {...props.summary} />}
           <DataTable
             aria-label={props.tableLabel}

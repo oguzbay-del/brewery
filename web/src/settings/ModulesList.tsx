@@ -3,6 +3,7 @@ import { resolveLocale, translate } from '../i18n/catalog';
 import { useText } from '../i18n/useText';
 import { useModules } from '../modules/useModules';
 import { useWorkspace } from '../workspace/useWorkspace';
+import { Heading, List, ListItem } from '../kit/Elements/Elements';
 
 function ErrorMessage({ error }: { error: unknown }) {
   const generic = useText('ui.modules.error');
@@ -34,19 +35,19 @@ function ModulesForWorkspace({ workspaceId }: { workspaceId: string }) {
   if (result.status === 'error') return <ErrorMessage error={result.error} />;
 
   return (
-    <ul>
+    <List>
       {result.modules.map((module) => {
         const key = `ui.module.${module.id}`;
         const name = translate(key, resolveLocale());
         return (
-          <li key={module.id}>
+          <ListItem key={module.id}>
             <span>{name === key ? module.id : name}</span>
             {' — '}
             <span>{module.read_only ? readOnly : module.enabled ? on : off}</span>
-          </li>
+          </ListItem>
         );
       })}
-    </ul>
+    </List>
   );
 }
 
@@ -58,7 +59,9 @@ export function ModulesList() {
 
   return (
     <section aria-labelledby="modules-heading">
-      <h2 id="modules-heading">{heading}</h2>
+      <Heading level={2} id="modules-heading">
+        {heading}
+      </Heading>
       {workspace.status === 'loading' && <p role="status">{loading}</p>}
       {workspace.status === 'empty' && <p>{empty}</p>}
       {workspace.status === 'error' && <ErrorMessage error={workspace.error} />}

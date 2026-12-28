@@ -15,6 +15,18 @@ import {
 import { isSafeRedirect } from './redirect';
 import { COSTS_SCOPE, defaultScopes, newScopes, scopeTextKey, scopesToSend } from './scopes';
 import './consent.css';
+import {
+  DescList,
+  Detail,
+  FieldSet,
+  Form,
+  Heading,
+  Input,
+  Label,
+  Legend,
+  Term,
+  TextLink,
+} from '../kit/Elements/Elements';
 
 export interface ConsentScreenProps {
   request: string;
@@ -135,9 +147,9 @@ export default function ConsentScreen({ request, navigate = assignLocation }: Co
 
   return (
     <section className="consent" aria-labelledby="consent-title">
-      <h1 id="consent-title" ref={headingRef} tabIndex={-1}>
+      <Heading level={1} id="consent-title" ref={headingRef} tabIndex={-1}>
         {t('ui.consent.title')}
-      </h1>
+      </Heading>
       {load.kind === 'loading' && <StateView kind="loading" title={t('ui.consent.loading')} />}
       {load.kind === 'expired' && (
         <StateView
@@ -165,7 +177,7 @@ export default function ConsentScreen({ request, navigate = assignLocation }: Co
       {send.kind === 'done' && (
         <div role="status">
           <p>{t('ui.consent.returning')}</p>
-          <a href={send.url}>{t('ui.consent.return_link')}</a>
+          <TextLink href={send.url}>{t('ui.consent.return_link')}</TextLink>
         </div>
       )}
       {send.kind === 'unsafe' && (
@@ -174,7 +186,7 @@ export default function ConsentScreen({ request, navigate = assignLocation }: Co
         </p>
       )}
       {view && send.kind !== 'done' && send.kind !== 'unsafe' && (
-        <form
+        <Form
           onSubmit={(event) => {
             event.preventDefault();
             if (!workspace || toSend.length === 0) return;
@@ -219,7 +231,7 @@ export default function ConsentScreen({ request, navigate = assignLocation }: Co
               {t('ui.consent.approve')}
             </Button>
           </div>
-        </form>
+        </Form>
       )}
     </section>
   );
@@ -240,20 +252,20 @@ function ClientCard({ view }: { view: ConsentRequestView }) {
           {(Array.from(name)[0] ?? '?').toUpperCase()}
         </span>
         <div>
-          <h2>
+          <Heading level={2}>
             <bdi>{name}</bdi>
-          </h2>
+          </Heading>
           <span className="consent__badge">{t('ui.consent.unverified')}</span>
         </div>
       </div>
       <p>{t('ui.consent.intro')}</p>
       <p className="consent__muted">{t('ui.consent.unverified_detail')}</p>
-      <dl className="consent__addresses">
-        <dt>{t('ui.consent.client_address')}</dt>
-        <dd>{client.client_id_host || t('ui.consent.client_address_none')}</dd>
-        <dt>{t('ui.consent.redirect_address')}</dt>
-        <dd>{client.redirect_host || t('ui.consent.redirect_app')}</dd>
-      </dl>
+      <DescList className="consent__addresses">
+        <Term>{t('ui.consent.client_address')}</Term>
+        <Detail>{client.client_id_host || t('ui.consent.client_address_none')}</Detail>
+        <Term>{t('ui.consent.redirect_address')}</Term>
+        <Detail>{client.redirect_host || t('ui.consent.redirect_app')}</Detail>
+      </DescList>
       {client.localhost_redirect && (
         <Callout tone="warning" title={t('ui.consent.localhost_warning')} />
       )}
@@ -275,8 +287,8 @@ function WorkspaceChoice({
   const t = useTranslate();
   const none = !view.workspaces.some((workspace) => workspace.eligible);
   return (
-    <fieldset className="consent__group">
-      <legend>{t('ui.consent.workspace_legend')}</legend>
+    <FieldSet className="consent__group">
+      <Legend>{t('ui.consent.workspace_legend')}</Legend>
       <p className="consent__muted">{t('ui.consent.workspace_help')}</p>
       {none && <Callout tone="warning" title={t('ui.consent.no_workspace')} />}
       {view.workspaces.map((workspace) => {
@@ -284,8 +296,8 @@ function WorkspaceChoice({
         const reasonId = `consent-reason-${workspace.id}`;
         return (
           <div className="consent__option" key={workspace.id}>
-            <label>
-              <input
+            <Label>
+              <Input
                 type="radio"
                 name="consent-workspace"
                 value={workspace.id}
@@ -295,7 +307,7 @@ function WorkspaceChoice({
                 onChange={() => onChoose(workspace)}
               />
               <span>{workspace.name}</span>
-            </label>
+            </Label>
             {!workspace.eligible && (
               <p className="consent__note" id={reasonId}>
                 {t(`ui.consent.reason_${INELIGIBLE_REASONS.has(reason) ? reason : 'other'}`)}
@@ -304,7 +316,7 @@ function WorkspaceChoice({
           </div>
         );
       })}
-    </fieldset>
+    </FieldSet>
   );
 }
 
@@ -336,8 +348,8 @@ function ScopeChoice({
       {groups.map(
         (group) =>
           group.items.length > 0 && (
-            <fieldset className="consent__group" key={group.legend}>
-              <legend>{group.legend}</legend>
+            <FieldSet className="consent__group" key={group.legend}>
+              <Legend>{group.legend}</Legend>
               {group.items.map(({ scope }) => {
                 const key = scopeTextKey(scope);
                 const blocked = workspace !== null && !workspace.allowed_scopes.includes(scope);
@@ -351,8 +363,8 @@ function ScopeChoice({
                     className={costs ? 'consent__option consent__option--costs' : 'consent__option'}
                     key={scope}
                   >
-                    <label>
-                      <input
+                    <Label>
+                      <Input
                         type="checkbox"
                         checked={!blocked && checked.has(scope)}
                         disabled={disabled || workspace === null || blocked}
@@ -360,7 +372,7 @@ function ScopeChoice({
                         onChange={(event) => onToggle(scope, event.currentTarget.checked)}
                       />
                       <span>{key ? t(key) : scope}</span>
-                    </label>
+                    </Label>
                     {costs && (
                       <p className="consent__warning" id={`${id}-warning`}>
                         {t('ui.consent.costs_warning')}
@@ -374,7 +386,7 @@ function ScopeChoice({
                   </div>
                 );
               })}
-            </fieldset>
+            </FieldSet>
           ),
       )}
     </>

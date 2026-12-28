@@ -5,6 +5,8 @@ import { fileIssue, mediaType, putFile, sha256Hex, type FileIssue } from '../fil
 import { useTranslate } from '../i18n/useText';
 import { recipeHash, startBatchHash } from '../shell/screenLinks';
 import { completeAttachment, createAttachment, createDraft, PHOTO_TYPES } from './batchActionsApi';
+import { Heading, Input, Label, TextLink } from '../kit/Elements/Elements';
+import { Button } from '../kit/Button/Button';
 
 export interface BatchActionCallbacks {
   create: typeof createAttachment;
@@ -111,14 +113,16 @@ export function BatchSummaryActions({
 
   return (
     <section className="batches__actions" aria-labelledby={titleId}>
-      <h3 id={titleId}>{t('ui.batch_actions.title')}</h3>
-      <a className="batches__action" href={startBatchHash(batch.recipeId)}>
+      <Heading level={3} id={titleId}>
+        {t('ui.batch_actions.title')}
+      </Heading>
+      <TextLink className="batches__action" href={startBatchHash(batch.recipeId)}>
         {t('ui.batch_actions.brew_again')}
-      </a>
+      </TextLink>
       {canRecord && (
-        <label className="batches__photo" htmlFor={inputId}>
+        <Label className="batches__photo" htmlFor={inputId}>
           <span>{t('ui.batch_actions.add_photo')}</span>
-          <input
+          <Input
             id={inputId}
             type="file"
             accept={PHOTO_TYPES.join(',')}
@@ -129,7 +133,7 @@ export function BatchSummaryActions({
               if (file) void addPhoto(file);
             }}
           />
-        </label>
+        </Label>
       )}
       {photo.kind === 'uploading' && (
         <p role="status">{t('ui.batch_actions.photo_uploading', { percent: photo.percent })}</p>
@@ -147,22 +151,23 @@ export function BatchSummaryActions({
           {t(photo.denied ? 'ui.batch_actions.photo_denied' : 'ui.batch_actions.photo_error')}
         </p>
       )}
-      <button
+      <Button
+        variant="secondary"
         type="button"
-        disabled={draft === 'working' || draft === 'created'}
+        isDisabled={draft === 'working' || draft === 'created'}
         onClick={() => void makeDraft()}
       >
         {t('ui.batch_actions.create_draft')}
-      </button>
+      </Button>
       {draft === 'working' && <p role="status">{t('ui.batch_actions.draft_working')}</p>}
       {draft === 'created' && <p role="status">{t('ui.batch_actions.draft_created')}</p>}
       {(draft === 'exists' || draft === 'locked' || draft === 'denied' || draft === 'error') && (
         <p role="alert">{t(`ui.batch_actions.draft_${draft}`)}</p>
       )}
       {(draft === 'created' || draft === 'exists') && (
-        <a className="batches__action" href={recipeHash(batch.recipeId)}>
+        <TextLink className="batches__action" href={recipeHash(batch.recipeId)}>
           {t('ui.batch_actions.open_recipe')}
-        </a>
+        </TextLink>
       )}
     </section>
   );

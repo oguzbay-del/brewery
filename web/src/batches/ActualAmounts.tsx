@@ -19,6 +19,18 @@ import {
 import { parseAmount } from './amounts';
 import { actualsText, type ActualsText } from './text';
 import './actuals.css';
+import {
+  Form,
+  HeaderCell,
+  Heading,
+  List,
+  ListItem,
+  PlainTable,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableRow,
+} from '../kit/Elements/Elements';
 
 /** A deviation of this size in percent, up or down, opens a deviation record on the server. */
 const DEVIATION_NOTICE_PCT = 5;
@@ -183,15 +195,15 @@ function ActualRow({ workspaceId, batchId, line, actual, closed, text, onSaved }
     .join(' · ');
 
   return (
-    <tr role="row">
-      <th scope="row" role="rowheader">
+    <TableRow role="row">
+      <HeaderCell scope="row" role="rowheader">
         {line.name}
-      </th>
-      <td role="cell" data-label={text.planned}>
+      </HeaderCell>
+      <TableCell role="cell" data-label={text.planned}>
         {planned === null ? '–' : `${formatter(4).format(planned)} ${line.unit}`}
-      </td>
-      <td role="cell" className="actuals__entry">
-        <form
+      </TableCell>
+      <TableCell role="cell" className="actuals__entry">
+        <Form
           className="actuals__form"
           noValidate
           onSubmit={(event) => {
@@ -224,16 +236,16 @@ function ActualRow({ workspaceId, batchId, line, actual, closed, text, onSaved }
           >
             {text.save}
           </Button>
-        </form>
+        </Form>
         {status.kind === 'saving' && <p role="status">{text.saving}</p>}
         {status.kind === 'saved' && <p role="status">{text.saved}</p>}
         {status.kind === 'error' && <Callout tone="error" title={status.message} />}
         {deviates && <Callout tone="warning" title={text.deviationNotice} />}
-      </td>
-      <td role="cell" data-label={text.deviation}>
+      </TableCell>
+      <TableCell role="cell" data-label={text.deviation}>
         {actual ? deviation || '–' : text.notRecorded}
-      </td>
-    </tr>
+      </TableCell>
+    </TableRow>
   );
 }
 
@@ -296,46 +308,46 @@ function StockDeduction({
         <>
           {state.result.warnings.length > 0 && (
             <Callout tone="warning" title={text.negative}>
-              <ul>
+              <List>
                 {state.result.warnings.map((warning) => (
-                  <li key={`${warning.ingredient_id}-${warning.lot_id ?? ''}`}>
+                  <ListItem key={`${warning.ingredient_id}-${warning.lot_id ?? ''}`}>
                     {warning.ingredient_name}: {amount.format(warning.quantity)}{' '}
                     {lineOf(warning.ingredient_id)?.stockUnit}
-                  </li>
+                  </ListItem>
                 ))}
-              </ul>
+              </List>
             </Callout>
           )}
-          <h4>{text.movements}</h4>
+          <Heading level={4}>{text.movements}</Heading>
           {state.result.movements.length === 0 ? (
             <p role="status">{text.noMovements}</p>
           ) : (
-            <ul aria-label={text.movements}>
+            <List aria-label={text.movements}>
               {state.result.movements.map((movement) => {
                 const lot = state.lots.get(movement.lot_id);
                 return (
-                  <li key={movement.id}>
+                  <ListItem key={movement.id}>
                     {lot ? `${lot.ingredient_name} (${lot.lot_code})` : text.unknownIngredient}:{' '}
                     {amount.format(movement.quantity)} {lot ? stockUnit(lot.unit) : ''}
-                  </li>
+                  </ListItem>
                 );
               })}
-            </ul>
+            </List>
           )}
           {state.result.skipped.length > 0 && (
             <>
-              <h4>{text.skipped}</h4>
-              <ul aria-label={text.skipped}>
+              <Heading level={4}>{text.skipped}</Heading>
+              <List aria-label={text.skipped}>
                 {state.result.skipped.map((skipped, index) => {
                   const line = lineOf(skipped.ingredient_id);
                   return (
-                    <li key={index}>
+                    <ListItem key={index}>
                       {line?.name ?? text.unknownIngredient}: {amount.format(skipped.amount)}{' '}
                       {line?.stockUnit} – {text.reasons[skipped.reason] ?? skipped.reason}
-                    </li>
+                    </ListItem>
                   );
                 })}
-              </ul>
+              </List>
             </>
           )}
         </>
@@ -405,7 +417,7 @@ export default function ActualAmounts({
 
   return (
     <section className="actuals" aria-label={text.title}>
-      <h3>{text.title}</h3>
+      <Heading level={3}>{text.title}</Heading>
       {state.kind === 'loading' && <p role="status">{text.loading}</p>}
       {state.kind === 'error' && (
         <Callout
@@ -430,24 +442,24 @@ export default function ActualAmounts({
           {state.lines.length === 0 ? (
             <p>{text.empty}</p>
           ) : (
-            <table className="actuals__table" role="table" aria-label={text.title}>
-              <thead role="rowgroup">
-                <tr role="row">
-                  <th scope="col" role="columnheader">
+            <PlainTable className="actuals__table" role="table" aria-label={text.title}>
+              <TableHead role="rowgroup">
+                <TableRow role="row">
+                  <HeaderCell scope="col" role="columnheader">
                     {text.line}
-                  </th>
-                  <th scope="col" role="columnheader">
+                  </HeaderCell>
+                  <HeaderCell scope="col" role="columnheader">
                     {text.planned}
-                  </th>
-                  <th scope="col" role="columnheader">
+                  </HeaderCell>
+                  <HeaderCell scope="col" role="columnheader">
                     {text.actual}
-                  </th>
-                  <th scope="col" role="columnheader">
+                  </HeaderCell>
+                  <HeaderCell scope="col" role="columnheader">
                     {text.deviation}
-                  </th>
-                </tr>
-              </thead>
-              <tbody role="rowgroup">
+                  </HeaderCell>
+                </TableRow>
+              </TableHead>
+              <TableBody role="rowgroup">
                 {state.lines.map((line) => (
                   <ActualRow
                     key={`${line.kind}-${line.id}`}
@@ -462,8 +474,8 @@ export default function ActualAmounts({
                     onSaved={keep}
                   />
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </PlainTable>
           )}
           {canMoveStock && stockAccess === 'on' && state.batch.stage !== 'cancelled' && (
             <StockDeduction

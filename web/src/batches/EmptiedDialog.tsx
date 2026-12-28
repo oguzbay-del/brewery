@@ -2,6 +2,8 @@ import { useId, useRef, useState, type FormEvent } from 'react';
 import { Dialog } from '../kit';
 import type { StageActionText } from './text';
 import './batches.css';
+import { Form, Input, Label } from '../kit/Elements/Elements';
+import { Button } from '../kit/Button/Button';
 
 interface Props {
   text: StageActionText;
@@ -44,9 +46,9 @@ export default function EmptiedDialog(props: Props) {
         if (!open) props.onClose();
       }}
     >
-      <form className="batches__handoff-form" noValidate onSubmit={submit}>
-        <label htmlFor={inputId}>{text.emptiedLabel}</label>
-        <input
+      <Form className="batches__handoff-form" noValidate onSubmit={submit}>
+        <Label htmlFor={inputId}>{text.emptiedLabel}</Label>
+        <Input
           ref={input}
           id={inputId}
           type="datetime-local"
@@ -65,7 +67,8 @@ export default function EmptiedDialog(props: Props) {
           </p>
         )}
         <p id={hintId}>{text.emptiedHint}</p>
-        <button
+        <Button
+          variant="secondary"
           type="button"
           onClick={() => {
             // React does not empty a half-filled field: its value is '' already.
@@ -75,12 +78,12 @@ export default function EmptiedDialog(props: Props) {
           }}
         >
           {text.emptiedClear}
-        </button>
+        </Button>
         {error !== null && <p role="alert">{error}</p>}
-        <button type="submit" aria-disabled={pending}>
+        <Button variant="primary" type="submit" aria-disabled={pending}>
           {text.next.packaging}
-        </button>
-      </form>
+        </Button>
+      </Form>
     </Dialog>
   );
 }

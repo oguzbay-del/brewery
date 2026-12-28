@@ -10,6 +10,7 @@ import {
   type SummaryCardProps,
 } from '../../kit';
 import './E49Screen.css';
+import { Heading } from '../../kit/Elements/Elements';
 
 /** One row of a vessel history group. */
 interface RecordRow {
@@ -61,13 +62,15 @@ export function E49Screen(props: E49ScreenProps) {
   return (
     <section className="e49-screen" aria-labelledby={titleId}>
       <header>
-        <h1 id={titleId}>{title}</h1>
+        <Heading level={1} id={titleId}>
+          {title}
+        </Heading>
         {description && <p>{description}</p>}
       </header>
       {props.kind === 'ready' ? (
         <>
           <section className="e49-panel">
-            <h2>{props.vessel.name}</h2>
+            <Heading level={2}>{props.vessel.name}</Heading>
             <p>{props.vessel.details}</p>
             <StatusBadge {...props.vessel.status} />
             <p>{props.vessel.batch}</p>
@@ -91,7 +94,7 @@ export function E49Screen(props: E49ScreenProps) {
           </section>
           {props.groups.map((group) => (
             <section className="e49-panel" key={group.id}>
-              <h2>{group.title}</h2>
+              <Heading level={2}>{group.title}</Heading>
               <DataTable
                 aria-label={group.title}
                 rows={group.rows}

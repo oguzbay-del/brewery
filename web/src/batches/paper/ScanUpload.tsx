@@ -5,6 +5,8 @@ import { fileIssue, mediaType, putFile, sha256Hex, type FileIssue } from '../../
 import { useTranslate } from '../../i18n/useText';
 import { Callout } from '../../kit';
 import { completeScan, createScan, SCAN_FORM_TYPE, SCAN_TYPES } from './scanApi';
+import { Heading, Input, Label, TextLink, Progress } from '../../kit/Elements/Elements';
+import { Button } from '../../kit/Button/Button';
 
 export interface ScanCallbacks {
   create: typeof createScan;
@@ -101,11 +103,13 @@ export function ScanUpload({
 
   return (
     <section className="scan-upload" aria-labelledby={titleId}>
-      <h2 id={titleId}>{t('ui.brew_scan.title')}</h2>
+      <Heading level={2} id={titleId}>
+        {t('ui.brew_scan.title')}
+      </Heading>
       <p id={helpId}>{t('ui.brew_scan.help')}</p>
-      <label className="scan-upload__file" htmlFor={inputId}>
+      <Label className="scan-upload__file" htmlFor={inputId}>
         <span>{t('ui.brew_scan.choose')}</span>
-        <input
+        <Input
           id={inputId}
           type="file"
           accept={SCAN_TYPES.join(',')}
@@ -118,11 +122,11 @@ export function ScanUpload({
             if (file) void upload(file);
           }}
         />
-      </label>
+      </Label>
       {phase.kind === 'uploading' && (
         <div role="status">
           <p>{t('ui.brew_scan.uploading', { percent: phase.percent })}</p>
-          <progress max={100} value={phase.percent} aria-label={t('ui.brew_scan.title')} />
+          <Progress max={100} value={phase.percent} aria-label={t('ui.brew_scan.title')} />
         </div>
       )}
       {phase.kind === 'checking' && <p role="status">{t('ui.brew_scan.checking')}</p>}
@@ -138,9 +142,9 @@ export function ScanUpload({
           title={t(phase.denied ? 'ui.brew_scan.denied' : 'ui.brew_scan.error')}
           action={
             phase.denied ? undefined : (
-              <button type="button" onClick={() => void upload(phase.file)}>
+              <Button variant="secondary" type="button" onClick={() => void upload(phase.file)}>
                 {t('ui.brew_scan.retry')}
-              </button>
+              </Button>
             )
           }
         />
@@ -152,9 +156,14 @@ export function ScanUpload({
             <img className="scan-upload__preview" src={phase.url} alt={t('ui.brew_scan.preview')} />
           ) : null}
           {phase.url && (
-            <a className="scan-upload__link" href={phase.url} target="_blank" rel="noreferrer">
+            <TextLink
+              className="scan-upload__link"
+              href={phase.url}
+              target="_blank"
+              rel="noreferrer"
+            >
               {t('ui.brew_scan.open')}
-            </a>
+            </TextLink>
           )}
         </>
       )}

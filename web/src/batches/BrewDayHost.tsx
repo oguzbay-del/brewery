@@ -7,6 +7,7 @@ import { getBrewDayPackage, listBrewDaySteps, updateBrewDayStep } from './brew-d
 import type { Batch } from './api';
 import FermentationHandoffSheet from './FermentationHandoffSheet';
 import { batchText } from './text';
+import { Button } from '../kit/Button/Button';
 
 interface BrewDayHostProps {
   workspaceId: string;
@@ -75,9 +76,15 @@ export default function BrewDayHost({
       tabIndex={-1}
     >
       <div className="batches__brew-day-nav">
-        <button type="button" disabled={writePending} aria-busy={writePending} onClick={onBack}>
+        <Button
+          variant="secondary"
+          type="button"
+          isDisabled={writePending}
+          aria-busy={writePending}
+          onClick={onBack}
+        >
           {strings.backToSummary}
-        </button>
+        </Button>
         <span className="batches__brew-day-batch">
           {strings.batchName}: {batchName}
         </span>

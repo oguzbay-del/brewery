@@ -21,5 +21,6 @@
 
 - `npm run gen:tokens` generates `src/styles/tokens.css`. Do not edit it by hand.
 - Code is in English. Notes for Claude (this file, task lists) use ASD-STE100. Other documents are in Turkish.
+- Outside `src/kit/`, do not use native controls, lists, tables or headings. Use the Kit (`kit/Elements`, `kit/Button` and the field components). ESLint checks this.
 - Do not write user-visible text in code. Text comes from the text catalog (Turkish and English).
 - Start the commit message with the task number: `T0.x: ...`.

@@ -13,6 +13,17 @@ import { ApiState, FormError } from './ApiState';
 import { formatPercent, web06Text } from './text';
 import './web06.css';
 import { ScreenTip } from '../../help/ScreenTip';
+import {
+  FieldSet,
+  Form,
+  Heading,
+  Input,
+  Label,
+  Legend,
+  Option,
+  SelectBox,
+} from '../../kit/Elements/Elements';
+import { Button } from '../../kit/Button/Button';
 
 interface Observation {
   wort_volume_l: string;
@@ -128,7 +139,9 @@ export function CalibrationScreen({ workspaceId, canWrite = true }: CalibrationS
   return (
     <section className="web06-screen" aria-labelledby="calibration-heading">
       <header className="web06-screen__header">
-        <h1 id="calibration-heading">{strings.calibration}</h1>
+        <Heading level={1} id="calibration-heading">
+          {strings.calibration}
+        </Heading>
         <p>{strings.calibrationBody}</p>
       </header>
       {state !== 'ready' ? (
@@ -139,8 +152,8 @@ export function CalibrationScreen({ workspaceId, canWrite = true }: CalibrationS
         <>
           <div className="web06-form">
             <div className="web06-field">
-              <label htmlFor="web06-calibration-equipment">{strings.equipment}</label>
-              <select
+              <Label htmlFor="web06-calibration-equipment">{strings.equipment}</Label>
+              <SelectBox
                 id="web06-calibration-equipment"
                 value={selectedId}
                 disabled={busy}
@@ -150,11 +163,11 @@ export function CalibrationScreen({ workspaceId, canWrite = true }: CalibrationS
                 }}
               >
                 {equipment.map((item) => (
-                  <option key={item.id} value={item.id}>
+                  <Option key={item.id} value={item.id}>
                     {item.name} · {item.efficiency_pct}%
-                  </option>
+                  </Option>
                 ))}
-              </select>
+              </SelectBox>
             </div>
           </div>
           {selected && (
@@ -167,18 +180,18 @@ export function CalibrationScreen({ workspaceId, canWrite = true }: CalibrationS
             />
           )}
           <div className="web06-grid">
-            <form className="web06-form" onSubmit={requestProposal}>
-              <h2>{strings.manualMeasurement}</h2>
+            <Form className="web06-form" onSubmit={requestProposal}>
+              <Heading level={2}>{strings.manualMeasurement}</Heading>
               <p className="web06-hint">{strings.yieldNote}</p>
               {canWrite && !denied && <ScreenTip id="calibration-measurement" />}
               {rows.map((row, index) => (
-                <fieldset className="web06-form" key={index}>
-                  <legend>
+                <FieldSet className="web06-form" key={index}>
+                  <Legend>
                     {strings.observations} {index + 1}
-                  </legend>
-                  <label>
+                  </Legend>
+                  <Label>
                     {strings.wortVolume}
-                    <input
+                    <Input
                       type="number"
                       min="0.0001"
                       step="any"
@@ -194,10 +207,10 @@ export function CalibrationScreen({ workspaceId, canWrite = true }: CalibrationS
                         );
                       }}
                     />
-                  </label>
-                  <label>
+                  </Label>
+                  <Label>
                     {strings.wortExtract}
-                    <input
+                    <Input
                       type="number"
                       min="0.0001"
                       step="any"
@@ -213,10 +226,10 @@ export function CalibrationScreen({ workspaceId, canWrite = true }: CalibrationS
                         );
                       }}
                     />
-                  </label>
-                  <label>
+                  </Label>
+                  <Label>
                     {strings.maltWeight}
-                    <input
+                    <Input
                       type="number"
                       min="0.0001"
                       step="any"
@@ -230,9 +243,9 @@ export function CalibrationScreen({ workspaceId, canWrite = true }: CalibrationS
                         );
                       }}
                     />
-                  </label>
-                  <label>
-                    <input
+                  </Label>
+                  <Label>
+                    <Input
                       type="checkbox"
                       checked={row.measured_hot}
                       disabled={busy || denied || !canWrite}
@@ -247,38 +260,43 @@ export function CalibrationScreen({ workspaceId, canWrite = true }: CalibrationS
                       }}
                     />
                     {strings.measuredHot}
-                  </label>
-                </fieldset>
+                  </Label>
+                </FieldSet>
               ))}
               <div className="web06-actions">
-                <button
+                <Button
+                  variant="secondary"
                   type="button"
-                  disabled={busy || rows.length >= 20 || denied || !canWrite}
+                  isDisabled={busy || rows.length >= 20 || denied || !canWrite}
                   onClick={() => setRows((items) => [...items, emptyObservation()])}
                 >
                   {strings.addObservation}
-                </button>
-                <button
+                </Button>
+                <Button
+                  variant="primary"
                   type="submit"
                   className="web06-button-primary"
-                  disabled={busy || denied || !canWrite}
+                  isDisabled={busy || denied || !canWrite}
                 >
                   {strings.propose}
-                </button>
+                </Button>
               </div>
               {cursor && (
-                <button
+                <Button
+                  variant="secondary"
                   type="button"
-                  disabled={busy || loadingMore}
+                  isDisabled={busy || loadingMore}
                   onClick={() => void loadMore()}
                 >
                   {strings.loadMore}
-                </button>
+                </Button>
               )}
               {error && <FormError>{error}</FormError>}
-            </form>
+            </Form>
             <section className="web06-panel" aria-labelledby="calibration-result-heading">
-              <h2 id="calibration-result-heading">{strings.brewhouseYield}</h2>
+              <Heading level={2} id="calibration-result-heading">
+                {strings.brewhouseYield}
+              </Heading>
               {!proposal ? (
                 <ApiState kind="empty" />
               ) : proposal.proposal &&
@@ -404,7 +422,9 @@ function SuggestionPanel({
 
   return (
     <section className="web06-panel" aria-labelledby="calibration-suggestion-heading">
-      <h2 id="calibration-suggestion-heading">{strings.suggestionTitle}</h2>
+      <Heading level={2} id="calibration-suggestion-heading">
+        {strings.suggestionTitle}
+      </Heading>
       {failure === 'denied' ? (
         <FormError>{strings.denied}</FormError>
       ) : failure ? (
@@ -422,14 +442,15 @@ function SuggestionPanel({
             {strings.suggested}: <strong>{formatPercent(suggested)}</strong> · {answer.batches_used}{' '}
             {strings.batchesUsed}
           </p>
-          <button
+          <Button
+            variant="primary"
             type="button"
             className="web06-button-primary"
-            disabled={busy || denied || !canWrite}
+            isDisabled={busy || denied || !canWrite}
             onClick={() => void accept(version, suggested)}
           >
             {strings.applyProposal}
-          </button>
+          </Button>
         </>
       ) : (
         <p>{reasonText(answer.reason)}</p>

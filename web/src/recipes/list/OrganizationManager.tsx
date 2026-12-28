@@ -11,6 +11,8 @@ import {
   updateFolder,
   updateTag,
 } from './api';
+import { Form, Heading, Input, List, ListItem } from '../../kit/Elements/Elements';
+import { Button } from '../../kit/Button/Button';
 
 const TEXTS = {
   en: {
@@ -94,28 +96,33 @@ function Row({
   const [asked, setAsked] = useState(false);
   const next = name.trim();
   return (
-    <li>
-      <form
+    <ListItem>
+      <Form
         onSubmit={(event) => {
           event.preventDefault();
           if (next && next !== item.name) onRename(next);
         }}
       >
-        <input
+        <Input
           aria-label={`${texts.name}: ${item.name}`}
           value={name}
           maxLength={100}
           disabled={busy}
           onChange={(event) => setName(event.target.value)}
         />
-        <button type="submit" disabled={busy || !next || next === item.name}>
+        <Button variant="primary" type="submit" isDisabled={busy || !next || next === item.name}>
           {texts.save}
-        </button>
-        <button type="button" disabled={busy} onClick={() => (asked ? onRemove() : setAsked(true))}>
+        </Button>
+        <Button
+          variant="secondary"
+          type="button"
+          isDisabled={busy}
+          onClick={() => (asked ? onRemove() : setAsked(true))}
+        >
           {asked ? texts.confirm : texts.remove}
-        </button>
-      </form>
-    </li>
+        </Button>
+      </Form>
+    </ListItem>
   );
 }
 
@@ -140,8 +147,8 @@ function AddForm({
     });
   };
   return (
-    <form onSubmit={submit}>
-      <input
+    <Form onSubmit={submit}>
+      <Input
         aria-label={label}
         placeholder={label}
         value={name}
@@ -149,10 +156,10 @@ function AddForm({
         disabled={busy}
         onChange={(event) => setName(event.target.value)}
       />
-      <button type="submit" disabled={busy || !name.trim()}>
+      <Button variant="primary" type="submit" isDisabled={busy || !name.trim()}>
         {texts.add}
-      </button>
-    </form>
+      </Button>
+    </Form>
   );
 }
 
@@ -213,9 +220,9 @@ export function OrganizationManager({
   function section(kind: Kind, items: Item[], heading: string, addLabel: string) {
     return (
       <section aria-label={heading}>
-        <h3>{heading}</h3>
+        <Heading level={3}>{heading}</Heading>
         {items.length === 0 && <p>{texts.none}</p>}
-        <ul>
+        <List>
           {items.map((item) => (
             <Row
               // A new version resets the typed name and the delete question.
@@ -233,7 +240,7 @@ export function OrganizationManager({
               }
             />
           ))}
-        </ul>
+        </List>
         <AddForm
           label={addLabel}
           texts={texts}
@@ -248,16 +255,22 @@ export function OrganizationManager({
 
   return (
     <div className="recipe-list__organization">
-      <button type="button" aria-expanded={open} onClick={() => setOpen((value) => !value)}>
+      <Button
+        variant="secondary"
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen((value) => !value)}
+      >
         {texts.title}
-      </button>
+      </Button>
       {open && (
         <>
           {failure && <p role="alert">{texts[failure]}</p>}
           {loadFailed ? (
             <p role="alert">
               {texts.loadFailed}{' '}
-              <button
+              <Button
+                variant="secondary"
                 type="button"
                 onClick={() => {
                   setLoadFailed(false);
@@ -265,7 +278,7 @@ export function OrganizationManager({
                 }}
               >
                 {texts.retry}
-              </button>
+              </Button>
             </p>
           ) : !lists ? (
             <p role="status">{texts.loading}</p>

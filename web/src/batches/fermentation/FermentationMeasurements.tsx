@@ -19,6 +19,22 @@ import {
   type NewMeasurement,
 } from './api';
 import './fermentation.css';
+import {
+  Form,
+  HeaderCell,
+  Heading,
+  Input,
+  Label,
+  Option,
+  PlainTable,
+  SelectBox,
+  TableBody,
+  TableCaption,
+  TableCell,
+  TableHead,
+  TableRow,
+} from '../../kit/Elements/Elements';
+import { Button } from '../../kit/Button/Button';
 
 type MeasurementCursors = Record<MeasurementKind, string | null>;
 type MeasurementCursorState = {
@@ -377,7 +393,9 @@ function FermentationMeasurementView({
 
   return (
     <section className="fermentation" aria-labelledby={`${formId}-title`}>
-      <h1 id={`${formId}-title`}>{labels.title}</h1>
+      <Heading level={1} id={`${formId}-title`}>
+        {labels.title}
+      </Heading>
       {moduleAccess === 'off' && (
         <p role="status" className="fermentation__notice">
           {labels.moduleDisabled}
@@ -399,9 +417,13 @@ function FermentationMeasurementView({
             kind="error"
             title={labels.error}
             action={
-              <button type="button" onClick={() => setReload((count) => count + 1)}>
+              <Button
+                variant="secondary"
+                type="button"
+                onClick={() => setReload((count) => count + 1)}
+              >
                 {labels.retry}
-              </button>
+              </Button>
             }
           />
         ) : (
@@ -417,48 +439,51 @@ function FermentationMeasurementView({
                 data-scroll-region
                 tabIndex={0}
               >
-                <table className="fermentation__table">
-                  <caption>{labels.title}</caption>
-                  <thead>
-                    <tr>
-                      <th scope="col">{labels.date}</th>
-                      <th scope="col">{labels.measurement}</th>
-                      <th className="fermentation__value" scope="col">
+                <PlainTable className="fermentation__table">
+                  <TableCaption>{labels.title}</TableCaption>
+                  <TableHead>
+                    <TableRow>
+                      <HeaderCell scope="col">{labels.date}</HeaderCell>
+                      <HeaderCell scope="col">{labels.measurement}</HeaderCell>
+                      <HeaderCell className="fermentation__value" scope="col">
                         {labels.value}
-                      </th>
-                      <th scope="col">{labels.source}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
+                      </HeaderCell>
+                      <HeaderCell scope="col">{labels.source}</HeaderCell>
+                    </TableRow>
+                  </TableHead>
+                  <TableBody>
                     {currentState.items.map((item) => (
-                      <tr key={item.id}>
-                        <td>
+                      <TableRow key={item.id}>
+                        <TableCell>
                           <time dateTime={item.measured_at}>
                             {new Date(item.measured_at).toLocaleString(locale)}
                           </time>
-                        </td>
-                        <td>{isMeasurementKind(item.kind) ? labels.kinds[item.kind] : ''}</td>
-                        <td className="fermentation__value">
+                        </TableCell>
+                        <TableCell>
+                          {isMeasurementKind(item.kind) ? labels.kinds[item.kind] : ''}
+                        </TableCell>
+                        <TableCell className="fermentation__value">
                           {formatValue(item.kind, item.value, locale)}
-                        </td>
-                        <td>
+                        </TableCell>
+                        <TableCell>
                           {isMeasurementSource(item.source) ? labels.sources[item.source] : ''}
-                        </td>
-                      </tr>
+                        </TableCell>
+                      </TableRow>
                     ))}
-                  </tbody>
-                </table>
+                  </TableBody>
+                </PlainTable>
               </div>
             )}
             {Object.values(currentState.pagination.cursors).some(Boolean) && (
               <div className="fermentation__more">
-                <button
+                <Button
+                  variant="secondary"
                   type="button"
                   onClick={() => void loadMore()}
-                  disabled={currentState.loadingMore}
+                  isDisabled={currentState.loadingMore}
                 >
                   {labels.loadMore}
-                </button>
+                </Button>
                 {currentState.moreError && <p role="alert">{labels.error}</p>}
               </div>
             )}
@@ -466,37 +491,42 @@ function FermentationMeasurementView({
               <div role="alert" className="fermentation__submit-error">
                 <span>{labels.submitError}</span>
                 {canWrite && (
-                  <button type="button" onClick={() => submit(pending)} disabled={submitting}>
+                  <Button
+                    variant="secondary"
+                    type="button"
+                    onClick={() => submit(pending)}
+                    isDisabled={submitting}
+                  >
                     {labels.retry}
-                  </button>
+                  </Button>
                 )}
               </div>
             ) : !canWrite ? (
               <p className="fermentation__notice">{labels.readOnly}</p>
             ) : (
-              <form
+              <Form
                 className="fermentation__form"
                 aria-labelledby={`${formId}-title`}
                 onSubmit={submitForm}
               >
                 <div>
-                  <label htmlFor={`${formId}-kind`}>{labels.typeLabel}</label>
-                  <select
+                  <Label htmlFor={`${formId}-kind`}>{labels.typeLabel}</Label>
+                  <SelectBox
                     id={`${formId}-kind`}
                     value={kind}
                     disabled={submitting}
                     onChange={(event) => setKind(event.target.value as MeasurementKind)}
                   >
                     {kinds.map((measurementKind) => (
-                      <option key={measurementKind} value={measurementKind}>
+                      <Option key={measurementKind} value={measurementKind}>
                         {labels.kinds[measurementKind]}
-                      </option>
+                      </Option>
                     ))}
-                  </select>
+                  </SelectBox>
                 </div>
                 <div>
-                  <label htmlFor={`${formId}-value`}>{labels.valueLabel}</label>
-                  <input
+                  <Label htmlFor={`${formId}-value`}>{labels.valueLabel}</Label>
+                  <Input
                     id={`${formId}-value`}
                     type="number"
                     step="any"
@@ -507,8 +537,8 @@ function FermentationMeasurementView({
                   />
                 </div>
                 <div>
-                  <label htmlFor={`${formId}-date`}>{labels.dateLabel}</label>
-                  <input
+                  <Label htmlFor={`${formId}-date`}>{labels.dateLabel}</Label>
+                  <Input
                     id={`${formId}-date`}
                     type="datetime-local"
                     required
@@ -518,21 +548,21 @@ function FermentationMeasurementView({
                   />
                 </div>
                 <div>
-                  <label htmlFor={`${formId}-source`}>{labels.sourceLabel}</label>
-                  <select
+                  <Label htmlFor={`${formId}-source`}>{labels.sourceLabel}</Label>
+                  <SelectBox
                     id={`${formId}-source`}
                     value={source}
                     disabled={submitting}
                     onChange={(event) => setSource(event.target.value as 'manual' | 'paper')}
                   >
-                    <option value="manual">{labels.sources.manual}</option>
-                    <option value="paper">{labels.sources.paper}</option>
-                  </select>
+                    <Option value="manual">{labels.sources.manual}</Option>
+                    <Option value="paper">{labels.sources.paper}</Option>
+                  </SelectBox>
                 </div>
-                <button type="submit" disabled={submitting || !value}>
+                <Button variant="primary" type="submit" isDisabled={submitting || !value}>
                   {labels.submit}
-                </button>
-              </form>
+                </Button>
+              </Form>
             )}
           </>
         ))}

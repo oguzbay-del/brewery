@@ -4,6 +4,8 @@ import { listEquipment, type Equipment } from './api';
 import EquipmentWizard from './EquipmentWizard';
 import { equipmentText } from './text';
 import './equipment.css';
+import { Heading, List, ListItem } from '../kit/Elements/Elements';
+import { Button } from '../kit/Button/Button';
 
 const MODULE_ID = 'core';
 
@@ -53,21 +55,22 @@ export default function EquipmentScreen({ workspaceId }: EquipmentScreenProps) {
   return (
     <section className="equipment" data-testid="equipment-screen" data-state={current.kind}>
       <header className="equipment__header">
-        <h1>{strings.title}</h1>
+        <Heading level={1}>{strings.title}</Heading>
         <p>{strings.subtitle}</p>
       </header>
       {current.kind === 'loading' && <p role="status">{strings.loading}</p>}
       {current.kind === 'error' && (
         <div role="alert">
           <p>{strings.error}</p>
-          <button
+          <Button
+            variant="secondary"
             type="button"
             onClick={() => {
               load();
             }}
           >
             {strings.retry}
-          </button>
+          </Button>
         </div>
       )}
       {current.kind === 'ready' && (
@@ -77,9 +80,9 @@ export default function EquipmentScreen({ workspaceId }: EquipmentScreenProps) {
               <p>
                 {strings.created} <strong>{created.name ?? strings.title}</strong>
               </p>
-              <button type="button" onClick={() => setCreated(null)}>
+              <Button variant="secondary" type="button" onClick={() => setCreated(null)}>
                 {strings.close}
-              </button>
+              </Button>
             </div>
           )}
           {wizardOpen ? (
@@ -115,14 +118,14 @@ export default function EquipmentScreen({ workspaceId }: EquipmentScreenProps) {
           {current.items.length === 0 ? (
             <p>{strings.empty}</p>
           ) : (
-            <ul className="equipment__list">
+            <List className="equipment__list">
               {current.items.map((item) => (
-                <li key={item.id}>
+                <ListItem key={item.id}>
                   <strong>{item.name ?? strings.title}</strong>
                   {item.is_default && <span>{strings.defaultLabel}</span>}
-                </li>
+                </ListItem>
               ))}
-            </ul>
+            </List>
           )}
         </>
       )}

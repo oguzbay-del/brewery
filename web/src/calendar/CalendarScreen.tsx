@@ -5,6 +5,8 @@ import BackwardPlanForm from './BackwardPlanForm';
 import { listCalendar, type CalendarEntry } from './api';
 import { calendarText } from './text';
 import './calendar.css';
+import { Heading, Input, Label, List, ListItem } from '../kit/Elements/Elements';
+import { Button } from '../kit/Button/Button';
 
 type State = { kind: 'loading' } | { kind: 'error' } | { kind: 'ready'; items: CalendarEntry[] };
 
@@ -65,17 +67,17 @@ export default function CalendarScreen({ workspaceId }: CalendarScreenProps) {
       data-state={state.kind}
       aria-busy={state.kind === 'loading'}
     >
-      <h1>{strings.title}</h1>
+      <Heading level={1}>{strings.title}</Heading>
       <div className="calendar__range">
-        <label htmlFor="calendar-from">{strings.from}</label>
-        <input
+        <Label htmlFor="calendar-from">{strings.from}</Label>
+        <Input
           id="calendar-from"
           type="date"
           value={from}
           onChange={(event) => setFrom(event.target.value)}
         />
-        <label htmlFor="calendar-to">{strings.to}</label>
-        <input
+        <Label htmlFor="calendar-to">{strings.to}</Label>
+        <Input
           id="calendar-to"
           type="date"
           value={to}
@@ -86,9 +88,9 @@ export default function CalendarScreen({ workspaceId }: CalendarScreenProps) {
       {state.kind === 'error' && (
         <div role="alert">
           <p>{strings.error}</p>
-          <button type="button" onClick={() => setReload((value) => value + 1)}>
+          <Button variant="secondary" type="button" onClick={() => setReload((value) => value + 1)}>
             {strings.retry}
-          </button>
+          </Button>
         </div>
       )}
       {state.kind === 'ready' &&
@@ -98,14 +100,14 @@ export default function CalendarScreen({ workspaceId }: CalendarScreenProps) {
           <div className="calendar__groups">
             {groups.map(([date, entries]) => (
               <section key={date} aria-label={date ? formatDay(date, locale) : strings.empty}>
-                <h2>{date ? formatDay(date, locale) : strings.empty}</h2>
-                <ul>
+                <Heading level={2}>{date ? formatDay(date, locale) : strings.empty}</Heading>
+                <List card>
                   {entries.map((entry) => (
-                    <li key={entry.batch_id}>
+                    <ListItem key={entry.batch_id}>
                       <strong>{entry.name}</strong> <span>{entry.code}</span>
-                    </li>
+                    </ListItem>
                   ))}
-                </ul>
+                </List>
               </section>
             ))}
           </div>

@@ -4,6 +4,7 @@ import { Button, Callout, SegmentedControl } from '../kit';
 import { createExport, getExport, isFinished, type ExportJob, type ExportScope } from './api';
 import { exportText } from './text';
 import './exports.css';
+import { Form, Heading, Input, Label, TextLink } from '../kit/Elements/Elements';
 
 /** Formats the concept offers per scope (Ayarlar › Veri ve yedekleme; plan › Kişisel veri). */
 const DEFAULT_FORMATS: Record<ExportScope, readonly string[]> = {
@@ -120,9 +121,11 @@ export function ExportAction({
 
   return (
     <section className="export-action" aria-labelledby={headingId}>
-      <h2 id={headingId}>{text.title[scope]}</h2>
+      <Heading level={2} id={headingId}>
+        {text.title[scope]}
+      </Heading>
       <p className="export-action__description">{text.description[scope]}</p>
-      <form
+      <Form
         className="export-action__form"
         onSubmit={(event) => {
           event.preventDefault();
@@ -140,24 +143,24 @@ export function ExportAction({
         )}
         {scope === 'batch' && (
           <div className="export-action__dates">
-            <label htmlFor={fromId}>
+            <Label htmlFor={fromId}>
               {text.from}
-              <input
+              <Input
                 id={fromId}
                 type="date"
                 value={from}
                 onChange={(event) => setFrom(event.target.value)}
               />
-            </label>
-            <label htmlFor={toId}>
+            </Label>
+            <Label htmlFor={toId}>
               {text.to}
-              <input
+              <Input
                 id={toId}
                 type="date"
                 value={to}
                 onChange={(event) => setTo(event.target.value)}
               />
-            </label>
+            </Label>
           </div>
         )}
         <div>
@@ -166,7 +169,7 @@ export function ExportAction({
             {formats.length === 1 ? ` (${text.formats[format] ?? format})` : ''}
           </Button>
         </div>
-      </form>
+      </Form>
       {working && (
         <p className="export-action__status" role="status">
           {text.queued}
@@ -175,9 +178,9 @@ export function ExportAction({
       {phase.kind === 'done' && phase.job.download && (
         <Callout tone="success" title={text.ready}>
           <p>
-            <a href={phase.job.download.url} download rel="noopener">
+            <TextLink href={phase.job.download.url} download rel="noopener">
               {text.download}
-            </a>
+            </TextLink>
           </p>
           <p>{text.linkExpires(new Date(phase.job.download.expires_at).toLocaleString())}</p>
         </Callout>

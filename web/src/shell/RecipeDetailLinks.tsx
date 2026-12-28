@@ -15,6 +15,7 @@ import {
   startBatchHash,
   waterHash,
 } from './screenLinks';
+import { List, ListItem, TextLink } from '../kit/Elements/Elements';
 
 export interface RecipeDetailLinksProps {
   workspaceId: string;
@@ -95,36 +96,38 @@ export function RecipeDetailLinks({
   const other = current && versionId ? compareTarget(current.versions, versionId) : undefined;
 
   return (
-    <ul className="app-shell__settings-list" aria-label={label}>
-      <li>
-        <a href={startBatchHash(recipeId)}>{translate('ui.start_batch.title')}</a>
-      </li>
-      <li>
-        <a href={MASH_HASH}>{translate('ui.recipe_links.mash')}</a>
-      </li>
+    <List className="app-shell__settings-list" aria-label={label}>
+      <ListItem>
+        <TextLink href={startBatchHash(recipeId)}>{translate('ui.start_batch.title')}</TextLink>
+      </ListItem>
+      <ListItem>
+        <TextLink href={MASH_HASH}>{translate('ui.recipe_links.mash')}</TextLink>
+      </ListItem>
       {versionId && (
         <>
-          <li>
-            <a href={scaleHash(versionId)}>{translate('ui.recipe_links.scale')}</a>
-          </li>
-          <li>
-            <a href={boilHash(versionId)}>{translate('ui.recipe_links.boil')}</a>
-          </li>
-          <li>
-            <a href={waterHash(versionId)}>{translate('ui.recipe_links.water')}</a>
-          </li>
-          <li>
-            <a href={explanationHash(versionId)}>{translate('ui.recipe_links.explanation')}</a>
-          </li>
+          <ListItem>
+            <TextLink href={scaleHash(versionId)}>{translate('ui.recipe_links.scale')}</TextLink>
+          </ListItem>
+          <ListItem>
+            <TextLink href={boilHash(versionId)}>{translate('ui.recipe_links.boil')}</TextLink>
+          </ListItem>
+          <ListItem>
+            <TextLink href={waterHash(versionId)}>{translate('ui.recipe_links.water')}</TextLink>
+          </ListItem>
+          <ListItem>
+            <TextLink href={explanationHash(versionId)}>
+              {translate('ui.recipe_links.explanation')}
+            </TextLink>
+          </ListItem>
           {other && (
-            <li>
-              <a href={recipeCompareHash(versionId, other.id)}>
+            <ListItem>
+              <TextLink href={recipeCompareHash(versionId, other.id)}>
                 {translate('ui.recipe_links.compare', { number: other.number })}
-              </a>
-            </li>
+              </TextLink>
+            </ListItem>
           )}
         </>
       )}
-    </ul>
+    </List>
   );
 }

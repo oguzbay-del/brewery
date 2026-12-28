@@ -10,6 +10,8 @@
 import { useId } from 'react';
 
 import './SubscriptionDetails.css';
+import { DescList, Detail, Heading, Term } from '../kit/Elements/Elements';
+import { Button } from '../kit/Button/Button';
 
 /** View state of the subscription card. The parent owns the data and the requests. */
 export type SubscriptionStatus = 'loading' | 'error' | 'empty' | 'ready';
@@ -164,9 +166,9 @@ export function SubscriptionDetails({
       aria-labelledby={titleId}
       aria-busy={status === 'loading' || pending}
     >
-      <h3 className="subscription-details__title" id={titleId}>
+      <Heading level={3} className="subscription-details__title" id={titleId}>
         {labels.title}
-      </h3>
+      </Heading>
 
       {status === 'loading' ? (
         <p className="subscription-details__status" role="status">
@@ -178,13 +180,14 @@ export function SubscriptionDetails({
         <div className="subscription-details__alert" role="alert">
           <p className="subscription-details__alert-title">{labels.errorTitle}</p>
           {onRetry !== undefined ? (
-            <button
+            <Button
+              variant="secondary"
               type="button"
               className="subscription-details__button"
               onClick={() => onRetry()}
             >
               {labels.retry}
-            </button>
+            </Button>
           ) : null}
         </div>
       ) : null}
@@ -197,28 +200,28 @@ export function SubscriptionDetails({
       ) : null}
 
       {ready && values !== undefined ? (
-        <dl className="subscription-details__list">
+        <DescList className="subscription-details__list">
           <div className="subscription-details__row">
-            <dt className="subscription-details__term">{labels.plan}</dt>
-            <dd className="subscription-details__value">{values.planName}</dd>
+            <Term className="subscription-details__term">{labels.plan}</Term>
+            <Detail className="subscription-details__value">{values.planName}</Detail>
           </div>
           <div className="subscription-details__row">
-            <dt className="subscription-details__term">{labels.state}</dt>
-            <dd className="subscription-details__value">{values.state}</dd>
+            <Term className="subscription-details__term">{labels.state}</Term>
+            <Detail className="subscription-details__value">{values.state}</Detail>
           </div>
           {trialEnd !== '' ? (
             <div className="subscription-details__row">
-              <dt className="subscription-details__term">{labels.trialEnd}</dt>
-              <dd className="subscription-details__value">{trialEnd}</dd>
+              <Term className="subscription-details__term">{labels.trialEnd}</Term>
+              <Detail className="subscription-details__value">{trialEnd}</Detail>
             </div>
           ) : null}
           {seats !== '' ? (
             <div className="subscription-details__row">
-              <dt className="subscription-details__term">{labels.seats}</dt>
-              <dd className="subscription-details__value">{seats}</dd>
+              <Term className="subscription-details__term">{labels.seats}</Term>
+              <Detail className="subscription-details__value">{seats}</Detail>
             </div>
           ) : null}
-        </dl>
+        </DescList>
       ) : null}
 
       {showNotices ? (
@@ -249,24 +252,26 @@ export function SubscriptionDetails({
       {canCheckout || canPortal ? (
         <div className="subscription-details__actions">
           {canCheckout ? (
-            <button
+            <Button
+              variant="primary"
               type="button"
               className="subscription-details__button subscription-details__button--primary"
-              disabled={pending}
+              isDisabled={pending}
               onClick={() => onCheckout?.()}
             >
               {labels.checkout}
-            </button>
+            </Button>
           ) : null}
           {canPortal ? (
-            <button
+            <Button
+              variant="secondary"
               type="button"
               className="subscription-details__button"
-              disabled={pending}
+              isDisabled={pending}
               onClick={() => onPortal?.()}
             >
               {labels.portal}
-            </button>
+            </Button>
           ) : null}
         </div>
       ) : null}

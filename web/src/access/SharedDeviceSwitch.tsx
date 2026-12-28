@@ -8,6 +8,8 @@ import {
   type SwitchResponse,
 } from './sharedDeviceApi';
 import './access.css';
+import { FieldSet, Form, Heading, Input, Label, Legend } from '../kit/Elements/Elements';
+import { Button } from '../kit/Button/Button';
 
 export interface SharedDeviceSwitchLabels {
   title: string;
@@ -117,7 +119,9 @@ function SharedDeviceSwitchSession({
 
   return (
     <section className="access-screen" aria-labelledby={`${id}-title`}>
-      <h1 id={`${id}-title`}>{labels.title}</h1>
+      <Heading level={1} id={`${id}-title`}>
+        {labels.title}
+      </Heading>
       {load.kind === 'loading' && <StateView kind="loading" title={labels.loading} />}
       {load.kind === 'denied' && <Callout tone="warning" title={labels.denied} />}
       {load.kind === 'error' && (
@@ -125,9 +129,9 @@ function SharedDeviceSwitchSession({
           kind="error"
           title={labels.loadError}
           action={
-            <button type="button" onClick={retry}>
+            <Button variant="secondary" type="button" onClick={retry}>
               {labels.retry}
-            </button>
+            </Button>
           }
         />
       )}
@@ -135,13 +139,13 @@ function SharedDeviceSwitchSession({
         <StateView kind="empty" title={labels.empty} />
       )}
       {load.kind === 'ready' && load.members.length > 0 && (
-        <form onSubmit={unlock}>
-          <fieldset>
-            <legend>{labels.selectMember}</legend>
+        <Form onSubmit={unlock}>
+          <FieldSet>
+            <Legend>{labels.selectMember}</Legend>
             <div className="access-screen__members">
               {load.members.map((member) => (
-                <label key={member.member_id}>
-                  <input
+                <Label key={member.member_id}>
+                  <Input
                     type="radio"
                     name={`${id}-member`}
                     value={member.member_id}
@@ -152,12 +156,12 @@ function SharedDeviceSwitchSession({
                     }}
                   />
                   <span>{member.display_name}</span>
-                </label>
+                </Label>
               ))}
             </div>
-          </fieldset>
-          <label htmlFor={`${id}-pin`}>{labels.pin}</label>
-          <input
+          </FieldSet>
+          <Label htmlFor={`${id}-pin`}>{labels.pin}</Label>
+          <Input
             id={`${id}-pin`}
             type="password"
             inputMode="numeric"
@@ -172,10 +176,10 @@ function SharedDeviceSwitchSession({
           {submit === 'locked' && <Callout tone="error" title={labels.locked} />}
           {submit === 'denied' && <Callout tone="warning" title={labels.denied} />}
           {submit === 'error' && <Callout tone="error" title={labels.error} />}
-          <button type="submit" disabled={submit === 'pending' || !memberId}>
+          <Button variant="primary" type="submit" isDisabled={submit === 'pending' || !memberId}>
             {submit === 'pending' ? labels.unlocking : labels.unlock}
-          </button>
-        </form>
+          </Button>
+        </Form>
       )}
     </section>
   );

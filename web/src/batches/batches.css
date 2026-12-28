@@ -8,6 +8,7 @@
 .batches__header,
 .batches__summary-header,
 .batches__list button {
+  justify-content: flex-start;
   display: flex;
   gap: var(--space-3);
   align-items: center;

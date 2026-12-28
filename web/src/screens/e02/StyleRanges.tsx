@@ -3,6 +3,8 @@ import { ApiError } from '../../api/errors';
 import { InspectorPanel } from '../../kit/InspectorPanel/InspectorPanel';
 import { getStyleFit, type StyleFit } from '../e38/api';
 import type { E02Text } from './text';
+import { List, ListItem } from '../../kit/Elements/Elements';
+import { Button } from '../../kit/Button/Button';
 
 /** The reader labels that the style range rows show. */
 export interface StyleRangeLabels {
@@ -109,7 +111,7 @@ function StyleRangeRow({ metric, labels, text }: StyleRangeRowProps) {
   const min = metricNumber(metric, metric.min, labels, sg);
   const max = metricNumber(metric, metric.max, labels, sg);
   return (
-    <li className="e02__style-row" data-status={status}>
+    <ListItem className="e02__style-row" data-status={status}>
       <div className="e02__style-head">
         <span className="e02__style-name">{metricLabel(metric, labels, text)}</span>
         <span className="e02__style-value">{value}</span>
@@ -123,7 +125,7 @@ function StyleRangeRow({ metric, labels, text }: StyleRangeRowProps) {
           {statusWord(status, text)}
         </span>
       </div>
-    </li>
+    </ListItem>
   );
 }
 
@@ -197,9 +199,9 @@ export function StyleRanges({ workspaceId, recipeId, refreshKey, text, labels }:
       {current.kind === 'failed' && (
         <div role="alert" className="e02__retry">
           <p>{text.styleRangesFailed}</p>
-          <button type="button" onClick={() => setToken((value) => value + 1)}>
+          <Button variant="secondary" type="button" onClick={() => setToken((value) => value + 1)}>
             {text.retry}
-          </button>
+          </Button>
         </div>
       )}
       {current.kind === 'no-style' && <p>{text.styleRangesNoStyle}</p>}
@@ -207,11 +209,11 @@ export function StyleRanges({ workspaceId, recipeId, refreshKey, text, labels }:
         (current.fit.metrics.length === 0 ? (
           <p>{text.styleRangesEmpty}</p>
         ) : (
-          <ul className="e02__style-list">
+          <List className="e02__style-list">
             {current.fit.metrics.map((metric) => (
               <StyleRangeRow key={metric.key} metric={metric} labels={labels} text={text} />
             ))}
-          </ul>
+          </List>
         ))}
     </InspectorPanel>
   );

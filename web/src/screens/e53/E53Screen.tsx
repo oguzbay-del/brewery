@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Button, Callout, FieldGroup, NumberField, StateView, TextField } from '../../kit';
 import './E53Screen.css';
+import { Form, Heading } from '../../kit/Elements/Elements';
 
 export interface E53ScreenState {
   kind: 'loading' | 'empty' | 'error' | 'forbidden';
@@ -44,7 +45,7 @@ export function E53Screen(props: E53ScreenProps) {
   return (
     <div className="screen-e53">
       <header className="screen-e53__header">
-        <h1>{props.title}</h1>
+        <Heading level={1}>{props.title}</Heading>
         {props.description && <p>{props.description}</p>}
       </header>
       {state ? (
@@ -55,7 +56,7 @@ export function E53Screen(props: E53ScreenProps) {
           action={state.action}
         />
       ) : (
-        <form
+        <Form
           className="screen-e53__form"
           onSubmit={(event) => {
             event.preventDefault();
@@ -94,7 +95,7 @@ export function E53Screen(props: E53ScreenProps) {
               {props.submitLabel}
             </Button>
           </div>
-        </form>
+        </Form>
       )}
     </div>
   );

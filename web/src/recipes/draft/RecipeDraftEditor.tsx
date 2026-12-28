@@ -13,6 +13,18 @@ import type { ModuleAccess } from '../../modules/ModulesProvider';
 import { calculateRecipeDraft, createRecipe, newIdempotencyKey, updateRecipeDraft } from './api';
 import type { NewRecipe, Recipe, RecipeLineSections, VersionInput } from './api';
 import './recipeDraftEditor.css';
+import {
+  FieldSet,
+  Form,
+  Heading,
+  Input,
+  Label,
+  Legend,
+  Option,
+  SelectBox,
+  TextArea,
+} from '../../kit/Elements/Elements';
+import { Button } from '../../kit/Button/Button';
 
 type VersionFieldKey =
   | 'kind'
@@ -618,18 +630,22 @@ function RecipeDraftEditorStateful({ props }: { props: RecipeDraftEditorProps })
     const value = fieldValues[key];
     const choices = options[key];
     return (
-      <select name={key} value={value} onChange={(event) => changeField(key, event.target.value)}>
-        <option value="">{noReferenceLabel}</option>
+      <SelectBox
+        name={key}
+        value={value}
+        onChange={(event) => changeField(key, event.target.value)}
+      >
+        <Option value="">{noReferenceLabel}</Option>
         {/* A stored record that is no longer in the list must not disappear from the draft. */}
         {value !== '' && !choices.some((option) => option.value === value) && (
-          <option value={value}>{value}</option>
+          <Option value={value}>{value}</Option>
         )}
         {choices.map((option) => (
-          <option key={option.value} value={option.value}>
+          <Option key={option.value} value={option.value}>
             {option.label}
-          </option>
+          </Option>
         ))}
-      </select>
+      </SelectBox>
     );
   }
 
@@ -646,7 +662,9 @@ function RecipeDraftEditorStateful({ props }: { props: RecipeDraftEditorProps })
   return (
     <section className="recipe-draft-editor" aria-labelledby="recipe-draft-editor-title">
       <header className="recipe-draft-editor__header">
-        <h1 id="recipe-draft-editor-title">{title}</h1>
+        <Heading level={1} id="recipe-draft-editor-title">
+          {title}
+        </Heading>
       </header>
 
       {blocked && (
@@ -667,31 +685,33 @@ function RecipeDraftEditorStateful({ props }: { props: RecipeDraftEditorProps })
           title={labels.conflict}
           action={
             <div className="recipe-draft-editor__actions">
-              <button
+              <Button
+                variant="secondary"
                 type="button"
-                disabled={!canReconcile || pending !== null || !writable}
+                isDisabled={!canReconcile || pending !== null || !writable}
                 onClick={() => reconcileRevision('reapply')}
               >
                 {labels.reapplyChanges}
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="secondary"
                 type="button"
-                disabled={!canReconcile || pending !== null || !writable}
+                isDisabled={!canReconcile || pending !== null || !writable}
                 onClick={() => reconcileRevision('discard')}
               >
                 {labels.discardChanges}
-              </button>
+              </Button>
             </div>
           }
         />
       )}
 
-      <form className="recipe-draft-editor__form" onSubmit={(event) => void submit(event)}>
+      <Form className="recipe-draft-editor__form" onSubmit={(event) => void submit(event)}>
         {mode === 'create' && (
           <div className="recipe-draft-editor__fields">
-            <label className="recipe-draft-editor__field recipe-draft-editor__field--wide">
+            <Label className="recipe-draft-editor__field recipe-draft-editor__field--wide">
               <span>{labels.recipeName}</span>
-              <input
+              <Input
                 autoComplete="off"
                 name="name"
                 required
@@ -706,60 +726,60 @@ function RecipeDraftEditorStateful({ props }: { props: RecipeDraftEditorProps })
                   setFeedback(null);
                 }}
               />
-            </label>
-            <label className="recipe-draft-editor__field recipe-draft-editor__field--wide">
+            </Label>
+            <Label className="recipe-draft-editor__field recipe-draft-editor__field--wide">
               <span>{labels.recipeNotes}</span>
-              <textarea
+              <TextArea
                 name="notes"
                 value={notes}
                 disabled={fieldsDisabled}
                 onChange={(event) => setNotes(event.target.value)}
               />
-            </label>
-            <label className="recipe-draft-editor__field">
+            </Label>
+            <Label className="recipe-draft-editor__field">
               <span>{labels.folderId}</span>
-              <input
+              <Input
                 name="folder_id"
                 value={folderId}
                 disabled={fieldsDisabled}
                 onChange={(event) => setFolderId(event.target.value)}
               />
-            </label>
-            <label className="recipe-draft-editor__field">
+            </Label>
+            <Label className="recipe-draft-editor__field">
               <span>{labels.tagIds}</span>
-              <input
+              <Input
                 name="tag_ids"
                 value={tagIds}
                 disabled={fieldsDisabled}
                 onChange={(event) => setTagIds(event.target.value)}
               />
-            </label>
+            </Label>
           </div>
         )}
 
-        <fieldset className="recipe-draft-editor__fieldset" disabled={fieldsDisabled}>
-          <legend>{labels.versionHeading}</legend>
+        <FieldSet className="recipe-draft-editor__fieldset" disabled={fieldsDisabled}>
+          <Legend>{labels.versionHeading}</Legend>
           <div className="recipe-draft-editor__fields">
             {versionFieldKeys.map((key) => (
-              <label className="recipe-draft-editor__field" key={key}>
+              <Label className="recipe-draft-editor__field" key={key}>
                 <span>{fieldLabel(key, labels)}</span>
                 {key === 'kind' ? (
-                  <select
+                  <SelectBox
                     name={key}
                     value={fieldValues[key]}
                     onChange={(event) => changeField(key, event.target.value)}
                   >
-                    {fieldValues[key] === '' && <option value="">{labels.kind}</option>}
+                    {fieldValues[key] === '' && <Option value="">{labels.kind}</Option>}
                     {kindOptions.map((option) => (
-                      <option key={option.value} value={option.value}>
+                      <Option key={option.value} value={option.value}>
                         {option.label}
-                      </option>
+                      </Option>
                     ))}
-                  </select>
+                  </SelectBox>
                 ) : (key === 'style_id' || key === 'equipment_id') && referenceOptions ? (
                   referenceSelect(key, referenceOptions)
                 ) : (
-                  <input
+                  <Input
                     autoComplete="off"
                     aria-invalid={numberError === key || undefined}
                     inputMode={numberFieldKeys.has(key) ? 'decimal' : undefined}
@@ -769,7 +789,7 @@ function RecipeDraftEditorStateful({ props }: { props: RecipeDraftEditorProps })
                     onChange={(event) => changeField(key, event.target.value)}
                   />
                 )}
-              </label>
+              </Label>
             ))}
           </div>
           {renderLineSections?.(
@@ -787,22 +807,27 @@ function RecipeDraftEditorStateful({ props }: { props: RecipeDraftEditorProps })
             },
             fieldsDisabled,
           )}
-        </fieldset>
+        </FieldSet>
 
         <div className="recipe-draft-editor__actions">
-          <button type="submit" disabled={saveDisabled}>
+          <Button variant="primary" type="submit" isDisabled={saveDisabled}>
             {pending === 'save' ? labels.saving : labels.save}
-          </button>
+          </Button>
           {mode === 'edit' && (
-            <button type="button" disabled={calculateDisabled} onClick={() => void calculate()}>
+            <Button
+              variant="secondary"
+              type="button"
+              isDisabled={calculateDisabled}
+              onClick={() => void calculate()}
+            >
               {pending === 'calculate' ? labels.calculating : labels.calculate}
-            </button>
+            </Button>
           )}
-          <button type="button" onClick={cancel}>
+          <Button variant="secondary" type="button" onClick={cancel}>
             {labels.cancel}
-          </button>
+          </Button>
         </div>
-      </form>
+      </Form>
 
       {mode === 'edit' && calculation !== null && props.renderCalculation?.(calculation)}
     </section>

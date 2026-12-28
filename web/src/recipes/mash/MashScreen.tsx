@@ -13,6 +13,19 @@ import {
 } from './api';
 import { YeastStarter, type YeastStarterLabels } from './YeastStarter';
 import './mash.css';
+import {
+  FieldSet,
+  Form,
+  Heading,
+  Input,
+  Label,
+  Legend,
+  List,
+  ListItem,
+  Option,
+  SelectBox,
+  TextArea,
+} from '../../kit/Elements/Elements';
 
 export interface MashScreenLabels {
   title: string;
@@ -241,48 +254,48 @@ function ProfileEditor({
   }
 
   return (
-    <form className="mash-editor" onSubmit={(event) => void save(event)}>
+    <Form className="mash-editor" onSubmit={(event) => void save(event)}>
       {!canWrite && <p className="mash-read-only">{labels.readOnly}</p>}
-      <fieldset disabled={!canWrite || status === 'saving' || status === 'deleting'}>
+      <FieldSet disabled={!canWrite || status === 'saving' || status === 'deleting'}>
         <div className="mash-editor__fields">
-          <label>
+          <Label>
             {labels.name}
-            <input
+            <Input
               value={draft.name}
               required
               maxLength={200}
               onChange={(event) => setDraft({ ...draft, name: event.target.value })}
             />
-          </label>
-          <label className="mash-editor__biab">
-            <input
+          </Label>
+          <Label className="mash-editor__biab">
+            <Input
               type="checkbox"
               checked={draft.biab}
               onChange={(event) => setDraft({ ...draft, biab: event.target.checked })}
             />
             {labels.biab}
-          </label>
-          <label>
+          </Label>
+          <Label>
             {labels.grainTemperature}
-            <input
+            <Input
               type="number"
               step="any"
               value={draft.grain_temp_c}
               onChange={(event) => setDraft({ ...draft, grain_temp_c: event.target.value })}
             />
-          </label>
-          <label>
+          </Label>
+          <Label>
             {labels.spargeTemperature}
-            <input
+            <Input
               type="number"
               step="any"
               value={draft.sparge_temp_c}
               onChange={(event) => setDraft({ ...draft, sparge_temp_c: event.target.value })}
             />
-          </label>
-          <label>
+          </Label>
+          <Label>
             {labels.targetPh}
-            <input
+            <Input
               type="number"
               min="0"
               max="14"
@@ -290,58 +303,60 @@ function ProfileEditor({
               value={draft.target_ph}
               onChange={(event) => setDraft({ ...draft, target_ph: event.target.value })}
             />
-          </label>
-          <label className="mash-editor__wide">
+          </Label>
+          <Label className="mash-editor__wide">
             {labels.notes}
-            <textarea
+            <TextArea
               value={draft.notes}
               onChange={(event) => setDraft({ ...draft, notes: event.target.value })}
             />
-          </label>
+          </Label>
         </div>
 
         <section aria-labelledby={`${id}-steps`}>
-          <h2 id={`${id}-steps`}>{labels.steps}</h2>
+          <Heading level={2} id={`${id}-steps`}>
+            {labels.steps}
+          </Heading>
           <div className="mash-steps">
             {draft.steps.map((step, index) => (
-              <fieldset className="mash-step" key={index}>
-                <legend>{index + 1}</legend>
-                <label>
+              <FieldSet className="mash-step" key={index}>
+                <Legend>{index + 1}</Legend>
+                <Label>
                   {labels.stepName}
-                  <input
+                  <Input
                     maxLength={200}
                     value={step.name}
                     onChange={(event) => updateStep(index, { name: event.target.value })}
                   />
-                </label>
-                <label>
+                </Label>
+                <Label>
                   {labels.kind}
-                  <select
+                  <SelectBox
                     value={step.kind}
                     onChange={(event) =>
                       updateStep(index, { kind: event.target.value as MashStep['kind'] })
                     }
                   >
                     {Object.entries(labels.kinds).map(([value, label]) => (
-                      <option value={value} key={value}>
+                      <Option value={value} key={value}>
                         {label}
-                      </option>
+                      </Option>
                     ))}
-                  </select>
-                </label>
-                <label>
+                  </SelectBox>
+                </Label>
+                <Label>
                   {labels.temperature}
-                  <input
+                  <Input
                     type="number"
                     step="any"
                     required
                     value={step.temp_c}
                     onChange={(event) => updateStep(index, { temp_c: event.target.value })}
                   />
-                </label>
-                <label>
+                </Label>
+                <Label>
                   {labels.duration}
-                  <input
+                  <Input
                     type="number"
                     min="0"
                     step="any"
@@ -349,10 +364,10 @@ function ProfileEditor({
                     value={step.time_min}
                     onChange={(event) => updateStep(index, { time_min: event.target.value })}
                   />
-                </label>
-                <label>
+                </Label>
+                <Label>
                   {labels.ramp}
-                  <input
+                  <Input
                     type="number"
                     min="0"
                     step="any"
@@ -360,29 +375,30 @@ function ProfileEditor({
                     value={step.ramp_min}
                     onChange={(event) => updateStep(index, { ramp_min: event.target.value })}
                   />
-                </label>
-                <label>
+                </Label>
+                <Label>
                   {labels.infusionVolume}
-                  <input
+                  <Input
                     type="number"
                     min="0"
                     step="any"
                     value={step.infusion_l}
                     onChange={(event) => updateStep(index, { infusion_l: event.target.value })}
                   />
-                </label>
-                <label>
+                </Label>
+                <Label>
                   {labels.infusionTemperature}
-                  <input
+                  <Input
                     type="number"
                     step="any"
                     value={step.infusion_temp_c}
                     onChange={(event) => updateStep(index, { infusion_temp_c: event.target.value })}
                   />
-                </label>
-                <button
+                </Label>
+                <Button
+                  variant="secondary"
                   type="button"
-                  disabled={draft.steps.length === 1}
+                  isDisabled={draft.steps.length === 1}
                   onClick={() =>
                     setDraft({
                       ...draft,
@@ -391,48 +407,65 @@ function ProfileEditor({
                   }
                 >
                   {labels.removeStep}
-                </button>
-                <button type="button" disabled={index === 0} onClick={() => moveStep(index, -1)}>
-                  {labels.moveStepUp}
-                </button>
-                <button
+                </Button>
+                <Button
+                  variant="secondary"
                   type="button"
-                  disabled={index === draft.steps.length - 1}
+                  isDisabled={index === 0}
+                  onClick={() => moveStep(index, -1)}
+                >
+                  {labels.moveStepUp}
+                </Button>
+                <Button
+                  variant="secondary"
+                  type="button"
+                  isDisabled={index === draft.steps.length - 1}
                   onClick={() => moveStep(index, 1)}
                 >
                   {labels.moveStepDown}
-                </button>
-              </fieldset>
+                </Button>
+              </FieldSet>
             ))}
           </div>
-          <button
+          <Button
+            variant="secondary"
             type="button"
             onClick={() => setDraft({ ...draft, steps: [...draft.steps, emptyStep()] })}
           >
             {labels.addStep}
-          </button>
+          </Button>
         </section>
-      </fieldset>
+      </FieldSet>
 
       {status === 'error' && <p role="alert">{labels.error}</p>}
       <div className="mash-editor__actions">
-        <button type="submit" disabled={!canWrite || status === 'saving' || status === 'deleting'}>
+        <Button
+          variant="primary"
+          type="submit"
+          isDisabled={!canWrite || status === 'saving' || status === 'deleting'}
+        >
           {status === 'saving' ? labels.saving : labels.save}
-        </button>
+        </Button>
         {profile && (
-          <button
+          <Button
+            variant="secondary"
             type="button"
-            disabled={!canWrite || status === 'saving' || status === 'deleting'}
+            isDisabled={!canWrite || status === 'saving' || status === 'deleting'}
             onClick={() => void remove()}
           >
             {status === 'deleting' ? labels.deleting : labels.delete}
-          </button>
+          </Button>
         )}
-        <button type="button" disabled={status !== 'idle' && status !== 'error'} onClick={onCancel}>
+        <Button
+          variant="secondary"
+          type="button"
+          isDisabled={status !== 'idle' && status !== 'error'}
+          onClick={onCancel}
+        >
           {labels.cancel}
-        </button>
+        </Button>
       </div>
-    </form>
+    </Form>
   );
 }
 
@@ -563,27 +596,29 @@ function MashScreenForWorkspace({
   return (
     <section className="mash-screen" data-testid="mash-screen">
       <header className="mash-screen__header">
-        <h1>{labels.title}</h1>
-        <button
+        <Heading level={1}>{labels.title}</Heading>
+        <Button
+          variant="secondary"
           type="button"
-          disabled={!canWrite}
+          isDisabled={!canWrite}
           onClick={() => {
             setSelected(null);
             setEditing(true);
           }}
         >
           {labels.newProfile}
-        </button>
+        </Button>
       </header>
       <div className="mash-screen__layout">
         <section className="mash-profile-list" aria-label={labels.profiles}>
           {state.profiles.length === 0 ? (
             <StateView kind="empty" title={labels.empty} />
           ) : (
-            <ul>
+            <List>
               {state.profiles.map((profile) => (
-                <li key={profile.id}>
-                  <button
+                <ListItem key={profile.id}>
+                  <Button
+                    variant="secondary"
                     type="button"
                     aria-pressed={selected?.id === profile.id}
                     onClick={() => {
@@ -592,15 +627,20 @@ function MashScreenForWorkspace({
                     }}
                   >
                     {profile.name ?? profile.id}
-                  </button>
-                </li>
+                  </Button>
+                </ListItem>
               ))}
-            </ul>
+            </List>
           )}
           {state.nextCursor && (
-            <button type="button" disabled={more === 'loading'} onClick={loadMore}>
+            <Button
+              variant="secondary"
+              type="button"
+              isDisabled={more === 'loading'}
+              onClick={loadMore}
+            >
               {more === 'error' ? labels.retry : labels.loadMore}
-            </button>
+            </Button>
           )}
           {more === 'loading' && <p role="status">{labels.loading}</p>}
           {more === 'error' && <p role="alert">{labels.error}</p>}
@@ -644,25 +684,30 @@ function MashScreenForWorkspace({
             />
           ) : selected ? (
             <div className="mash-profile-detail">
-              <h2>{selected.name ?? selected.id}</h2>
+              <Heading level={2}>{selected.name ?? selected.id}</Heading>
               {selected.notes && <p>{selected.notes}</p>}
               {(selected.steps ?? []).length === 0 && labels.emptySteps && (
                 <p>{labels.emptySteps}</p>
               )}
-              <ol>
+              <List ordered>
                 {(selected.steps ?? []).map((step, index) => (
-                  <li key={index}>
+                  <ListItem key={index}>
                     <strong>{step.name ?? `${index + 1}`}</strong>
                     <span>
                       {labels.kinds[step.kind]} · {celsius.format(step.temp_c)} ·{' '}
                       {minutes.format(step.time_min)}
                     </span>
-                  </li>
+                  </ListItem>
                 ))}
-              </ol>
-              <button type="button" disabled={!canWrite} onClick={() => setEditing(true)}>
+              </List>
+              <Button
+                variant="secondary"
+                type="button"
+                isDisabled={!canWrite}
+                onClick={() => setEditing(true)}
+              >
                 {labels.edit}
-              </button>
+              </Button>
             </div>
           ) : (
             <StateView kind="empty" title={labels.empty} />

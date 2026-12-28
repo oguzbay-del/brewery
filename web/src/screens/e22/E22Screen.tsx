@@ -16,6 +16,7 @@ import { createCipRun } from './api';
 import type { CipRun, CipRunBody } from './api';
 import { unanswered } from './unanswered';
 import './E22Screen.css';
+import { DescList, Detail, Form, Heading, List, ListItem, Term } from '../../kit/Elements/Elements';
 
 export interface E22CipStep {
   id: string;
@@ -130,14 +131,16 @@ function parseNullableNumber(value: string): number | null {
 
 function Facts({ facts }: { facts: E22Fact[] }): ReactNode {
   return (
-    <dl className="e22-facts">
+    <DescList className="e22-facts">
       {facts.map((fact) => (
         <div key={fact.id} className="e22-fact">
-          <dt>{fact.label}</dt>
-          <dd>{fact.tone ? <StatusBadge tone={fact.tone} label={fact.value} /> : fact.value}</dd>
+          <Term>{fact.label}</Term>
+          <Detail>
+            {fact.tone ? <StatusBadge tone={fact.tone} label={fact.value} /> : fact.value}
+          </Detail>
         </div>
       ))}
-    </dl>
+    </DescList>
   );
 }
 
@@ -276,9 +279,9 @@ export function E22Screen(props: E22ScreenProps) {
       <div className="e22-grid">
         <section className="e22-panel" aria-labelledby="e22-cip-title">
           {cip?.subtitle && <p className="e22-subtitle">{cip.subtitle}</p>}
-          <h2 id="e22-cip-title" className="e22-panel-title">
+          <Heading level={2} id="e22-cip-title" className="e22-panel-title">
             {text.cipTitle}
-          </h2>
+          </Heading>
           <DataTable
             aria-label={text.cipTableLabel}
             columns={cipColumns}
@@ -293,8 +296,10 @@ export function E22Screen(props: E22ScreenProps) {
           />
           {cip && cip.steps.length > 0 && <Facts facts={cip.facts} />}
           {showCipForm ? (
-            <form className="e22-cip-form" onSubmit={handleRecordCip}>
-              <h3 className="e22-panel-title">{text.cleanTankTitle}</h3>
+            <Form className="e22-cip-form" onSubmit={handleRecordCip}>
+              <Heading level={3} className="e22-panel-title">
+                {text.cleanTankTitle}
+              </Heading>
               <TextField
                 label={text.cipProgramLabel}
                 value={program}
@@ -342,7 +347,7 @@ export function E22Screen(props: E22ScreenProps) {
               <Button type="submit" isDisabled={submitting}>
                 {text.cipSubmitAction}
               </Button>
-            </form>
+            </Form>
           ) : (
             <Callout tone="info" title={text.cleanTankTitle}>
               {text.cleanTankNote}
@@ -354,24 +359,24 @@ export function E22Screen(props: E22ScreenProps) {
             </Callout>
           )}
           {createdRuns.length > 0 && (
-            <ul className="e22-cip-runs">
+            <List className="e22-cip-runs">
               {createdRuns.map((run) => (
-                <li key={run.id} className="e22-cip-run">
+                <ListItem key={run.id} className="e22-cip-run">
                   <span>{run.program}</span>
                   <StatusBadge
                     tone={run.result === 'pass' ? 'success' : 'error'}
                     label={run.result === 'pass' ? text.cipResultPass : text.cipResultFail}
                   />
-                </li>
+                </ListItem>
               ))}
-            </ul>
+            </List>
           )}
         </section>
         <section className="e22-panel" aria-labelledby="e22-package-title">
           {packaging?.subtitle && <p className="e22-subtitle">{packaging.subtitle}</p>}
-          <h2 id="e22-package-title" className="e22-panel-title">
+          <Heading level={2} id="e22-package-title" className="e22-panel-title">
             {text.packageTitle}
-          </h2>
+          </Heading>
           <DataTable
             aria-label={text.packageTableLabel}
             columns={packageColumns}

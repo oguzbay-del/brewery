@@ -12,6 +12,8 @@ import {
   type IngredientSubstitutes,
   type Totals,
 } from './api';
+import { Heading, List, ListItem, TextLink } from '../kit/Elements/Elements';
+import { Button } from '../kit/Button/Button';
 
 /** Catalog key of the use of a recipe line. */
 const USAGE_KEYS = {
@@ -94,9 +96,9 @@ function Retry({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
     <div role="alert">
       <p>{message}</p>
-      <button type="button" onClick={onRetry}>
+      <Button variant="secondary" type="button" onClick={onRetry}>
         {translate('ui.inventory.retry')}
-      </button>
+      </Button>
     </div>
   );
 }
@@ -127,7 +129,7 @@ function IngredientStock({
   if (!totals) return null;
   return (
     <section>
-      <h4>{translate('ui.inventory_usage.stock')}</h4>
+      <Heading level={4}>{translate('ui.inventory_usage.stock')}</Heading>
       {totals === 'error' ? (
         <Retry message={translate('ui.inventory_usage.stock_error')} onRetry={onRetry} />
       ) : (
@@ -175,7 +177,7 @@ function HopSubstitutes({
   };
   return (
     <section>
-      <h4>{translate('ui.hop_profile.substitutes')}</h4>
+      <Heading level={4}>{translate('ui.hop_profile.substitutes')}</Heading>
       {items === 'error' ? (
         <Retry
           message={translate('ui.hop_profile.substitutes_error')}
@@ -187,14 +189,14 @@ function HopSubstitutes({
       ) : items.length === 0 ? (
         <p>{translate('ui.hop_profile.substitutes_none')}</p>
       ) : (
-        <ul className="inventory-usage">
+        <List className="inventory-usage">
           {items.map((item) => (
-            <li key={item.ingredient_id}>
+            <ListItem key={item.ingredient_id}>
               <strong>{item.name}</strong>
               <span>{stock(item.ingredient_id)}</span>
-            </li>
+            </ListItem>
           ))}
-        </ul>
+        </List>
       )}
     </section>
   );
@@ -250,23 +252,23 @@ function IngredientRecipes({
   if (failed === 'denied') return null;
   return (
     <section>
-      <h4>{translate('ui.inventory_usage.recipes')}</h4>
+      <Heading level={4}>{translate('ui.inventory_usage.recipes')}</Heading>
       {items && items.length === 0 && <p>{translate('ui.inventory_usage.recipes_none')}</p>}
       {items && items.length > 0 && (
-        <ul className="inventory-usage">
+        <List className="inventory-usage">
           {items.map((recipe) => (
-            <li key={recipe.recipe_id}>
+            <ListItem key={recipe.recipe_id}>
               {core === 'off' ? (
                 <strong>{recipe.name}</strong>
               ) : (
-                <a className="inventory-lot-link" href={recipeHash(recipe.recipe_id)}>
+                <TextLink className="inventory-lot-link" href={recipeHash(recipe.recipe_id)}>
                   {recipe.name}
-                </a>
+                </TextLink>
               )}
               <span>{recipe.lines.map(line).join(', ')}</span>
-            </li>
+            </ListItem>
           ))}
-        </ul>
+        </List>
       )}
       {failed === 'error' ? (
         <Retry
@@ -278,9 +280,9 @@ function IngredientRecipes({
         />
       ) : (
         next && (
-          <button type="button" onClick={() => setCursor(next)}>
+          <Button variant="secondary" type="button" onClick={() => setCursor(next)}>
             {translate('ui.inventory_usage.recipes_more')}
-          </button>
+          </Button>
         )
       )}
     </section>

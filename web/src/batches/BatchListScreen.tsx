@@ -18,6 +18,17 @@ import BrewDayHost from './BrewDayHost';
 import { batchText } from './text';
 import './batches.css';
 import { ExportAction } from '../exports/ExportAction';
+import {
+  Heading,
+  Input,
+  Label,
+  List,
+  ListItem,
+  Option,
+  SelectBox,
+  TextLink,
+} from '../kit/Elements/Elements';
+import { Button } from '../kit/Button/Button';
 
 type State =
   | { kind: 'loading' }
@@ -121,14 +132,19 @@ function BatchSummaryRequest({
           canRecord={canRecord}
         />
         <ExportAction workspaceId={workspaceId} scope="batch" scopeId={batchId} />
-        <button className="batches__open-brew-day" type="button" onClick={onOpenBrewDay}>
+        <Button
+          variant="secondary"
+          className="batches__open-brew-day"
+          type="button"
+          onClick={onOpenBrewDay}
+        >
           {strings.openBrewDay}
-        </button>
-        <a href={fermentationHash(batchId)}>{fermentationTitle}</a>
-        {showQuality && <a href={qualityHash(batchId)}>{qualityTitle}</a>}
-        <a href={paperTransferHash(batchId)}>{paperTitle}</a>
-        <a href={brewSheetHash(batchId)}>{sheetTitle}</a>
-        <a href={batchDeviationsHash(batchId)}>{deviationsTitle}</a>
+        </Button>
+        <TextLink href={fermentationHash(batchId)}>{fermentationTitle}</TextLink>
+        {showQuality && <TextLink href={qualityHash(batchId)}>{qualityTitle}</TextLink>}
+        <TextLink href={paperTransferHash(batchId)}>{paperTitle}</TextLink>
+        <TextLink href={brewSheetHash(batchId)}>{sheetTitle}</TextLink>
+        <TextLink href={batchDeviationsHash(batchId)}>{deviationsTitle}</TextLink>
       </div>
     );
   }
@@ -137,17 +153,18 @@ function BatchSummaryRequest({
     <div ref={summaryRef} className="batches__summary-flow">
       <aside className="batches__summary" aria-label={strings.summary}>
         <div className="batches__summary-header">
-          <h2>{strings.summary}</h2>
-          <button type="button" onClick={onClose}>
+          <Heading level={2}>{strings.summary}</Heading>
+          <Button variant="secondary" type="button" onClick={onClose}>
             {strings.close}
-          </button>
+          </Button>
         </div>
         {state.kind === 'loading' ? (
           <p role="status">{strings.loading}</p>
         ) : (
           <div role="alert">
             <p>{strings.error}</p>
-            <button
+            <Button
+              variant="secondary"
               type="button"
               onClick={() => {
                 setState({ kind: 'loading' });
@@ -155,7 +172,7 @@ function BatchSummaryRequest({
               }}
             >
               {strings.retry}
-            </button>
+            </Button>
           </div>
         )}
       </aside>
@@ -271,10 +288,10 @@ function BatchListForWorkspace({
   return (
     <section className="batches" data-testid="batch-list-screen" data-state={state.kind}>
       <header className="batches__header">
-        <h1>{strings.title}</h1>
+        <Heading level={1}>{strings.title}</Heading>
         <div className="batches__filter">
-          <label htmlFor="batch-search">{strings.search}</label>
-          <input
+          <Label htmlFor="batch-search">{strings.search}</Label>
+          <Input
             id="batch-search"
             value={query}
             onChange={(event) => {
@@ -284,8 +301,8 @@ function BatchListForWorkspace({
           />
         </div>
         <div className="batches__filter">
-          <label htmlFor="batch-stage">{strings.stage}</label>
-          <select
+          <Label htmlFor="batch-stage">{strings.stage}</Label>
+          <SelectBox
             id="batch-stage"
             value={stage}
             onChange={(event) => {
@@ -293,20 +310,21 @@ function BatchListForWorkspace({
               setStage(event.target.value);
             }}
           >
-            <option value="">{strings.allStages}</option>
+            <Option value="">{strings.allStages}</Option>
             {Object.keys(stageLabel).map((value) => (
-              <option key={value} value={value}>
+              <Option key={value} value={value}>
                 {stageLabel[value]}
-              </option>
+              </Option>
             ))}
-          </select>
+          </SelectBox>
         </div>
       </header>
       {state.kind === 'loading' && <p role="status">{strings.loading}</p>}
       {state.kind === 'error' && (
         <div role="alert">
           <p>{strings.error}</p>
-          <button
+          <Button
+            variant="secondary"
             type="button"
             onClick={() => {
               setState({ kind: 'loading' });
@@ -314,17 +332,18 @@ function BatchListForWorkspace({
             }}
           >
             {strings.retry}
-          </button>
+          </Button>
         </div>
       )}
       {state.kind === 'ready' &&
         (state.items.length === 0 ? (
           <p>{strings.empty}</p>
         ) : (
-          <ul className="batches__list">
+          <List className="batches__list">
             {state.items.map((batch) => (
-              <li key={batch.id}>
-                <button
+              <ListItem key={batch.id}>
+                <Button
+                  variant="secondary"
                   type="button"
                   onClick={() => {
                     setSelected(batch);
@@ -334,24 +353,25 @@ function BatchListForWorkspace({
                   <strong>{batch.name}</strong>
                   <span>{batch.code}</span>
                   <span>{stageLabel[batch.stage] ?? batch.stage}</span>
-                </button>
-              </li>
+                </Button>
+              </ListItem>
             ))}
-          </ul>
+          </List>
         ))}
       {state.kind === 'ready' && state.nextCursor && (
         <div>
           {more === 'loading' && <p role="status">{strings.loading}</p>}
           {more === 'error' && <p role="alert">{strings.error}</p>}
-          <button
+          <Button
+            variant="secondary"
             type="button"
-            disabled={more === 'loading'}
+            isDisabled={more === 'loading'}
             onClick={() => {
               if (state.nextCursor) loadMore(state.nextCursor);
             }}
           >
             {more === 'error' ? strings.retry : strings.loadMore}
-          </button>
+          </Button>
         </div>
       )}
       {selected && (

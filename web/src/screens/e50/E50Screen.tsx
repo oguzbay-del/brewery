@@ -8,6 +8,7 @@ import {
   type DataTableColumn,
 } from '../../kit';
 import './E50Screen.css';
+import { Heading } from '../../kit/Elements/Elements';
 
 export interface E50ScreenState {
   kind: 'loading' | 'empty' | 'error' | 'forbidden';
@@ -66,7 +67,7 @@ export function E50Screen(props: E50ScreenProps) {
   return (
     <div className="screen-e50">
       <header className="screen-e50__header">
-        <h1>{props.title}</h1>
+        <Heading level={1}>{props.title}</Heading>
         {props.description && <p>{props.description}</p>}
       </header>
       <SearchField

@@ -3,6 +3,8 @@ import { ApiError } from '../api/errors';
 import { StateView } from '../kit';
 import { searchTypes, searchWorkspace, type SearchHit, type SearchType } from './api';
 import './search.css';
+import { Heading, Input, Label, List, ListItem, Option, SelectBox } from '../kit/Elements/Elements';
+import { Button } from '../kit/Button/Button';
 
 const SEARCH_DEBOUNCE_MS = 250;
 
@@ -97,10 +99,12 @@ export default function SearchScreen({ workspaceId, labels, onSelect }: SearchSc
 
   return (
     <section className="workspace-search" aria-labelledby={`${id}-title`}>
-      <h1 id={`${id}-title`}>{labels.title}</h1>
+      <Heading level={1} id={`${id}-title`}>
+        {labels.title}
+      </Heading>
       <div className="workspace-search__controls">
-        <label htmlFor={`${id}-query`}>{labels.query}</label>
-        <input
+        <Label htmlFor={`${id}-query`}>{labels.query}</Label>
+        <Input
           ref={input}
           id={`${id}-query`}
           type="search"
@@ -124,19 +128,19 @@ export default function SearchScreen({ workspaceId, labels, onSelect }: SearchSc
             {labels.queryTooLong}
           </p>
         )}
-        <label htmlFor={`${id}-category`}>{labels.category}</label>
-        <select
+        <Label htmlFor={`${id}-category`}>{labels.category}</Label>
+        <SelectBox
           id={`${id}-category`}
           value={category}
           onChange={(event) => setCategory(event.target.value as SearchType | 'all')}
         >
-          <option value="all">{labels.all}</option>
+          <Option value="all">{labels.all}</Option>
           {searchTypes.map((type) => (
-            <option key={type} value={type}>
+            <Option key={type} value={type}>
               {labels.categories[type]}
-            </option>
+            </Option>
           ))}
-        </select>
+        </SelectBox>
       </div>
       {!text && <StateView kind="empty" title={labels.initial} />}
       {text && tooLong === false && workspaceId && (
@@ -153,9 +157,9 @@ export default function SearchScreen({ workspaceId, labels, onSelect }: SearchSc
               title={current.forbidden ? labels.forbidden : labels.error}
               action={
                 current.forbidden ? undefined : (
-                  <button type="button" onClick={retry}>
+                  <Button variant="secondary" type="button" onClick={retry}>
                     {labels.retry}
-                  </button>
+                  </Button>
                 )
               }
             />
@@ -164,10 +168,11 @@ export default function SearchScreen({ workspaceId, labels, onSelect }: SearchSc
             (items.length === 0 ? (
               <StateView kind="empty" title={labels.empty} />
             ) : (
-              <ul id={resultId} className="workspace-search__groups">
+              <List id={resultId} className="workspace-search__groups">
                 {items.map((item, index) => (
-                  <li key={`${item.type}-${item.id}`}>
-                    <button
+                  <ListItem key={`${item.type}-${item.id}`}>
+                    <Button
+                      variant="secondary"
                       ref={(node) => {
                         resultButtons.current[index] = node;
                       }}
@@ -201,10 +206,10 @@ export default function SearchScreen({ workspaceId, labels, onSelect }: SearchSc
                           </span>
                         </>
                       )}
-                    </button>
-                  </li>
+                    </Button>
+                  </ListItem>
                 ))}
-              </ul>
+              </List>
             ))}
         </>
       )}

@@ -40,6 +40,8 @@ import { PublishPanel, type PublishOutcome } from './PublishPanel';
 import { StyleRanges } from './StyleRanges';
 import { e02Text, type E02Text } from './text';
 import './e02.css';
+import { DescList, Detail, Heading, Term, TextLink } from '../../kit/Elements/Elements';
+import { Button } from '../../kit/Button/Button';
 
 const RECIPE_KINDS = [
   'all_grain',
@@ -138,18 +140,18 @@ function CalculationResult({
   ];
   return (
     <section className="e02__calculation" aria-label={text.calculationHeading}>
-      <h2>{text.calculationHeading}</h2>
+      <Heading level={2}>{text.calculationHeading}</Heading>
       <p>{text.calculationSource}</p>
-      <dl>
+      <DescList>
         {rows.map(([label, value, precision]) =>
           typeof value === 'number' ? (
             <div key={label}>
-              <dt>{label}</dt>
-              <dd>{labels.formatNumber(value, precision)}</dd>
+              <Term>{label}</Term>
+              <Detail>{labels.formatNumber(value, precision)}</Detail>
             </div>
           ) : null,
         )}
-      </dl>
+      </DescList>
     </section>
   );
 }
@@ -280,7 +282,9 @@ function DraftPanel({ workspaceId, recipeId, text, onChanged }: DraftPanelProps)
         <Callout
           tone="success"
           title={text.published}
-          action={<a href={startBatchHash(recipeId)}>{translate('ui.start_batch.title')}</a>}
+          action={
+            <TextLink href={startBatchHash(recipeId)}>{translate('ui.start_batch.title')}</TextLink>
+          }
         >
           {null}
         </Callout>
@@ -289,7 +293,7 @@ function DraftPanel({ workspaceId, recipeId, text, onChanged }: DraftPanelProps)
         <Callout
           tone="info"
           title={text.inReview}
-          action={<a href={APPROVALS_HASH}>{text.openApprovals}</a>}
+          action={<TextLink href={APPROVALS_HASH}>{text.openApprovals}</TextLink>}
         >
           {null}
         </Callout>
@@ -298,9 +302,9 @@ function DraftPanel({ workspaceId, recipeId, text, onChanged }: DraftPanelProps)
       {current.kind === 'failed' && (
         <div role="alert" className="e02__retry">
           <p>{text.draftLoadFailed}</p>
-          <button type="button" onClick={reload}>
+          <Button variant="secondary" type="button" onClick={reload}>
             {text.retry}
-          </button>
+          </Button>
         </div>
       )}
       {current.kind === 'no-draft' && (
@@ -318,13 +322,14 @@ function DraftPanel({ workspaceId, recipeId, text, onChanged }: DraftPanelProps)
               {null}
             </Callout>
           )}
-          <button
+          <Button
+            variant="secondary"
             type="button"
-            disabled={!canStartDraft || creating === 'pending'}
+            isDisabled={!canStartDraft || creating === 'pending'}
             onClick={startDraft}
           >
             {creating === 'pending' ? text.creatingDraft : text.newDraft}
-          </button>
+          </Button>
         </div>
       )}
       {current.kind === 'ready' && (

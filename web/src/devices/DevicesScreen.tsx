@@ -11,6 +11,17 @@ import {
 import DeviceKeyDialog from './DeviceKeyDialog';
 import { deviceText } from './text';
 import './devices.css';
+import {
+  Form,
+  Heading,
+  Input,
+  Label,
+  List,
+  ListItem,
+  Option,
+  SelectBox,
+} from '../kit/Elements/Elements';
+import { Button } from '../kit/Button/Button';
 
 const kinds = ['ispindel', 'rapt', 'tilt', 'other'] as const;
 
@@ -96,56 +107,58 @@ function DevicesScreenForWorkspace({ workspaceId }: DevicesScreenProps) {
 
   return (
     <section className="devices" data-testid="devices-screen" data-state={state.kind}>
-      <h1>{strings.title}</h1>
+      <Heading level={1}>{strings.title}</Heading>
       {stale && <p role="alert">{strings.stale}</p>}
-      <form className="devices__add" onSubmit={add} noValidate>
-        <label htmlFor="device-name">{strings.name}</label>
-        <input
+      <Form className="devices__add" onSubmit={add} noValidate>
+        <Label htmlFor="device-name">{strings.name}</Label>
+        <Input
           id="device-name"
           value={name}
           maxLength={200}
           onChange={(event) => setName(event.target.value)}
         />
-        <label htmlFor="device-kind">{strings.kind}</label>
-        <select
+        <Label htmlFor="device-kind">{strings.kind}</Label>
+        <SelectBox
           id="device-kind"
           value={kind}
           onChange={(event) => setKind(event.target.value as NewDevice['kind'])}
         >
-          <option value="ispindel">{strings.ispindel}</option>
-          <option value="rapt">{strings.rapt}</option>
-          <option value="tilt">{strings.tilt}</option>
-          <option value="other">{strings.other}</option>
-        </select>
-        <button type="submit">{strings.add}</button>
-      </form>
+          <Option value="ispindel">{strings.ispindel}</Option>
+          <Option value="rapt">{strings.rapt}</Option>
+          <Option value="tilt">{strings.tilt}</Option>
+          <Option value="other">{strings.other}</Option>
+        </SelectBox>
+        <Button variant="primary" type="submit">
+          {strings.add}
+        </Button>
+      </Form>
       {state.kind === 'loading' && <p role="status">{strings.loading}</p>}
       {state.kind === 'error' && (
         <div role="alert">
           <p>{strings.error}</p>
-          <button type="button" onClick={retry}>
+          <Button variant="secondary" type="button" onClick={retry}>
             {strings.retry}
-          </button>
+          </Button>
         </div>
       )}
       {state.kind === 'ready' &&
         (state.items.length === 0 ? (
           <p>{strings.empty}</p>
         ) : (
-          <ul className="devices__list">
+          <List className="devices__list">
             {state.items.map((device) => (
-              <li key={device.id}>
+              <ListItem key={device.id}>
                 <strong>{device.name}</strong>
                 <span>{kindName(device.kind)}</span>
-                <button type="button" onClick={() => void rotate(device)}>
+                <Button variant="secondary" type="button" onClick={() => void rotate(device)}>
                   {strings.rotate}
-                </button>
-                <button type="button" onClick={() => void remove(device)}>
+                </Button>
+                <Button variant="secondary" type="button" onClick={() => void remove(device)}>
                   {strings.remove}
-                </button>
-              </li>
+                </Button>
+              </ListItem>
             ))}
-          </ul>
+          </List>
         ))}
       {keyState && (
         <DeviceKeyDialog

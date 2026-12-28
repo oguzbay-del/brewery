@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { DataTable, StateView, StatusBadge, SummaryCard, type DataTableColumn } from '../../kit';
 import './E18Screen.css';
+import { Heading } from '../../kit/Elements/Elements';
 
 export interface E18ScreenState {
   kind: 'loading' | 'empty' | 'error' | 'forbidden';
@@ -55,7 +56,7 @@ export function E18Screen(props: E18ScreenProps) {
   return (
     <div className="screen-e18">
       <header className="screen-e18__header">
-        <h1>{props.title}</h1>
+        <Heading level={1}>{props.title}</Heading>
         {props.description && <p>{props.description}</p>}
       </header>
       {state ? (

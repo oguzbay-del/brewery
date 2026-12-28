@@ -3,6 +3,18 @@ import { ApiError } from '../../api/errors';
 import { Button, StateView } from '../../kit';
 import { getRecipeBoilVersion, type HopLine, type RecipeBoilVersion } from './api';
 import './boilProgram.css';
+import {
+  DescList,
+  Detail,
+  HeaderCell,
+  Heading,
+  PlainTable,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableRow,
+  Term,
+} from '../../kit/Elements/Elements';
 
 const HOP_USAGES = ['boil', 'dry_hop', 'mash', 'first_wort', 'whirlpool'] as const;
 type HopUsage = (typeof HOP_USAGES)[number];
@@ -94,38 +106,38 @@ function BoilHopTable({
       aria-label={labels.ingredient}
       tabIndex={0}
     >
-      <table>
-        <thead>
-          <tr>
-            <th scope="col">{labels.ingredient}</th>
-            <th scope="col">{labels.amount}</th>
-            <th scope="col">{labels.alpha}</th>
-            <th scope="col">{labels.use}</th>
-            <th scope="col">{labels.time}</th>
-            <th scope="col">{labels.temperature}</th>
-          </tr>
-        </thead>
-        <tbody>
+      <PlainTable>
+        <TableHead>
+          <TableRow>
+            <HeaderCell scope="col">{labels.ingredient}</HeaderCell>
+            <HeaderCell scope="col">{labels.amount}</HeaderCell>
+            <HeaderCell scope="col">{labels.alpha}</HeaderCell>
+            <HeaderCell scope="col">{labels.use}</HeaderCell>
+            <HeaderCell scope="col">{labels.time}</HeaderCell>
+            <HeaderCell scope="col">{labels.temperature}</HeaderCell>
+          </TableRow>
+        </TableHead>
+        <TableBody>
           {hops.map((hop, index) => {
             const name = hop.name || hop.ingredient_id || `${labels.ingredient} ${index + 1}`;
             const alpha = formatNumber(hop.alpha_pct, locale);
             const time = formatNumber(hop.time_min, locale);
             const temperature = formatNumber(hop.whirlpool_temp_c, locale);
             return (
-              <tr key={hop.id ?? `${hop.ingredient_id ?? name}-${index}`}>
-                <th scope="row">{name}</th>
-                <td>{amount(hop, labels, locale)}</td>
-                <td>{alpha ? `${alpha}%` : labels.noValue}</td>
-                <td>{hopUsage(hop.usage, labels)}</td>
-                <td>{time ? `${time}\u00A0${labels.minuteUnit}` : labels.noValue}</td>
-                <td>
+              <TableRow key={hop.id ?? `${hop.ingredient_id ?? name}-${index}`}>
+                <HeaderCell scope="row">{name}</HeaderCell>
+                <TableCell>{amount(hop, labels, locale)}</TableCell>
+                <TableCell>{alpha ? `${alpha}%` : labels.noValue}</TableCell>
+                <TableCell>{hopUsage(hop.usage, labels)}</TableCell>
+                <TableCell>{time ? `${time}\u00A0${labels.minuteUnit}` : labels.noValue}</TableCell>
+                <TableCell>
                   {temperature ? `${temperature}\u00A0${labels.temperatureUnit}` : labels.noValue}
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             );
           })}
-        </tbody>
-      </table>
+        </TableBody>
+      </PlainTable>
     </div>
   );
 }
@@ -170,34 +182,36 @@ export function BoilProgram({
   return (
     <section className="boil-program" aria-labelledby={titleId} data-state={current?.status}>
       <header>
-        <h1 id={titleId}>{labels.title}</h1>
+        <Heading level={1} id={titleId}>
+          {labels.title}
+        </Heading>
         {current?.status === 'ready' && (
-          <dl className="boil-program__summary">
+          <DescList className="boil-program__summary">
             <div>
-              <dt>{labels.boilTime}</dt>
-              <dd>
+              <Term>{labels.boilTime}</Term>
+              <Detail>
                 {formatMeasurement(
                   current.data.boil_time_min,
                   labels.minuteUnit,
                   labels.noValue,
                   locale,
                 )}
-              </dd>
+              </Detail>
             </div>
             <div>
-              <dt>{labels.boilVolume}</dt>
-              <dd>
+              <Term>{labels.boilVolume}</Term>
+              <Detail>
                 {formatMeasurement(
                   current.data.boil_volume_l,
                   labels.volumeUnit,
                   labels.noValue,
                   locale,
                 )}
-              </dd>
+              </Detail>
             </div>
             <div>
-              <dt>{labels.totalBitterness}</dt>
-              <dd>
+              <Term>{labels.totalBitterness}</Term>
+              <Detail>
                 {formatMeasurement(
                   current.data.calc_summary?.ibu,
                   labels.bitternessUnit,
@@ -205,9 +219,9 @@ export function BoilProgram({
                   locale,
                   1,
                 )}
-              </dd>
+              </Detail>
             </div>
-          </dl>
+          </DescList>
         )}
       </header>
 

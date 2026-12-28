@@ -6,6 +6,7 @@ import { useModuleAccess } from '../modules/ModulesProvider';
 import { getTanksNow, placeBatch, type TankTour } from './tankPlacementApi';
 import { tankPlacementText, type TankPlacementText } from './tankPlacementText';
 import './TankPlacement.css';
+import { Form } from '../kit/Elements/Elements';
 
 interface Props {
   workspaceId: string;
@@ -189,7 +190,7 @@ function PlacementForm({
   }
 
   return (
-    <form
+    <Form
       className="tank-placement__form"
       noValidate
       onSubmit={(event) => {
@@ -228,6 +229,6 @@ function PlacementForm({
       <Button type="submit" isDisabled={pending || tank === null}>
         {pending ? text.submitting : text.submit}
       </Button>
-    </form>
+    </Form>
   );
 }

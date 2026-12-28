@@ -10,7 +10,6 @@ import { redirectSignInLink } from './shell/signInLink';
 import { reportRenderError, startSentry } from './telemetry/sentry';
 import './styles/tokens.css';
 import './styles/global.css';
-import './styles/controls.css';
 
 // An e-mailed invitation uses the path /invite?token=...; map it before the first render.
 redirectInviteLink();

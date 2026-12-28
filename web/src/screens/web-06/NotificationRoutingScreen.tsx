@@ -6,6 +6,8 @@ import { ApiState, FormError } from './ApiState';
 import { OnCallSection } from './OnCallSection';
 import { web06Text } from './text';
 import './web06.css';
+import { Form, Heading, Input, Label } from '../../kit/Elements/Elements';
+import { Button } from '../../kit/Button/Button';
 
 export interface NotificationRoutingScreenProps {
   workspaceId: string;
@@ -84,7 +86,9 @@ export function NotificationRoutingScreen({
   return (
     <section className="web06-screen" aria-labelledby="notification-routing-heading">
       <header className="web06-screen__header">
-        <h1 id="notification-routing-heading">{strings.notificationRouting}</h1>
+        <Heading level={1} id="notification-routing-heading">
+          {strings.notificationRouting}
+        </Heading>
         <p>{strings.notificationRoutingBody}</p>
       </header>
       {state !== 'ready' || !preferences ? (
@@ -93,10 +97,10 @@ export function NotificationRoutingScreen({
           onRetry={() => setReload((value) => value + 1)}
         />
       ) : (
-        <form className="web06-form" onSubmit={save}>
+        <Form className="web06-form" onSubmit={save}>
           <div className="web06-field">
-            <label htmlFor="web06-notification-timezone">{strings.timezone}</label>
-            <input
+            <Label htmlFor="web06-notification-timezone">{strings.timezone}</Label>
+            <Input
               id="web06-notification-timezone"
               value={preferences.timezone}
               disabled={busy || denied || !canWrite}
@@ -111,50 +115,51 @@ export function NotificationRoutingScreen({
                 ['daily_summary', strings.dailySummary],
               ] as const
             ).map(([key, label]) => (
-              <label key={key}>
-                <input
+              <Label key={key}>
+                <Input
                   type="checkbox"
                   checked={preferences[key]}
                   disabled={busy || denied || !canWrite}
                   onChange={(event) => change(key, event.target.checked)}
                 />
                 {label}
-              </label>
+              </Label>
             ))}
           </div>
           <div className="web06-grid">
-            <label>
+            <Label>
               {strings.summaryTime}
-              <input
+              <Input
                 type="time"
                 value={preferences.summary_time}
                 disabled={busy || denied || !canWrite || !preferences.daily_summary}
                 onChange={(event) => change('summary_time', event.target.value)}
               />
-            </label>
-            <label>
+            </Label>
+            <Label>
               {strings.quietStart}
-              <input
+              <Input
                 type="time"
                 value={preferences.quiet_start ?? ''}
                 disabled={busy || denied || !canWrite}
                 onChange={(event) => change('quiet_start', event.target.value || undefined)}
               />
-            </label>
-            <label>
+            </Label>
+            <Label>
               {strings.quietEnd}
-              <input
+              <Input
                 type="time"
                 value={preferences.quiet_end ?? ''}
                 disabled={busy || denied || !canWrite}
                 onChange={(event) => change('quiet_end', event.target.value || undefined)}
               />
-            </label>
+            </Label>
           </div>
           <div className="web06-actions">
-            <button
+            <Button
+              variant="secondary"
               type="button"
-              disabled={busy || denied || !canWrite}
+              isDisabled={busy || denied || !canWrite}
               onClick={() =>
                 setPreferences((current) =>
                   current ? { ...current, quiet_start: null, quiet_end: null } : current,
@@ -162,18 +167,19 @@ export function NotificationRoutingScreen({
               }
             >
               {strings.clearQuiet}
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="primary"
               type="submit"
               className="web06-button-primary"
-              disabled={busy || denied || !canWrite}
+              isDisabled={busy || denied || !canWrite}
             >
               {strings.save}
-            </button>
+            </Button>
           </div>
           {error && <FormError>{error}</FormError>}
           {(denied || !canWrite) && <FormError>{strings.denied}</FormError>}
-        </form>
+        </Form>
       )}
       <OnCallSection
         // A workspace change drops the drafts of the old workspace.

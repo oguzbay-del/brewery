@@ -18,6 +18,7 @@ import {
   type Tag,
 } from './api';
 import './recipe-actions.css';
+import { FieldSet, Form, Label, Legend, Option, SelectBox } from '../../kit/Elements/Elements';
 
 type Failure = 'denied' | 'locked' | 'stale' | 'failed' | 'name_required';
 
@@ -171,7 +172,7 @@ export function RecipeActions({
       )}
       {canEdit && open && (
         <div id={panelId} className="recipe-actions__panel">
-          <form
+          <Form
             className="recipe-actions__rename"
             onSubmit={(event) => rename(event, recipe)}
             noValidate
@@ -185,24 +186,24 @@ export function RecipeActions({
             <Button type="submit" variant="secondary" isDisabled={busy}>
               {t('ui.recipe_actions.rename')}
             </Button>
-          </form>
-          <label className="recipe-actions__folder">
+          </Form>
+          <Label className="recipe-actions__folder">
             <span>{t('ui.recipe_actions.folder')}</span>
-            <select
+            <SelectBox
               disabled={busy}
               value={recipe.folder_id ?? ''}
               onChange={(event) => move(event.target.value || null, recipe.version)}
             >
-              <option value="">{t('ui.recipe_actions.no_folder')}</option>
+              <Option value="">{t('ui.recipe_actions.no_folder')}</Option>
               {folders.map((folder) => (
-                <option key={folder.id} value={folder.id}>
+                <Option key={folder.id} value={folder.id}>
                   {folder.name}
-                </option>
+                </Option>
               ))}
-            </select>
-          </label>
-          <fieldset className="recipe-actions__tags">
-            <legend>{t('ui.recipe_actions.tags')}</legend>
+            </SelectBox>
+          </Label>
+          <FieldSet className="recipe-actions__tags">
+            <Legend>{t('ui.recipe_actions.tags')}</Legend>
             {tags.length === 0 && <p>{t('ui.recipe_actions.no_tags')}</p>}
             {tags.map((tag) => (
               <Checkbox
@@ -213,7 +214,7 @@ export function RecipeActions({
                 onChange={(on) => toggleTag(tag.id, on)}
               />
             ))}
-          </fieldset>
+          </FieldSet>
           <Dialog
             variant="confirmation"
             trigger={t('ui.recipe_actions.delete')}

@@ -10,6 +10,28 @@ import {
   type YeastStarterPlan,
   type YeastStarterRequest,
 } from './starterApi';
+import {
+  DescList,
+  Detail,
+  FieldSet,
+  Form,
+  HeaderCell,
+  Heading,
+  Input,
+  Label,
+  List,
+  ListItem,
+  Option,
+  PlainTable,
+  SelectBox,
+  TableBody,
+  TableCaption,
+  TableCell,
+  TableHead,
+  TableRow,
+  Term,
+} from '../../kit/Elements/Elements';
+import { Button } from '../../kit/Button/Button';
 
 export interface YeastStarterLabels {
   title: string;
@@ -171,7 +193,9 @@ export function YeastStarter({ workspaceId, labels, locale, today }: YeastStarte
 
   return (
     <section className="mash-starter" aria-labelledby={`${id}-title`}>
-      <h2 id={`${id}-title`}>{labels.title}</h2>
+      <Heading level={2} id={`${id}-title`}>
+        {labels.title}
+      </Heading>
       <p>{labels.intro}</p>
       {yeasts.kind === 'loading' && <StateView kind="loading" title={labels.loadingYeasts} />}
       {yeasts.kind === 'error' && <p role="alert">{labels.yeastsError}</p>}
@@ -179,12 +203,12 @@ export function YeastStarter({ workspaceId, labels, locale, today }: YeastStarte
         <StateView kind="empty" title={labels.noYeasts} />
       )}
       {yeasts.kind === 'ready' && yeasts.items.length > 0 && (
-        <form className="mash-editor" onSubmit={(event) => void submit(event)}>
-          <fieldset disabled={result.kind === 'pending'}>
+        <Form className="mash-editor" onSubmit={(event) => void submit(event)}>
+          <FieldSet disabled={result.kind === 'pending'}>
             <div className="mash-editor__fields">
-              <label>
+              <Label>
                 {labels.yeast}
-                <select
+                <SelectBox
                   required
                   value={yeastId}
                   onChange={(event) => {
@@ -194,17 +218,17 @@ export function YeastStarter({ workspaceId, labels, locale, today }: YeastStarte
                     setCellsPerPack('');
                   }}
                 >
-                  <option value="">{labels.yeastPlaceholder}</option>
+                  <Option value="">{labels.yeastPlaceholder}</Option>
                   {yeasts.items.map((yeast) => (
-                    <option key={yeast.id} value={yeast.id}>
+                    <Option key={yeast.id} value={yeast.id}>
                       {yeast.manufacturer ? `${yeast.name} · ${yeast.manufacturer}` : yeast.name}
-                    </option>
+                    </Option>
                   ))}
-                </select>
-              </label>
-              <label>
+                </SelectBox>
+              </Label>
+              <Label>
                 {labels.packs}
-                <input
+                <Input
                   type="number"
                   min="1"
                   step="1"
@@ -215,11 +239,11 @@ export function YeastStarter({ workspaceId, labels, locale, today }: YeastStarte
                     setPacks(event.target.value);
                   }}
                 />
-              </label>
+              </Label>
               {needsCells && (
-                <label>
+                <Label>
                   {labels.cellsPerPack}
-                  <input
+                  <Input
                     type="number"
                     min="0"
                     max={FIELDS['yeast.cells_per_pack_billion'].max}
@@ -232,11 +256,11 @@ export function YeastStarter({ workspaceId, labels, locale, today }: YeastStarte
                       setCellsPerPack(event.target.value);
                     }}
                   />
-                </label>
+                </Label>
               )}
-              <label>
+              <Label>
                 {labels.packagedOn}
-                <input
+                <Input
                   type="date"
                   required
                   value={packagedOn}
@@ -245,10 +269,10 @@ export function YeastStarter({ workspaceId, labels, locale, today }: YeastStarte
                     setPackagedOn(event.target.value);
                   }}
                 />
-              </label>
-              <label>
+              </Label>
+              <Label>
                 {labels.method}
-                <select
+                <SelectBox
                   value={method}
                   onChange={(event) => {
                     invalidatePlan();
@@ -256,15 +280,15 @@ export function YeastStarter({ workspaceId, labels, locale, today }: YeastStarte
                   }}
                 >
                   {METHODS.map((value) => (
-                    <option key={value} value={value}>
+                    <Option key={value} value={value}>
                       {labels.methods[value]}
-                    </option>
+                    </Option>
                   ))}
-                </select>
-              </label>
-              <label>
+                </SelectBox>
+              </Label>
+              <Label>
                 {labels.volume}
-                <input
+                <Input
                   type="number"
                   min="0"
                   step="any"
@@ -275,10 +299,10 @@ export function YeastStarter({ workspaceId, labels, locale, today }: YeastStarte
                     setVolume(event.target.value);
                   }}
                 />
-              </label>
-              <label>
+              </Label>
+              <Label>
                 {labels.og}
-                <input
+                <Input
                   type="number"
                   min="0"
                   step="any"
@@ -289,10 +313,10 @@ export function YeastStarter({ workspaceId, labels, locale, today }: YeastStarte
                     setOg(event.target.value);
                   }}
                 />
-              </label>
-              <label>
+              </Label>
+              <Label>
                 {`${labels.targetCells} (${labels.optional})`}
-                <input
+                <Input
                   type="number"
                   min="0"
                   step="any"
@@ -302,67 +326,67 @@ export function YeastStarter({ workspaceId, labels, locale, today }: YeastStarte
                     setTarget(event.target.value);
                   }}
                 />
-              </label>
+              </Label>
             </div>
             {needsCells && <p id={`${id}-cells-hint`}>{labels.cellsPerPackHint}</p>}
             <div className="mash-editor__actions">
-              <button type="submit" disabled={yeastId === ''}>
+              <Button variant="primary" type="submit" isDisabled={yeastId === ''}>
                 {result.kind === 'pending' ? labels.calculating : labels.calculate}
-              </button>
+              </Button>
             </div>
-          </fieldset>
-        </form>
+          </FieldSet>
+        </Form>
       )}
       {errorText && <p role="alert">{errorText}</p>}
       {result.kind === 'ready' && (
         <div className="mash-starter__result" aria-live="polite">
-          <dl className="mash-starter__metrics">
+          <DescList className="mash-starter__metrics">
             <div>
-              <dt>{labels.viability}</dt>
-              <dd>{`${number.format(result.plan.viability_pct)}\u00A0%`}</dd>
+              <Term>{labels.viability}</Term>
+              <Detail>{`${number.format(result.plan.viability_pct)}\u00A0%`}</Detail>
             </div>
             <div>
-              <dt>{labels.requiredCells}</dt>
-              <dd>{`${number.format(result.plan.required_cells_billion)}\u00A0${labels.unitBillionCells}`}</dd>
+              <Term>{labels.requiredCells}</Term>
+              <Detail>{`${number.format(result.plan.required_cells_billion)}\u00A0${labels.unitBillionCells}`}</Detail>
             </div>
             <div>
-              <dt>{labels.totalDme}</dt>
-              <dd>{`${number.format(result.plan.total_dme_g)}\u00A0${labels.unitGrams}`}</dd>
+              <Term>{labels.totalDme}</Term>
+              <Detail>{`${number.format(result.plan.total_dme_g)}\u00A0${labels.unitGrams}`}</Detail>
             </div>
-          </dl>
+          </DescList>
           {result.plan.steps.length > 0 && (
             <div className="mash-starter__scroll">
-              <table>
-                <caption>{labels.steps}</caption>
-                <thead>
-                  <tr>
-                    <th scope="col">{labels.step}</th>
-                    <th scope="col">{labels.stepVolume}</th>
-                    <th scope="col">{labels.stepDme}</th>
-                    <th scope="col">{labels.stepCells}</th>
-                  </tr>
-                </thead>
-                <tbody>
+              <PlainTable>
+                <TableCaption>{labels.steps}</TableCaption>
+                <TableHead>
+                  <TableRow>
+                    <HeaderCell scope="col">{labels.step}</HeaderCell>
+                    <HeaderCell scope="col">{labels.stepVolume}</HeaderCell>
+                    <HeaderCell scope="col">{labels.stepDme}</HeaderCell>
+                    <HeaderCell scope="col">{labels.stepCells}</HeaderCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
                   {result.plan.steps.map((step, index) => (
-                    <tr key={index}>
-                      <th scope="row">{index + 1}</th>
-                      <td>{`${number.format(step.volume_l)}\u00A0${labels.unitLitres}`}</td>
-                      <td>{`${number.format(step.dme_g)}\u00A0${labels.unitGrams}`}</td>
-                      <td>{`${number.format(step.expected_cells_billion)}\u00A0${labels.unitBillionCells}`}</td>
-                    </tr>
+                    <TableRow key={index}>
+                      <HeaderCell scope="row">{index + 1}</HeaderCell>
+                      <TableCell>{`${number.format(step.volume_l)}\u00A0${labels.unitLitres}`}</TableCell>
+                      <TableCell>{`${number.format(step.dme_g)}\u00A0${labels.unitGrams}`}</TableCell>
+                      <TableCell>{`${number.format(step.expected_cells_billion)}\u00A0${labels.unitBillionCells}`}</TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </PlainTable>
             </div>
           )}
           {result.plan.warnings.length > 0 && (
             <section aria-label={labels.warnings}>
-              <h3>{labels.warnings}</h3>
-              <ul>
+              <Heading level={3}>{labels.warnings}</Heading>
+              <List>
                 {result.plan.warnings.map((warning) => (
-                  <li key={warning}>{labels.warningTexts[warning] ?? warning}</li>
+                  <ListItem key={warning}>{labels.warningTexts[warning] ?? warning}</ListItem>
                 ))}
-              </ul>
+              </List>
             </section>
           )}
         </div>

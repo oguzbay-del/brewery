@@ -6,6 +6,7 @@ import { useTranslate } from '../../i18n/useText';
 import { Button, Callout, NumberField, SelectField, TextField } from '../../kit';
 import { createYeastHarvest, type NewYeastHarvest, type YeastHarvest } from './api';
 import type { YeastData } from './data';
+import { Form, Heading, Input, Label } from '../../kit/Elements/Elements';
 
 /** Select value of "let the server decide". */
 const AUTO = 'auto';
@@ -111,7 +112,7 @@ export function HarvestForm({
   };
 
   return (
-    <form
+    <Form
       className="e25-harvest"
       noValidate
       aria-label={translate('ui.yeast.harvest')}
@@ -120,7 +121,9 @@ export function HarvestForm({
         void submit();
       }}
     >
-      <h2 className="e25-subtitle">{translate('ui.yeast.harvest')}</h2>
+      <Heading level={2} className="e25-subtitle">
+        {translate('ui.yeast.harvest')}
+      </Heading>
       <SelectField
         label={translate('ui.yeast.batch')}
         placeholder={translate('ui.yeast.batch_placeholder')}
@@ -137,15 +140,15 @@ export function HarvestForm({
           ...data.yeasts.map((item) => ({ value: item.id, label: item.name })),
         ]}
       />
-      <label className="e25-datetime">
+      <Label className="e25-datetime">
         {translate('ui.yeast.harvested_at')}
-        <input
+        <Input
           type="datetime-local"
           lang={locale}
           value={harvestedAt}
           onChange={(event) => setHarvestedAt(event.target.value)}
         />
-      </label>
+      </Label>
       <NumberField
         label={translate('ui.yeast.amount')}
         unit="ml"
@@ -181,6 +184,6 @@ export function HarvestForm({
       <Button type="submit" isDisabled={busy}>
         {translate('ui.yeast.harvest')}
       </Button>
-    </form>
+    </Form>
   );
 }

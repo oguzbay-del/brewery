@@ -10,6 +10,17 @@ import {
   type Role,
 } from './invitationsApi';
 import './access.css';
+import {
+  Form,
+  Heading,
+  Input,
+  Label,
+  List,
+  ListItem,
+  Option,
+  SelectBox,
+} from '../kit/Elements/Elements';
+import { Button } from '../kit/Button/Button';
 
 export interface InvitationScopeOption {
   id: string;
@@ -194,7 +205,9 @@ function InvitationScreenSession({
 
   return (
     <section className="access-screen" aria-labelledby={`${id}-title`}>
-      <h1 id={`${id}-title`}>{labels.title}</h1>
+      <Heading level={1} id={`${id}-title`}>
+        {labels.title}
+      </Heading>
       {!canWrite && <Callout tone="warning" title={labels.readOnly} />}
       {submit === 'invalid' && <Callout tone="error" title={labels.invalidEmail} />}
       {submit === 'denied' && <Callout tone="warning" title={labels.denied} />}
@@ -207,9 +220,9 @@ function InvitationScreenSession({
           kind="error"
           title={labels.loadError}
           action={
-            <button type="button" onClick={retry}>
+            <Button variant="secondary" type="button" onClick={retry}>
               {labels.retry}
-            </button>
+            </Button>
           }
         />
       )}
@@ -218,9 +231,9 @@ function InvitationScreenSession({
           {load.roles.length === 0 ? (
             <StateView kind="empty" title={labels.emptyRoles} />
           ) : (
-            <form onSubmit={send}>
-              <label htmlFor={`${id}-email`}>{labels.email}</label>
-              <input
+            <Form onSubmit={send}>
+              <Label htmlFor={`${id}-email`}>{labels.email}</Label>
+              <Input
                 id={`${id}-email`}
                 type="email"
                 autoComplete="email"
@@ -231,66 +244,73 @@ function InvitationScreenSession({
                   if (submit === 'invalid') setSubmit('idle');
                 }}
               />
-              <label htmlFor={`${id}-role`}>{labels.role}</label>
-              <select
+              <Label htmlFor={`${id}-role`}>{labels.role}</Label>
+              <SelectBox
                 id={`${id}-role`}
                 value={roleId}
                 disabled={!canWrite || submit === 'pending'}
                 onChange={(event) => setRoleId(event.target.value)}
               >
                 {load.roles.map((role) => (
-                  <option key={role.id} value={role.id}>
+                  <Option key={role.id} value={role.id}>
                     {role.name}
-                  </option>
+                  </Option>
                 ))}
-              </select>
+              </SelectBox>
               {scopes.length > 0 && (
                 <>
-                  <label htmlFor={`${id}-scope`}>{labels.scope}</label>
-                  <select
+                  <Label htmlFor={`${id}-scope`}>{labels.scope}</Label>
+                  <SelectBox
                     id={`${id}-scope`}
                     value={scopeKey}
                     disabled={!canWrite || submit === 'pending'}
                     onChange={(event) => setScopeKey(event.target.value)}
                   >
-                    <option value="">{labels.workspaceScope}</option>
+                    <Option value="">{labels.workspaceScope}</Option>
                     {scopes.map((scope) => (
-                      <option key={`${scope.kind}:${scope.id}`} value={`${scope.kind}:${scope.id}`}>
+                      <Option key={`${scope.kind}:${scope.id}`} value={`${scope.kind}:${scope.id}`}>
                         {scope.label}
-                      </option>
+                      </Option>
                     ))}
-                  </select>
+                  </SelectBox>
                 </>
               )}
-              <button type="submit" disabled={!canWrite || submit === 'pending'}>
+              <Button
+                variant="primary"
+                type="submit"
+                isDisabled={!canWrite || submit === 'pending'}
+              >
                 {submit === 'pending' ? labels.sending : labels.send}
-              </button>
-            </form>
+              </Button>
+            </Form>
           )}
           <section aria-labelledby={`${id}-pending`}>
-            <h2 id={`${id}-pending`}>{labels.pendingTitle}</h2>
+            <Heading level={2} id={`${id}-pending`}>
+              {labels.pendingTitle}
+            </Heading>
             {load.invitations.length === 0 ? (
               <StateView kind="empty" title={labels.noInvitations} />
             ) : (
-              <ul className="access-screen__invitations">
+              <List className="access-screen__invitations">
                 {load.invitations.map((invitation) => (
-                  <li key={invitation.id}>
+                  <ListItem key={invitation.id}>
                     <span>
                       {labels.invitation(
                         roleNames.get(invitation.role_id) ?? invitation.role_id,
                         invitation.expires_at,
                       )}
                     </span>
-                    <button
+                    <Button
+                      variant="secondary"
                       type="button"
-                      disabled={!canWrite || revokeId === invitation.id}
+                      isDisabled={!canWrite || revokeId === invitation.id}
                       onClick={() => void revoke(invitation.id)}
                     >
                       {revokeId === invitation.id ? labels.revoking : labels.revoke}
-                    </button>
-                  </li>
+                    </Button>
+                  </ListItem>
                 ))}
-              </ul>
+              </List>
             )}
           </section>
         </>

@@ -12,6 +12,8 @@ import {
   type StepStatus,
 } from './api';
 import './brew-day.css';
+import { DescList, Detail, Heading, List, ListItem, Term } from '../../kit/Elements/Elements';
+import { Button } from '../../kit/Button/Button';
 
 export interface BrewDayLabels {
   title: string;
@@ -109,10 +111,10 @@ function actualTime(label: string, value: string | null | undefined, locale?: st
   if (!formatted || !value) return null;
   return (
     <div>
-      <dt>{label}</dt>
-      <dd>
+      <Term>{label}</Term>
+      <Detail>
         <time dateTime={value}>{formatted}</time>
-      </dd>
+      </Detail>
     </div>
   );
 }
@@ -258,15 +260,17 @@ export function BrewDayScreen({
   };
 
   const retryButton = (onClick: () => void) => (
-    <button type="button" onClick={onClick}>
+    <Button variant="secondary" type="button" onClick={onClick}>
       {labels.retry}
-    </button>
+    </Button>
   );
 
   return (
     <section className="brew-day" aria-labelledby={titleId}>
       <header className="brew-day__header">
-        <h1 id={titleId}>{labels.title}</h1>
+        <Heading level={1} id={titleId}>
+          {labels.title}
+        </Heading>
       </header>
 
       {!currentPage && <StateView kind="loading" title={labels.loading} />}
@@ -285,7 +289,8 @@ export function BrewDayScreen({
               tone="error"
               title={labels.actionError}
               action={
-                <button
+                <Button
+                  variant="secondary"
                   type="button"
                   onClick={() => {
                     if (!notice.step || !notice.action) return;
@@ -293,7 +298,7 @@ export function BrewDayScreen({
                   }}
                 >
                   {labels.retry}
-                </button>
+                </Button>
               }
             />
           )}
@@ -315,24 +320,27 @@ export function BrewDayScreen({
           ) : (
             <div className="brew-day__content">
               <section className="brew-day__active" aria-labelledby={activeTitleId}>
-                <h2 id={activeTitleId}>{labels.activeStep}</h2>
+                <Heading level={2} id={activeTitleId}>
+                  {labels.activeStep}
+                </Heading>
                 {focusedStep && (
                   <>
-                    <h3>{batchStepName(focusedStep)}</h3>
+                    <Heading level={3}>{batchStepName(focusedStep)}</Heading>
                     <StatusBadge
                       tone={statusTone(focusedStep.status)}
                       label={
                         labels.statuses[focusedStep.status as StepStatus] ?? labels.unknownStatus
                       }
                     />
-                    <dl className="brew-day__times">
+                    <DescList className="brew-day__times">
                       {actualTime(labels.actualStart, focusedStep.actual_start_at, locale)}
                       {actualTime(labels.actualEnd, focusedStep.actual_end_at, locale)}
-                    </dl>
+                    </DescList>
                     {focusedAction && canWrite && (
-                      <button
+                      <Button
+                        variant="secondary"
                         type="button"
-                        disabled={pendingAction?.generation === screenGeneration}
+                        isDisabled={pendingAction?.generation === screenGeneration}
                         aria-busy={
                           pendingAction?.generation === screenGeneration &&
                           pendingAction.stepId === focusedStep.id
@@ -340,7 +348,7 @@ export function BrewDayScreen({
                         onClick={() => void writeStep(focusedStep, focusedAction)}
                       >
                         {focusedAction === 'start' ? labels.start : labels.finish}
-                      </button>
+                      </Button>
                     )}
                     {canWrite && stepExtra?.(focusedStep)}
                   </>
@@ -348,10 +356,10 @@ export function BrewDayScreen({
               </section>
 
               <section className="brew-day__step-list" aria-label={labels.steps}>
-                <ol>
+                <List ordered>
                   {readyPage.steps.map((step) => {
                     return (
-                      <li key={step.id} data-status={step.status}>
+                      <ListItem key={step.id} data-status={step.status}>
                         <div className="brew-day__step">
                           <div className="brew-day__step-copy">
                             <span className="brew-day__step-name">{batchStepName(step)}</span>
@@ -362,15 +370,15 @@ export function BrewDayScreen({
                               }
                             />
                           </div>
-                          <dl className="brew-day__times">
+                          <DescList className="brew-day__times">
                             {actualTime(labels.actualStart, step.actual_start_at, locale)}
                             {actualTime(labels.actualEnd, step.actual_end_at, locale)}
-                          </dl>
+                          </DescList>
                         </div>
-                      </li>
+                      </ListItem>
                     );
                   })}
-                </ol>
+                </List>
               </section>
             </div>
           )}

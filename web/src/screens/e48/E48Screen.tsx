@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Button, Callout, Dialog, StateView } from '../../kit';
 import './E48Screen.css';
+import { DescList, Detail, Heading, Term } from '../../kit/Elements/Elements';
 
 export interface E48ScreenState {
   kind: 'loading' | 'empty' | 'error' | 'forbidden';
@@ -58,11 +59,11 @@ export function E48Screen(props: E48ScreenProps) {
   return (
     <div className="screen-e48">
       <header className="screen-e48__header">
-        <h1>{props.title}</h1>
+        <Heading level={1}>{props.title}</Heading>
         {props.description && <p>{props.description}</p>}
       </header>
       <section className="screen-e48__section" aria-label={props.sectionTitle}>
-        <h2>{props.sectionTitle}</h2>
+        <Heading level={2}>{props.sectionTitle}</Heading>
         {message && <Callout tone={message.tone} title={message.title} />}
         {state && state.kind !== 'empty' ? (
           <StateView
@@ -77,20 +78,20 @@ export function E48Screen(props: E48ScreenProps) {
               <StateView kind="empty" title={state.title} description={state.description} />
             )}
             {pending && (
-              <dl className="screen-e48__facts">
+              <DescList className="screen-e48__facts">
                 <div>
-                  <dt>{pending.statusLabel}</dt>
-                  <dd>{pending.status}</dd>
+                  <Term>{pending.statusLabel}</Term>
+                  <Detail>{pending.status}</Detail>
                 </div>
                 <div>
-                  <dt>{pending.requestedAtLabel}</dt>
-                  <dd>{pending.requestedAt}</dd>
+                  <Term>{pending.requestedAtLabel}</Term>
+                  <Detail>{pending.requestedAt}</Detail>
                 </div>
                 <div>
-                  <dt>{pending.purgeAtLabel}</dt>
-                  <dd>{pending.purgeAt}</dd>
+                  <Term>{pending.purgeAtLabel}</Term>
+                  <Detail>{pending.purgeAt}</Detail>
                 </div>
-              </dl>
+              </DescList>
             )}
             <div className="screen-e48__actions">
               {pending ? (

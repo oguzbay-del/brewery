@@ -2,6 +2,8 @@ import { useId, type MouseEvent, type ReactNode } from 'react';
 import { resolveLocale, translate } from '../i18n/catalog';
 import { useText } from '../i18n/useText';
 import { useModuleAccess, useModuleNotice } from './ModulesProvider';
+import { Heading, TextLink } from '../kit/Elements/Elements';
+import { Button } from '../kit/Button/Button';
 
 /** Display name of a module id from the text catalog; falls back to the id. */
 export function useModuleName(moduleId: string): string {
@@ -19,9 +21,11 @@ function UpgradeMessage({ moduleId }: { moduleId: string }) {
   const link = useText('ui.modules.upgrade_link');
   return (
     <section className="module-message" aria-labelledby="module-upgrade-heading">
-      <h2 id="module-upgrade-heading">{title}</h2>
+      <Heading level={2} id="module-upgrade-heading">
+        {title}
+      </Heading>
       <p>{body}</p>
-      <a href="#/settings">{link}</a>
+      <TextLink href="#/settings">{link}</TextLink>
     </section>
   );
 }
@@ -73,7 +77,7 @@ export function ModuleWriteButton({ moduleId, onClick, children }: ModuleWriteBu
   const reason = useText('ui.modules.read_only_reason', { module: name });
   const reasonId = useId();
   const blocked = access === 'read_only' || access === 'off';
-  const handleClick = (event: MouseEvent<HTMLButtonElement>): void => {
+  const handleClick = (event: MouseEvent<Element>): void => {
     if (blocked) {
       event.preventDefault();
       return;
@@ -82,14 +86,15 @@ export function ModuleWriteButton({ moduleId, onClick, children }: ModuleWriteBu
   };
   return (
     <>
-      <button
+      <Button
+        variant="secondary"
         type="button"
         aria-disabled={blocked ? 'true' : undefined}
         aria-describedby={blocked ? reasonId : undefined}
         onClick={handleClick}
       >
         {children}
-      </button>
+      </Button>
       {blocked && (
         <span id={reasonId} className="module-reason">
           {reason}
@@ -109,9 +114,9 @@ export function ModuleNotice() {
   return (
     <div className="module-notice" role="alert">
       <span>{notice === 'disabled' ? disabled : readOnly}</span>{' '}
-      <button type="button" onClick={dismiss}>
+      <Button variant="secondary" type="button" onClick={dismiss}>
         {close}
-      </button>
+      </Button>
     </div>
   );
 }

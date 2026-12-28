@@ -19,6 +19,18 @@ import {
   type ShoppingResult,
 } from './api';
 import './start.css';
+import {
+  FieldSet,
+  Form,
+  Heading,
+  Input,
+  Label,
+  List,
+  ListItem,
+  Option,
+  SelectBox,
+  TextLink,
+} from '../../kit/Elements/Elements';
 
 export interface StartBatchLabels {
   title: string;
@@ -245,7 +257,9 @@ function StartBatchFormInstance({
 
   return (
     <section className="start-batch" aria-labelledby={`${id}-title`}>
-      <h2 id={`${id}-title`}>{labels.title}</h2>
+      <Heading level={2} id={`${id}-title`}>
+        {labels.title}
+      </Heading>
       {access && <Callout tone="warning" title={labels[access]} />}
       {load.kind === 'loading' && <StateView kind="loading" title={labels.loading} />}
       {load.kind === 'error' && (
@@ -253,7 +267,8 @@ function StartBatchFormInstance({
           kind="error"
           title={labels.loadError}
           action={
-            <button
+            <Button
+              variant="secondary"
               type="button"
               onClick={() => {
                 setLoad({ kind: 'loading' });
@@ -261,7 +276,7 @@ function StartBatchFormInstance({
               }}
             >
               {labels.retry}
-            </button>
+            </Button>
           }
         />
       )}
@@ -272,36 +287,36 @@ function StartBatchFormInstance({
         <StateView kind="empty" title={labels.empty} />
       )}
       {load.kind === 'ready' && load.versions.length > 0 && (
-        <form onSubmit={(event) => void handleSubmit(event)}>
-          <fieldset disabled={locked}>
-            <label htmlFor={`${id}-version`}>{labels.version}</label>
-            <select
+        <Form onSubmit={(event) => void handleSubmit(event)}>
+          <FieldSet disabled={locked}>
+            <Label htmlFor={`${id}-version`}>{labels.version}</Label>
+            <SelectBox
               id={`${id}-version`}
               value={selected}
               onChange={(event) => setSelected(event.target.value)}
               required
             >
               {load.versions.map((version) => (
-                <option key={version.id} value={version.id}>
+                <Option key={version.id} value={version.id}>
                   {labels.versionNumber(version.number)}
-                </option>
+                </Option>
               ))}
-            </select>
-            <label htmlFor={`${id}-name`}>{labels.name}</label>
-            <input
+            </SelectBox>
+            <Label htmlFor={`${id}-name`}>{labels.name}</Label>
+            <Input
               id={`${id}-name`}
               value={name}
               onChange={(event) => setName(event.target.value)}
             />
-            <label htmlFor={`${id}-date`}>{labels.plannedDate}</label>
-            <input
+            <Label htmlFor={`${id}-date`}>{labels.plannedDate}</Label>
+            <Input
               id={`${id}-date`}
               type="date"
               value={plannedDate}
               onChange={(event) => setPlannedDate(event.target.value)}
             />
-            <label htmlFor={`${id}-volume`}>{labels.targetVolume}</label>
-            <input
+            <Label htmlFor={`${id}-volume`}>{labels.targetVolume}</Label>
+            <Input
               id={`${id}-volume`}
               type="number"
               min="0"
@@ -315,7 +330,7 @@ function StartBatchFormInstance({
               }}
             />
             {invalidVolume && <span id={`${id}-volume-error`}>{labels.invalidVolume}</span>}
-          </fieldset>
+          </FieldSet>
           {(submit === 'error' || submit === 'validation' || submit === 'conflict') && (
             <Callout tone="error" title={submit === 'conflict' ? labels.conflict : labels.error} />
           )}
@@ -324,7 +339,8 @@ function StartBatchFormInstance({
               tone="error"
               title={labels.conflict}
               action={
-                <button
+                <Button
+                  variant="secondary"
                   type="button"
                   onClick={() => {
                     intent.current = null;
@@ -334,16 +350,17 @@ function StartBatchFormInstance({
                   }}
                 >
                   {labels.retry}
-                </button>
+                </Button>
               }
             />
           )}
           {submit === 'workCommitted' && <Callout tone="warning" title={labels.workCommitted} />}
           {submit === 'submitting' && <p role="status">{labels.submitting}</p>}
           {submit === 'created' && <p role="status">{labels.created}</p>}
-          <button
+          <Button
+            variant="primary"
             type="submit"
-            disabled={
+            isDisabled={
               !canWrite ||
               submit === 'submitting' ||
               submit === 'created' ||
@@ -355,8 +372,8 @@ function StartBatchFormInstance({
             {submit === 'error' || submit === 'validation' || submit === 'conflict'
               ? labels.retry
               : labels.create}
-          </button>
-        </form>
+          </Button>
+        </Form>
       )}
       {load.kind === 'ready' && load.versions.length > 0 && stockAccess === 'on' && (
         <div className="start-batch__shopping">
@@ -414,21 +431,21 @@ function ShoppingSummary({
       <p>{labels.added(items.length)}</p>
       <p>{labels.covered(covered.length)}</p>
       {covered.length > 0 && (
-        <ul>
+        <List>
           {covered.map((line) => (
-            <li key={`${line.ingredient_id}-${line.unit}`}>{line.ingredient_name}</li>
+            <ListItem key={`${line.ingredient_id}-${line.unit}`}>{line.ingredient_name}</ListItem>
           ))}
-        </ul>
+        </List>
       )}
       <p>{labels.unlinked(unlinked.length)}</p>
       {unlinked.length > 0 && (
-        <ul>
+        <List>
           {unlinked.map((name, index) => (
-            <li key={`${index}-${name}`}>{name}</li>
+            <ListItem key={`${index}-${name}`}>{name}</ListItem>
           ))}
-        </ul>
+        </List>
       )}
-      <a href="#/">{labels.openList}</a>
+      <TextLink href="#/">{labels.openList}</TextLink>
     </>
   );
 }

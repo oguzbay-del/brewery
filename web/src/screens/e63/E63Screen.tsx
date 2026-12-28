@@ -16,6 +16,7 @@ import {
   type ToggleProps,
 } from '../../kit';
 import './E63Screen.css';
+import { Heading, List, ListItem } from '../../kit/Elements/Elements';
 
 interface Action {
   label: string;
@@ -88,7 +89,9 @@ export function E63Screen(props: E63ScreenProps) {
   return (
     <section className="e63-screen" aria-labelledby={titleId}>
       <header>
-        <h1 id={titleId}>{title}</h1>
+        <Heading level={1} id={titleId}>
+          {title}
+        </Heading>
         {description && <p>{description}</p>}
       </header>
       {props.kind === 'ready' ? (
@@ -113,13 +116,13 @@ export function E63Screen(props: E63ScreenProps) {
             </Callout>
           )}
           <section className="e63-panel">
-            <h2>{props.help.title}</h2>
+            <Heading level={2}>{props.help.title}</Heading>
             <SearchField {...props.help.search} />
             {props.help.searchStatus && <StateView {...props.help.searchStatus} />}
             {props.help.articles.length > 0 && (
-              <ul className="e63-list">
+              <List className="e63-list">
                 {props.help.articles.map((article) => (
-                  <li key={article.id}>
+                  <ListItem key={article.id}>
                     <Button
                       variant="plain"
                       onPress={article.onPress}
@@ -129,14 +132,14 @@ export function E63Screen(props: E63ScreenProps) {
                       {article.label}
                     </Button>
                     {article.isOpen && article.body.map((text) => <p key={text}>{text}</p>)}
-                  </li>
+                  </ListItem>
                 ))}
-              </ul>
+              </List>
             )}
             {props.help.serviceStatus && <StatusBadge {...props.help.serviceStatus} />}
           </section>
           <section className="e63-panel">
-            <h2>{props.requests.title}</h2>
+            <Heading level={2}>{props.requests.title}</Heading>
             {props.requests.open && (
               <Button
                 onPress={props.requests.open.onPress}
@@ -149,22 +152,22 @@ export function E63Screen(props: E63ScreenProps) {
               <StateView {...props.requests.empty} kind="empty" />
             )}
             {props.requests.items.length > 0 && (
-              <ul className="e63-list">
+              <List className="e63-list">
                 {props.requests.items.map((request) => (
-                  <li key={request.id}>
+                  <ListItem key={request.id}>
                     <Button variant="plain" onPress={request.onPress} isDisabled={request.disabled}>
                       {request.label}
                     </Button>
                     <p>{request.reference}</p>
                     <StatusBadge {...request.status} />
-                  </li>
+                  </ListItem>
                 ))}
-              </ul>
+              </List>
             )}
           </section>
           {props.draft && (
             <section className="e63-panel">
-              <h2>{props.draft.title}</h2>
+              <Heading level={2}>{props.draft.title}</Heading>
               <FieldGroup legend={props.draft.title}>
                 <SelectField {...props.draft.topic} />
                 {props.draft.relatedRecord && <SelectField {...props.draft.relatedRecord} />}
@@ -209,22 +212,22 @@ export function E63Screen(props: E63ScreenProps) {
           )}
           {props.thread && (
             <section className="e63-panel">
-              <h2>{props.thread.title}</h2>
+              <Heading level={2}>{props.thread.title}</Heading>
               <StatusBadge {...props.thread.status} />
               {props.thread.access && (
                 <Callout tone="info" title={props.thread.access.title}>
                   {props.thread.access.detail}
                 </Callout>
               )}
-              <ol className="e63-list">
+              <List ordered className="e63-list">
                 {props.thread.events.map((event) => (
-                  <li key={event.id}>
+                  <ListItem key={event.id}>
                     <strong>{event.author}</strong>
                     <p>{event.time}</p>
                     <p>{event.text}</p>
-                  </li>
+                  </ListItem>
                 ))}
-              </ol>
+              </List>
               {props.thread.closedNotice && (
                 <Callout tone="info" title={props.thread.closedNotice.title}>
                   {props.thread.closedNotice.detail}

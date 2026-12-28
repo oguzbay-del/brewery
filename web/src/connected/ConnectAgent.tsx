@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Button } from '../kit/Button/Button';
+import { Heading, List, ListItem } from '../kit/Elements/Elements';
 
 export interface ConnectAgentLabels {
   title: string;
@@ -27,7 +28,9 @@ export function ConnectAgent({ url, labels }: { url: string; labels: ConnectAgen
 
   return (
     <section className="connected-apps__agent" aria-labelledby="connect-agent-title">
-      <h2 id="connect-agent-title">{labels.title}</h2>
+      <Heading level={2} id="connect-agent-title">
+        {labels.title}
+      </Heading>
       <p>{labels.intro}</p>
       <p className="connected-apps__address-label">{labels.address}</p>
       <div className="connected-apps__address">
@@ -39,11 +42,11 @@ export function ConnectAgent({ url, labels }: { url: string; labels: ConnectAgen
       <p className="connected-apps__copy-status" aria-live="polite">
         {copy === 'copied' ? labels.copied : copy === 'error' ? labels.copyError : ''}
       </p>
-      <ol>
+      <List ordered>
         {labels.steps.map((step) => (
-          <li key={step}>{step}</li>
+          <ListItem key={step}>{step}</ListItem>
         ))}
-      </ol>
+      </List>
       <p>{labels.cost}</p>
     </section>
   );

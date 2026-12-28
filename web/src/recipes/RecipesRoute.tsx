@@ -14,6 +14,7 @@ import RecipeList, { type RecipeListLabels } from './list/RecipeList';
 import { listFolders, listTags } from './list/api';
 import { OrganizationManager } from './list/OrganizationManager';
 import { ResumeCard } from './wizard/ResumeCard';
+import { TextLink } from '../kit/Elements/Elements';
 
 type Option = { id: string; label: string };
 
@@ -90,10 +91,10 @@ function RecipeListActions() {
   const t = useTranslate();
   return (
     <>
-      <a href={NEW_RECIPE_HASH}>{t('ui.recipe_wizard.title')}</a>
-      <a href={NEW_ALTERNATIVE_RECIPE_HASH}>{t('ui.alternative_recipe.title')}</a>
-      <a href={SEARCH_HASH}>{t('ui.search.title')}</a>
-      <a href={STYLE_GUIDE_COMPARE_HASH}>{t('ui.style_comparison.title')}</a>
+      <TextLink href={NEW_RECIPE_HASH}>{t('ui.recipe_wizard.title')}</TextLink>
+      <TextLink href={NEW_ALTERNATIVE_RECIPE_HASH}>{t('ui.alternative_recipe.title')}</TextLink>
+      <TextLink href={SEARCH_HASH}>{t('ui.search.title')}</TextLink>
+      <TextLink href={STYLE_GUIDE_COMPARE_HASH}>{t('ui.style_comparison.title')}</TextLink>
     </>
   );
 }

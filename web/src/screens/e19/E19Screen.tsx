@@ -1,5 +1,6 @@
 import { Button, Callout, StateView, StatusBadge } from '../../kit';
 import './E19Screen.css';
+import { Heading, List, ListItem } from '../../kit/Elements/Elements';
 
 export type E19ScreenState = 'ready' | 'loading' | 'error' | 'permission';
 
@@ -80,7 +81,7 @@ export function E19Screen({
   return (
     <div className="e19-screen" data-screen="E19">
       <header className="e19-header">
-        <h1>{text.title}</h1>
+        <Heading level={1}>{text.title}</Heading>
         <p>{text.description}</p>
         <p className="e19-date">
           <span>{text.dateLabel}</span> <time>{dateValue}</time>
@@ -113,39 +114,45 @@ export function E19Screen({
       )}
       {state === 'ready' && brewDays.length > 0 && (
         <section className="e19-section" aria-labelledby="e19-brew-days">
-          <h2 id="e19-brew-days">{text.brewDaysHeading}</h2>
-          <ul className="e19-list">
+          <Heading level={2} id="e19-brew-days">
+            {text.brewDaysHeading}
+          </Heading>
+          <List className="e19-list">
             {brewDays.map((day) => (
-              <li key={day.id} className="e19-brew-day">
+              <ListItem key={day.id} className="e19-brew-day">
                 <strong>{day.dateLabel}</strong>
                 <span>{day.summaryLabel}</span>
-              </li>
+              </ListItem>
             ))}
-          </ul>
+          </List>
         </section>
       )}
       {state === 'ready' && activeBatches.length > 0 && (
         <section className="e19-section" aria-labelledby="e19-batches">
-          <h2 id="e19-batches">{text.activeBatchesHeading}</h2>
-          <ul className="e19-list">
+          <Heading level={2} id="e19-batches">
+            {text.activeBatchesHeading}
+          </Heading>
+          <List className="e19-list">
             {activeBatches.map((batch) => (
-              <li key={batch.id} className="e19-active-batch">
+              <ListItem key={batch.id} className="e19-active-batch">
                 <div className="e19-step-main">
                   <strong>{batch.name}</strong>
                   <span>{batch.code}</span>
                 </div>
                 <span>{batch.stageLabel}</span>
-              </li>
+              </ListItem>
             ))}
-          </ul>
+          </List>
         </section>
       )}
       {state === 'ready' && dueSteps.length > 0 && (
         <section className="e19-section" aria-labelledby="e19-steps">
-          <h2 id="e19-steps">{text.dueStepsHeading}</h2>
-          <ul className="e19-list">
+          <Heading level={2} id="e19-steps">
+            {text.dueStepsHeading}
+          </Heading>
+          <List className="e19-list">
             {dueSteps.map((step) => (
-              <li key={step.id} className="e19-step" data-status={step.status}>
+              <ListItem key={step.id} className="e19-step" data-status={step.status}>
                 <div className="e19-step-main">
                   <strong>{step.name}</strong>
                   <span>
@@ -167,9 +174,9 @@ export function E19Screen({
                     </Button>
                   )}
                 </div>
-              </li>
+              </ListItem>
             ))}
-          </ul>
+          </List>
         </section>
       )}
     </div>

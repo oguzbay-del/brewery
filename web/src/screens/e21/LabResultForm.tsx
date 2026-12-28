@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Button, NumberField, SelectField, TextField } from '../../kit';
 import type { QualityResultBody } from './api';
+import { Form } from '../../kit/Elements/Elements';
 
 export interface LabResultFormText {
   title: string;
@@ -70,7 +71,7 @@ export function LabResultForm({ text, parameters, isSaving, onSave }: LabResultF
   };
 
   return (
-    <form
+    <Form
       className="e21-lab-form"
       aria-label={text.title}
       noValidate
@@ -109,6 +110,6 @@ export function LabResultForm({ text, parameters, isSaving, onSave }: LabResultF
           {text.save}
         </Button>
       </div>
-    </form>
+    </Form>
   );
 }

@@ -8,6 +8,7 @@ import { loadYeastData, type YeastData } from './data';
 import { E25Screen } from './E25Screen';
 import { HarvestForm } from './HarvestForm';
 import { e25Text } from './text';
+import { Heading, List, ListItem } from '../../kit/Elements/Elements';
 
 export interface E25RouteProps {
   workspaceId: string;
@@ -138,24 +139,26 @@ function E25Content({ workspaceId, batchId, canWrite }: E25RouteProps) {
       lineage={
         lineage.length > 0 && (
           <section className="e25-lineage" aria-labelledby="e25-lineage-title">
-            <h2 className="e25-subtitle" id="e25-lineage-title">
+            <Heading level={2} className="e25-subtitle" id="e25-lineage-title">
               {translate('ui.yeast.lineage')}
-            </h2>
+            </Heading>
             {lineage.map((chain) => {
               const leaf = chain[chain.length - 1]!;
               return (
                 <div key={leaf.id}>
-                  <h3 className="e25-strain">{yeastName(leaf)}</h3>
-                  <ol className="e25-chain">
+                  <Heading level={3} className="e25-strain">
+                    {yeastName(leaf)}
+                  </Heading>
+                  <List ordered className="e25-chain">
                     {chain.map((harvest) => (
-                      <li key={harvest.id}>
+                      <ListItem key={harvest.id}>
                         {fill('ui.yeast.lineage_item', {
                           batch: batchCode(harvest),
                           generation: String(harvest.generation),
                         })}
-                      </li>
+                      </ListItem>
                     ))}
-                  </ol>
+                  </List>
                 </div>
               );
             })}

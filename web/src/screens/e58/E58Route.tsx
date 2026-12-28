@@ -7,6 +7,7 @@ import { runStepUp } from '../e48/api';
 import { getWorkspaceMode, setWorkspaceMode, type Mode, type WorkspaceModeView } from './api';
 import { e58Text, type E58Text } from './text';
 import './E58Route.css';
+import { Heading, List, ListItem, TextLink } from '../../kit/Elements/Elements';
 
 const START_HASH = '#/';
 const SECURITY_HASH = '#/settings/security';
@@ -51,7 +52,7 @@ export function E58Route({ workspaceId, mode, canManage }: E58RouteProps) {
   const text = e58Text();
   return (
     <div className="e58-screen">
-      <h1>{text.title}</h1>
+      <Heading level={1}>{text.title}</Heading>
       {canManage ? (
         <ModeControl key={workspaceId} workspaceId={workspaceId} text={text} />
       ) : (
@@ -70,12 +71,14 @@ function ModeFacts({ text }: { text: E58Text }) {
   return (
     <>
       <section aria-labelledby={headingId}>
-        <h2 id={headingId}>{text.businessOnly}</h2>
-        <ul className="e58-screen__features">
+        <Heading level={2} id={headingId}>
+          {text.businessOnly}
+        </Heading>
+        <List className="e58-screen__features">
           {text.businessFeatures.map((feature) => (
-            <li key={feature}>{feature}</li>
+            <ListItem key={feature}>{feature}</ListItem>
           ))}
-        </ul>
+        </List>
       </section>
       <Callout tone="info" title={text.retention} />
     </>
@@ -220,7 +223,7 @@ function ResultMessage({
         <Callout
           tone="success"
           title={text.done[result.mode]}
-          action={<a href={START_HASH}>{text.openStart}</a>}
+          action={<TextLink href={START_HASH}>{text.openStart}</TextLink>}
         />
       );
     case 'step_up':
@@ -242,7 +245,7 @@ function ResultMessage({
         <Callout
           tone="warning"
           title={text.enroll}
-          action={<a href={SECURITY_HASH}>{text.enrollAction}</a>}
+          action={<TextLink href={SECURITY_HASH}>{text.enrollAction}</TextLink>}
         >
           {text.enrollDetail}
         </Callout>
@@ -252,7 +255,7 @@ function ResultMessage({
         <Callout
           tone="warning"
           title={text.signInAgain}
-          action={<a href={SIGN_IN_HASH}>{text.signInAgain}</a>}
+          action={<TextLink href={SIGN_IN_HASH}>{text.signInAgain}</TextLink>}
         >
           {text.signInAgainDetail}
         </Callout>

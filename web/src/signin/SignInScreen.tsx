@@ -17,6 +17,8 @@ import { continueAfterSignIn } from '../shell/signInLink';
 import { useWorkspaceActions } from '../workspace/WorkspaceProvider';
 import { signInText, type SignInText } from './text';
 import './signin.css';
+import { Form, Heading, Input, Label, List, ListItem } from '../kit/Elements/Elements';
+import { Button } from '../kit/Button/Button';
 
 export interface SignInScreenProps {
   token?: string | null;
@@ -105,23 +107,23 @@ function SignInMethods({ strings }: SignInMethodsProps) {
 
   return (
     <section className="signin-screen__methods" aria-label={strings.methods}>
-      <h2>{strings.methods}</h2>
+      <Heading level={2}>{strings.methods}</Heading>
       {methods.kind === 'loading' && <p role="status">{strings.methodsLoading}</p>}
       {methods.kind === 'error' && <p role="alert">{strings.methodsError}</p>}
       {methods.kind === 'ready' && methods.items.length === 0 && <p>{strings.methodsEmpty}</p>}
       {methods.kind === 'ready' && methods.items.length > 0 && (
-        <ul>
+        <List>
           {methods.items.map((identity) => (
-            <li key={identity.id}>
+            <ListItem key={identity.id}>
               <strong>{identity.provider}</strong>
               {identity.label && <span>{identity.label}</span>}
-            </li>
+            </ListItem>
           ))}
-        </ul>
+        </List>
       )}
-      <form onSubmit={(event) => void submitLink(event)}>
-        <label htmlFor="signin-link-token">{strings.linkToken}</label>
-        <input
+      <Form onSubmit={(event) => void submitLink(event)}>
+        <Label htmlFor="signin-link-token">{strings.linkToken}</Label>
+        <Input
           id="signin-link-token"
           name="link-token"
           type="text"
@@ -130,10 +132,10 @@ function SignInMethods({ strings }: SignInMethodsProps) {
           onChange={(event) => setToken(event.currentTarget.value)}
           disabled={linkState.kind === 'pending'}
         />
-        <button type="submit" disabled={linkState.kind === 'pending'}>
+        <Button variant="primary" type="submit" isDisabled={linkState.kind === 'pending'}>
           {linkState.kind === 'pending' ? strings.linkPending : strings.linkSubmit}
-        </button>
-      </form>
+        </Button>
+      </Form>
       {linkState.kind === 'linked' && <Callout tone="success" title={strings.linkLinked} />}
       {linkState.kind === 'conflict' && <Callout tone="warning" title={strings.linkConflict} />}
       {linkState.kind === 'step-up' && <Callout tone="warning" title={strings.linkStepUp} />}
@@ -166,18 +168,18 @@ function SignInPasskeys({ strings }: SignInPasskeysProps) {
 
   return (
     <section className="signin-screen__methods" aria-label={strings.passkeys}>
-      <h2>{strings.passkeys}</h2>
+      <Heading level={2}>{strings.passkeys}</Heading>
       {passkeys.kind === 'loading' && <p role="status">{strings.passkeysLoading}</p>}
       {passkeys.kind === 'error' && <p role="alert">{strings.passkeysError}</p>}
       {passkeys.kind === 'ready' && passkeys.items.length === 0 && <p>{strings.passkeysEmpty}</p>}
       {passkeys.kind === 'ready' && passkeys.items.length > 0 && (
-        <ul>
+        <List>
           {passkeys.items.map((passkey) => (
-            <li key={passkey.id}>
+            <ListItem key={passkey.id}>
               <strong>{passkey.name}</strong>
-            </li>
+            </ListItem>
           ))}
-        </ul>
+        </List>
       )}
     </section>
   );
@@ -236,7 +238,9 @@ export default function SignInScreen({ token = null, providerError = null }: Sig
   if (state.kind === 'verified' && state.response.account_hint) {
     return (
       <section className="signin-screen" aria-labelledby="signin-title">
-        <h1 id="signin-title">{strings.title}</h1>
+        <Heading level={1} id="signin-title">
+          {strings.title}
+        </Heading>
         <Callout tone="warning" title={strings.accountConflict}>
           {strings.providers}
         </Callout>
@@ -247,14 +251,16 @@ export default function SignInScreen({ token = null, providerError = null }: Sig
   if (state.kind === 'verified') {
     return (
       <section className="signin-screen" aria-labelledby="signin-title">
-        <h1 id="signin-title">{strings.title}</h1>
+        <Heading level={1} id="signin-title">
+          {strings.title}
+        </Heading>
         <Callout
           tone="success"
           title={strings.verified}
           action={
-            <button type="button" onClick={() => continueAfterSignIn()}>
+            <Button variant="secondary" type="button" onClick={() => continueAfterSignIn()}>
               {strings.continue}
-            </button>
+            </Button>
           }
         />
         <SignInMethods strings={strings} />
@@ -265,14 +271,16 @@ export default function SignInScreen({ token = null, providerError = null }: Sig
 
   return (
     <section className="signin-screen" aria-labelledby="signin-title">
-      <h1 id="signin-title">{strings.title}</h1>
+      <Heading level={1} id="signin-title">
+        {strings.title}
+      </Heading>
       <p className="signin-screen__intro">{strings.intro}</p>
       {providerError && state.kind === 'idle' && (
         <Callout tone="error" title={strings.providerError} />
       )}
-      <form className="signin-screen__form" onSubmit={(event) => void submit(event)}>
-        <label htmlFor="signin-email">{strings.email}</label>
-        <input
+      <Form className="signin-screen__form" onSubmit={(event) => void submit(event)}>
+        <Label htmlFor="signin-email">{strings.email}</Label>
+        <Input
           id="signin-email"
           name="email"
           type="email"
@@ -282,10 +290,10 @@ export default function SignInScreen({ token = null, providerError = null }: Sig
           onChange={(event) => setEmail(event.currentTarget.value)}
           disabled={state.kind === 'pending'}
         />
-        <button type="submit" disabled={state.kind === 'pending'}>
+        <Button variant="primary" type="submit" isDisabled={state.kind === 'pending'}>
           {state.kind === 'pending' ? strings.sending : strings.send}
-        </button>
-      </form>
+        </Button>
+      </Form>
       {state.kind === 'sent' && (
         <Callout tone="success" title={strings.sent}>
           {strings.sentDetail}
@@ -297,9 +305,9 @@ export default function SignInScreen({ token = null, providerError = null }: Sig
           title={state.title}
           action={
             token ? (
-              <button type="button" onClick={() => window.location.reload()}>
+              <Button variant="secondary" type="button" onClick={() => window.location.reload()}>
                 {strings.retry}
-              </button>
+              </Button>
             ) : undefined
           }
         />

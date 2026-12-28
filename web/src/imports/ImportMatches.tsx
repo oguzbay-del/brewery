@@ -4,6 +4,8 @@ import { ScreenTip } from '../help/ScreenTip';
 import { listIngredients, type Ingredient } from '../inventory/api';
 import type { ImportLineMatch, ImportRecipe } from './api';
 import { formatTemplate, type ImportText } from './text';
+import { Heading, Input, Label, List, ListItem } from '../kit/Elements/Elements';
+import { Button } from '../kit/Button/Button';
 
 /** The choice of the user for one line: a library ingredient, or `null` for the file values. */
 export type LineChoice = { id: string; name: string } | null;
@@ -56,7 +58,9 @@ export default function ImportMatches({
 
   return (
     <div className="imports__section" data-testid="import-matches">
-      <h3 className="imports__section-title">{strings.ingredients}</h3>
+      <Heading level={3} className="imports__section-title">
+        {strings.ingredients}
+      </Heading>
       <p className="imports__muted">
         {toCheck === 0 ? strings.checkNone : formatTemplate(strings.checkCount, { count: toCheck })}
       </p>
@@ -64,9 +68,11 @@ export default function ImportMatches({
       {recipes.map((recipe) => (
         <div key={recipe.index} className="imports__section">
           {recipes.length > 1 && (
-            <h4 className="imports__match-recipe">{recipe.name || strings.unnamedRecipe}</h4>
+            <Heading level={4} className="imports__match-recipe">
+              {recipe.name || strings.unnamedRecipe}
+            </Heading>
           )}
-          <ul className="imports__recipes">
+          <List className="imports__recipes">
             {recipe.matches.map((line) => {
               const key = lineKey(recipe.index, line);
               return (
@@ -87,7 +93,7 @@ export default function ImportMatches({
                 />
               );
             })}
-          </ul>
+          </List>
         </div>
       ))}
     </div>
@@ -132,7 +138,7 @@ function Line({
 }) {
   const check = gone || (choice === undefined && line.decision !== 'matched');
   return (
-    <li className="imports__match" data-check={check}>
+    <ListItem className="imports__match" data-check={check}>
       <div className="imports__match-row">
         <span className="imports__match-text">
           <span className="imports__recipe-name">{line.name}</span>
@@ -146,7 +152,8 @@ function Line({
           )}
         </span>
         {editable && (
-          <button
+          <Button
+            variant="secondary"
             type="button"
             className="imports__button imports__button--ghost"
             aria-expanded={open}
@@ -154,7 +161,7 @@ function Line({
             onClick={onToggle}
           >
             {strings.change}
-          </button>
+          </Button>
         )}
       </div>
       {open && (
@@ -167,7 +174,7 @@ function Line({
           canUseFile={choice !== null && (choice !== undefined || !!line.ingredient_id)}
         />
       )}
-    </li>
+    </ListItem>
   );
 }
 
@@ -205,10 +212,10 @@ function Picker({
 
   return (
     <div className="imports__picker">
-      <label className="imports__label" htmlFor={id}>
+      <Label className="imports__label" htmlFor={id}>
         {strings.search}
-      </label>
-      <input
+      </Label>
+      <Input
         id={id}
         type="search"
         className="imports__select"
@@ -223,10 +230,11 @@ function Picker({
       )}
       {current?.items?.length === 0 && <p className="imports__muted">{strings.searchNone}</p>}
       {current?.items && current.items.length > 0 && (
-        <ul className="imports__options">
+        <List className="imports__options">
           {current.items.map((item) => (
-            <li key={item.id}>
-              <button
+            <ListItem key={item.id}>
+              <Button
+                variant="secondary"
                 type="button"
                 className="imports__button imports__button--ghost"
                 onClick={() =>
@@ -234,29 +242,31 @@ function Picker({
                 }
               >
                 {recordName(item.name, item.manufacturer)}
-              </button>
-            </li>
+              </Button>
+            </ListItem>
           ))}
-        </ul>
+        </List>
       )}
       <div className="imports__actions">
         {canUseFile && (
-          <button
+          <Button
+            variant="secondary"
             type="button"
             className="imports__button imports__button--ghost"
             onClick={() => onChoose(null)}
           >
             {strings.useFile}
-          </button>
+          </Button>
         )}
         {canReset && (
-          <button
+          <Button
+            variant="secondary"
             type="button"
             className="imports__button imports__button--ghost"
             onClick={() => onChoose(undefined)}
           >
             {strings.useMatch}
-          </button>
+          </Button>
         )}
       </div>
     </div>

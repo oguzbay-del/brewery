@@ -8,6 +8,7 @@ import '../../styles/tokens.css';
 import BatchDeviations from './BatchDeviations';
 import type { BatchDeviationsLabels } from './BatchDeviations';
 import './web05-uiq.css';
+import { Heading } from '../../kit/Elements/Elements';
 
 const isTurkish = new URLSearchParams(window.location.search).get('locale') === 'tr';
 
@@ -155,7 +156,7 @@ const calculationLabels: HowCalculatedLabels = {
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <main className="web05-uiq">
-      <h1>WEB-05 UIQ</h1>
+      <Heading level={1}>WEB-05 UIQ</Heading>
       <BatchDeviations workspaceId="workspace" batchId="batch" canRead labels={deviationLabels} />
       <LotTraceability
         workspaceId="workspace"

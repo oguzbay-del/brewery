@@ -9,6 +9,7 @@ import {
   type TextFieldProps,
 } from '../../kit';
 import './E56Screen.css';
+import { Heading, List, ListItem } from '../../kit/Elements/Elements';
 
 interface Card {
   id: string;
@@ -61,7 +62,9 @@ export function E56Screen(props: E56ScreenProps) {
   return (
     <section className="e56-screen" aria-labelledby={titleId}>
       <header>
-        <h1 id={titleId}>{title}</h1>
+        <Heading level={1} id={titleId}>
+          {title}
+        </Heading>
         {description && <p>{description}</p>}
       </header>
       {props.kind === 'ready' ? (
@@ -82,7 +85,7 @@ export function E56Screen(props: E56ScreenProps) {
           </div>
           {props.notice}
           <section className="e56-panel">
-            <h2>{props.views.title}</h2>
+            <Heading level={2}>{props.views.title}</Heading>
             {props.views.page && <SelectField {...props.views.page} />}
             <SelectField {...props.views.select} />
             {props.views.name && <TextField {...props.views.name} />}
@@ -104,11 +107,11 @@ export function E56Screen(props: E56ScreenProps) {
           </section>
           <div className="e56-columns">
             <section className="e56-panel">
-              <h2>{props.active.title}</h2>
+              <Heading level={2}>{props.active.title}</Heading>
               {props.active.cards.length === 0 && props.active.empty && <p>{props.active.empty}</p>}
-              <ol className="e56-cards">
+              <List ordered className="e56-cards">
                 {props.active.cards.map((card, index) => (
-                  <li
+                  <ListItem
                     key={card.id}
                     draggable={!!props.onDropCard && !card.isDisabled}
                     onDragStart={(event) => {
@@ -159,15 +162,15 @@ export function E56Screen(props: E56ScreenProps) {
                         {props.cardLabel('remove', card)}
                       </Button>
                     </div>
-                  </li>
+                  </ListItem>
                 ))}
-              </ol>
+              </List>
             </section>
             <section className="e56-panel">
-              <h2>{props.available.title}</h2>
-              <ul className="e56-cards">
+              <Heading level={2}>{props.available.title}</Heading>
+              <List className="e56-cards">
                 {props.available.cards.map((card) => (
-                  <li key={card.id}>
+                  <ListItem key={card.id}>
                     <strong>{card.title}</strong>
                     {card.description && <p>{card.description}</p>}
                     <Button
@@ -177,9 +180,9 @@ export function E56Screen(props: E56ScreenProps) {
                     >
                       {props.cardLabel('add', card)}
                     </Button>
-                  </li>
+                  </ListItem>
                 ))}
-              </ul>
+              </List>
             </section>
           </div>
         </>

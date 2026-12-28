@@ -1,0 +1,184 @@
+:where(
+  .kit-input:not([type='checkbox'], [type='radio'], [type='range'], [type='file']),
+  .kit-select-box
+) {
+  min-block-size: var(--control-height);
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--sep);
+  border-radius: var(--radius-sm);
+  background: var(--card);
+  color: var(--label);
+  font: inherit;
+}
+
+:where(textarea.kit-input) {
+  inline-size: 100%;
+}
+
+:where(.kit-input:is([type='checkbox'], [type='radio'])) {
+  inline-size: var(--icon-md);
+  block-size: var(--icon-md);
+  flex: none;
+  margin: 0;
+  accent-color: var(--tint-fill);
+}
+
+:where(.kit-input[type='range']) {
+  accent-color: var(--tint-fill);
+}
+
+:where(.kit-input[type='file']) {
+  max-inline-size: 100%;
+  font: inherit;
+}
+
+.kit-input[type='file']::file-selector-button {
+  min-block-size: var(--control-height);
+  margin-inline-end: var(--space-3);
+  padding-inline: var(--space-4);
+  border: 1px solid var(--sep);
+  border-radius: var(--radius-md);
+  background: var(--card);
+  color: var(--label);
+  font: inherit;
+  cursor: pointer;
+}
+
+.kit-input:focus-visible,
+.kit-select-box:focus-visible,
+.kit-link:focus-visible {
+  outline: var(--focus-ring-width) solid var(--blue);
+  outline-offset: var(--focus-ring-offset);
+}
+
+:where(.kit-label:has(.kit-input:not([type='checkbox'], [type='radio']), .kit-select-box)) {
+  display: grid;
+  gap: var(--space-1);
+  min-inline-size: 0;
+}
+
+:where(.kit-label:has(.kit-input:is([type='checkbox'], [type='radio']))) {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: var(--control-height);
+}
+
+:where(.kit-form[data-look]) {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+  min-inline-size: 0;
+}
+
+:where(.kit-fieldset[data-look]) {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+  min-inline-size: 0;
+  margin: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--sep);
+  border-radius: var(--radius-md);
+}
+
+:where(.kit-legend) {
+  padding-inline: var(--space-1);
+  color: var(--label2);
+  font-weight: var(--t-headline-weight);
+}
+
+:where(.kit-link) {
+  color: var(--tint);
+}
+
+:where(h1.kit-heading) {
+  font-size: var(--t-title-1-size);
+  line-height: var(--t-title-1-line);
+  font-weight: var(--t-title-1-weight);
+}
+
+:where(h2.kit-heading) {
+  font-size: var(--t-title-3-size);
+  line-height: var(--t-title-3-line);
+  font-weight: var(--t-title-3-weight);
+}
+
+:where(h3.kit-heading, h4.kit-heading, h5.kit-heading, h6.kit-heading) {
+  font-size: var(--t-headline-size);
+  line-height: var(--t-headline-line);
+  font-weight: var(--t-headline-weight);
+}
+
+:where(.kit-list[data-look]) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+:where(.kit-list[data-look] > li) {
+  min-inline-size: 0;
+  padding-block: var(--space-3);
+  overflow-wrap: anywhere;
+}
+
+:where(.kit-list[data-look] > li + li) {
+  border-block-start: 1px solid var(--sep);
+}
+
+:where(.kit-list[data-card]) {
+  padding-inline: var(--space-4);
+  border: 1px solid var(--sep);
+  border-radius: var(--radius-md);
+  background: var(--card);
+  color: var(--label);
+}
+
+:where(.kit-desc-list[data-look]) {
+  display: grid;
+  grid-template-columns: minmax(0, max-content) minmax(0, 1fr);
+  gap: var(--space-2) var(--space-4);
+}
+
+:where(.kit-desc-list[data-look]) :where(dt) {
+  color: var(--label2);
+}
+
+:where(.kit-desc-list[data-look]) :where(dd) {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+:where(.kit-table[data-look]) {
+  inline-size: 100%;
+  border: 1px solid var(--sep);
+  border-radius: var(--radius-md);
+  border-spacing: 0;
+  background: var(--card);
+}
+
+:where(.kit-table[data-look]) :where(th, td) {
+  padding: var(--space-2) var(--space-3);
+  border-block-end: 1px solid var(--sep);
+  text-align: start;
+  overflow-wrap: break-word;
+}
+
+:where(.kit-table[data-look]) :where(th) {
+  color: var(--label2);
+  font-size: var(--t-footnote-size);
+  font-weight: var(--t-headline-weight);
+}
+
+:where(.kit-table[data-look]) :where(caption) {
+  padding: var(--space-2) var(--space-3);
+  color: var(--label2);
+  text-align: start;
+}
+
+:where(.kit-progress) {
+  inline-size: 100%;
+  accent-color: var(--tint-fill);
+}

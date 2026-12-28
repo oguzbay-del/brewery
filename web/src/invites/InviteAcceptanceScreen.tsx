@@ -12,6 +12,7 @@ import {
 import { resolveLocale } from '../i18n/catalog';
 import { inviteText, type InviteText } from './text';
 import './invite.css';
+import { DescList, Detail, Form, Heading, Input, Label, Term } from '../kit/Elements/Elements';
 
 export interface InviteAcceptanceScreenProps {
   token?: string | null;
@@ -141,17 +142,19 @@ function InviteAcceptanceBody({ token = null }: InviteAcceptanceScreenProps) {
 
   return (
     <section className="invite-screen" aria-labelledby="invite-title">
-      <h1 id="invite-title">{strings.title}</h1>
+      <Heading level={1} id="invite-title">
+        {strings.title}
+      </Heading>
       <p>{strings.intro}</p>
       {state.kind === 'accepted' ? (
         <>
           <Callout tone="success" title={strings.accepted} />
-          <form className="invite-screen__pin" onSubmit={(event) => void savePin(event)}>
-            <h2>{strings.pinLabel}</h2>
+          <Form className="invite-screen__pin" onSubmit={(event) => void savePin(event)}>
+            <Heading level={2}>{strings.pinLabel}</Heading>
             <p>{strings.pinIntro}</p>
-            <label>
+            <Label>
               <span>{strings.pinLabel}</span>
-              <input
+              <Input
                 type="password"
                 inputMode="numeric"
                 autoComplete="new-password"
@@ -163,14 +166,14 @@ function InviteAcceptanceBody({ token = null }: InviteAcceptanceScreenProps) {
                 disabled={pinState.kind === 'pending'}
                 aria-invalid={pinInvalid}
               />
-            </label>
+            </Label>
             {pinInvalid && <Callout tone="error" title={strings.pinInvalid} />}
             {pinState.kind === 'saved' && <Callout tone="success" title={strings.pinSaved} />}
             {pinState.kind === 'error' && <Callout tone="error" title={strings.pinError} />}
-            <button type="submit" disabled={pinState.kind === 'pending'}>
+            <Button variant="primary" type="submit" isDisabled={pinState.kind === 'pending'}>
               {pinState.kind === 'pending' ? strings.pinSaving : strings.pinSave}
-            </button>
-          </form>
+            </Button>
+          </Form>
         </>
       ) : preview.kind === 'loading' ? (
         <StateView kind="loading" title={strings.previewLoading} />
@@ -181,14 +184,14 @@ function InviteAcceptanceBody({ token = null }: InviteAcceptanceScreenProps) {
       ) : (
         <>
           {preview.kind === 'ready' && (
-            <dl className="invite-screen__details" aria-label={strings.detailsLabel}>
-              <dt>{strings.workspace}</dt>
-              <dd>{preview.preview.workspace_name}</dd>
-              <dt>{strings.role}</dt>
-              <dd>{preview.preview.role_name}</dd>
-              <dt>{strings.expires}</dt>
-              <dd>{formatExpiry(preview.preview.expires_at)}</dd>
-            </dl>
+            <DescList className="invite-screen__details" aria-label={strings.detailsLabel}>
+              <Term>{strings.workspace}</Term>
+              <Detail>{preview.preview.workspace_name}</Detail>
+              <Term>{strings.role}</Term>
+              <Detail>{preview.preview.role_name}</Detail>
+              <Term>{strings.expires}</Term>
+              <Detail>{formatExpiry(preview.preview.expires_at)}</Detail>
+            </DescList>
           )}
           {preview.kind === 'error' && (
             <Callout
@@ -207,9 +210,14 @@ function InviteAcceptanceBody({ token = null }: InviteAcceptanceScreenProps) {
               }
             />
           )}
-          <button type="button" disabled={state.kind === 'pending'} onClick={() => void accept()}>
+          <Button
+            variant="secondary"
+            type="button"
+            isDisabled={state.kind === 'pending'}
+            onClick={() => void accept()}
+          >
             {state.kind === 'pending' ? strings.accepting : strings.accept}
-          </button>
+          </Button>
           {state.kind === 'error' && (
             <Callout tone="error" title={invitationErrorTitle(state.code, strings)} />
           )}

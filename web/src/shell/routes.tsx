@@ -27,6 +27,7 @@ import { matchSignInHash, SIGNIN_HASH } from './signInLink';
 import { SignedOutRedirect, WorkspaceStatus } from '../workspace/WorkspaceGate';
 import { matchScreenRoute } from './screenRoutes';
 import { useNavAccess } from './navAccess';
+import { Heading, List, ListItem, TextLink } from '../kit/Elements/Elements';
 
 // Route screens are separate chunks; the browser loads each one when its route opens.
 const SignInScreen = lazy(() => import('../signin/SignInScreen'));
@@ -80,7 +81,7 @@ function OwnScreenHeading({ title, route }: { title: string; route: '/batches' |
   const workspace = useWorkspace();
   const access = useModuleAccess(ROUTE_MODULES[route]);
   if (workspace.status === 'ready' && access !== 'loading' && access !== 'off') return null;
-  return <h1>{title}</h1>;
+  return <Heading level={1}>{title}</Heading>;
 }
 
 // E07 (K9): the shopping list shows on Home. Hide it when the stock module is off.
@@ -126,7 +127,7 @@ function Lazy({ children, heading }: { children: ReactNode; heading?: string }) 
     <Suspense
       fallback={
         <>
-          {heading && <h1>{heading}</h1>}
+          {heading && <Heading level={1}>{heading}</Heading>}
           <StateView kind="loading" title={loading} />
         </>
       }
@@ -155,9 +156,9 @@ function RouteActions({ route }: { route: AppRoute }) {
   return (
     <>
       {links.map((link) => (
-        <a key={link.key} href={link.href}>
+        <TextLink key={link.key} href={link.href}>
           {link.label}
-        </a>
+        </TextLink>
       ))}
     </>
   );
@@ -169,19 +170,19 @@ function SettingsList() {
   const label = useText('ui.nav.settings_list');
   const data = useText('ui.data.title');
   return (
-    <ul className="app-shell__settings-list" aria-label={label}>
+    <List className="app-shell__settings-list" aria-label={label}>
       {links.map((link) => (
-        <li key={link.key}>
-          <a href={link.href}>{link.label}</a>
-        </li>
+        <ListItem key={link.key}>
+          <TextLink href={link.href}>{link.label}</TextLink>
+        </ListItem>
       ))}
-      <li>
-        <a href={DATA_HASH}>{data}</a>
-      </li>
-      <li>
-        <a href={ACCOUNT_DELETION_HASH}>{e48Text().sectionTitle}</a>
-      </li>
-    </ul>
+      <ListItem>
+        <TextLink href={DATA_HASH}>{data}</TextLink>
+      </ListItem>
+      <ListItem>
+        <TextLink href={ACCOUNT_DELETION_HASH}>{e48Text().sectionTitle}</TextLink>
+      </ListItem>
+    </List>
   );
 }
 

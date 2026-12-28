@@ -5,6 +5,7 @@ import { resolveLocale } from '../../i18n/catalog';
 import { Button } from '../../kit';
 import { E44Screen, type E44Field, type E44ScreenState } from './E44Screen';
 import { e44Text, type E44RouteText } from './text';
+import { TextLink } from '../../kit/Elements/Elements';
 
 export interface E44RouteProps {
   workspaceId: string;
@@ -163,7 +164,7 @@ function E44RouteBody({
   return (
     <>
       <p>
-        <a href="#/containers">{text.backToContainers}</a>
+        <TextLink href="#/containers">{text.backToContainers}</TextLink>
       </p>
       <E44Screen
         title={text.title}

@@ -9,6 +9,22 @@ import {
   type BatchSummaryBaseLabels,
   type BatchTastingNoteLabels,
 } from './text';
+import {
+  DescList,
+  Detail,
+  HeaderCell,
+  Heading,
+  Label,
+  PlainTable,
+  TableBody,
+  TableCaption,
+  TableCell,
+  TableHead,
+  TableRow,
+  Term,
+  TextArea,
+} from '../kit/Elements/Elements';
+import { Button } from '../kit/Button/Button';
 
 interface Props {
   summary: BatchSummaryData;
@@ -117,12 +133,12 @@ function TastingNoteEditor({
 
   return (
     <section className="batches__note" aria-label={labels.tastingNote}>
-      <h3>{labels.tastingNote}</h3>
+      <Heading level={3}>{labels.tastingNote}</Heading>
       <p className="batches__note-value">
         {savedNote.length > 0 ? savedNote : labels.tastingNoteEmpty}
       </p>
-      <label htmlFor={fieldId}>{labels.tastingNoteField}</label>
-      <textarea
+      <Label htmlFor={fieldId}>{labels.tastingNoteField}</Label>
+      <TextArea
         id={fieldId}
         value={draft}
         rows={4}
@@ -133,15 +149,16 @@ function TastingNoteEditor({
           setSaved(false);
         }}
       />
-      <button
+      <Button
+        variant="secondary"
         type="button"
         onClick={() => {
           void handleSave();
         }}
-        disabled={!canEdit || saving}
+        isDisabled={!canEdit || saving}
       >
         {saving ? labels.tastingNoteSaving : labels.tastingNoteSave}
-      </button>
+      </Button>
       {canEdit ? null : <p className="batches__note-hint">{labels.tastingNoteReadOnly}</p>}
       {saved ? <p role="status">{labels.tastingNoteSaved}</p> : null}
       {error === null ? null : <p role="alert">{error}</p>}
@@ -171,53 +188,56 @@ export default function BatchSummary({
   return (
     <aside className="batches__summary" aria-label={labels.summary}>
       <div className="batches__summary-header">
-        <h2>{labels.summary}</h2>
+        <Heading level={2}>{labels.summary}</Heading>
         {/* Close stays the first button: it takes the focus when the summary opens. */}
-        <button type="button" onClick={onClose}>
+        <Button variant="secondary" type="button" onClick={onClose}>
           {labels.close}
-        </button>
-        <button
+        </Button>
+        <Button
+          variant="secondary"
           type="button"
           onClick={() => {
             window.print();
           }}
         >
           {labels.print}
-        </button>
+        </Button>
       </div>
-      <dl>
-        <dt>{labels.plannedVolume}</dt>
-        <dd>{numberValue(summary.plan?.volume_l)}</dd>
-        <dt>{labels.actualVolume}</dt>
-        <dd>{numberValue(summary.actual?.volume_l)}</dd>
-        <dt>{labels.stepsDone}</dt>
-        <dd>{summary.steps ? `${summary.steps.done} / ${summary.steps.total}` : '0 / 0'}</dd>
-      </dl>
-      <table className="batches__summary-table">
-        <caption>{labels.planVersusActual}</caption>
-        <thead>
-          <tr>
-            <th scope="col">{labels.stepColumn}</th>
-            <th scope="col">{labels.plannedColumn}</th>
-            <th scope="col">{labels.actualColumn}</th>
-          </tr>
-        </thead>
-        <tbody>
+      <DescList>
+        <Term>{labels.plannedVolume}</Term>
+        <Detail>{numberValue(summary.plan?.volume_l)}</Detail>
+        <Term>{labels.actualVolume}</Term>
+        <Detail>{numberValue(summary.actual?.volume_l)}</Detail>
+        <Term>{labels.stepsDone}</Term>
+        <Detail>
+          {summary.steps ? `${summary.steps.done} / ${summary.steps.total}` : '0 / 0'}
+        </Detail>
+      </DescList>
+      <PlainTable className="batches__summary-table">
+        <TableCaption>{labels.planVersusActual}</TableCaption>
+        <TableHead>
+          <TableRow>
+            <HeaderCell scope="col">{labels.stepColumn}</HeaderCell>
+            <HeaderCell scope="col">{labels.plannedColumn}</HeaderCell>
+            <HeaderCell scope="col">{labels.actualColumn}</HeaderCell>
+          </TableRow>
+        </TableHead>
+        <TableBody>
           {steps.length === 0 ? (
-            <tr>
-              <td colSpan={3}>{labels.noStepData}</td>
-            </tr>
+            <TableRow>
+              <TableCell colSpan={3}>{labels.noStepData}</TableCell>
+            </TableRow>
           ) : (
             steps.map((step) => (
-              <tr key={step.id}>
-                <th scope="row">{step.name}</th>
-                <td>{cellValue(step.planned, '–')}</td>
-                <td>{cellValue(step.actual, labels.notRecorded)}</td>
-              </tr>
+              <TableRow key={step.id}>
+                <HeaderCell scope="row">{step.name}</HeaderCell>
+                <TableCell>{cellValue(step.planned, '–')}</TableCell>
+                <TableCell>{cellValue(step.actual, labels.notRecorded)}</TableCell>
+              </TableRow>
             ))
           )}
-        </tbody>
-      </table>
+        </TableBody>
+      </PlainTable>
       <TastingNoteEditor
         key={noteKey}
         workspaceId={noteWorkspace}

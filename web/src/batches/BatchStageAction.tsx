@@ -6,6 +6,8 @@ import { findEmptiedOffer } from './emptiedAt';
 import EmptiedDialog from './EmptiedDialog';
 import { stageActionText, type StageActionText } from './text';
 import './batches.css';
+import { Heading } from '../kit/Elements/Elements';
+import { Button } from '../kit/Button/Button';
 
 /** The stage order of `next_stage` on the server. The server refuses any other move. */
 const NEXT_STAGE: Partial<Record<BatchStage, BatchStage>> = {
@@ -126,22 +128,28 @@ export default function BatchStageAction({
 
   return (
     <section className="batches__stage" aria-label={text.title}>
-      <h2>{text.title}</h2>
+      <Heading level={2}>{text.title}</Heading>
       <p aria-live="polite">{text.current(stageName)}</p>
       {open && (
         <div className="batches__stage-actions">
           {next && (
-            <button
+            <Button
+              variant="secondary"
               type="button"
               aria-disabled={pending}
               onClick={() => void (next === 'completed' ? complete() : move(next))}
             >
               {text.next[batch.stage]}
-            </button>
+            </Button>
           )}
-          <button type="button" aria-disabled={pending} onClick={() => setConfirming(true)}>
+          <Button
+            variant="secondary"
+            type="button"
+            aria-disabled={pending}
+            onClick={() => setConfirming(true)}
+          >
             {text.cancel}
-          </button>
+          </Button>
         </div>
       )}
       {error !== null && emptied === null && <p role="alert">{error}</p>}

@@ -10,6 +10,17 @@ import { createWorkspace, type WorkspaceCreateRequest, type WorkspaceResponse } 
 import { workspaceSetupText } from './text';
 import { useWorkspaceActions } from './useWorkspace';
 import './workspaceSetup.css';
+import {
+  FieldSet,
+  Form,
+  Heading,
+  Input,
+  Label,
+  Legend,
+  Option,
+  SelectBox,
+} from '../kit/Elements/Elements';
+import { Button } from '../kit/Button/Button';
 
 type Mode = 'home' | 'business';
 type DataRegion = 'us' | 'uk';
@@ -224,7 +235,9 @@ export function WorkspaceSetup({ onDone }: WorkspaceSetupProps) {
       <section className="workspace-setup" aria-labelledby={`${ids}-equipment`}>
         <header className="workspace-setup__header">
           <p role="status">{text.created}</p>
-          <h1 id={`${ids}-equipment`}>{text.equipmentTitle}</h1>
+          <Heading level={1} id={`${ids}-equipment`}>
+            {text.equipmentTitle}
+          </Heading>
           <p>{text.equipmentHint}</p>
         </header>
         <EquipmentWizard
@@ -234,9 +247,9 @@ export function WorkspaceSetup({ onDone }: WorkspaceSetupProps) {
           onCancel={() => finish(created)}
         />
         <div className="workspace-setup__actions">
-          <button type="button" onClick={() => finish(created)}>
+          <Button variant="secondary" type="button" onClick={() => finish(created)}>
             {text.skip}
-          </button>
+          </Button>
         </div>
       </section>
     );
@@ -245,7 +258,9 @@ export function WorkspaceSetup({ onDone }: WorkspaceSetupProps) {
   return (
     <section className="workspace-setup" aria-labelledby={`${ids}-title`}>
       <header className="workspace-setup__header">
-        <h1 id={`${ids}-title`}>{text.title}</h1>
+        <Heading level={1} id={`${ids}-title`}>
+          {text.title}
+        </Heading>
         <p>{text.intro}</p>
       </header>
       {error && (
@@ -253,11 +268,11 @@ export function WorkspaceSetup({ onDone }: WorkspaceSetupProps) {
           {null}
         </Callout>
       )}
-      <form className="workspace-setup__form" noValidate onSubmit={(event) => void submit(event)}>
-        <fieldset className="workspace-setup__fieldset" disabled={pending}>
-          <label className="workspace-setup__field">
+      <Form className="workspace-setup__form" noValidate onSubmit={(event) => void submit(event)}>
+        <FieldSet className="workspace-setup__fieldset" disabled={pending}>
+          <Label className="workspace-setup__field">
             <span>{text.name}</span>
-            <input
+            <Input
               name="name"
               autoComplete="organization"
               value={name}
@@ -267,10 +282,10 @@ export function WorkspaceSetup({ onDone }: WorkspaceSetupProps) {
                 setError(null);
               }}
             />
-          </label>
+          </Label>
 
-          <fieldset className="workspace-setup__choice" aria-describedby={`${ids}-mode-hint`}>
-            <legend>{text.modeLegend}</legend>
+          <FieldSet className="workspace-setup__choice" aria-describedby={`${ids}-mode-hint`}>
+            <Legend>{text.modeLegend}</Legend>
             <p id={`${ids}-mode-hint`} className="workspace-setup__hint">
               {text.modeHint}
             </p>
@@ -280,8 +295,8 @@ export function WorkspaceSetup({ onDone }: WorkspaceSetupProps) {
                 ['business', text.modeBusiness, text.modeBusinessHint],
               ] as const
             ).map(([value, label, hint]) => (
-              <label key={value} className="workspace-setup__option">
-                <input
+              <Label key={value} className="workspace-setup__option">
+                <Input
                   type="radio"
                   name="mode"
                   value={value}
@@ -292,13 +307,13 @@ export function WorkspaceSetup({ onDone }: WorkspaceSetupProps) {
                   <strong>{label}</strong>
                   <small>{hint}</small>
                 </span>
-              </label>
+              </Label>
             ))}
-          </fieldset>
+          </FieldSet>
 
-          <label className="workspace-setup__field">
+          <Label className="workspace-setup__field">
             <span>{text.country}</span>
-            <select
+            <SelectBox
               name="country"
               value={country}
               onChange={(event) => {
@@ -308,23 +323,23 @@ export function WorkspaceSetup({ onDone }: WorkspaceSetupProps) {
               }}
             >
               {countries.map((item) => (
-                <option key={item.code} value={item.code}>
+                <Option key={item.code} value={item.code}>
                   {item.label}
-                </option>
+                </Option>
               ))}
-            </select>
-          </label>
+            </SelectBox>
+          </Label>
 
-          <fieldset className="workspace-setup__choice" aria-describedby={`${ids}-region-hint`}>
-            <legend>{text.regionLegend}</legend>
+          <FieldSet className="workspace-setup__choice" aria-describedby={`${ids}-region-hint`}>
+            <Legend>{text.regionLegend}</Legend>
             {(
               [
                 ['us', text.regionUs],
                 ['uk', text.regionUk],
               ] as const
             ).map(([value, label]) => (
-              <label key={value} className="workspace-setup__option">
-                <input
+              <Label key={value} className="workspace-setup__option">
+                <Input
                   type="radio"
                   name="region"
                   value={value}
@@ -337,34 +352,34 @@ export function WorkspaceSetup({ onDone }: WorkspaceSetupProps) {
                 <span>
                   <strong>{label}</strong>
                 </span>
-              </label>
+              </Label>
             ))}
             <p id={`${ids}-region-hint`} className="workspace-setup__hint">
               {text.regionHint}
             </p>
-          </fieldset>
+          </FieldSet>
 
-          <label className="workspace-setup__field">
+          <Label className="workspace-setup__field">
             <span>{text.timeZone}</span>
-            <select
+            <SelectBox
               name="time_zone"
               value={timeZone}
               onChange={(event) => setTimeZone(event.target.value)}
             >
               {zones.map((zone) => (
-                <option key={zone} value={zone}>
+                <Option key={zone} value={zone}>
                   {zone}
-                </option>
+                </Option>
               ))}
-            </select>
-          </label>
-        </fieldset>
+            </SelectBox>
+          </Label>
+        </FieldSet>
         <div className="workspace-setup__actions">
-          <button type="submit" disabled={pending}>
+          <Button variant="primary" type="submit" isDisabled={pending}>
             {pending ? text.creating : text.create}
-          </button>
+          </Button>
         </div>
-      </form>
+      </Form>
     </section>
   );
 }

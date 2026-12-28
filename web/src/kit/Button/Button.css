@@ -12,7 +12,8 @@
   font-size: var(--t-body-size);
   line-height: var(--t-body-line);
   text-align: center;
-  overflow-wrap: anywhere;
+  /* Not `anywhere`: a narrow table cell must not break a word. */
+  overflow-wrap: break-word;
   cursor: pointer;
   transition:
     background-color 160ms ease-out,
@@ -90,4 +91,11 @@
   .kit-button {
     transition: none;
   }
+}
+
+.kit-button[aria-pressed='true'] {
+  border-color: var(--tint);
+  background: var(--card);
+  color: var(--tint);
+  font-weight: var(--t-headline-weight);
 }

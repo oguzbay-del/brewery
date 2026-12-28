@@ -1,6 +1,7 @@
 import { Button, Callout, DataTable, StateView, StatusBadge } from '../../kit';
 import type { DataTableColumn, StatusTone } from '../../kit';
 import './E20Screen.css';
+import { Heading } from '../../kit/Elements/Elements';
 
 export type E20ApprovalKind = 'recipe' | 'release';
 export type E20ApprovalTone = StatusTone;
@@ -122,7 +123,9 @@ export function E20Screen({
   return (
     <section className="e20-screen" aria-labelledby="e20-heading" data-screen="E20">
       <header className="e20-screen__header">
-        <h1 id="e20-heading">{labels.title}</h1>
+        <Heading level={1} id="e20-heading">
+          {labels.title}
+        </Heading>
         <p>{labels.description}</p>
       </header>
       <div className="e20-screen__panel">{body}</div>

@@ -5,6 +5,8 @@ import type { ModuleAccess } from '../../modules/ModulesProvider';
 import type { WorkspaceMode } from '../../workspace/useWorkspace';
 import { publishVersion, submitForReview } from './api';
 import type { E02Text } from './text';
+import { Heading } from '../../kit/Elements/Elements';
+import { Button } from '../../kit/Button/Button';
 
 export type PublishOutcome = 'approved' | 'in_review';
 type Step = 'publish' | 'review';
@@ -93,7 +95,7 @@ export function PublishPanel({
 
   return (
     <section className="e02__publish" aria-label={text.publishHeading}>
-      <h2>{text.publishHeading}</h2>
+      <Heading level={2}>{text.publishHeading}</Heading>
       <p>{text.publishHint}</p>
       {mode === 'business' && <p>{text.reviewHint}</p>}
       {error && (
@@ -102,9 +104,9 @@ export function PublishPanel({
           title={error.message}
           action={
             error.reload ? (
-              <button type="button" onClick={onReload}>
+              <Button variant="secondary" type="button" onClick={onReload}>
                 {text.reload}
-              </button>
+              </Button>
             ) : undefined
           }
         >
@@ -113,20 +115,22 @@ export function PublishPanel({
       )}
       <div className="e02__publish-actions">
         {steps.includes('review') && (
-          <button
+          <Button
+            variant="primary"
             type="button"
             className="e02__primary"
-            disabled={disabled}
+            isDisabled={disabled}
             onClick={() => run('review')}
           >
             {pending === 'review' ? text.submitting : text.submitReview}
-          </button>
+          </Button>
         )}
         {steps.includes('publish') && (
-          <button
+          <Button
+            variant="primary"
             type="button"
             className={mode === 'business' ? undefined : 'e02__primary'}
-            disabled={disabled}
+            isDisabled={disabled}
             onClick={() => run('publish')}
           >
             {pending === 'publish'
@@ -134,7 +138,7 @@ export function PublishPanel({
               : mode === 'business'
                 ? text.approveAndPublish
                 : text.publish}
-          </button>
+          </Button>
         )}
       </div>
     </section>

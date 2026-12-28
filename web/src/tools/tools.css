@@ -25,40 +25,6 @@
   color: var(--label);
 }
 
-.tools-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  border-bottom: 1px solid var(--sep);
-  padding-bottom: 0.5rem;
-}
-
-.tools-tab {
-  min-block-size: var(--tap-min);
-  border: 1px solid var(--sep);
-  border-radius: 0.5rem 0.5rem 0 0;
-  background: var(--fill);
-  color: var(--label);
-  cursor: pointer;
-  font: inherit;
-  padding: 0.5rem 1rem;
-}
-
-.tools-tab:hover {
-  background: var(--fill2);
-}
-
-.tools-tab:focus-visible {
-  outline: var(--focus-ring-width) solid var(--blue);
-  outline-offset: var(--focus-ring-offset);
-}
-
-.tools-tab--active {
-  background: var(--card);
-  border-bottom-color: var(--card);
-  font-weight: 600;
-}
-
 .tools-panel {
   display: flex;
   flex-direction: column;
