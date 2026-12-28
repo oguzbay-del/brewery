@@ -58,6 +58,9 @@ describe('RecipeDetailLinks', () => {
       '#/recipes/v3/boil',
     );
     expect(screen.getByRole('link', { name: 'Mash' })).toHaveAttribute('href', '#/recipes/mash');
+    for (const link of screen.getAllByRole('link')) {
+      expect(link).toHaveAttribute('data-variant', 'secondary');
+    }
     const compare = screen.getByRole('link', { name: 'Compare with version 2' });
     const match = matchScreenRoute(compare.getAttribute('href') ?? '');
     expect(match?.route.key).toBe('E18');

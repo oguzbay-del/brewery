@@ -341,7 +341,7 @@ function LotsView({ workspaceId, labels }: { workspaceId: string; labels: Invent
           {labels.limit}
           <Input name="limit" type="number" min="1" max="200" defaultValue="50" required />
         </Label>
-        <Button variant="primary" type="submit">
+        <Button variant="secondary" type="submit">
           {labels.apply}
         </Button>
       </Form>
@@ -604,7 +604,7 @@ function IngredientsView({
           {labels.limit}
           <Input name="limit" type="number" min="1" max="200" defaultValue="50" required />
         </Label>
-        <Button variant="primary" type="submit">
+        <Button variant="secondary" type="submit">
           {labels.apply}
         </Button>
       </Form>

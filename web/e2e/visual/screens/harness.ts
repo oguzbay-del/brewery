@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, type TestInfo } from '@playwright/test';
 import { collectGeometryFindings } from '../geometry';
+import { extraPrimaryActions } from '../primary-actions';
 import { contractViolations } from './contract';
 import { textOf, type Locale, type Text } from './text';
 
@@ -261,6 +262,9 @@ export interface Finding {
   cells: string[];
 }
 
+/** More than one primary action on the screen. This finding fails the report. */
+export const ONE_PRIMARY_RULE = 'one-primary-action';
+
 async function analyze(page: Page): Promise<{ rule: string; element: string }[]> {
   const geometry = await collectGeometryFindings(page);
   const axe = await new AxeBuilder({ page })
@@ -281,6 +285,7 @@ async function analyze(page: Page): Promise<{ rule: string; element: string }[]>
         return [`${element.tagName.toLowerCase()}.${element.className} "${name}"`];
       }),
     );
+  const primaries = await extraPrimaryActions(page);
   return [
     ...geometry.findings.map((finding) => ({
       rule: `geometry/${finding.category}`,
@@ -293,10 +298,11 @@ async function analyze(page: Page): Promise<{ rule: string; element: string }[]>
       })),
     ),
     ...lowTargets.map((element) => ({ rule: 'tap-target-44px', element })),
+    ...primaries.map((element) => ({ rule: ONE_PRIMARY_RULE, element })),
   ];
 }
 
-/** Geometry, axe and tap targets on each width and theme. Findings are a report, not a failure. */
+/** Geometry, axe, tap targets and primary actions on each width and theme. */
 export async function reportCells(
   page: Page,
   testInfo: TestInfo,

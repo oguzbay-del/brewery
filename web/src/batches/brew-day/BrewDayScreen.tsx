@@ -338,7 +338,7 @@ export function BrewDayScreen({
                     </DescList>
                     {focusedAction && canWrite && (
                       <Button
-                        variant="secondary"
+                        variant="primary"
                         type="button"
                         isDisabled={pendingAction?.generation === screenGeneration}
                         aria-busy={

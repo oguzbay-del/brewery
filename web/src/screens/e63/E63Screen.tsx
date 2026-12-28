@@ -142,6 +142,8 @@ export function E63Screen(props: E63ScreenProps) {
             <Heading level={2}>{props.requests.title}</Heading>
             {props.requests.open && (
               <Button
+                // An open form or thread has the main action of the screen.
+                variant={props.draft || props.thread?.reply ? 'secondary' : 'primary'}
                 onPress={props.requests.open.onPress}
                 isDisabled={props.requests.open.disabled}
               >
@@ -243,6 +245,7 @@ export function E63Screen(props: E63ScreenProps) {
               <div className="e63-actions">
                 {props.thread.reply && (
                   <Button
+                    variant={props.draft ? 'secondary' : 'primary'}
                     onPress={props.thread.reply.submit.onPress}
                     isDisabled={props.thread.reply.submit.disabled}
                   >
