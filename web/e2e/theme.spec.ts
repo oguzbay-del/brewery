@@ -33,6 +33,7 @@ test.beforeEach(async ({ page }) => {
 
 test('theme and skip link work', async ({ page }) => {
   await page.goto('/');
+  await page.getByRole('button', { name: 'Profile and preferences' }).click();
   const theme = page.getByRole('button', { name: /Theme$/ });
   const html = page.locator('html');
   await expect(theme).toBeVisible();
@@ -50,6 +51,9 @@ test('theme and skip link work', async ({ page }) => {
 
   await choose('Light');
   await expect(html).toHaveAttribute('data-theme', 'light');
+
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
 
   const skip = page.getByRole('link', { name: 'Skip to content' });
   await skip.focus();
