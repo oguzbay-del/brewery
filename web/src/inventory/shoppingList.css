@@ -1,3 +1,57 @@
+.shopping-list {
+  display: grid;
+  gap: var(--space-3);
+  min-inline-size: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--sep);
+  border-radius: var(--radius-md);
+  background: var(--card);
+  color: var(--label);
+  overflow-wrap: anywhere;
+}
+
+.shopping-list h2,
+.shopping-list p,
+.shopping-list ul {
+  margin: 0;
+  padding: 0;
+}
+
+.shopping-list h2 {
+  font-size: var(--t-title-3-size);
+  line-height: var(--t-title-3-line);
+  font-weight: var(--t-title-3-weight);
+}
+
+.shopping-list ul {
+  list-style: none;
+}
+
+.shopping-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  min-block-size: var(--control-height);
+  padding-block: var(--space-2);
+  border-block-start: 1px solid var(--sep);
+}
+
+.shopping-list__item {
+  flex: 1 1 12rem;
+  min-inline-size: 0;
+}
+
+.shopping-list li[data-checked] .shopping-list__item {
+  color: var(--label2);
+}
+
+.shopping-list__pages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
 .shopping-list button {
   min-block-size: var(--control-height);
   min-inline-size: var(--tap-min);

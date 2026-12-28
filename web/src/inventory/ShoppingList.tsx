@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ApiError } from '../api/errors';
+import { StatusBadge } from '../kit/StatusBadge/StatusBadge';
 import { listShoppingItems, updateShoppingItem, type ShoppingPage } from './shoppingListApi';
 import './shoppingList.css';
 
@@ -106,9 +107,14 @@ function ShoppingListContent({
           ) : (
             <ul>
               {current.page.items.map((item) => (
-                <li key={item.id}>
-                  {item.ingredient_name}: {item.quantity} {item.unit} —{' '}
-                  {item.checked ? labels.checked : labels.unchecked}{' '}
+                <li key={item.id} data-checked={item.checked || undefined}>
+                  <span className="shopping-list__item">
+                    {item.ingredient_name}: {item.quantity} {item.unit}
+                  </span>
+                  <StatusBadge
+                    tone={item.checked ? 'success' : 'neutral'}
+                    label={item.checked ? labels.checked : labels.unchecked}
+                  />
                   {canEdit && labels.toggleChecked && labels.toggleUnchecked && (
                     <button
                       type="button"
@@ -123,28 +129,32 @@ function ShoppingListContent({
               ))}
             </ul>
           )}
-          <button
-            type="button"
-            disabled={history.length === 0}
-            onClick={() => {
-              setCursor(history[history.length - 1]);
-              setHistory(history.slice(0, -1));
-            }}
-          >
-            {labels.previous}
-          </button>
-          <button
-            type="button"
-            disabled={!safeNext}
-            onClick={() => {
-              if (safeNext) {
-                setHistory([...history, cursor]);
-                setCursor(safeNext);
-              }
-            }}
-          >
-            {labels.next}
-          </button>
+          {(history.length > 0 || safeNext) && (
+            <div className="shopping-list__pages">
+              <button
+                type="button"
+                disabled={history.length === 0}
+                onClick={() => {
+                  setCursor(history[history.length - 1]);
+                  setHistory(history.slice(0, -1));
+                }}
+              >
+                {labels.previous}
+              </button>
+              <button
+                type="button"
+                disabled={!safeNext}
+                onClick={() => {
+                  if (safeNext) {
+                    setHistory([...history, cursor]);
+                    setCursor(safeNext);
+                  }
+                }}
+              >
+                {labels.next}
+              </button>
+            </div>
+          )}
         </>
       )}
     </section>

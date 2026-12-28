@@ -208,7 +208,7 @@ function HomeRoute({ title }: { title: string }) {
   const workspace = useWorkspace();
   if (workspace.status === 'empty') return <WorkspaceStatus />;
   return (
-    <section aria-labelledby="app-route-heading">
+    <section className="app-shell__home" aria-labelledby="app-route-heading">
       <SignedOutRedirect />
       <RouteHeader title={title} route="/" />
       <ModuleNotice />
