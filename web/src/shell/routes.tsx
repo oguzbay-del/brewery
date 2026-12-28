@@ -10,6 +10,7 @@ import { AgentInbox } from '../agent/AgentInbox';
 import { matchConsentHash } from '../consent/link';
 import { StockRoute } from '../inventory/StockRoute';
 import { ModuleGate, ModuleNotice } from '../modules/ModuleGate';
+import { DisplaySettings } from '../settings/DisplaySettings';
 import { useModuleAccess } from '../modules/ModulesProvider';
 import { useWorkspace } from '../workspace/useWorkspace';
 import { matchWp01Route, Wp01RouteContent } from '../screen-delivery/wp01/routes';
@@ -330,6 +331,7 @@ function RouteSwitch({ labels }: { labels: ShellLabels }) {
                 <Lazy>
                   <UnitSettings />
                 </Lazy>
+                <DisplaySettings />
                 <SettingsList />
               </>
             )}

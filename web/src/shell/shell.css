@@ -181,18 +181,26 @@
   line-height: var(--t-large-title-line);
 }
 
+/* One grouped list: the rows share a card and a separator. */
 .app-shell__settings-list {
-  display: grid;
-  gap: var(--space-1);
   margin: 0;
   padding: 0;
+  border: 1px solid var(--sep);
+  border-radius: var(--radius-md);
+  background: var(--card);
   list-style: none;
 }
 
+.app-shell__settings-list li + li {
+  border-block-start: 1px solid var(--sep);
+}
+
 .app-shell__settings-list a {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   min-block-size: var(--tap-min);
+  padding-inline: var(--space-3);
+  overflow-wrap: anywhere;
 }
 
 .app-shell__navigation a {
