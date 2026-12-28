@@ -140,7 +140,7 @@ describe('SCREEN_ROUTES consistency', () => {
   });
 
   it('uses only known module ids', () => {
-    const known = new Set<string | null>([...Object.values(ROUTE_MODULES), 'team']);
+    const known = new Set<string | null>([...Object.values(ROUTE_MODULES), 'team', 'cost_reports']);
     for (const route of SCREEN_ROUTES) expect(known.has(route.moduleId)).toBe(true);
   });
 });

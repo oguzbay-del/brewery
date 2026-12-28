@@ -25,6 +25,7 @@ export type ScreenRouteId =
   | 'E08'
   | 'E09'
   | 'E09P'
+  | 'E26C'
   | 'E12'
   | 'E14'
   | 'E16'
@@ -100,6 +101,8 @@ export const SCREEN_ROUTES: readonly ScreenRoute[] = [
   { key: 'E09', pattern: '/production', moduleId: 'production' },
   // The tank plan is a part of E09 (concept panel `pane-pr`) with its own route.
   { key: 'E09P', pattern: '/production/plan', moduleId: 'production' },
+  // Batch cost analysis is a part of the cost reports (E26) with its own route.
+  { key: 'E26C', pattern: '/production/costs', moduleId: 'cost_reports' },
   { key: 'E36', pattern: '/search', moduleId: 'core' },
   { key: 'E38', pattern: '/style-guides/compare', moduleId: 'core' },
   { key: 'E27', pattern: '/fermentation-profiles', moduleId: 'core' },
@@ -216,6 +219,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
       screen('E22', 'ui.nav.cip', { mode: 'business' }),
       screen('E25', 'ui.nav.yeast', { mode: 'business' }),
       screen('E26', 'ui.nav.reports', { mode: 'business', permission: 'reports.export' }),
+      screen('E26C', 'ui.nav.batch_costs', { mode: 'business', permission: 'cost.view' }),
     ],
   },
   {

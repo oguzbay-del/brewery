@@ -1152,6 +1152,196 @@
         ],
         "type": "object"
       },
+      "BatchCostItem": {
+        "description": "One batch of the report.",
+        "properties": {
+          "baseline_per_l": {
+            "description": "Median litre cost of the recipe; `null` below 3 complete batches.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "batch_id": {
+            "description": "The batch.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "code": {
+            "description": "Batch number.",
+            "type": "string"
+          },
+          "cost_per_l": {
+            "description": "Cost per litre, decimal text with 3 decimals.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "date": {
+            "description": "Day of completion in the workspace time zone.",
+            "format": "date",
+            "type": "string"
+          },
+          "deviation_pct": {
+            "description": "Deviation from the median, percent with 1 decimal.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "estimated": {
+            "description": "True when a lot without a unit cost uses the last purchase price.",
+            "type": "boolean"
+          },
+          "name": {
+            "description": "Name of the batch.",
+            "type": "string"
+          },
+          "outlier": {
+            "description": "The deviation is at or above `threshold_pct`.",
+            "type": "boolean"
+          },
+          "packaged": {
+            "description": "True when `volume_l` is the packaged volume, false for the actual batch volume.",
+            "type": "boolean"
+          },
+          "recipe_id": {
+            "description": "The recipe.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "recipe_name": {
+            "description": "Name of the recipe.",
+            "type": "string"
+          },
+          "status": {
+            "description": "`ok`, `incomplete` (a price is missing), `no_price`, `no_consumption` (no stock\ndeduction) or `no_volume`.",
+            "type": "string"
+          },
+          "total_cost": {
+            "description": "Ingredient cost, decimal text with 2 decimals.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "volume_l": {
+            "description": "Divisor of the litre cost, L.",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "batch_id",
+          "code",
+          "name",
+          "recipe_id",
+          "recipe_name",
+          "date",
+          "status",
+          "packaged",
+          "outlier",
+          "estimated"
+        ],
+        "type": "object"
+      },
+      "BatchCostRecipe": {
+        "description": "A recipe that has completed batches in the range.",
+        "properties": {
+          "id": {
+            "description": "The recipe.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "description": "Name of the recipe.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "type": "object"
+      },
+      "BatchCostSummary": {
+        "description": "The batch cost report.",
+        "properties": {
+          "batches": {
+            "description": "The batches, oldest first.",
+            "items": {
+              "$ref": "#/components/schemas/BatchCostItem"
+            },
+            "type": "array"
+          },
+          "cost_per_l": {
+            "description": "`total_cost / volume_l`.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "currency": {
+            "description": "ISO 4217 currency of the money values; `null` when no lot has a price.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "from": {
+            "description": "First day of the range.",
+            "format": "date",
+            "type": "string"
+          },
+          "recipes": {
+            "description": "The recipes of the range (also with a recipe filter).",
+            "items": {
+              "$ref": "#/components/schemas/BatchCostRecipe"
+            },
+            "type": "array"
+          },
+          "threshold_pct": {
+            "description": "Deviation from the recipe median that marks a batch, percent.",
+            "type": "string"
+          },
+          "to": {
+            "description": "Last day of the range.",
+            "format": "date",
+            "type": "string"
+          },
+          "total_cost": {
+            "description": "Total cost of the complete batches.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "truncated": {
+            "description": "True when the range has more batches than one report reads; the oldest are not here.",
+            "type": "boolean"
+          },
+          "volume_l": {
+            "description": "Litres of the complete batches.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "threshold_pct",
+          "recipes",
+          "batches",
+          "truncated"
+        ],
+        "type": "object"
+      },
       "BatchDeviation": {
         "description": "A deviation record of a batch.",
         "properties": {
@@ -32172,6 +32362,349 @@
         "x-concurrency": "none",
         "x-module": "core",
         "x-permission": "workspace.manage"
+      }
+    },
+    "/v1/workspaces/{workspace_id}/batch-costs": {
+      "get": {
+        "operationId": "batch_cost_report",
+        "parameters": [
+          {
+            "description": "Workspace",
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "First day of completion",
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Last day of completion",
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only this recipe",
+            "in": "query",
+            "name": "recipe_id",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "batches": [
+                    {
+                      "baseline_per_l": "1.100",
+                      "batch_id": "0192f1c07a3b7000800000000000000b",
+                      "code": "B-12",
+                      "cost_per_l": "1.500",
+                      "date": "2026-12-01",
+                      "deviation_pct": "36.4",
+                      "estimated": false,
+                      "name": "",
+                      "outlier": true,
+                      "packaged": true,
+                      "recipe_id": "0192f1c07a3b7000800000000000000a",
+                      "recipe_name": "Pale Ale",
+                      "status": "ok",
+                      "total_cost": "30.00",
+                      "volume_l": 20.0
+                    }
+                  ],
+                  "cost_per_l": "1.200",
+                  "currency": "USD",
+                  "from": "2025-12-28",
+                  "recipes": [
+                    {
+                      "id": "0192f1c07a3b7000800000000000000a",
+                      "name": "Pale Ale"
+                    }
+                  ],
+                  "threshold_pct": "15",
+                  "to": "2026-12-28",
+                  "total_cost": "72.00",
+                  "truncated": false,
+                  "volume_l": "60"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/BatchCostSummary"
+                }
+              }
+            },
+            "description": "Actual ingredient cost of the completed batches (spec 08 §1.5). Needs `recipe.view` and `cost.view`. Money values are decimal text"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "unauthenticated": {
+                    "summary": "Unauthenticated",
+                    "value": {
+                      "code": "unauthenticated",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 401,
+                      "title": "Unauthenticated",
+                      "type": "/errors/unauthenticated"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Unauthenticated"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "entitlement_required": {
+                    "summary": "Subscription required",
+                    "value": {
+                      "code": "entitlement_required",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 403,
+                      "title": "Subscription required",
+                      "type": "/errors/entitlement_required"
+                    }
+                  },
+                  "forbidden": {
+                    "summary": "Forbidden",
+                    "value": {
+                      "code": "forbidden",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 403,
+                      "title": "Forbidden",
+                      "type": "/errors/forbidden"
+                    }
+                  },
+                  "module_disabled": {
+                    "summary": "Module disabled",
+                    "value": {
+                      "code": "module_disabled",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 403,
+                      "title": "Module disabled",
+                      "type": "/errors/module_disabled"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Forbidden; Module disabled; Subscription required"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "not_found": {
+                    "summary": "Not found",
+                    "value": {
+                      "code": "not_found",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 404,
+                      "title": "Not found",
+                      "type": "/errors/not_found"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "calculation_failed": {
+                    "summary": "Calculation failed",
+                    "value": {
+                      "code": "calculation_failed",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 422,
+                      "title": "Calculation failed",
+                      "type": "/errors/calculation_failed"
+                    }
+                  },
+                  "validation_failed": {
+                    "summary": "Validation failed",
+                    "value": {
+                      "code": "validation_failed",
+                      "errors": [
+                        {
+                          "code": "out_of_range",
+                          "field": "/fermentables/0/amount_kg",
+                          "params": {
+                            "max": 1000,
+                            "min": 0
+                          }
+                        }
+                      ],
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 422,
+                      "title": "Validation failed",
+                      "type": "/errors/validation_failed"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Validation failed; Calculation failed"
+          },
+          "426": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "upgrade_required": {
+                    "summary": "Upgrade required",
+                    "value": {
+                      "code": "upgrade_required",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 426,
+                      "title": "Upgrade required",
+                      "type": "/errors/upgrade_required"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Upgrade required"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "rate_limited": {
+                    "summary": "Rate limited",
+                    "value": {
+                      "code": "rate_limited",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 429,
+                      "title": "Rate limited",
+                      "type": "/errors/rate_limited"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Rate limited",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying",
+                "schema": {
+                  "minimum": 0,
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "internal": {
+                    "summary": "Internal error",
+                    "value": {
+                      "code": "internal",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 500,
+                      "title": "Internal error",
+                      "type": "/errors/internal"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Internal error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "unavailable": {
+                    "summary": "Service unavailable",
+                    "value": {
+                      "code": "unavailable",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 503,
+                      "title": "Service unavailable",
+                      "type": "/errors/unavailable"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Service unavailable",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying",
+                "schema": {
+                  "minimum": 0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Reports the litre cost of the completed batches and the batches far from their recipe median.",
+        "tags": [
+          "batches"
+        ],
+        "x-concurrency": "none",
+        "x-module": "cost_reports",
+        "x-permission": "cost.view"
       }
     },
     "/v1/workspaces/{workspace_id}/batches": {

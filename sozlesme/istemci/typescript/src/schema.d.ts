@@ -1001,6 +1001,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/workspaces/{workspace_id}/batch-costs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Reports the litre cost of the completed batches and the batches far from their recipe median. */
+        get: operations["batch_cost_report"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/workspaces/{workspace_id}/batches": {
         parameters: {
             query?: never;
@@ -5175,6 +5192,93 @@ export interface components {
              * @description Record version (`ETag`).
              */
             version: number;
+        };
+        /** @description One batch of the report. */
+        BatchCostItem: {
+            /** @description Median litre cost of the recipe; `null` below 3 complete batches. */
+            baseline_per_l?: string | null;
+            /**
+             * Format: uuid
+             * @description The batch.
+             */
+            batch_id: string;
+            /** @description Batch number. */
+            code: string;
+            /** @description Cost per litre, decimal text with 3 decimals. */
+            cost_per_l?: string | null;
+            /**
+             * Format: date
+             * @description Day of completion in the workspace time zone.
+             */
+            date: string;
+            /** @description Deviation from the median, percent with 1 decimal. */
+            deviation_pct?: string | null;
+            /** @description True when a lot without a unit cost uses the last purchase price. */
+            estimated: boolean;
+            /** @description Name of the batch. */
+            name: string;
+            /** @description The deviation is at or above `threshold_pct`. */
+            outlier: boolean;
+            /** @description True when `volume_l` is the packaged volume, false for the actual batch volume. */
+            packaged: boolean;
+            /**
+             * Format: uuid
+             * @description The recipe.
+             */
+            recipe_id: string;
+            /** @description Name of the recipe. */
+            recipe_name: string;
+            /**
+             * @description `ok`, `incomplete` (a price is missing), `no_price`, `no_consumption` (no stock
+             *     deduction) or `no_volume`.
+             */
+            status: string;
+            /** @description Ingredient cost, decimal text with 2 decimals. */
+            total_cost?: string | null;
+            /**
+             * Format: double
+             * @description Divisor of the litre cost, L.
+             */
+            volume_l?: number | null;
+        };
+        /** @description A recipe that has completed batches in the range. */
+        BatchCostRecipe: {
+            /**
+             * Format: uuid
+             * @description The recipe.
+             */
+            id: string;
+            /** @description Name of the recipe. */
+            name: string;
+        };
+        /** @description The batch cost report. */
+        BatchCostSummary: {
+            /** @description The batches, oldest first. */
+            batches: components["schemas"]["BatchCostItem"][];
+            /** @description `total_cost / volume_l`. */
+            cost_per_l?: string | null;
+            /** @description ISO 4217 currency of the money values; `null` when no lot has a price. */
+            currency?: string | null;
+            /**
+             * Format: date
+             * @description First day of the range.
+             */
+            from: string;
+            /** @description The recipes of the range (also with a recipe filter). */
+            recipes: components["schemas"]["BatchCostRecipe"][];
+            /** @description Deviation from the recipe median that marks a batch, percent. */
+            threshold_pct: string;
+            /**
+             * Format: date
+             * @description Last day of the range.
+             */
+            to: string;
+            /** @description Total cost of the complete batches. */
+            total_cost?: string | null;
+            /** @description True when the range has more batches than one report reads; the oldest are not here. */
+            truncated: boolean;
+            /** @description Litres of the complete batches. */
+            volume_l?: string | null;
         };
         /** @description A deviation record of a batch. */
         BatchDeviation: {
@@ -19432,6 +19536,149 @@ export interface operations {
             };
             /** @description Not found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    batch_cost_report: {
+        parameters: {
+            query?: {
+                /** @description First day of completion */
+                from?: string;
+                /** @description Last day of completion */
+                to?: string;
+                /** @description Only this recipe */
+                recipe_id?: string;
+            };
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Actual ingredient cost of the completed batches (spec 08 §1.5). Needs `recipe.view` and `cost.view`. Money values are decimal text */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "batches": [
+                     *         {
+                     *           "baseline_per_l": "1.100",
+                     *           "batch_id": "0192f1c07a3b7000800000000000000b",
+                     *           "code": "B-12",
+                     *           "cost_per_l": "1.500",
+                     *           "date": "2026-12-01",
+                     *           "deviation_pct": "36.4",
+                     *           "estimated": false,
+                     *           "name": "",
+                     *           "outlier": true,
+                     *           "packaged": true,
+                     *           "recipe_id": "0192f1c07a3b7000800000000000000a",
+                     *           "recipe_name": "Pale Ale",
+                     *           "status": "ok",
+                     *           "total_cost": "30.00",
+                     *           "volume_l": 20
+                     *         }
+                     *       ],
+                     *       "cost_per_l": "1.200",
+                     *       "currency": "USD",
+                     *       "from": "2025-12-28",
+                     *       "recipes": [
+                     *         {
+                     *           "id": "0192f1c07a3b7000800000000000000a",
+                     *           "name": "Pale Ale"
+                     *         }
+                     *       ],
+                     *       "threshold_pct": "15",
+                     *       "to": "2026-12-28",
+                     *       "total_cost": "72.00",
+                     *       "truncated": false,
+                     *       "volume_l": "60"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["BatchCostSummary"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden; Module disabled; Subscription required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed; Calculation failed */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

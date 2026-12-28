@@ -67,6 +67,20 @@ birim     = toplam / ambalaj birimi sayısı
 - Rapor ayrıca "kayıp maliyeti" gösterir: `(şıra hacmi − ambalajlanan hacim) · şıra litre maliyeti`.
 - İşçilik ve genel gider ERP kapsamında olduğu için **yoktur**. İstenirse "parti başı sabit gider" diye tek bir elle girilen kalem eklenebilir.
 
+### 1.5 Parti maliyeti raporu ve sapan parti [tasarım]
+
+```
+ortalama  = Σ toplam / Σ ambalajlanan hacim                 (3 ondalık, ROUND_HALF_UP)
+taban     = aynı tarifin partilerinin litre maliyeti medyanı (en az 3 parti; 3 ondalık)
+sapma %   = (litre − taban) · 100 / taban                   (1 ondalık, ROUND_HALF_UP)
+sapan     = |sapma %| ≥ 15
+```
+
+- Gerçek maliyet (§1.2) kullanılır: stok defterindeki tüketim.
+- Bir malzemenin fiyatı yoksa parti ortalamaya ve tabana girmez; "eksik fiyat" diye gösterilir.
+- Çift sayıda partide medyan, ortadaki iki değerin ortalamasıdır.
+- Farklı tarifler birbiriyle karşılaştırılmaz.
+
 ---
 
 ## 2. Harmanlama
