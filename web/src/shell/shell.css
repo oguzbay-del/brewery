@@ -15,23 +15,10 @@
       clamp(var(--sidebar-min), calc(100% - var(--content-min)), var(--sidebar-ideal))
       minmax(var(--content-min), 1fr);
   }
-}
 
-@media (min-width: 1060px) {
-  .app-shell {
-    grid-template-areas: 'header header header' 'sidebar content inspector';
-    grid-template-columns:
-      clamp(
-        var(--sidebar-min),
-        calc(100% - var(--content-min) - var(--inspector-min)),
-        var(--sidebar-ideal)
-      )
-      minmax(var(--content-min), 1fr)
-      clamp(
-        var(--inspector-min),
-        calc(100% - var(--sidebar-ideal) - var(--content-min)),
-        var(--inspector-ideal)
-      );
+  .app-shell[data-sidebar='collapsed'] {
+    grid-template-areas: 'header' 'content';
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -82,11 +69,32 @@
   flex: 1 1 15rem;
 }
 
+.app-shell__start {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/*
+ * The menu is dark in all themes: the column, and the drawer on a narrow screen. The side
+ * tokens replace the page tokens inside it, so links, the close button and focus rings follow.
+ */
+.app-shell__sidebar,
+.kit-dialog-modal:has(.app-shell__navigation) {
+  --card: var(--side-bg);
+  --label: var(--side-label);
+  --label2: var(--side-label2);
+  --sep: var(--side-sep);
+  --fill: var(--side-sep);
+  --tint: var(--side-label);
+  --blue: var(--side-label);
+  background: var(--card);
+  color: var(--label);
+}
+
 .app-shell__sidebar {
   grid-area: sidebar;
-  padding: var(--space-4);
-  border-inline-end: 1px solid var(--sep);
-  background: var(--card);
+  padding: var(--space-4) var(--space-3);
 }
 
 .app-shell__navigation {
@@ -97,6 +105,11 @@
 .app-shell__nav-group {
   display: grid;
   gap: var(--space-1);
+}
+
+.app-shell__nav-group + .app-shell__nav-group {
+  padding-block-start: var(--space-3);
+  border-block-start: 1px solid var(--sep);
 }
 
 .app-shell__nav-heading {
@@ -138,21 +151,6 @@
   min-block-size: var(--tap-min);
 }
 
-.app-shell > .kit-inspector-panel {
-  grid-area: inspector;
-  border-inline-start: 1px solid var(--sep);
-}
-
-.app-shell__inspector-context {
-  display: grid;
-  gap: var(--space-1);
-  margin: 0;
-}
-
-.app-shell__inspector-context > span {
-  color: var(--label2);
-}
-
 .app-shell__navigation a {
   display: flex;
   flex-wrap: wrap;
@@ -165,9 +163,19 @@
   text-decoration: none;
 }
 
+.app-shell__navigation a:hover {
+  background: var(--sep);
+  color: var(--label);
+}
+
 .app-shell__navigation a[aria-current='page'] {
-  background: var(--tint-soft);
-  color: var(--tint);
+  background: var(--tint-fill);
+  color: var(--tint-ink);
+  font-weight: var(--t-headline-weight);
+}
+
+.app-shell__navigation a[aria-current='page'] :is(.app-shell__nav-mark, .app-shell__nav-shortcut) {
+  color: inherit;
 }
 
 .app-shell__theme-control,

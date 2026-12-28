@@ -18,16 +18,8 @@ vi.mock('../kit/Dialog/Dialog', () => ({
   Dialog: ({ children }: { children?: ReactNode }) => children ?? null,
 }));
 
-vi.mock('../kit/InspectorPanel/InspectorPanel', () => ({
-  InspectorPanel: ({ children }: { children?: ReactNode }) => children ?? null,
-}));
-
 vi.mock('../kit/Toolbar/Toolbar', () => ({
   Toolbar: () => null,
-}));
-
-vi.mock('../modules/ModulesProvider', () => ({
-  useModuleAccess: () => 'on',
 }));
 
 vi.mock('./BrandSymbol', () => ({
@@ -56,13 +48,11 @@ vi.mock('./navigation', () => ({
       ],
     },
   ],
-  ROUTE_MODULES: {},
   screenHash: (key: string) => `#/screen/${key}`,
 }));
 
 vi.mock('./routes', () => ({
   useHashLocation: () => ({ kind: 'route', route: '/' }),
-  useHashRoute: () => '/',
 }));
 
 vi.mock('./ThemeProvider', () => ({

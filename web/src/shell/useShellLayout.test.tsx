@@ -30,27 +30,20 @@ function mockViewport(initialWidth: number) {
 }
 
 describe('useShellLayout', () => {
-  it('matches the breakpoint tokens in the hook', () => {
+  it('matches the breakpoint token in the hook', () => {
     const tokens = JSON.parse(tokensSource) as {
       layout: { tokens: { name: string; value: string }[] };
     };
     const sidebar = tokens.layout.tokens.find((entry) => entry.name === 'bp-sidebar');
     expect(sidebar).toBeDefined();
     expect(SHELL_MEDIA.sidebar).toBe(`(min-width: ${sidebar?.value})`);
-    const inspector = tokens.layout.tokens.find((entry) => entry.name === 'bp-inspector');
-    expect(inspector).toBeDefined();
-    expect(SHELL_MEDIA.inspector).toBe(`(min-width: ${inspector?.value})`);
   });
 
-  it('updates at both boundaries and removes subscriptions on unmount', () => {
+  it('updates at the boundary and removes subscriptions on unmount', () => {
     const viewport = mockViewport(739);
     const { result, unmount } = renderHook(useShellLayout);
     expect(result.current).toBe('compact');
     viewport.resize(740);
-    expect(result.current).toBe('medium');
-    viewport.resize(1059);
-    expect(result.current).toBe('medium');
-    viewport.resize(1060);
     expect(result.current).toBe('wide');
     viewport.resize(739);
     expect(result.current).toBe('compact');
