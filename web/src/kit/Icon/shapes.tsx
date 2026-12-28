@@ -6,6 +6,42 @@
  */
 import type { ReactNode } from 'react';
 
+// GRISTORA drawing, for the tank and fermenter meanings.
+const FERMENTER = (
+  <>
+    <path d="M6 6a6 3 0 0 1 12 0v7l-4.5 6h-3L6 13z" />
+    <path d="M6 13h12" />
+    <path d="M12 19v3" />
+    <path d="M6 13v9" />
+    <path d="M18 13v9" />
+  </>
+);
+
+// Lucide: barrel, for the keg and container meanings.
+const BARREL = (
+  <>
+    <path d="M10.5 2a34.5 34.5 0 0 0 0 20" />
+    <path d="M13.5 2a34.5 34.5 0 0 1 0 20" />
+    <path d="M4.67 17h14.67" />
+    <path d="M4.67 7h14.67" />
+    <path d="M6.23 3.06a19 19 0 0 0 0 17.88A2 2 0 0 0 8 22h8a2 2 0 0 0 1.77-1.06 19 19 0 0 0 0-17.88A2 2 0 0 0 16 2H8a2 2 0 0 0-1.77 1.06" />
+  </>
+);
+
+// GRISTORA drawing, for the CIP and cleaning meanings.
+const CIP = (
+  <>
+    <path d="M5 22V6c0-2 3-3 7-3s7 1 7 3v16" />
+    <path d="M12 3v5" />
+    <circle cx="12" cy="10.5" r="2.5" />
+    <path d="m8.5 14-1 1.5" />
+    <path d="M12 15.5V17" />
+    <path d="m15.5 14 1 1.5" />
+    <path d="M8.5 19.5h.01" />
+    <path d="M15.5 19.5h.01" />
+  </>
+);
+
 /**
  * The names say what the icon means in GRISTORA, not what it looks like, so a drawing can
  * change without a change in the screens. The comment above each entry gives the source.
@@ -18,23 +54,26 @@ export const ICON_SHAPES = {
       <path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
     </>
   ),
-  // Lucide: list-checks
+  // Lucide: sun
   today: (
     <>
-      <path d="M13 5h8" />
-      <path d="M13 12h8" />
-      <path d="M13 19h8" />
-      <path d="m3 17 2 2 4-4" />
-      <path d="m3 7 2 2 4-4" />
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 2v2" />
+      <path d="M12 20v2" />
+      <path d="m4.93 4.93 1.41 1.41" />
+      <path d="m17.66 17.66 1.41 1.41" />
+      <path d="M2 12h2" />
+      <path d="M20 12h2" />
+      <path d="m6.34 17.66-1.41 1.41" />
+      <path d="m19.07 4.93-1.41 1.41" />
     </>
   ),
-  // Lucide: layout-dashboard
+  // Lucide: layout-template
   layout: (
     <>
-      <rect width="7" height="9" x="3" y="3" rx="1" />
-      <rect width="7" height="5" x="14" y="3" rx="1" />
-      <rect width="7" height="9" x="14" y="12" rx="1" />
-      <rect width="7" height="5" x="3" y="16" rx="1" />
+      <rect width="18" height="7" x="3" y="3" rx="1" />
+      <rect width="9" height="7" x="3" y="14" rx="1" />
+      <rect width="5" height="7" x="16" y="14" rx="1" />
     </>
   ),
   // Lucide: search
@@ -51,19 +90,26 @@ export const ICON_SHAPES = {
       <path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11" />
     </>
   ),
-  // Lucide: book-open
+  // Lucide: notebook-text
   recipe: (
     <>
-      <path d="M12 5v16" />
-      <path d="M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z" />
+      <path d="M2 6h4" />
+      <path d="M2 10h4" />
+      <path d="M2 14h4" />
+      <path d="M2 18h4" />
+      <rect width="16" height="20" x="4" y="2" rx="2" />
+      <path d="M9.5 8h5" />
+      <path d="M9.5 12H16" />
+      <path d="M9.5 16H14" />
     </>
   ),
-  // Lucide: import
+  // Lucide: file-input
   import: (
     <>
-      <path d="M12 3v12" />
-      <path d="m8 11 4 4 4-4" />
-      <path d="M8 5H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-4" />
+      <path d="M14 2v5a1 1 0 0 0 1 1h5" />
+      <path d="M4 11V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.706.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-1" />
+      <path d="M4 15h8" />
+      <path d="m9 18 3-3-3-3" />
     </>
   ),
   // Lucide: chart-spline
@@ -80,15 +126,12 @@ export const ICON_SHAPES = {
       <path d="M12.56 6.6A11 11 0 0 0 14 3.02c.5 2.5 2 4.9 4 6.5s3 3.5 3 5.5a6.98 6.98 0 0 1-11.91 4.97" />
     </>
   ),
-  // Lucide: package-plus
+  // Lucide: carrot
   ingredient: (
     <>
-      <path d="M12 22V12" />
-      <path d="M16 17h6" />
-      <path d="M19 14v6" />
-      <path d="M21 10.535V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.729l7 4a2 2 0 0 0 2 .001l1.675-.955" />
-      <path d="M3.29 7 12 12l8.71-5" />
-      <path d="m7.5 4.27 8.997 5.148" />
+      <path d="M15 16a1 1 0 0 0-7-7q-4 4-5.987 12.385a.5.5 0 0 0 .602.602Q11 20 15 16l-3-3" />
+      <path d="M15 9q4 4 7 0-3-4-7 0 4-4 0-7-4 3 0 7" />
+      <path d="m8 15-2.58-2.58" />
     </>
   ),
   // Lucide: beer
@@ -116,8 +159,69 @@ export const ICON_SHAPES = {
       <path d="M16 17h.01" />
     </>
   ),
-  // Lucide: calculator
+  // Lucide: wrench
   tools: (
+    <>
+      <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z" />
+    </>
+  ),
+  // Lucide: square-kanban
+  production: (
+    <>
+      <rect width="18" height="18" x="3" y="3" rx="2" />
+      <path d="M8 7v7" />
+      <path d="M12 7v4" />
+      <path d="M16 7v9" />
+    </>
+  ),
+  // GRISTORA drawing
+  'tank-plan': FERMENTER,
+  // Lucide: tablet
+  operator: (
+    <>
+      <rect width="16" height="20" x="4" y="2" rx="2" ry="2" />
+      <line x1="12" x2="12.01" y1="18" y2="18" />
+    </>
+  ),
+  // Lucide: badge-check
+  approvals: (
+    <>
+      <path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76" />
+      <path d="m16 9-5.5 5.5L8 12" />
+    </>
+  ),
+  // Lucide: barrel
+  container: BARREL,
+  // Lucide: arrow-right-left
+  'tank-moves': (
+    <>
+      <path d="m16 3 4 4-4 4" />
+      <path d="M20 7H4" />
+      <path d="m8 21-4-4 4-4" />
+      <path d="M4 17h16" />
+    </>
+  ),
+  // Lucide: clipboard-check
+  'tank-tour': (
+    <>
+      <rect width="8" height="4" x="8" y="2" rx="1" ry="1" />
+      <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
+      <path d="m9 14 2 2 4-4" />
+    </>
+  ),
+  // GRISTORA drawing
+  cleaning: CIP,
+  // Lucide: chart-column
+  reports: (
+    <>
+      <path d="M3 3v16a2 2 0 0 0 2 2h16" />
+      <path d="M18 17V9" />
+      <path d="M13 17V5" />
+      <path d="M8 17v-3" />
+    </>
+  ),
+  // Lucide: calculator
+  costs: (
     <>
       <rect width="16" height="20" x="4" y="2" rx="2" />
       <line x1="8" x2="16" y1="6" y2="6" />
@@ -131,102 +235,21 @@ export const ICON_SHAPES = {
       <path d="M8 18h.01" />
     </>
   ),
-  // Lucide: layout-grid
-  production: (
-    <>
-      <rect width="7" height="7" x="3" y="3" rx="1" />
-      <rect width="7" height="7" x="14" y="3" rx="1" />
-      <rect width="7" height="7" x="14" y="14" rx="1" />
-      <rect width="7" height="7" x="3" y="14" rx="1" />
-    </>
-  ),
-  // Lucide: chart-gantt
-  'tank-plan': (
-    <>
-      <path d="M10 6h8" />
-      <path d="M12 16h6" />
-      <path d="M3 3v16a2 2 0 0 0 2 2h16" />
-      <path d="M8 11h7" />
-    </>
-  ),
-  // Lucide: hard-hat
-  operator: (
-    <>
-      <path d="M10 10V5a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v5" />
-      <path d="M14 6a6 6 0 0 1 6 6v3" />
-      <path d="M4 15v-3a6 6 0 0 1 6-6" />
-      <rect x="2" y="15" width="20" height="4" rx="1" />
-    </>
-  ),
-  // Lucide: clipboard-check
-  approvals: (
-    <>
-      <rect width="8" height="4" x="8" y="2" rx="1" ry="1" />
-      <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
-      <path d="m9 14 2 2 4-4" />
-    </>
-  ),
-  // Lucide: barrel
-  container: (
-    <>
-      <path d="M10.5 2a34.5 34.5 0 0 0 0 20" />
-      <path d="M13.5 2a34.5 34.5 0 0 1 0 20" />
-      <path d="M4.67 17h14.67" />
-      <path d="M4.67 7h14.67" />
-      <path d="M6.23 3.06a19 19 0 0 0 0 17.88A2 2 0 0 0 8 22h8a2 2 0 0 0 1.77-1.06 19 19 0 0 0 0-17.88A2 2 0 0 0 16 2H8a2 2 0 0 0-1.77 1.06" />
-    </>
-  ),
-  // Lucide: arrow-left-right
-  'tank-moves': (
-    <>
-      <path d="M8 3 4 7l4 4" />
-      <path d="M4 7h16" />
-      <path d="m16 21 4-4-4-4" />
-      <path d="M20 17H4" />
-    </>
-  ),
-  // Lucide: route
-  'tank-tour': (
-    <>
-      <path d="M9 5h8.5a1 1 0 0 1 0 7h-11a1 1 0 0 0 0 7H15" />
-      <circle cx="18" cy="19" r="3" />
-      <circle cx="6" cy="5" r="3" />
-    </>
-  ),
-  // Lucide: brush-cleaning
-  cleaning: (
-    <>
-      <path d="m16 22-1-4" />
-      <path d="M19 14a1 1 0 0 0 1-1v-1a2 2 0 0 0-2-2h-3a1 1 0 0 1-1-1V4a2 2 0 0 0-4 0v5a1 1 0 0 1-1 1H6a2 2 0 0 0-2 2v1a1 1 0 0 0 1 1" />
-      <path d="M19 14H5l-1.973 6.767A1 1 0 0 0 4 22h16a1 1 0 0 0 .973-1.233z" />
-      <path d="m8 22 1-4" />
-    </>
-  ),
-  // Lucide: chart-column
-  reports: (
-    <>
-      <path d="M3 3v16a2 2 0 0 0 2 2h16" />
-      <path d="M18 17V9" />
-      <path d="M13 17V5" />
-      <path d="M8 17v-3" />
-    </>
-  ),
-  // Lucide: coins
-  costs: (
-    <>
-      <path d="M13.744 17.736a6 6 0 1 1-7.48-7.48" />
-      <path d="M15 6h1v4" />
-      <path d="m6.134 14.768.866-.5 2 3.464" />
-      <circle cx="16" cy="8" r="6" />
-    </>
-  ),
-  // Lucide: package
+  // Lucide: boxes
   stock: (
     <>
-      <path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z" />
-      <path d="M12 22V12" />
-      <polyline points="3.29 7 12 12 20.71 7" />
-      <path d="m7.5 4.27 9 5.15" />
+      <path d="M2.97 12.92A2 2 0 0 0 2 14.63v3.24a2 2 0 0 0 .97 1.71l3 1.8a2 2 0 0 0 2.06 0L12 19v-5.5l-5-3z" />
+      <path d="m7 16.5-4.74-2.85" />
+      <path d="m7 16.5 5-3" />
+      <path d="M7 16.5v5.17" />
+      <path d="M12 13.5V19l3.97 2.38a2 2 0 0 0 2.06 0l3-1.8a2 2 0 0 0 .97-1.71v-3.24a2 2 0 0 0-.97-1.71L17 10.5z" />
+      <path d="m17 16.5-5-3" />
+      <path d="m17 16.5 4.74-2.85" />
+      <path d="M17 16.5v5.17" />
+      <path d="M7.97 4.42A2 2 0 0 0 7 6.13v4.37l5 3 5-3V6.13a2 2 0 0 0-.97-1.71l-3-1.8a2 2 0 0 0-2.06 0z" />
+      <path d="M12 8 7.26 5.15" />
+      <path d="m12 8 4.74-2.85" />
+      <path d="M12 13.5V8" />
     </>
   ),
   // Lucide: gauge
@@ -270,40 +293,26 @@ export const ICON_SHAPES = {
     </>
   ),
   // GRISTORA drawing
-  tank: (
-    <>
-      <path d="M6 7a6 3 0 0 1 12 0v9a6 3 0 0 1-12 0z" />
-      <path d="M12 4V2" />
-      <path d="M6 11h12" />
-      <path d="M8 18.2V22" />
-      <path d="M16 18.2V22" />
-    </>
-  ),
+  tank: FERMENTER,
   // GRISTORA drawing
-  fermenter: (
-    <>
-      <path d="M6 6a6 3 0 0 1 12 0v7l-4.5 6h-3L6 13z" />
-      <path d="M6 13h12" />
-      <path d="M12 19v3" />
-      <path d="M6 13v9" />
-      <path d="M18 13v9" />
-    </>
-  ),
+  fermenter: FERMENTER,
   // GRISTORA drawing
   hydrometer: (
     <>
-      <path d="M10 10V4a2 2 0 0 1 4 0v6c1.3 1 2 2.7 2 4.5 0 3-1.5 7.5-4 7.5s-4-4.5-4-7.5c0-1.8.7-3.5 2-4.5" />
-      <path d="M8.7 17.5h6.6" />
-      <path d="M2.5 10h4" />
-      <path d="M17.5 10h4" />
+      <path d="M7 6v14a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2V6" />
+      <path d="M11 12V3a1 1 0 0 1 2 0v9" />
+      <ellipse cx="12" cy="15.5" rx="2" ry="3.5" />
+      <path d="M7 9h2" />
+      <path d="M15 9h2" />
     </>
   ),
   // GRISTORA drawing
   yeast: (
     <>
-      <circle cx="9.5" cy="14.5" r="7" />
-      <circle cx="17.25" cy="6.75" r="4" />
-      <circle cx="8.5" cy="15.5" r="2" />
+      <circle cx="10" cy="14" r="7" />
+      <circle cx="17.5" cy="6.5" r="3.5" />
+      <path d="M8 12.5h.01" />
+      <path d="M12 16.5h.01" />
     </>
   ),
   // Lucide: plus
@@ -606,43 +615,23 @@ export const ICON_SHAPES = {
   // GRISTORA drawing
   kettle: (
     <>
-      <path d="M5 10v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-9" />
-      <path d="M2 10h20" />
-      <path d="M5 13H2.5v3H5" />
-      <path d="M19 13h2.5v3H19" />
-      <path d="M9 2.5c-1 1.2 1 2.8 0 4" />
-      <path d="M15 2.5c-1 1.2 1 2.8 0 4" />
+      <path d="M5 10h14v8a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3z" />
+      <path d="M3.5 10h17" />
+      <path d="M5 14H3" />
+      <path d="M19 14h2" />
+      <path d="M9 7c-1-1.3 1-2.4 0-4" />
+      <path d="M15 7c-1-1.3 1-2.4 0-4" />
     </>
   ),
-  // GRISTORA drawing
+  // Lucide: bottle-wine
   bottle: (
     <>
-      <path d="M9.5 2h5" />
-      <path d="M10 2v5c0 2-2 2.5-2 5v8a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2v-8c0-2.5-2-3-2-5V2" />
-      <path d="M8 13.5h8" />
-      <path d="M8 18h8" />
+      <path d="M10 3a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v2a6 6 0 0 0 1.2 3.6l.6.8A6 6 0 0 1 17 13v8a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1v-8a6 6 0 0 1 1.2-3.6l.6-.8A6 6 0 0 0 10 5z" />
+      <path d="M17 13h-4a1 1 0 0 0-1 1v3a1 1 0 0 0 1 1h4" />
     </>
   ),
+  // Lucide: barrel
+  keg: BARREL,
   // GRISTORA drawing
-  keg: (
-    <>
-      <rect width="14" height="17" x="5" y="5" rx="3" />
-      <path d="M5 10h14" />
-      <path d="M5 17h14" />
-      <path d="M10 5V2.5h4V5" />
-    </>
-  ),
-  // GRISTORA drawing
-  cip: (
-    <>
-      <path d="M5 3h14v13l-4.5 5h-5L5 16z" />
-      <path d="M12 3v5" />
-      <circle cx="12" cy="9.5" r="1.5" />
-      <path d="M8 9h.01" />
-      <path d="M16 9h.01" />
-      <path d="M8.5 13h.01" />
-      <path d="M12 14.5h.01" />
-      <path d="M15.5 13h.01" />
-    </>
-  ),
+  cip: CIP,
 } as const satisfies Record<string, ReactNode>;
