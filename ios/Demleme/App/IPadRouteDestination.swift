@@ -101,6 +101,17 @@ struct IPadRouteDestination: View {
             IPadNotificationInboxRoute(service: LivePhoneE61Service(api: api, workspace: workspace))
         case .approvals:
             IPadE20ApprovalView(service: LiveIPadE20ApprovalService(api: api, workspace: workspace))
+        default:
+            otherProductionScreen(live)
+        }
+    }
+
+    /// The remaining production screens (E25–E26, E31–E32, E39, E45, E56).
+    @ViewBuilder
+    private func otherProductionScreen(_ live: AppLive) -> some View {
+        let api = live.api
+        let workspace = live.workspace
+        switch route {
         case .yeast:
             IPadE25YeastView(store: IPadE25YeastStore(service: LiveYeastHarvestService(api: api, workspace: workspace)))
         case .reports:

@@ -98,10 +98,22 @@ enum IPadRoute: String, CaseIterable, Identifiable, Sendable {
         allCases.first { $0.tabValue == value }
     }
 
-    private var info: IPadRouteInfo { Self.infos[self] ?? IPadRouteInfo.missing }
+    private var info: IPadRouteInfo { IPadRouteInfo.info(for: self) }
+}
+
+/// Static data for one `IPadRoute`.
+struct IPadRouteInfo: Sendable {
+    static func info(for route: IPadRoute) -> IPadRouteInfo {
+        table[route] ?? missing
+    }
+
+    static let missing = IPadRouteInfo(
+        screenKeys: "", section: .recipes, systemImage: "questionmark", moduleID: nil,
+        titleKey: nil, english: "", turkish: ""
+    )
 
     // A table, not a switch: one switch with 20 cases is over the SwiftLint complexity limit.
-    private static let infos: [IPadRoute: IPadRouteInfo] = [
+    private static let table: [IPadRoute: IPadRouteInfo] = [
         .stock: IPadRouteInfo(
             screenKeys: "E07", section: .production, systemImage: "shippingbox", moduleID: "stock",
             titleKey: "daily.stock_title", english: "Stock and shopping", turkish: "Stok ve alışveriş"
@@ -287,14 +299,6 @@ enum IPadRoute: String, CaseIterable, Identifiable, Sendable {
             titleKey: "water.report.title", english: "Water analysis report", turkish: "Su analizi raporu"
         ),
     ]
-}
-
-/// Static data for one `IPadRoute`.
-struct IPadRouteInfo: Sendable {
-    static let missing = IPadRouteInfo(
-        screenKeys: "", section: .recipes, systemImage: "questionmark", moduleID: nil,
-        titleKey: nil, english: "", turkish: ""
-    )
 
     let screenKeys: String
     let section: IPadRouteSection
