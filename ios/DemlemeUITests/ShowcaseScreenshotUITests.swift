@@ -43,15 +43,12 @@ final class ShowcaseScreenshotUITests: XCTestCase {
     private func capturePad() {
         shoot("01-ana-sayfa", launch(tab: "home"))
         shoot("02-bugun", launch(tab: "ipad.today"))
-        workspacePane("03-uretim-panosu", title: language == "tr" ? "Üretim panosu" : "Production board")
+        shoot("03-uretim-panosu", launch(tab: "ipad.productionBoard"))
         recipe("04-tarif-listesi", editor: "05-tarif-editoru")
         shoot("06-su-ve-mash-ph", launch(tab: "ipad.waterMash"))
         brewDay("07-demleme-gunu")
         fermentation("08-fermantasyon")
-        workspacePane(
-            "09-stok",
-            title: language == "tr" ? "Stok ve alışveriş listesi" : "Inventory and shopping list"
-        )
+        shoot("09-stok", launch(tab: "ipad.stock"))
         shoot("10-takvim", launch(tab: "ipad.calendar"))
     }
 
@@ -170,19 +167,6 @@ final class ShowcaseScreenshotUITests: XCTestCase {
         }
         tap("scan.resolve", in: app)
         tap("scan.short.measure", in: app)
-        shoot(name, app)
-    }
-
-    /// A pane of the iPad brewing workspace (E01-E10), selected by its row title.
-    @MainActor
-    private func workspacePane(_ name: String, title: String) {
-        let app = launch(tab: "ipad.brewing")
-        let row = app.cells.staticTexts[title].firstMatch
-        if row.waitForExistence(timeout: 10) {
-            row.tap()
-        } else {
-            XCTFail("No row \(title)\n\(app.debugDescription)")
-        }
         shoot(name, app)
     }
 }

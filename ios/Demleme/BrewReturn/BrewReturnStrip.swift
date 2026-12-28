@@ -5,19 +5,32 @@ import SwiftUI
 struct BrewReturnStrip: View {
     let store: BrewReturnStore
     let open: (String) -> Void
+    /// True at the bottom edge of a tab: a full-width bar, not a second button of the screen.
+    var isBar = false
 
     var body: some View {
         if let day = store.day {
-            Button {
-                open(day.batchID)
-            } label: {
-                label(day)
+            if isBar {
+                button(day)
+                    .buttonStyle(BrewReturnBarStyle())
+                    .padding(.top, DemlemeMetric.space2)
+                    .background(DemlemeColor.bg)
+            } else {
+                button(day)
+                    .buttonStyle(.gristoraPrimary)
+                    .padding(.horizontal, DemlemeMetric.space4)
+                    .padding(.vertical, DemlemeMetric.space2)
             }
-            .buttonStyle(.gristoraPrimary)
-            .padding(.horizontal, DemlemeMetric.space4)
-            .padding(.vertical, DemlemeMetric.space2)
-            .accessibilityIdentifier("shell.brew_return")
         }
+    }
+
+    private func button(_ day: RunningBrewDay) -> some View {
+        Button {
+            open(day.batchID)
+        } label: {
+            label(day)
+        }
+        .accessibilityIdentifier("shell.brew_return")
     }
 
     private func label(_ day: RunningBrewDay) -> some View {
@@ -61,6 +74,20 @@ struct BrewReturnStrip: View {
     }
 }
 
+/// The `BrewReturnBar` look: `tint-fill` from edge to edge, without the shape of a button.
+private struct BrewReturnBarStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .fixedSize(horizontal: false, vertical: true)
+            .foregroundStyle(DemlemeColor.tintInk)
+            .padding(.horizontal, DemlemeMetric.space4)
+            .padding(.vertical, DemlemeMetric.space2)
+            .background(DemlemeColor.tintFill)
+            .opacity(configuration.isPressed ? 0.7 : 1)
+            .contentShape(Rectangle())
+    }
+}
+
 /// The strip above the bottom edge of a tab: on the iPhone, and on the iPad when the sidebar
 /// is not visible (top tab bar or compact width). With a sidebar, its header shows the strip.
 struct BrewReturnInset: ViewModifier {
@@ -73,10 +100,14 @@ struct BrewReturnInset: ViewModifier {
         placement != .sidebar
     }
 
+    // A stack, not `safeAreaInset`: an inset outside a `NavigationStack` does not reach the
+    // scroll views of pushed screens, so the bar covered their last button.
     func body(content: Content) -> some View {
-        content.safeAreaInset(edge: .bottom, spacing: 0) {
+        VStack(spacing: 0) {
+            content
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             if Self.showsInset(placement) {
-                BrewReturnStrip(store: store, open: open)
+                BrewReturnStrip(store: store, open: open, isBar: true)
             }
         }
     }
