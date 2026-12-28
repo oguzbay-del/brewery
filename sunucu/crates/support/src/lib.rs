@@ -20,8 +20,6 @@ pub mod sync;
 pub mod webhook;
 
 use events::consumer::HandlerError;
-use sqlx::PgConnection;
-use uuid::Uuid;
 
 /// Outbox topic: a request needs a GitHub sync.
 pub const SYNC_TOPIC: &str = "support.sync_requested";
