@@ -36,6 +36,8 @@ Ortam değişkenlerinin hepsinin varsayılanı var; değiştirmek için `.env.ex
 
 Servislere şu ortam değişkenleri verilir (şimdilik kullanılmayabilir): `DATABASE_URL` (uygulama rolü), `REDIS_URL`, `NATS_URL`, `ENGINE_URL`, `SMTP_HOST`/`SMTP_PORT`, `GITHUB_API_URL`, `APNS_URL`.
 
+Paddle sandbox değerleri `api`, `worker` ve `ingest` servislerine `.env` dosyasından geçer: `PADDLE_API_KEY`, `PADDLE_API_BASE`, `PADDLE_PRICE_HOME`, `PADDLE_PRICE_BUSINESS`, `PADDLE_PRICE_MAP`, `PADDLE_WEBHOOK_SECRET`. Hepsi boşsa web checkout ve Paddle webhook `503` döner. Webhook sırrı ve en az bir fiyat birlikte verilmezse `ingest` açılmaz. `PADDLE_GRACE_DAYS` boş dize olamaz; verilmezse sunucu 16 gün kullanır.
+
 Bu tabloyu denetlemek: `python3 -I altyapi/compose/check_readme_ports.py`. Betik `compose.yaml` içindeki yayınlanan bağlantı noktalarını okur ve tabloda eksik olan varsa 1 döner.
 
 ## Sahte servisler

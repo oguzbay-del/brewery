@@ -22,6 +22,14 @@ x-rust-service: &rust-service
     S3_CREATE_BUCKET: "true"
     # Tarayıcı ve istemcinin eriştiği adres (imzalı bağlantılar bu adrese verilir).
     S3_PUBLIC_ENDPOINT: http://127.0.0.1:${S3_PORT:-8333}
+    # Paddle sandbox (O10). Empty values keep checkout and the webhook closed (503).
+    # Do not set PADDLE_GRACE_DAYS to an empty string: ingest rejects that value.
+    PADDLE_API_KEY: ${PADDLE_API_KEY:-}
+    PADDLE_API_BASE: ${PADDLE_API_BASE:-https://sandbox-api.paddle.com}
+    PADDLE_PRICE_HOME: ${PADDLE_PRICE_HOME:-}
+    PADDLE_PRICE_BUSINESS: ${PADDLE_PRICE_BUSINESS:-}
+    PADDLE_PRICE_MAP: ${PADDLE_PRICE_MAP:-}
+    PADDLE_WEBHOOK_SECRET: ${PADDLE_WEBHOOK_SECRET:-}
   depends_on: &rust-deps
     postgres: { condition: service_healthy }
     migrate: { condition: service_completed_successfully }
