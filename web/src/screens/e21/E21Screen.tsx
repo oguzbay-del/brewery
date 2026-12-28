@@ -11,6 +11,7 @@ import {
 import type { DataTableColumn, StatusTone } from '../../kit';
 import { PageHeader } from '../../kit/PageHeader/PageHeader';
 import './E21Screen.css';
+import { Heading } from '../../kit/Elements/Elements';
 
 export type E21ViewState = 'ready' | 'loading' | 'error' | 'permission';
 export type E21ReleaseStatus = 'pending' | 'released' | 'held' | 'rejected';
@@ -255,7 +256,9 @@ export function E21Screen({
         />
       </div>
       <section className="e21-section" aria-labelledby="e21-spec">
-        <h2 id="e21-spec">{text.specTitle}</h2>
+        <Heading level={2} id="e21-spec">
+          {text.specTitle}
+        </Heading>
         <DataTable
           aria-label={text.specTableLabel}
           columns={specColumns}
@@ -264,7 +267,9 @@ export function E21Screen({
         />
       </section>
       <section className="e21-section" aria-labelledby="e21-lab">
-        <h2 id="e21-lab">{text.labTitle}</h2>
+        <Heading level={2} id="e21-lab">
+          {text.labTitle}
+        </Heading>
         <DataTable
           aria-label={text.labTableLabel}
           columns={labColumns}
@@ -274,7 +279,9 @@ export function E21Screen({
         {labForm}
       </section>
       <section className="e21-section" aria-labelledby="e21-release">
-        <h2 id="e21-release">{text.releaseTitle}</h2>
+        <Heading level={2} id="e21-release">
+          {text.releaseTitle}
+        </Heading>
         <DataTable
           aria-label={text.releaseTableLabel}
           columns={releaseColumns}

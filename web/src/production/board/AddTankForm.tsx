@@ -5,6 +5,7 @@ import { newUuid } from '../../api/client';
 import { useTranslate } from '../../i18n/useText';
 import { Button, Callout, SelectField, TextField } from '../../kit';
 import { createVessel, type VesselCreate, type VesselKind } from './api';
+import { Form, Heading } from '../../kit/Elements/Elements';
 
 const KINDS: readonly VesselKind[] = [
   'fermenter',
@@ -151,13 +152,13 @@ export function AddTankForm({ workspaceId, onCreated }: AddTankFormProps) {
   }
 
   return (
-    <form
+    <Form
       className="production-board__tank"
       noValidate
       aria-label={t('title')}
       onSubmit={(event) => void submit(event)}
     >
-      <h3>{t('title')}</h3>
+      <Heading level={3}>{t('title')}</Heading>
       <TextField
         label={t('code')}
         value={fields.code}
@@ -216,6 +217,6 @@ export function AddTankForm({ workspaceId, onCreated }: AddTankFormProps) {
           {t('cancel')}
         </Button>
       </div>
-    </form>
+    </Form>
   );
 }

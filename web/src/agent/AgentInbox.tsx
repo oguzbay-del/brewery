@@ -5,6 +5,7 @@ import { CONNECTED_APPS_HASH, fermentationHash, recipeHash } from '../shell/scre
 import { useWorkspace } from '../workspace/useWorkspace';
 import { listAgentRecords, type AgentRecord } from './api';
 import './agent.css';
+import { Heading, List, ListItem, TextLink } from '../kit/Elements/Elements';
 
 type State = { kind: 'hidden' } | { kind: 'error' } | { kind: 'ready'; items: AgentRecord[] };
 
@@ -40,7 +41,9 @@ function Inbox({ workspaceId }: { workspaceId: string }) {
 
   return (
     <section className="agent-inbox" aria-labelledby="agent-inbox-title">
-      <h2 id="agent-inbox-title">{t('ui.agent_records.title')}</h2>
+      <Heading level={2} id="agent-inbox-title">
+        {t('ui.agent_records.title')}
+      </Heading>
       {state.kind === 'error' ? (
         <div className="agent-inbox__error">
           <p role="status">{t('ui.agent_records.error')}</p>
@@ -51,15 +54,17 @@ function Inbox({ workspaceId }: { workspaceId: string }) {
       ) : (
         <>
           <p className="agent-inbox__muted">{t('ui.agent_records.intro')}</p>
-          <ul>
+          <List>
             {state.items.map((item) => {
               const draft = item.kind === 'draft_recipe';
               const plural = item.write_count === 1 ? 'one' : 'other';
               return (
-                <li key={`${item.kind}-${item.record_id}`}>
-                  <a href={draft ? recipeHash(item.record_id) : fermentationHash(item.record_id)}>
+                <ListItem key={`${item.kind}-${item.record_id}`}>
+                  <TextLink
+                    href={draft ? recipeHash(item.record_id) : fermentationHash(item.record_id)}
+                  >
                     <bdi>{item.title}</bdi>
-                  </a>
+                  </TextLink>
                   <span>
                     {draft
                       ? t('ui.agent_records.draft')
@@ -76,13 +81,13 @@ function Inbox({ workspaceId }: { workspaceId: string }) {
                       {date.format(new Date(item.last_write_at))}
                     </time>
                   </span>
-                </li>
+                </ListItem>
               );
             })}
-          </ul>
+          </List>
         </>
       )}
-      <a href={CONNECTED_APPS_HASH}>{t('ui.agent_records.manage')}</a>
+      <TextLink href={CONNECTED_APPS_HASH}>{t('ui.agent_records.manage')}</TextLink>
     </section>
   );
 }

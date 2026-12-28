@@ -10,6 +10,7 @@ import {
   type FermentationStep,
 } from './api';
 import { e27Text } from './text';
+import { Button } from '../../kit/Button/Button';
 
 export interface E27RouteProps {
   workspaceId: string;
@@ -164,9 +165,9 @@ function E27Editor({ workspaceId, profileId, onSaved }: E27RouteProps) {
             kind: 'error',
             title: text.errorTitle,
             action: (
-              <button type="button" onClick={retry}>
+              <Button variant="secondary" type="button" onClick={retry}>
                 {text.retry}
-              </button>
+              </Button>
             ),
           };
   }

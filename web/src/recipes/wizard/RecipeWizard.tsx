@@ -4,6 +4,21 @@ import { StateView } from '../../kit';
 import { listRecipeWizardOptions, type RecipeWizardOptions } from './api';
 import './recipeWizard.css';
 import { WIZARD_STEPS, type WizardProgress, type WizardStep, type WizardTargets } from './progress';
+import {
+  DescList,
+  Detail,
+  Form,
+  Heading,
+  Input,
+  Label,
+  List,
+  ListItem,
+  Option,
+  SelectBox,
+  Term,
+  TextLink,
+} from '../../kit/Elements/Elements';
+import { Button } from '../../kit/Button/Button';
 
 const RECIPE_KINDS = [
   'all_grain',
@@ -290,9 +305,9 @@ function RecipeWizardSession({
     if (step === 'kind') {
       return (
         <div className="recipe-wizard__field">
-          <label htmlFor={`${titleId}-kind`}>{labels.kindLabel}</label>
+          <Label htmlFor={`${titleId}-kind`}>{labels.kindLabel}</Label>
           <p id={`${titleId}-kind-description`}>{labels.kindDescription}</p>
-          <select
+          <SelectBox
             id={`${titleId}-kind`}
             value={kind}
             aria-describedby={`${titleId}-kind-description${error ? ` ${errorId}` : ''}`}
@@ -303,13 +318,13 @@ function RecipeWizardSession({
               setError('');
             }}
           >
-            <option value="">{labels.selectPlaceholder}</option>
+            <Option value="">{labels.selectPlaceholder}</Option>
             {RECIPE_KINDS.map((recipeKind) => (
-              <option key={recipeKind} value={recipeKind}>
+              <Option key={recipeKind} value={recipeKind}>
                 {labels.kindOptions[recipeKind]}
-              </option>
+              </Option>
             ))}
-          </select>
+          </SelectBox>
         </div>
       );
     }
@@ -317,16 +332,16 @@ function RecipeWizardSession({
     if (step === 'equipment') {
       return (
         <div className="recipe-wizard__field">
-          <label htmlFor={`${titleId}-equipment`}>{labels.equipmentLabel}</label>
+          <Label htmlFor={`${titleId}-equipment`}>{labels.equipmentLabel}</Label>
           {options.equipment.length === 0 ? (
             <>
               <p>{labels.noEquipment}</p>
-              <a className="recipe-wizard__link" href="#/settings/equipment">
+              <TextLink className="recipe-wizard__link" href="#/settings/equipment">
                 {labels.addEquipment}
-              </a>
+              </TextLink>
             </>
           ) : (
-            <select
+            <SelectBox
               id={`${titleId}-equipment`}
               value={selectedEquipmentId}
               aria-errormessage={errorReference}
@@ -336,13 +351,13 @@ function RecipeWizardSession({
                 setError('');
               }}
             >
-              <option value="">{labels.selectPlaceholder}</option>
+              <Option value="">{labels.selectPlaceholder}</Option>
               {options.equipment.map((item) => (
-                <option key={item.id} value={item.id}>
+                <Option key={item.id} value={item.id}>
                   {item.name ?? item.id}
-                </option>
+                </Option>
               ))}
-            </select>
+            </SelectBox>
           )}
         </div>
       );
@@ -352,11 +367,11 @@ function RecipeWizardSession({
       return (
         <div className="recipe-wizard__fields">
           <div className="recipe-wizard__field">
-            <label htmlFor={`${titleId}-style-guide`}>{labels.styleGuideLabel}</label>
+            <Label htmlFor={`${titleId}-style-guide`}>{labels.styleGuideLabel}</Label>
             {options.styleGuides.length === 0 ? (
               <p>{labels.noStyleGuides}</p>
             ) : (
-              <select
+              <SelectBox
                 id={`${titleId}-style-guide`}
                 value={selectedStyleGuideId}
                 aria-errormessage={errorReference}
@@ -367,22 +382,22 @@ function RecipeWizardSession({
                   setError('');
                 }}
               >
-                <option value="">{labels.selectPlaceholder}</option>
+                <Option value="">{labels.selectPlaceholder}</Option>
                 {options.styleGuides.map((guide) => (
-                  <option key={guide.id} value={guide.id}>
+                  <Option key={guide.id} value={guide.id}>
                     {guide.name}
-                  </option>
+                  </Option>
                 ))}
-              </select>
+              </SelectBox>
             )}
           </div>
           {selectedStyleGuideId && (
             <div className="recipe-wizard__field">
-              <label htmlFor={`${titleId}-style`}>{labels.styleLabel}</label>
+              <Label htmlFor={`${titleId}-style`}>{labels.styleLabel}</Label>
               {currentStyles.length === 0 ? (
                 <p>{labels.noStyles}</p>
               ) : (
-                <select
+                <SelectBox
                   id={`${titleId}-style`}
                   value={selectedStyleId}
                   aria-errormessage={errorReference}
@@ -392,13 +407,13 @@ function RecipeWizardSession({
                     setError('');
                   }}
                 >
-                  <option value="">{labels.selectPlaceholder}</option>
+                  <Option value="">{labels.selectPlaceholder}</Option>
                   {currentStyles.map((style) => (
-                    <option key={style.id} value={style.id}>
+                    <Option key={style.id} value={style.id}>
                       {style.code ? `${style.code} · ${style.name}` : style.name}
-                    </option>
+                    </Option>
                   ))}
-                </select>
+                </SelectBox>
               )}
             </div>
           )}
@@ -412,9 +427,9 @@ function RecipeWizardSession({
           <p>{labels.targetsDescription}</p>
           {!currentEquipment && <p id={`${titleId}-base-hint`}>{labels.efficiencyHint}</p>}
           <div className="recipe-wizard__fields recipe-wizard__targets">
-            <label className="recipe-wizard__field" htmlFor={`${titleId}-volume`}>
+            <Label className="recipe-wizard__field" htmlFor={`${titleId}-volume`}>
               {batchVolumeLabel}
-              <input
+              <Input
                 id={`${titleId}-volume`}
                 type="number"
                 min="0"
@@ -426,11 +441,11 @@ function RecipeWizardSession({
                 aria-invalid={volumeOnlyError || sharedTargetError}
                 onChange={(event) => updateTarget('batchVolume', event.target.value)}
               />
-            </label>
+            </Label>
             {!currentEquipment && (
-              <label className="recipe-wizard__field" htmlFor={`${titleId}-efficiency`}>
+              <Label className="recipe-wizard__field" htmlFor={`${titleId}-efficiency`}>
                 {labels.efficiencyLabel}
-                <input
+                <Input
                   id={`${titleId}-efficiency`}
                   type="number"
                   min="0"
@@ -443,11 +458,11 @@ function RecipeWizardSession({
                   aria-invalid={efficiencyOnlyError}
                   onChange={(event) => updateTarget('efficiency', event.target.value)}
                 />
-              </label>
+              </Label>
             )}
-            <label className="recipe-wizard__field" htmlFor={`${titleId}-og`}>
+            <Label className="recipe-wizard__field" htmlFor={`${titleId}-og`}>
               {labels.originalGravityLabel}
-              <input
+              <Input
                 id={`${titleId}-og`}
                 type="number"
                 min="0"
@@ -457,10 +472,10 @@ function RecipeWizardSession({
                 aria-invalid={sharedTargetError}
                 onChange={(event) => updateTarget('originalGravity', event.target.value)}
               />
-            </label>
-            <label className="recipe-wizard__field" htmlFor={`${titleId}-ibu`}>
+            </Label>
+            <Label className="recipe-wizard__field" htmlFor={`${titleId}-ibu`}>
               {bitternessLabel}
-              <input
+              <Input
                 id={`${titleId}-ibu`}
                 type="number"
                 min="0"
@@ -470,10 +485,10 @@ function RecipeWizardSession({
                 aria-invalid={sharedTargetError}
                 onChange={(event) => updateTarget('bitterness', event.target.value)}
               />
-            </label>
-            <label className="recipe-wizard__field" htmlFor={`${titleId}-color`}>
+            </Label>
+            <Label className="recipe-wizard__field" htmlFor={`${titleId}-color`}>
               {colorLabel}
-              <input
+              <Input
                 id={`${titleId}-color`}
                 type="number"
                 min="0"
@@ -483,7 +498,7 @@ function RecipeWizardSession({
                 aria-invalid={sharedTargetError}
                 onChange={(event) => updateTarget('color', event.target.value)}
               />
-            </label>
+            </Label>
           </div>
         </div>
       );
@@ -492,8 +507,8 @@ function RecipeWizardSession({
     return (
       <div className="recipe-wizard__fields">
         <div className="recipe-wizard__field">
-          <label htmlFor={`${titleId}-name`}>{labels.nameLabel}</label>
-          <input
+          <Label htmlFor={`${titleId}-name`}>{labels.nameLabel}</Label>
+          <Input
             id={`${titleId}-name`}
             maxLength={200}
             value={name}
@@ -505,42 +520,42 @@ function RecipeWizardSession({
             }}
           />
         </div>
-        <dl className="recipe-wizard__summary">
+        <DescList className="recipe-wizard__summary">
           <div>
-            <dt>{labels.kindLabel}</dt>
-            <dd>{kind ? labels.kindOptions[kind] : labels.reviewEmptyValue}</dd>
+            <Term>{labels.kindLabel}</Term>
+            <Detail>{kind ? labels.kindOptions[kind] : labels.reviewEmptyValue}</Detail>
           </div>
           <div>
-            <dt>{labels.equipmentLabel}</dt>
-            <dd>{currentEquipment?.name ?? labels.reviewEmptyValue}</dd>
+            <Term>{labels.equipmentLabel}</Term>
+            <Detail>{currentEquipment?.name ?? labels.reviewEmptyValue}</Detail>
           </div>
           <div>
-            <dt>{labels.styleLabel}</dt>
-            <dd>{currentStyle?.name ?? labels.reviewEmptyValue}</dd>
+            <Term>{labels.styleLabel}</Term>
+            <Detail>{currentStyle?.name ?? labels.reviewEmptyValue}</Detail>
           </div>
           <div>
-            <dt>{batchVolumeLabel}</dt>
-            <dd>{targets.batchVolume || labels.reviewEmptyValue}</dd>
+            <Term>{batchVolumeLabel}</Term>
+            <Detail>{targets.batchVolume || labels.reviewEmptyValue}</Detail>
           </div>
           {!currentEquipment && (
             <div>
-              <dt>{labels.efficiencyLabel}</dt>
-              <dd>{targets.efficiency || labels.reviewEmptyValue}</dd>
+              <Term>{labels.efficiencyLabel}</Term>
+              <Detail>{targets.efficiency || labels.reviewEmptyValue}</Detail>
             </div>
           )}
           <div>
-            <dt>{labels.originalGravityLabel}</dt>
-            <dd>{targets.originalGravity || labels.reviewEmptyValue}</dd>
+            <Term>{labels.originalGravityLabel}</Term>
+            <Detail>{targets.originalGravity || labels.reviewEmptyValue}</Detail>
           </div>
           <div>
-            <dt>{bitternessLabel}</dt>
-            <dd>{targets.bitterness || labels.reviewEmptyValue}</dd>
+            <Term>{bitternessLabel}</Term>
+            <Detail>{targets.bitterness || labels.reviewEmptyValue}</Detail>
           </div>
           <div>
-            <dt>{colorLabel}</dt>
-            <dd>{targets.color || labels.reviewEmptyValue}</dd>
+            <Term>{colorLabel}</Term>
+            <Detail>{targets.color || labels.reviewEmptyValue}</Detail>
           </div>
-        </dl>
+        </DescList>
       </div>
     );
   }
@@ -549,12 +564,19 @@ function RecipeWizardSession({
     <section className="recipe-wizard" aria-labelledby={titleId} data-state={currentLoadState.kind}>
       <header className="recipe-wizard__header">
         <div>
-          <h1 id={titleId}>{labels.title}</h1>
+          <Heading level={1} id={titleId}>
+            {labels.title}
+          </Heading>
           <p>{labels.description}</p>
         </div>
-        <button type="button" className="recipe-wizard__secondary" onClick={onCancel}>
+        <Button
+          variant="secondary"
+          type="button"
+          className="recipe-wizard__secondary"
+          onClick={onCancel}
+        >
           {labels.cancel}
-        </button>
+        </Button>
       </header>
 
       {currentLoadState.kind === 'loading' && <StateView kind="loading" title={labels.loading} />}
@@ -564,7 +586,8 @@ function RecipeWizardSession({
           title={labels.loadErrorTitle}
           description={labels.loadErrorDescription}
           action={
-            <button
+            <Button
+              variant="secondary"
               type="button"
               onClick={() => {
                 setLoadState({ workspaceId, kind: 'loading' });
@@ -572,22 +595,24 @@ function RecipeWizardSession({
               }}
             >
               {labels.retry}
-            </button>
+            </Button>
           }
         />
       )}
       {currentLoadState.kind === 'ready' && (
-        <form aria-label={labels.form} className="recipe-wizard__form" onSubmit={submit} noValidate>
-          <ol className="recipe-wizard__progress" aria-label={labels.progress}>
+        <Form aria-label={labels.form} className="recipe-wizard__form" onSubmit={submit} noValidate>
+          <List ordered className="recipe-wizard__progress" aria-label={labels.progress}>
             {STEPS.map((item, index) => (
-              <li key={item} aria-current={item === step ? 'step' : undefined}>
+              <ListItem key={item} aria-current={item === step ? 'step' : undefined}>
                 <span aria-hidden="true">{index + 1}</span>
                 <span>{labels.steps[item]}</span>
-              </li>
+              </ListItem>
             ))}
-          </ol>
+          </List>
           <section className="recipe-wizard__step" aria-labelledby={`${titleId}-step`}>
-            <h2 id={`${titleId}-step`}>{labels.steps[step]}</h2>
+            <Heading level={2} id={`${titleId}-step`}>
+              {labels.steps[step]}
+            </Heading>
             {error && (
               <p id={errorId} className="recipe-wizard__error" role="alert">
                 {error}
@@ -596,22 +621,28 @@ function RecipeWizardSession({
             {renderStep()}
           </section>
           <footer className="recipe-wizard__actions">
-            <button
+            <Button
+              variant="secondary"
               type="button"
               className="recipe-wizard__secondary"
               onClick={() => {
                 setError('');
                 setStep(STEPS[currentStepIndex - 1]!);
               }}
-              disabled={currentStepIndex === 0}
+              isDisabled={currentStepIndex === 0}
             >
               {labels.back}
-            </button>
-            <button type="submit" className="recipe-wizard__primary" disabled={draftHandedOff}>
+            </Button>
+            <Button
+              variant="primary"
+              type="submit"
+              className="recipe-wizard__primary"
+              isDisabled={draftHandedOff}
+            >
               {step === 'review' ? labels.createDraft : labels.next}
-            </button>
+            </Button>
           </footer>
-        </form>
+        </Form>
       )}
     </section>
   );

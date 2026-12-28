@@ -5,6 +5,7 @@ import { ApiError } from '../../api/errors';
 import { Button, Callout, DatePicker, Dialog, NumberField, SelectField } from '../../kit';
 import { getOpenBatches, planPlacement, type PlanBatch, type TankPlanVessel } from './api';
 import { tankPlanText } from './text';
+import { Form } from '../../kit/Elements/Elements';
 
 /** Plans one batch for one vessel. The server checks the values. */
 export function PlanDialog({
@@ -104,7 +105,7 @@ export function PlanDialog({
         if (!open) onClose();
       }}
     >
-      <form
+      <Form
         className="tank-plan__form"
         noValidate
         onSubmit={(event) => {
@@ -160,7 +161,7 @@ export function PlanDialog({
         <Button type="submit" isDisabled={pending}>
           {pending ? text.saving : text.save}
         </Button>
-      </form>
+      </Form>
     </Dialog>
   );
 }

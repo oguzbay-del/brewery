@@ -11,6 +11,7 @@ import {
 } from './api';
 import { E26Screen, type E26Metric } from './E26Screen';
 import { e26Text, e26Titles, type E26Titles } from './text';
+import { FieldSet, Heading, Legend, List, ListItem, TextLink } from '../../kit/Elements/Elements';
 
 const POLL_MS = 2_000;
 const LIMIT_MS = 60_000;
@@ -348,8 +349,8 @@ function E26RouteContent({ workspaceId }: { workspaceId: string }) {
         generateDisabled={!canGenerate}
         periodDetails={
           period === 'custom' && (
-            <fieldset disabled={locked}>
-              <legend>{text.custom}</legend>
+            <FieldSet disabled={locked}>
+              <Legend>{text.custom}</Legend>
               <TextField
                 label={text.dateFrom}
                 type="date"
@@ -367,7 +368,7 @@ function E26RouteContent({ workspaceId }: { workspaceId: string }) {
                 }}
               />
               {invalidRange && <p>{text.invalidRange}</p>}
-            </fieldset>
+            </FieldSet>
           )
         }
         onPeriodChange={(value) => {
@@ -392,17 +393,17 @@ function E26RouteContent({ workspaceId }: { workspaceId: string }) {
           {notice && <p role="alert">{notice}</p>}
           {breakdown.map((widget) => (
             <div key={widget.id}>
-              <h3>{widget.title}</h3>
-              <ul>
+              <Heading level={3}>{widget.title}</Heading>
+              <List>
                 {widget.items.map((item) => (
-                  <li key={item.code}>
+                  <ListItem key={item.code}>
                     {item.label}: {item.count}
-                  </li>
+                  </ListItem>
                 ))}
-              </ul>
+              </List>
             </div>
           ))}
-          {download && <a href={download}>{text.download}</a>}
+          {download && <TextLink href={download}>{text.download}</TextLink>}
         </section>
       )}
     </>

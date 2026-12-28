@@ -13,6 +13,17 @@ import {
 } from './api';
 import { notificationInboxText } from './text';
 import './notification-inbox.css';
+import {
+  DescList,
+  Detail,
+  Heading,
+  Input,
+  Label,
+  List,
+  ListItem,
+  Term,
+} from '../../kit/Elements/Elements';
+import { Button } from '../../kit/Button/Button';
 
 type View = 'inbox' | 'history';
 type LoadState =
@@ -216,7 +227,9 @@ export default function NotificationInbox({
   return (
     <section className="notification-inbox" aria-labelledby={`${detailHeadingId}-title`}>
       <header className="notification-inbox__header">
-        <h1 id={`${detailHeadingId}-title`}>{strings.title}</h1>
+        <Heading level={1} id={`${detailHeadingId}-title`}>
+          {strings.title}
+        </Heading>
         <p>{strings.subtitle}</p>
       </header>
       {current.kind === 'loading' && <StateView kind="loading" title={strings.loading} />}
@@ -226,9 +239,13 @@ export default function NotificationInbox({
           title={current.denied ? strings.denied : strings.error}
           action={
             !current.denied ? (
-              <button type="button" onClick={() => setReload((value) => value + 1)}>
+              <Button
+                variant="secondary"
+                type="button"
+                onClick={() => setReload((value) => value + 1)}
+              >
                 {strings.retry}
-              </button>
+              </Button>
             ) : undefined
           }
         />
@@ -237,20 +254,22 @@ export default function NotificationInbox({
         <div className="notification-inbox__layout">
           <aside className="notification-inbox__list-panel" aria-label={strings.title}>
             <div className="notification-inbox__tabs" aria-label={strings.title}>
-              <button
+              <Button
+                variant="secondary"
                 type="button"
                 aria-pressed={view === 'inbox'}
                 onClick={() => setView('inbox')}
               >
                 {strings.inbox}
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="secondary"
                 type="button"
                 aria-pressed={view === 'history'}
                 onClick={() => setView('history')}
               >
                 {strings.history}
-              </button>
+              </Button>
             </div>
             {visibleItems.length === 0 ? (
               <StateView
@@ -258,10 +277,11 @@ export default function NotificationInbox({
                 title={view === 'inbox' ? strings.emptyInbox : strings.emptyHistory}
               />
             ) : (
-              <ul className="notification-inbox__list">
+              <List className="notification-inbox__list">
                 {visibleItems.map((item) => (
-                  <li key={item.id}>
-                    <button
+                  <ListItem key={item.id}>
+                    <Button
+                      variant="secondary"
                       type="button"
                       aria-current={selected?.id === item.id ? 'true' : undefined}
                       aria-label={`${strings.select}: ${resolveNotificationText(item)}`}
@@ -274,87 +294,97 @@ export default function NotificationInbox({
                       <time dateTime={item.created_at}>
                         {new Date(item.created_at).toLocaleString(resolveLocale())}
                       </time>
-                    </button>
-                  </li>
+                    </Button>
+                  </ListItem>
                 ))}
-              </ul>
+              </List>
             )}
             {view === 'history' && historyCursor && (
               <>
                 {moreFailed && <p role="alert">{strings.error}</p>}
-                <button
+                <Button
+                  variant="secondary"
                   type="button"
-                  disabled={loadingMore}
+                  isDisabled={loadingMore}
                   onClick={() => void loadMore(historyCursor)}
                 >
                   {strings.loadMore}
-                </button>
+                </Button>
               </>
             )}
           </aside>
           <section className="notification-inbox__detail" aria-labelledby={detailHeadingId}>
             {selected ? (
               <>
-                <h2 id={detailHeadingId}>{strings.detail}</h2>
+                <Heading level={2} id={detailHeadingId}>
+                  {strings.detail}
+                </Heading>
                 <p>{resolveNotificationText(selected)}</p>
-                <dl>
+                <DescList>
                   <div>
-                    <dt>{strings.created}</dt>
-                    <dd>
+                    <Term>{strings.created}</Term>
+                    <Detail>
                       <time dateTime={selected.created_at}>
                         {new Date(selected.created_at).toLocaleString(resolveLocale())}
                       </time>
-                    </dd>
+                    </Detail>
                   </div>
                   <div>
-                    <dt>{strings.priority}</dt>
-                    <dd>{strings.priorities[selected.priority] ?? selected.priority}</dd>
+                    <Term>{strings.priority}</Term>
+                    <Detail>{strings.priorities[selected.priority] ?? selected.priority}</Detail>
                   </div>
                   <div>
-                    <dt>{strings.status}</dt>
-                    <dd>{strings.statuses[selected.status] ?? selected.status}</dd>
+                    <Term>{strings.status}</Term>
+                    <Detail>{strings.statuses[selected.status] ?? selected.status}</Detail>
                   </div>
-                </dl>
+                </DescList>
                 {selected.batch_id && onOpenBatch && (
-                  <button type="button" onClick={() => onOpenBatch(selected.batch_id!)}>
+                  <Button
+                    variant="secondary"
+                    type="button"
+                    onClick={() => onOpenBatch(selected.batch_id!)}
+                  >
                     {strings.openBatch}
-                  </button>
+                  </Button>
                 )}
                 {!canWrite && <p role="status">{strings.writeUnavailable}</p>}
                 {deniedWorkspace === workspaceId && <p role="alert">{strings.denied}</p>}
                 {actionErrorWorkspace === workspaceId && <p role="alert">{strings.actionError}</p>}
                 {isInboxNotification(selected) && (
                   <div className="notification-inbox__actions">
-                    <button
+                    <Button
+                      variant="secondary"
                       type="button"
-                      disabled={!canWrite || pending}
+                      isDisabled={!canWrite || pending}
                       onClick={() => void runAction(selected, 'approve')}
                     >
                       {strings.approve}
-                    </button>
-                    <label>
+                    </Button>
+                    <Label>
                       {strings.postponeUntil}
-                      <input
+                      <Input
                         type="datetime-local"
                         value={postponeUntil}
                         disabled={!canWrite || pending}
                         onChange={(event) => setPostponeUntil(event.target.value)}
                       />
-                    </label>
-                    <button
+                    </Label>
+                    <Button
+                      variant="secondary"
                       type="button"
-                      disabled={!canWrite || pending}
+                      isDisabled={!canWrite || pending}
                       onClick={() => void runAction(selected, 'postpone')}
                     >
                       {strings.postpone}
-                    </button>
-                    <button
+                    </Button>
+                    <Button
+                      variant="secondary"
                       type="button"
-                      disabled={!canWrite || pending}
+                      isDisabled={!canWrite || pending}
                       onClick={() => void runAction(selected, 'ignore')}
                     >
                       {strings.ignore}
-                    </button>
+                    </Button>
                     {pending && <span role="status">{strings.pending}</span>}
                   </div>
                 )}

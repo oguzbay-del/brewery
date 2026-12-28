@@ -3,6 +3,8 @@ import { ApiError } from '../api/errors';
 import { ModuleWriteButton } from '../modules/ModuleGate';
 import { createEquipmentWizard, type Equipment, type EquipmentWizardRequest } from './api';
 import type { EquipmentText } from './text';
+import { Input, Label, Option, SelectBox } from '../kit/Elements/Elements';
+import { Button } from '../kit/Button/Button';
 
 const MODULE_ID = 'core';
 
@@ -115,8 +117,8 @@ export default function EquipmentWizard({
   return (
     <div className="equipment__wizard" role="group" aria-label={strings.wizardTitle}>
       <div className="equipment__field">
-        <label htmlFor={nameId}>{strings.name}</label>
-        <input
+        <Label htmlFor={nameId}>{strings.name}</Label>
+        <Input
           id={nameId}
           value={name}
           maxLength={200}
@@ -127,23 +129,23 @@ export default function EquipmentWizard({
         {renderError('name', nameId)}
       </div>
       <div className="equipment__field">
-        <label htmlFor={methodId}>{strings.method}</label>
-        <select
+        <Label htmlFor={methodId}>{strings.method}</Label>
+        <SelectBox
           id={methodId}
           value={method}
           aria-invalid={Boolean(fieldErrors.method)}
           aria-describedby={describedBy('method', methodId)}
           onChange={(e) => setMethod(e.target.value as EquipmentWizardRequest['method'])}
         >
-          <option value="all_grain">{strings.allGrain}</option>
-          <option value="biab">{strings.biab}</option>
-          <option value="extract">{strings.extract}</option>
-        </select>
+          <Option value="all_grain">{strings.allGrain}</Option>
+          <Option value="biab">{strings.biab}</Option>
+          <Option value="extract">{strings.extract}</Option>
+        </SelectBox>
         {renderError('method', methodId)}
       </div>
       <div className="equipment__field">
-        <label htmlFor={batchId}>{strings.batchVolume}</label>
-        <input
+        <Label htmlFor={batchId}>{strings.batchVolume}</Label>
+        <Input
           id={batchId}
           type="number"
           min="0.0001"
@@ -157,8 +159,8 @@ export default function EquipmentWizard({
         {renderError('batch_volume_l', batchId)}
       </div>
       <div className="equipment__field">
-        <label htmlFor={kettleId}>{strings.kettleVolume}</label>
-        <input
+        <Label htmlFor={kettleId}>{strings.kettleVolume}</Label>
+        <Input
           id={kettleId}
           type="number"
           min="0.0001"
@@ -172,8 +174,8 @@ export default function EquipmentWizard({
         {renderError('kettle_volume_l', kettleId)}
       </div>
       <div className="equipment__field">
-        <label htmlFor={efficiencyId}>{strings.efficiency}</label>
-        <input
+        <Label htmlFor={efficiencyId}>{strings.efficiency}</Label>
+        <Input
           id={efficiencyId}
           type="number"
           min="0"
@@ -191,9 +193,9 @@ export default function EquipmentWizard({
         <ModuleWriteButton moduleId={MODULE_ID} onClick={create}>
           {strings.create}
         </ModuleWriteButton>
-        <button type="button" onClick={onCancel} disabled={busy}>
+        <Button variant="secondary" type="button" onClick={onCancel} isDisabled={busy}>
           {strings.cancel}
-        </button>
+        </Button>
       </div>
     </div>
   );

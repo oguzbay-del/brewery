@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { ApiError } from '../api/errors';
+import { StatusBadge } from '../kit/StatusBadge/StatusBadge';
 import { listShoppingItems, updateShoppingItem, type ShoppingPage } from './shoppingListApi';
 import './shoppingList.css';
+import { Heading, List, ListItem } from '../kit/Elements/Elements';
+import { Button } from '../kit/Button/Button';
 
 export interface ShoppingListLabels {
   title: string;
@@ -88,15 +91,19 @@ function ShoppingListContent({
   }
   return (
     <section className="shopping-list" aria-label={labels.title}>
-      <h2>{labels.title}</h2>
+      <Heading level={2}>{labels.title}</Heading>
       {!current ? (
         <p role="status">{labels.loading}</p>
       ) : 'error' in current ? (
         <div role="alert">
           {labels[current.error]}{' '}
-          <button type="button" onClick={() => setAttempt((value) => value + 1)}>
+          <Button
+            variant="secondary"
+            type="button"
+            onClick={() => setAttempt((value) => value + 1)}
+          >
             {labels.retry}
-          </button>
+          </Button>
         </div>
       ) : (
         <>
@@ -104,47 +111,59 @@ function ShoppingListContent({
           {current.page.items.length === 0 ? (
             <p>{labels.empty}</p>
           ) : (
-            <ul>
+            <List>
               {current.page.items.map((item) => (
-                <li key={item.id}>
-                  {item.ingredient_name}: {item.quantity} {item.unit} —{' '}
-                  {item.checked ? labels.checked : labels.unchecked}{' '}
+                <ListItem key={item.id} data-checked={item.checked || undefined}>
+                  <span className="shopping-list__item">
+                    {item.ingredient_name}: {item.quantity} {item.unit}
+                  </span>
+                  <StatusBadge
+                    tone={item.checked ? 'success' : 'neutral'}
+                    label={item.checked ? labels.checked : labels.unchecked}
+                  />
                   {canEdit && labels.toggleChecked && labels.toggleUnchecked && (
-                    <button
+                    <Button
+                      variant="secondary"
                       type="button"
-                      disabled={pendingIds.has(item.id)}
+                      isDisabled={pendingIds.has(item.id)}
                       aria-label={`${item.ingredient_name}: ${item.checked ? labels.toggleUnchecked : labels.toggleChecked}`}
                       onClick={() => void toggleChecked(item.id, !item.checked, item.version)}
                     >
                       {item.checked ? labels.toggleUnchecked : labels.toggleChecked}
-                    </button>
+                    </Button>
                   )}
-                </li>
+                </ListItem>
               ))}
-            </ul>
+            </List>
           )}
-          <button
-            type="button"
-            disabled={history.length === 0}
-            onClick={() => {
-              setCursor(history[history.length - 1]);
-              setHistory(history.slice(0, -1));
-            }}
-          >
-            {labels.previous}
-          </button>
-          <button
-            type="button"
-            disabled={!safeNext}
-            onClick={() => {
-              if (safeNext) {
-                setHistory([...history, cursor]);
-                setCursor(safeNext);
-              }
-            }}
-          >
-            {labels.next}
-          </button>
+          {(history.length > 0 || safeNext) && (
+            <div className="shopping-list__pages">
+              <Button
+                variant="secondary"
+                type="button"
+                isDisabled={history.length === 0}
+                onClick={() => {
+                  setCursor(history[history.length - 1]);
+                  setHistory(history.slice(0, -1));
+                }}
+              >
+                {labels.previous}
+              </Button>
+              <Button
+                variant="secondary"
+                type="button"
+                isDisabled={!safeNext}
+                onClick={() => {
+                  if (safeNext) {
+                    setHistory([...history, cursor]);
+                    setCursor(safeNext);
+                  }
+                }}
+              >
+                {labels.next}
+              </Button>
+            </div>
+          )}
         </>
       )}
     </section>

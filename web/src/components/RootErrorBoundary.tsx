@@ -1,6 +1,7 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { resolveLocale, translate, type TextKey } from '../i18n/catalog';
 import { useText } from '../i18n/useText';
+import { Button } from '../kit/Button/Button';
 
 export interface RootErrorBoundaryProps {
   /** Localized fallback rendered when a descendant throws while rendering. */
@@ -65,9 +66,9 @@ export function ApiErrorState({ status, onRetry }: ApiErrorStateProps) {
     <div role="alert">
       <p>{message}</p>
       {onRetry && (
-        <button type="button" onClick={onRetry}>
+        <Button variant="secondary" type="button" onClick={onRetry}>
           {retry}
-        </button>
+        </Button>
       )}
     </div>
   );

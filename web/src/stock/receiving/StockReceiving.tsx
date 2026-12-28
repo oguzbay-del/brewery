@@ -11,6 +11,15 @@ import {
   type StockWarning,
 } from './api';
 import './receiving.css';
+import {
+  FieldSet,
+  Form,
+  Heading,
+  Input,
+  Label,
+  Option,
+  SelectBox,
+} from '../../kit/Elements/Elements';
 
 export interface StockIngredientOption {
   id: string;
@@ -135,7 +144,9 @@ function StockReceivingInstance({
 
   return (
     <section className="stock-receiving" aria-labelledby={`${id}-title`}>
-      <h1 id={`${id}-title`}>{labels.title}</h1>
+      <Heading level={1} id={`${id}-title`}>
+        {labels.title}
+      </Heading>
       {load.kind === 'loading' && <StateView kind="loading" title={labels.loading} />}
       {load.kind === 'error' && (
         <StateView
@@ -300,11 +311,13 @@ function ReceiptForm({
 
   return (
     <section className="stock-receiving-card" aria-labelledby={`${id}-title`}>
-      <h2 id={`${id}-title`}>{labels.receiptTitle}</h2>
-      <form onSubmit={(event) => void submit(event)}>
-        <fieldset disabled={!canWrite || fieldsLocked(state)}>
-          <label htmlFor={`${id}-ingredient`}>{labels.ingredient}</label>
-          <select
+      <Heading level={2} id={`${id}-title`}>
+        {labels.receiptTitle}
+      </Heading>
+      <Form onSubmit={(event) => void submit(event)}>
+        <FieldSet disabled={!canWrite || fieldsLocked(state)}>
+          <Label htmlFor={`${id}-ingredient`}>{labels.ingredient}</Label>
+          <SelectBox
             id={`${id}-ingredient`}
             value={ingredientId}
             onChange={(event) => {
@@ -314,15 +327,15 @@ function ReceiptForm({
             }}
             required
           >
-            <option value="">{labels.selectIngredient}</option>
+            <Option value="">{labels.selectIngredient}</Option>
             {ingredients.map((ingredient) => (
-              <option key={ingredient.id} value={ingredient.id}>
+              <Option key={ingredient.id} value={ingredient.id}>
                 {ingredient.name}
-              </option>
+              </Option>
             ))}
-          </select>
-          <label htmlFor={`${id}-quantity`}>{labels.quantity}</label>
-          <input
+          </SelectBox>
+          <Label htmlFor={`${id}-quantity`}>{labels.quantity}</Label>
+          <Input
             id={`${id}-quantity`}
             type="number"
             min="0"
@@ -343,8 +356,8 @@ function ReceiptForm({
               {labels.invalidQuantity}
             </span>
           )}
-          <label htmlFor={`${id}-unit`}>{labels.unit}</label>
-          <select
+          <Label htmlFor={`${id}-unit`}>{labels.unit}</Label>
+          <SelectBox
             id={`${id}-unit`}
             value={unit}
             onChange={(event) => {
@@ -355,13 +368,13 @@ function ReceiptForm({
             required
           >
             {(['kg', 'l', 'count'] as const).map((value) => (
-              <option key={value} value={value}>
+              <Option key={value} value={value}>
                 {labels.units[value]}
-              </option>
+              </Option>
             ))}
-          </select>
-          <label htmlFor={`${id}-lot-code`}>{labels.lotCode}</label>
-          <input
+          </SelectBox>
+          <Label htmlFor={`${id}-lot-code`}>{labels.lotCode}</Label>
+          <Input
             id={`${id}-lot-code`}
             value={lotCode}
             onChange={(event) => {
@@ -370,7 +383,7 @@ function ReceiptForm({
               changed();
             }}
           />
-        </fieldset>
+        </FieldSet>
         <Feedback
           state={state}
           issues={issues}
@@ -381,10 +394,10 @@ function ReceiptForm({
           onNewOperation={startNewOperation}
           onWorkspaceStale={onWorkspaceStale}
         />
-        <button type="submit" disabled={!canWrite || submitBlocked(state)}>
+        <Button variant="primary" type="submit" isDisabled={!canWrite || submitBlocked(state)}>
           {submitLabel(state, labels.receive, labels.retry)}
-        </button>
-      </form>
+        </Button>
+      </Form>
     </section>
   );
 }
@@ -482,11 +495,13 @@ function CountForm({
 
   return (
     <section className="stock-receiving-card" aria-labelledby={`${id}-title`}>
-      <h2 id={`${id}-title`}>{labels.countTitle}</h2>
-      <form onSubmit={(event) => void submit(event)}>
-        <fieldset disabled={!canWrite || fieldsLocked(state)}>
-          <label htmlFor={`${id}-lot`}>{labels.stockLot}</label>
-          <select
+      <Heading level={2} id={`${id}-title`}>
+        {labels.countTitle}
+      </Heading>
+      <Form onSubmit={(event) => void submit(event)}>
+        <FieldSet disabled={!canWrite || fieldsLocked(state)}>
+          <Label htmlFor={`${id}-lot`}>{labels.stockLot}</Label>
+          <SelectBox
             id={`${id}-lot`}
             value={lotId}
             onChange={(event) => {
@@ -497,16 +512,16 @@ function CountForm({
             required
           >
             {lots.map((lot) => (
-              <option key={lot.id} value={lot.id}>
+              <Option key={lot.id} value={lot.id}>
                 {labels.lotOption(lot)}
-              </option>
+              </Option>
             ))}
-          </select>
+          </SelectBox>
           {selectedLot && (
             <p className="stock-receiving-current">{labels.currentStock(selectedLot)}</p>
           )}
-          <label htmlFor={`${id}-quantity`}>{labels.quantity}</label>
-          <input
+          <Label htmlFor={`${id}-quantity`}>{labels.quantity}</Label>
+          <Input
             id={`${id}-quantity`}
             type="number"
             min="0"
@@ -527,7 +542,7 @@ function CountForm({
               {labels.invalidQuantity}
             </span>
           )}
-        </fieldset>
+        </FieldSet>
         <Feedback
           state={state}
           issues={issues}
@@ -538,10 +553,14 @@ function CountForm({
           onNewOperation={startNewOperation}
           onWorkspaceStale={onWorkspaceStale}
         />
-        <button type="submit" disabled={!canWrite || submitBlocked(state) || !selectedLot}>
+        <Button
+          variant="primary"
+          type="submit"
+          isDisabled={!canWrite || submitBlocked(state) || !selectedLot}
+        >
           {submitLabel(state, labels.count, labels.retry)}
-        </button>
-      </form>
+        </Button>
+      </Form>
     </section>
   );
 }
@@ -574,9 +593,9 @@ function Feedback({
           tone="success"
           title={labels.completed}
           action={
-            <button type="button" onClick={onNewOperation}>
+            <Button variant="secondary" type="button" onClick={onNewOperation}>
               {labels.newOperation}
-            </button>
+            </Button>
           }
         >
           {resultText(result)}
@@ -603,9 +622,9 @@ function Feedback({
         tone="warning"
         title={labels.staleWorkspace}
         action={
-          <button type="button" onClick={onWorkspaceStale}>
+          <Button variant="secondary" type="button" onClick={onWorkspaceStale}>
             {labels.changeWorkspace}
-          </button>
+          </Button>
         }
       />
     );
@@ -616,9 +635,9 @@ function Feedback({
         tone="warning"
         title={labels.alreadyCommitted}
         action={
-          <button type="button" onClick={onRefresh}>
+          <Button variant="secondary" type="button" onClick={onRefresh}>
             {labels.refresh}
-          </button>
+          </Button>
         }
       />
     );

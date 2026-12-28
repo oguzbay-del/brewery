@@ -1,6 +1,7 @@
 import { useLocale } from '../i18n/locale';
 import { useTranslate } from '../i18n/useText';
 import type { Ingredient } from './api';
+import { Heading } from '../kit/Elements/Elements';
 
 const OILS = ['myrcene', 'humulene', 'caryophyllene', 'farnesene'] as const;
 
@@ -40,12 +41,12 @@ export function HopProfile({ detail }: { detail: Ingredient['detail'] }) {
     <div className="inventory-hop">
       {alpha && (
         <section>
-          <h4>{translate('ui.hop_profile.alpha')}</h4>
+          <Heading level={4}>{translate('ui.hop_profile.alpha')}</Heading>
           <p>{percent(alpha)}</p>
         </section>
       )}
       <section>
-        <h4>{translate('ui.hop_profile.oil')}</h4>
+        <Heading level={4}>{translate('ui.hop_profile.oil')}</Heading>
         {oil ? (
           <p>
             {oil} {translate('ui.hop_profile.oil_unit')}
@@ -60,7 +61,7 @@ export function HopProfile({ detail }: { detail: Ingredient['detail'] }) {
         )}
       </section>
       <section>
-        <h4>{translate('ui.hop_profile.aroma')}</h4>
+        <Heading level={4}>{translate('ui.hop_profile.aroma')}</Heading>
         {aroma.length > 0 ? (
           <p>{aroma.map((code) => translate(`ui.hop_aroma.${code}`)).join(', ')}</p>
         ) : (

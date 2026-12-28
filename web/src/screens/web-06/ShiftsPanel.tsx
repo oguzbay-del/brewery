@@ -9,6 +9,16 @@ import { FormError, StaleNotice } from './ApiState';
 import { errorAt, fieldErrors, memberLabel, writeError } from './onCall';
 import type { FieldErrors } from './onCall';
 import { web06Text } from './text';
+import {
+  FieldSet,
+  Form,
+  Heading,
+  Input,
+  Label,
+  Legend,
+  List,
+  ListItem,
+} from '../../kit/Elements/Elements';
 
 const MAX_SHIFTS = 20;
 /** Monday first; the API counts from 0 (Sunday). */
@@ -183,13 +193,15 @@ export function ShiftsPanel({
 
   return (
     <section className="web06-panel" aria-labelledby="web06-shifts-heading">
-      <h2 id="web06-shifts-heading">{strings.shifts}</h2>
+      <Heading level={2} id="web06-shifts-heading">
+        {strings.shifts}
+      </Heading>
       <p className="web06-hint">{strings.shiftsHint}</p>
       {!draft && list.shifts.length === 0 && <p>{strings.shiftsEmpty}</p>}
       {!draft && list.shifts.length > 0 && (
-        <ul className="web06-list">
+        <List className="web06-list">
           {list.shifts.map((shift) => (
-            <li key={shift.id}>
+            <ListItem key={shift.id}>
               <strong>{shift.name}</strong>
               <span>
                 {shift.start}–{shift.end} ({shift.timezone}) ·{' '}
@@ -202,9 +214,9 @@ export function ShiftsPanel({
                   ? shift.member_ids.map(label).join(', ')
                   : `${shift.member_ids.length} ${strings.memberCount}`}
               </span>
-            </li>
+            </ListItem>
           ))}
-        </ul>
+        </List>
       )}
       {editable && !draft && (
         <div className="web06-actions">
@@ -214,7 +226,7 @@ export function ShiftsPanel({
         </div>
       )}
       {editable && draft && (
-        <form className="web06-editor" aria-label={strings.editShifts} noValidate onSubmit={save}>
+        <Form className="web06-editor" aria-label={strings.editShifts} noValidate onSubmit={save}>
           {draft.map((shift, i) => (
             <ShiftFields
               key={shift.key}
@@ -259,7 +271,7 @@ export function ShiftsPanel({
               {strings.cancel}
             </Button>
           </div>
-        </form>
+        </Form>
       )}
       {error && <FormError>{error}</FormError>}
       {saved && <p role="status">{strings.saved}</p>}
@@ -300,10 +312,10 @@ function ShiftFields({
     at(field) ? { 'aria-invalid': true, 'aria-describedby': errorId(field) } : {};
 
   return (
-    <fieldset className="web06-row" disabled={busy}>
-      <legend>
+    <FieldSet className="web06-row" disabled={busy}>
+      <Legend>
         {strings.shift} {index + 1}
-      </legend>
+      </Legend>
       {message('id')}
       {inUse !== undefined && (
         <FormError>{strings.shiftInUse.replace('{rule}', () => inUse)}</FormError>
@@ -319,10 +331,10 @@ function ShiftFields({
         />
         {(['start', 'end'] as const).map((field) => (
           <div key={field} className="web06-field">
-            <label htmlFor={`web06-shift-${shift.key}-${field}`}>
+            <Label htmlFor={`web06-shift-${shift.key}-${field}`}>
               {field === 'start' ? strings.shiftStart : strings.shiftEnd}
-            </label>
-            <input
+            </Label>
+            <Input
               id={`web06-shift-${shift.key}-${field}`}
               type="time"
               value={shift[field]}
@@ -341,8 +353,8 @@ function ShiftFields({
           onChange={(timezone) => onChange({ timezone })}
         />
       </div>
-      <fieldset className="web06-checks" {...invalid('days')}>
-        <legend>{strings.shiftDays}</legend>
+      <FieldSet className="web06-checks" {...invalid('days')}>
+        <Legend>{strings.shiftDays}</Legend>
         {WEEK.map((day) => (
           <Checkbox
             key={day}
@@ -356,9 +368,9 @@ function ShiftFields({
           />
         ))}
         {message('days')}
-      </fieldset>
-      <fieldset className="web06-checks" {...invalid('member_ids')}>
-        <legend>{strings.shiftMembers}</legend>
+      </FieldSet>
+      <FieldSet className="web06-checks" {...invalid('member_ids')}>
+        <Legend>{strings.shiftMembers}</Legend>
         {memberOptions.map((member) => (
           <Checkbox
             key={member.id}
@@ -374,12 +386,12 @@ function ShiftFields({
           />
         ))}
         {message('member_ids')}
-      </fieldset>
+      </FieldSet>
       <div className="web06-actions">
         <Button variant="destructive" onPress={onRemove}>
           {strings.removeShift}
         </Button>
       </div>
-    </fieldset>
+    </FieldSet>
   );
 }

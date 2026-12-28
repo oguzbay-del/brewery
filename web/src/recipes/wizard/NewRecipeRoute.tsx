@@ -7,6 +7,7 @@ import { createRecipe, newIdempotencyKey, type Recipe } from '../draft/api';
 import { clearWizardProgress, loadWizardProgress, saveWizardProgress } from './progress';
 import { RecipeWizard, type NewRecipe } from './RecipeWizard';
 import { TemplatePicker } from './TemplatePicker';
+import { Button } from '../../kit/Button/Button';
 
 export interface NewRecipeRouteProps {
   workspaceId: string;
@@ -74,9 +75,9 @@ export default function NewRecipeRoute({
   return (
     <>
       <div className="recipe-wizard recipe-wizard__start">
-        <button type="button" onClick={() => setStart('template')}>
+        <Button variant="secondary" type="button" onClick={() => setStart('template')}>
           {translate('ui.recipe_wizard.start_template')}
-        </button>
+        </Button>
       </div>
       <RecipeWizard
         workspaceId={workspaceId}
@@ -96,9 +97,9 @@ export default function NewRecipeRoute({
           title={failureTitle(state.status)}
           action={
             state.status === 403 ? undefined : (
-              <button type="button" onClick={create}>
+              <Button variant="secondary" type="button" onClick={create}>
                 {translate('ui.recipe_wizard.retry')}
-              </button>
+              </Button>
             )
           }
         />

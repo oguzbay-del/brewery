@@ -3,6 +3,7 @@ import { Button, Callout, DataTable, StateView, StatusBadge, TextField } from '.
 import type { DataTableColumn, StatusTone } from '../../kit';
 import { PageHeader } from '../../kit/PageHeader/PageHeader';
 import './E25Screen.css';
+import { Form } from '../../kit/Elements/Elements';
 
 export interface YeastCultureRow {
   id: string;
@@ -240,7 +241,7 @@ export function E25Screen({
       {form}
       {lineage}
       {selected && (
-        <form
+        <Form
           className="e25-harvest"
           onSubmit={(event) => {
             event.preventDefault();
@@ -268,7 +269,7 @@ export function E25Screen({
           <Button type="submit" isDisabled={atLimit || !canHarvest || isSubmitting}>
             {`${text.harvestAction}: ${selected.name}`}
           </Button>
-        </form>
+        </Form>
       )}
     </div>
   );

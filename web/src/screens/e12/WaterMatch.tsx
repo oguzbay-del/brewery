@@ -8,6 +8,7 @@ import {
   type WaterProfile,
 } from './api';
 import { e12Locale, e12Text, type E12Text } from './text';
+import { Heading } from '../../kit/Elements/Elements';
 
 const IONS = ['calcium', 'magnesium', 'sodium', 'sulfate', 'chloride', 'bicarbonate'] as const;
 
@@ -174,7 +175,9 @@ export function WaterMatch({ workspaceId, profiles, sourceId, salts, onApply }: 
 
   return (
     <section className="screen-e12__tool" aria-labelledby="e12-match-title">
-      <h2 id="e12-match-title">{text.matchTitle}</h2>
+      <Heading level={2} id="e12-match-title">
+        {text.matchTitle}
+      </Heading>
       <div className="screen-e12__inputs">
         <SelectField
           label={text.matchTarget}
@@ -221,7 +224,7 @@ export function WaterMatch({ workspaceId, profiles, sourceId, salts, onApply }: 
           </div>
           {done.best_fit && (
             <>
-              <h3>{text.bestFit}</h3>
+              <Heading level={3}>{text.bestFit}</Heading>
               <div className="screen-e12__results">
                 {IONS.map((ion) => {
                   const key = `${ion}_ppm` as const;
@@ -240,7 +243,7 @@ export function WaterMatch({ workspaceId, profiles, sourceId, salts, onApply }: 
           )}
           {sparging.length > 0 && (
             <>
-              <h3>{text.spargeSalts}</h3>
+              <Heading level={3}>{text.spargeSalts}</Heading>
               <div className="screen-e12__results">
                 {sparging.map((row) => (
                   <SummaryCard

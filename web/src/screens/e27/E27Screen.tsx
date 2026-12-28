@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Button, Callout, FieldGroup, NumberField, StateView, TextField } from '../../kit';
 import './E27Screen.css';
+import { Form, Heading, List, ListItem } from '../../kit/Elements/Elements';
 
 export interface E27ScreenState {
   kind: 'loading' | 'empty' | 'error' | 'forbidden';
@@ -54,7 +55,7 @@ export function E27Screen(props: E27ScreenProps) {
   return (
     <div className="screen-e27">
       <header className="screen-e27__header">
-        <h1>{props.title}</h1>
+        <Heading level={1}>{props.title}</Heading>
         {props.description && <p>{props.description}</p>}
       </header>
       {state ? (
@@ -65,7 +66,7 @@ export function E27Screen(props: E27ScreenProps) {
           action={state.action}
         />
       ) : (
-        <form
+        <Form
           className="screen-e27__form"
           onSubmit={(event) => {
             event.preventDefault();
@@ -81,9 +82,9 @@ export function E27Screen(props: E27ScreenProps) {
             isReadOnly={isReadOnly}
           />
           <FieldGroup legend={props.stepsLegend} isDisabled={isReadOnly}>
-            <ol className="screen-e27__steps">
+            <List ordered className="screen-e27__steps">
               {props.steps.map((step) => (
-                <li key={step.id} className="screen-e27__step">
+                <ListItem key={step.id} className="screen-e27__step">
                   <TextField
                     label={props.stepNameLabel}
                     value={step.name}
@@ -112,9 +113,9 @@ export function E27Screen(props: E27ScreenProps) {
                   >
                     {props.removeStepLabel(step)}
                   </Button>
-                </li>
+                </ListItem>
               ))}
-            </ol>
+            </List>
             <div>
               <Button variant="secondary" onPress={props.onAddStep} isDisabled={isReadOnly}>
                 {props.addStepLabel}
@@ -128,7 +129,7 @@ export function E27Screen(props: E27ScreenProps) {
               {props.saveLabel}
             </Button>
           </div>
-        </form>
+        </Form>
       )}
     </div>
   );

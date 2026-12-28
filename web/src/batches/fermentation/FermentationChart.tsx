@@ -9,6 +9,7 @@ import {
   type TargetSegment,
 } from './chartModel';
 import type { FermentationChartText } from './chartText';
+import { Heading, List, ListItem } from '../../kit/Elements/Elements';
 
 export type TargetState = 'loading' | 'ready' | 'missing' | 'error';
 
@@ -62,7 +63,9 @@ export function FermentationChart({
   return (
     <section className="fermentation-chart" aria-labelledby={titleId}>
       <div className="fermentation-chart__head">
-        <h2 id={titleId}>{text.title}</h2>
+        <Heading level={2} id={titleId}>
+          {text.title}
+        </Heading>
         <SegmentedControl
           label={text.rangeLabel}
           options={chartRanges.map((value) => ({ value, label: text.ranges[value] }))}
@@ -158,21 +161,21 @@ export function FermentationChart({
               ))}
             </g>
           </svg>
-          <ul className="fermentation-chart__legend">
-            <li>
+          <List className="fermentation-chart__legend">
+            <ListItem>
               <svg viewBox="0 0 12 12" aria-hidden="true" className="fermentation-chart__key--sg">
                 <circle cx="6" cy="6" r="4" />
               </svg>
               {text.gravity}
-            </li>
-            <li>
+            </ListItem>
+            <ListItem>
               <svg viewBox="0 0 12 12" aria-hidden="true" className="fermentation-chart__key--temp">
                 <rect x="2" y="2" width="8" height="8" />
               </svg>
               {text.temperature}
-            </li>
+            </ListItem>
             {model.bands.length > 0 && (
-              <li>
+              <ListItem>
                 <svg
                   viewBox="0 0 12 12"
                   aria-hidden="true"
@@ -181,9 +184,9 @@ export function FermentationChart({
                   <rect x="0" y="3" width="12" height="6" />
                 </svg>
                 {text.target}
-              </li>
+              </ListItem>
             )}
-          </ul>
+          </List>
           <p id={summaryId} className="fermentation-chart__summary">
             {text.summary({
               gravity: model.latestGravity ? gravityFormat.format(model.latestGravity.value) : null,

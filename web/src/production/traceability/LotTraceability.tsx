@@ -5,6 +5,16 @@ import { useLocale } from '../../i18n/locale';
 import { Callout, StateView } from '../../kit';
 import { listRecallContainers, type RecallContainerPage } from './api';
 import './traceability.css';
+import {
+  HeaderCell,
+  Heading,
+  PlainTable,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableRow,
+} from '../../kit/Elements/Elements';
+import { Button } from '../../kit/Button/Button';
 
 export interface LotTraceabilityLabels {
   title: string;
@@ -95,7 +105,9 @@ export default function LotTraceability({
   return (
     <section className="lot-traceability" aria-labelledby="lot-traceability-title">
       <header>
-        <h2 id="lot-traceability-title">{labels.title}</h2>
+        <Heading level={2} id="lot-traceability-title">
+          {labels.title}
+        </Heading>
         <p>
           {labels.lot}: {lotName}
         </p>
@@ -107,9 +119,13 @@ export default function LotTraceability({
           kind="error"
           title={labels.error}
           action={
-            <button type="button" onClick={() => setAttempt((value) => value + 1)}>
+            <Button
+              variant="secondary"
+              type="button"
+              onClick={() => setAttempt((value) => value + 1)}
+            >
               {labels.retry}
-            </button>
+            </Button>
           }
         />
       )}
@@ -118,27 +134,27 @@ export default function LotTraceability({
       )}
       {current?.status === 'ready' && current.page.items.length > 0 && (
         <div className="lot-traceability__scroll" data-scroll-region tabIndex={0}>
-          <table>
-            <thead>
-              <tr>
-                <th scope="col">{labels.serial}</th>
-                <th scope="col">{labels.packageType}</th>
-                <th scope="col">{labels.status}</th>
-                <th scope="col">{labels.volume}</th>
-                <th scope="col">{labels.filledAt}</th>
-                <th scope="col">{labels.note}</th>
-              </tr>
-            </thead>
-            <tbody>
+          <PlainTable>
+            <TableHead>
+              <TableRow>
+                <HeaderCell scope="col">{labels.serial}</HeaderCell>
+                <HeaderCell scope="col">{labels.packageType}</HeaderCell>
+                <HeaderCell scope="col">{labels.status}</HeaderCell>
+                <HeaderCell scope="col">{labels.volume}</HeaderCell>
+                <HeaderCell scope="col">{labels.filledAt}</HeaderCell>
+                <HeaderCell scope="col">{labels.note}</HeaderCell>
+              </TableRow>
+            </TableHead>
+            <TableBody>
               {current.page.items.map((container) => (
-                <tr key={container.id}>
-                  <td>{container.serial_number}</td>
-                  <td>{container.package_type_name}</td>
-                  <td>{labels.statuses?.[container.status] ?? container.status}</td>
-                  <td>
+                <TableRow key={container.id}>
+                  <TableCell>{container.serial_number}</TableCell>
+                  <TableCell>{container.package_type_name}</TableCell>
+                  <TableCell>{labels.statuses?.[container.status] ?? container.status}</TableCell>
+                  <TableCell>
                     {numberValue(container.volume_l, labels.unknown)} {labels.volumeUnit}
-                  </td>
-                  <td>
+                  </TableCell>
+                  <TableCell>
                     {container.filled_at ? (
                       <time dateTime={container.filled_at}>
                         {formatDateTime(container.filled_at, locale)}
@@ -146,19 +162,20 @@ export default function LotTraceability({
                     ) : (
                       labels.unknown
                     )}
-                  </td>
-                  <td>{container.out_note ?? ''}</td>
-                </tr>
+                  </TableCell>
+                  <TableCell>{container.out_note ?? ''}</TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </PlainTable>
         </div>
       )}
       {current?.status === 'ready' && (
         <div className="lot-traceability__pagination">
-          <button
+          <Button
+            variant="secondary"
             type="button"
-            disabled={history.length === 0}
+            isDisabled={history.length === 0}
             onClick={() => {
               setPagination({
                 resource,
@@ -168,10 +185,11 @@ export default function LotTraceability({
             }}
           >
             {labels.previous}
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="secondary"
             type="button"
-            disabled={!nextCursor}
+            isDisabled={!nextCursor}
             onClick={() => {
               if (nextCursor) {
                 setPagination({ resource, cursor: nextCursor, history: [...history, cursor] });
@@ -179,7 +197,7 @@ export default function LotTraceability({
             }}
           >
             {labels.next}
-          </button>
+          </Button>
         </div>
       )}
     </section>

@@ -56,6 +56,7 @@
 }
 
 .notification-inbox__list button {
+  justify-content: flex-start;
   display: grid;
   width: 100%;
   gap: var(--space-1);

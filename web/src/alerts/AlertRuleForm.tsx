@@ -2,6 +2,8 @@ import { useState, type FormEvent } from 'react';
 import { StaleVersionError } from '../api/errors';
 import { createAlertRule, updateAlertRule, type AlertRule } from './api';
 import type { AlertText } from './text';
+import { Form, Input, Label, Option, SelectBox } from '../kit/Elements/Elements';
+import { Button } from '../kit/Button/Button';
 
 interface Props {
   workspaceId: string;
@@ -100,46 +102,46 @@ export default function AlertRuleForm({
   }
 
   return (
-    <form
+    <Form
       className="alerts__form"
       onSubmit={submit}
       noValidate
       aria-label={rule ? strings.edit : strings.create}
     >
-      <label htmlFor="alert-name">{strings.name}</label>
-      <input
+      <Label htmlFor="alert-name">{strings.name}</Label>
+      <Input
         id="alert-name"
         value={name}
         maxLength={200}
         onChange={(event) => setName(event.target.value)}
       />
-      <label htmlFor="alert-measurement">{strings.measurement}</label>
-      <input
+      <Label htmlFor="alert-measurement">{strings.measurement}</Label>
+      <Input
         id="alert-measurement"
         value={measurement}
         onChange={(event) => setMeasurement(event.target.value)}
       />
-      <label htmlFor="alert-operator">{strings.operator}</label>
-      <select
+      <Label htmlFor="alert-operator">{strings.operator}</Label>
+      <SelectBox
         id="alert-operator"
         value={operator}
         onChange={(event) => setOperator(event.target.value as 'gt' | 'gte' | 'lt' | 'lte')}
       >
-        <option value="gt">&gt;</option>
-        <option value="gte">&gt;=</option>
-        <option value="lt">&lt;</option>
-        <option value="lte">&lt;=</option>
-      </select>
-      <label htmlFor="alert-value">{strings.value}</label>
-      <input
+        <Option value="gt">&gt;</Option>
+        <Option value="gte">&gt;=</Option>
+        <Option value="lt">&lt;</Option>
+        <Option value="lte">&lt;=</Option>
+      </SelectBox>
+      <Label htmlFor="alert-value">{strings.value}</Label>
+      <Input
         id="alert-value"
         type="number"
         step="any"
         value={value}
         onChange={(event) => setValue(event.target.value)}
       />
-      <label htmlFor="alert-cooldown">{strings.cooldown}</label>
-      <input
+      <Label htmlFor="alert-cooldown">{strings.cooldown}</Label>
+      <Input
         id="alert-cooldown"
         type="number"
         min="0"
@@ -147,8 +149,8 @@ export default function AlertRuleForm({
         value={cooldown}
         onChange={(event) => setCooldown(event.target.value)}
       />
-      <label htmlFor="alert-priority">{strings.priority}</label>
-      <input
+      <Label htmlFor="alert-priority">{strings.priority}</Label>
+      <Input
         id="alert-priority"
         type="number"
         min="1"
@@ -159,13 +161,13 @@ export default function AlertRuleForm({
       />
       {error && <p role="alert">{error}</p>}
       <div className="alerts__actions">
-        <button type="submit" disabled={busy}>
+        <Button variant="primary" type="submit" isDisabled={busy}>
           {strings.save}
-        </button>
-        <button type="button" onClick={onCancel} disabled={busy}>
+        </Button>
+        <Button variant="secondary" type="button" onClick={onCancel} isDisabled={busy}>
           {strings.cancel}
-        </button>
+        </Button>
       </div>
-    </form>
+    </Form>
   );
 }

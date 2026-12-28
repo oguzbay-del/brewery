@@ -6,6 +6,21 @@ import { paperTransferHash } from '../../shell/screenLinks';
 import { loadSheet, type SheetData } from './sheetApi';
 import { sheetGravity, sheetMeasures, sheetNumber, sheetRows } from './sheetModel';
 import './brewSheet.css';
+import {
+  DescList,
+  Detail,
+  HeaderCell,
+  Heading,
+  List,
+  ListItem,
+  PlainTable,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableRow,
+  Term,
+  TextLink,
+} from '../../kit/Elements/Elements';
 
 const BLANK_ROWS = 4;
 
@@ -49,7 +64,7 @@ export default function BrewSheet({ workspaceId, batchId, load = loadSheet }: Br
   }
   return (
     <section className="brew-sheet-status" aria-label={t('ui.brew_sheet.title')}>
-      <h1>{t('ui.brew_sheet.title')}</h1>
+      <Heading level={1}>{t('ui.brew_sheet.title')}</Heading>
       {!current || current.status === 'loading' ? (
         <StateView kind="loading" title={t('ui.brew_sheet.loading')} />
       ) : current.status === 'denied' ? (
@@ -102,86 +117,89 @@ function Sheet({
   return (
     <article className="brew-sheet" aria-labelledby={titleId}>
       <div className="brew-sheet__toolbar">
-        <button type="button" onClick={() => window.print()}>
+        <Button variant="secondary" type="button" onClick={() => window.print()}>
           {t('ui.brew_sheet.print')}
-        </button>
-        <a href={paperTransferHash(batchId)}>{t('ui.brew_sheet.back')}</a>
+        </Button>
+        <TextLink href={paperTransferHash(batchId)}>{t('ui.brew_sheet.back')}</TextLink>
         <p>{t('ui.brew_sheet.paper_hint')}</p>
       </div>
       <div className="brew-sheet__paper">
         <header>
-          <h1 id={titleId}>
+          <Heading level={1} id={titleId}>
             {batch.name} · {batch.code}
-          </h1>
-          <dl className="brew-sheet__facts">
+          </Heading>
+          <DescList className="brew-sheet__facts">
             {header.map(([label, value]) => (
               <div key={label}>
-                <dt>{t(label)}</dt>
-                <dd className={value === null ? 'brew-sheet__line' : undefined}>{value}</dd>
+                <Term>{t(label)}</Term>
+                <Detail className={value === null ? 'brew-sheet__line' : undefined}>{value}</Detail>
               </div>
             ))}
-          </dl>
+          </DescList>
         </header>
-        <table>
-          <thead>
-            <tr>
-              <th scope="col" className="brew-sheet__done">
+        <PlainTable>
+          <TableHead>
+            <TableRow>
+              <HeaderCell scope="col" className="brew-sheet__done">
                 {t('ui.brew_sheet.done')}
-              </th>
-              <th scope="col" className="brew-sheet__step">
+              </HeaderCell>
+              <HeaderCell scope="col" className="brew-sheet__step">
                 {t('ui.brew_sheet.step')}
-              </th>
-              <th scope="col">{t('ui.brew_sheet.plan')}</th>
-              <th scope="col">{t('ui.brew_sheet.started')}</th>
-              <th scope="col">{t('ui.brew_sheet.ended')}</th>
-              <th scope="col" className="brew-sheet__actual">
+              </HeaderCell>
+              <HeaderCell scope="col">{t('ui.brew_sheet.plan')}</HeaderCell>
+              <HeaderCell scope="col">{t('ui.brew_sheet.started')}</HeaderCell>
+              <HeaderCell scope="col">{t('ui.brew_sheet.ended')}</HeaderCell>
+              <HeaderCell scope="col" className="brew-sheet__actual">
                 {t('ui.brew_sheet.actual')}
-              </th>
-            </tr>
-          </thead>
-          <tbody>
+              </HeaderCell>
+            </TableRow>
+          </TableHead>
+          <TableBody>
             {rows.map((row) => (
-              <tr key={row.key} className={row.number === null ? 'brew-sheet__sub' : undefined}>
-                <td>
+              <TableRow
+                key={row.key}
+                className={row.number === null ? 'brew-sheet__sub' : undefined}
+              >
+                <TableCell>
                   <span className="brew-sheet__box" aria-hidden="true" />
-                </td>
-                <th scope="row">
+                </TableCell>
+                <HeaderCell scope="row">
                   {row.number === null ? row.name : `${row.number} · ${row.name}`}
-                </th>
-                <td>{row.plan}</td>
-                <td />
-                <td />
-                <td />
-              </tr>
+                </HeaderCell>
+                <TableCell>{row.plan}</TableCell>
+                <TableCell />
+                <TableCell />
+                <TableCell />
+              </TableRow>
             ))}
             {Array.from({ length: BLANK_ROWS }, (_, index) => (
-              <tr key={`blank-${index}`}>
-                <td>
+              <TableRow key={`blank-${index}`}>
+                <TableCell>
                   <span className="brew-sheet__box" aria-hidden="true" />
-                </td>
-                <th scope="row">
+                </TableCell>
+                <HeaderCell scope="row">
                   <span className="brew-sheet__sr">{t('ui.brew_sheet.blank_row')}</span>
-                </th>
-                <td />
-                <td />
-                <td />
-                <td />
-              </tr>
+                </HeaderCell>
+                <TableCell />
+                <TableCell />
+                <TableCell />
+                <TableCell />
+              </TableRow>
             ))}
-          </tbody>
-        </table>
-        <ul className="brew-sheet__measures" aria-label={t('ui.brew_sheet.measurements')}>
+          </TableBody>
+        </PlainTable>
+        <List className="brew-sheet__measures" aria-label={t('ui.brew_sheet.measurements')}>
           {sheetMeasures(data, locale).map((measure) => (
-            <li key={measure.key}>
+            <ListItem key={measure.key}>
               <span>
                 {t(`ui.brew_sheet.${measure.key}`)}
                 {measure.target === null
                   ? ''
                   : ` · ${t('ui.brew_sheet.target', { value: measure.target })}`}
               </span>
-            </li>
+            </ListItem>
           ))}
-        </ul>
+        </List>
         <footer>
           <p>
             {t('ui.brew_sheet.version', { number: version.number })} ·{' '}

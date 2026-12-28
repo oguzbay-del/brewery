@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Button, Callout, StateView } from '../../kit';
 import './E44Screen.css';
+import { DescList, Detail, Heading, Term } from '../../kit/Elements/Elements';
 
 export interface E44ScreenState {
   kind: 'loading' | 'empty' | 'error' | 'forbidden';
@@ -37,7 +38,7 @@ export function E44Screen(props: E44ScreenProps) {
   return (
     <div className="screen-e44">
       <header className="screen-e44__header">
-        <h1>{props.title}</h1>
+        <Heading level={1}>{props.title}</Heading>
         {props.description && <p>{props.description}</p>}
       </header>
       {state ? (
@@ -50,14 +51,14 @@ export function E44Screen(props: E44ScreenProps) {
       ) : (
         <>
           {/* Label information comes from the server through props. This view does not print. */}
-          <dl className="screen-e44__fields" aria-label={props.fieldsLabel}>
+          <DescList className="screen-e44__fields" aria-label={props.fieldsLabel}>
             {props.fields.map((field) => (
               <div key={field.id} className="screen-e44__field">
-                <dt>{field.label}</dt>
-                <dd>{field.value}</dd>
+                <Term>{field.label}</Term>
+                <Detail>{field.value}</Detail>
               </div>
             ))}
-          </dl>
+          </DescList>
           {/* The print action is separate from the information view and runs only on press. */}
           {props.printNotice && (
             <Callout tone="info" title={props.printNotice.title}>

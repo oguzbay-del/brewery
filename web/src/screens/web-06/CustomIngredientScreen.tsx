@@ -4,6 +4,18 @@ import { createIngredient, listIngredients, type Ingredient, type NewIngredient 
 import { ApiState, FormError } from './ApiState';
 import { web06Text } from './text';
 import './web06.css';
+import {
+  Form,
+  Heading,
+  Input,
+  Label,
+  List,
+  ListItem,
+  Option,
+  SelectBox,
+  TextArea,
+} from '../../kit/Elements/Elements';
+import { Button } from '../../kit/Button/Button';
 
 type State =
   | { kind: 'loading' }
@@ -120,14 +132,16 @@ export function CustomIngredientScreen({
   return (
     <section className="web06-screen" aria-labelledby="custom-ingredient-heading">
       <header className="web06-screen__header">
-        <h1 id="custom-ingredient-heading">{strings.customIngredient}</h1>
+        <Heading level={1} id="custom-ingredient-heading">
+          {strings.customIngredient}
+        </Heading>
         <p>{strings.customIngredientBody}</p>
       </header>
       <div className="web06-grid">
-        <form className="web06-form" onSubmit={submit}>
+        <Form className="web06-form" onSubmit={submit}>
           <div className="web06-field">
-            <label htmlFor="web06-ingredient-name">{strings.customIngredientName}</label>
-            <input
+            <Label htmlFor="web06-ingredient-name">{strings.customIngredientName}</Label>
+            <Input
               id="web06-ingredient-name"
               value={name}
               maxLength={200}
@@ -139,8 +153,8 @@ export function CustomIngredientScreen({
             />
           </div>
           <div className="web06-field">
-            <label htmlFor="web06-ingredient-kind">{strings.customIngredientKind}</label>
-            <select
+            <Label htmlFor="web06-ingredient-kind">{strings.customIngredientKind}</Label>
+            <SelectBox
               id="web06-ingredient-kind"
               value={kind}
               disabled={busy || denied || !canWrite}
@@ -150,17 +164,17 @@ export function CustomIngredientScreen({
               }}
             >
               {kinds.map((value) => (
-                <option key={value} value={value}>
+                <Option key={value} value={value}>
                   {kindLabels[value]}
-                </option>
+                </Option>
               ))}
-            </select>
+            </SelectBox>
           </div>
           <div className="web06-field">
-            <label htmlFor="web06-ingredient-manufacturer">
+            <Label htmlFor="web06-ingredient-manufacturer">
               {strings.customIngredientManufacturer}
-            </label>
-            <input
+            </Label>
+            <Input
               id="web06-ingredient-manufacturer"
               value={manufacturer}
               maxLength={200}
@@ -172,8 +186,8 @@ export function CustomIngredientScreen({
             />
           </div>
           <div className="web06-field">
-            <label htmlFor="web06-ingredient-origin">{strings.customIngredientOrigin}</label>
-            <input
+            <Label htmlFor="web06-ingredient-origin">{strings.customIngredientOrigin}</Label>
+            <Input
               id="web06-ingredient-origin"
               value={origin}
               maxLength={100}
@@ -185,8 +199,8 @@ export function CustomIngredientScreen({
             />
           </div>
           <div className="web06-field">
-            <label htmlFor="web06-ingredient-notes">{strings.customIngredientNotes}</label>
-            <textarea
+            <Label htmlFor="web06-ingredient-notes">{strings.customIngredientNotes}</Label>
+            <TextArea
               id="web06-ingredient-notes"
               value={notes}
               disabled={busy || denied || !canWrite}
@@ -197,39 +211,47 @@ export function CustomIngredientScreen({
             />
           </div>
           {error && <FormError>{error}</FormError>}
-          <button
+          <Button
+            variant="primary"
             type="submit"
             className="web06-button-primary"
-            disabled={busy || denied || !canWrite}
+            isDisabled={busy || denied || !canWrite}
           >
             {strings.create}
-          </button>
+          </Button>
           {(denied || !canWrite) && <FormError>{strings.denied}</FormError>}
-        </form>
+        </Form>
         <section className="web06-panel" aria-labelledby="custom-ingredient-list-heading">
-          <h2 id="custom-ingredient-list-heading">{strings.customIngredients}</h2>
+          <Heading level={2} id="custom-ingredient-list-heading">
+            {strings.customIngredients}
+          </Heading>
           {state.kind !== 'ready' ? (
             <ApiState kind={state.kind} onRetry={() => setReload((value) => value + 1)} />
           ) : (
             <>
-              <ul className="web06-list">
+              <List className="web06-list">
                 {state.items
                   .filter((item) => item.source === 'user')
                   .map((item) => (
-                    <li key={item.id}>
+                    <ListItem key={item.id}>
                       <strong>{item.name}</strong>
                       <span>{kindLabels[item.kind as (typeof kinds)[number]] ?? item.kind}</span>
                       <span>{item.manufacturer ?? item.origin ?? strings.sourceUser}</span>
-                    </li>
+                    </ListItem>
                   ))}
-              </ul>
+              </List>
               {state.items.filter((item) => item.source === 'user').length === 0 && (
                 <ApiState kind="empty" />
               )}
               {state.cursor && (
-                <button type="button" disabled={busy} onClick={() => void loadMore()}>
+                <Button
+                  variant="secondary"
+                  type="button"
+                  isDisabled={busy}
+                  onClick={() => void loadMore()}
+                >
                   {strings.loadMore}
-                </button>
+                </Button>
               )}
             </>
           )}

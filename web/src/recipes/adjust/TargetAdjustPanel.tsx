@@ -22,6 +22,7 @@ import {
 } from './api';
 import { targetAdjustText } from './text';
 import './targetAdjust.css';
+import { DescList, Detail, Form, Heading, Term } from '../../kit/Elements/Elements';
 
 export interface TargetAdjustPanelProps {
   workspaceId: string;
@@ -195,9 +196,11 @@ export function TargetAdjustPanel({ workspaceId, versionId, onSaved }: TargetAdj
 
   return (
     <section className="target-adjust" aria-labelledby={headingId}>
-      <h2 id={headingId}>{text.title}</h2>
+      <Heading level={2} id={headingId}>
+        {text.title}
+      </Heading>
       <p className="target-adjust__description">{text.description}</p>
-      <form
+      <Form
         className="target-adjust__form"
         onSubmit={(event) => {
           event.preventDefault();
@@ -238,7 +241,7 @@ export function TargetAdjustPanel({ workspaceId, versionId, onSaved }: TargetAdj
             {busy === 'preview' ? text.previewing : text.preview}
           </Button>
         </div>
-      </form>
+      </Form>
 
       {result && (
         <Callout
@@ -251,32 +254,34 @@ export function TargetAdjustPanel({ workspaceId, versionId, onSaved }: TargetAdj
       )}
 
       {result && summary && (
-        <dl className="target-adjust__summary">
+        <DescList className="target-adjust__summary">
           {typeof summary.og_sg === 'number' && (
             <div>
-              <dt>{text.summary.og_sg}</dt>
-              <dd>{formatNumber(locale, summary.og_sg, SG_FORMAT)}</dd>
+              <Term>{text.summary.og_sg}</Term>
+              <Detail>{formatNumber(locale, summary.og_sg, SG_FORMAT)}</Detail>
             </div>
           )}
           {typeof summary.ibu === 'number' && (
             <div>
-              <dt>{text.summary.ibu}</dt>
-              <dd>{formatNumber(locale, summary.ibu, { maximumFractionDigits: 1 })}</dd>
+              <Term>{text.summary.ibu}</Term>
+              <Detail>{formatNumber(locale, summary.ibu, { maximumFractionDigits: 1 })}</Detail>
             </div>
           )}
           {typeof summary.color_srm === 'number' && (
             <div>
-              <dt>{text.summary.color_srm}</dt>
-              <dd>{formatNumber(locale, summary.color_srm, { maximumFractionDigits: 1 })}</dd>
+              <Term>{text.summary.color_srm}</Term>
+              <Detail>
+                {formatNumber(locale, summary.color_srm, { maximumFractionDigits: 1 })}
+              </Detail>
             </div>
           )}
           {typeof summary.abv_pct === 'number' && (
             <div>
-              <dt>{text.summary.abv_pct}</dt>
-              <dd>{formatNumber(locale, summary.abv_pct, { maximumFractionDigits: 1 })}</dd>
+              <Term>{text.summary.abv_pct}</Term>
+              <Detail>{formatNumber(locale, summary.abv_pct, { maximumFractionDigits: 1 })}</Detail>
             </div>
           )}
-        </dl>
+        </DescList>
       )}
 
       {result && result.status === 'adjusted' && (

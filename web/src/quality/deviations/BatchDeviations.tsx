@@ -3,6 +3,16 @@ import { ApiError } from '../../api/errors';
 import { Callout, StateView } from '../../kit';
 import { listActualAmounts, type ActualAmount, type ActualAmountPage } from './api';
 import './deviations.css';
+import {
+  HeaderCell,
+  Heading,
+  PlainTable,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableRow,
+} from '../../kit/Elements/Elements';
+import { Button } from '../../kit/Button/Button';
 
 export interface BatchDeviationsLabels {
   title: string;
@@ -113,7 +123,9 @@ export default function BatchDeviations({
 
   return (
     <section className="batch-deviations" aria-labelledby="batch-deviations-title">
-      <h2 id="batch-deviations-title">{labels.title}</h2>
+      <Heading level={2} id="batch-deviations-title">
+        {labels.title}
+      </Heading>
       {!current && <StateView kind="loading" title={labels.loading} />}
       {current?.status === 'denied' && <StateView kind="error" title={labels.denied} />}
       {current?.status === 'error' && (
@@ -121,9 +133,13 @@ export default function BatchDeviations({
           kind="error"
           title={labels.error}
           action={
-            <button type="button" onClick={() => setAttempt((value) => value + 1)}>
+            <Button
+              variant="secondary"
+              type="button"
+              onClick={() => setAttempt((value) => value + 1)}
+            >
               {labels.retry}
-            </button>
+            </Button>
           }
         />
       )}
@@ -134,50 +150,56 @@ export default function BatchDeviations({
         <>
           {current.page.items.filter(hasDeviation).length > 0 && (
             <div className="batch-deviations__scroll" data-scroll-region tabIndex={0}>
-              <table>
-                <thead>
-                  <tr>
-                    <th scope="col">{labels.ingredient}</th>
-                    <th scope="col">{labels.planned}</th>
-                    <th scope="col">{labels.actual}</th>
-                    <th scope="col">{labels.deviation}</th>
-                    <th scope="col">{labels.notes}</th>
-                  </tr>
-                </thead>
-                <tbody>
+              <PlainTable>
+                <TableHead>
+                  <TableRow>
+                    <HeaderCell scope="col">{labels.ingredient}</HeaderCell>
+                    <HeaderCell scope="col">{labels.planned}</HeaderCell>
+                    <HeaderCell scope="col">{labels.actual}</HeaderCell>
+                    <HeaderCell scope="col">{labels.deviation}</HeaderCell>
+                    <HeaderCell scope="col">{labels.notes}</HeaderCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
                   {current.page.items.filter(hasDeviation).map((item) => (
-                    <tr key={item.id}>
-                      <td>{item.line_name ?? labels.unknown}</td>
-                      <td>
+                    <TableRow key={item.id}>
+                      <TableCell>{item.line_name ?? labels.unknown}</TableCell>
+                      <TableCell>
                         {value(item.planned_amount_kg, labels.unknown)} {amountUnit(item, labels)}
-                      </td>
-                      <td>
+                      </TableCell>
+                      <TableCell>
                         {value(item.actual_amount_kg, labels.unknown)} {amountUnit(item, labels)}
-                      </td>
-                      <td>
+                      </TableCell>
+                      <TableCell>
                         {value(item.deviation_kg, labels.unknown)} {amountUnit(item, labels)} /{' '}
                         {value(item.deviation_pct, labels.unknown)} {labels.percentUnit}
-                      </td>
-                      <td>{item.notes ?? ''}</td>
-                    </tr>
+                      </TableCell>
+                      <TableCell>{item.notes ?? ''}</TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </PlainTable>
             </div>
           )}
           <div className="batch-deviations__pagination">
-            <button type="button" disabled={history.length === 0} onClick={goPrevious}>
-              {labels.previous}
-            </button>
-            <button
+            <Button
+              variant="secondary"
               type="button"
-              disabled={!nextCursor}
+              isDisabled={history.length === 0}
+              onClick={goPrevious}
+            >
+              {labels.previous}
+            </Button>
+            <Button
+              variant="secondary"
+              type="button"
+              isDisabled={!nextCursor}
               onClick={() => {
                 if (nextCursor) goNext(nextCursor);
               }}
             >
               {labels.next}
-            </button>
+            </Button>
           </div>
         </>
       )}

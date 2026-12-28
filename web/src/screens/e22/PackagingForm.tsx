@@ -7,6 +7,7 @@ import { useTranslate } from '../../i18n/useText';
 import { Button, Callout, SelectField, TextField } from '../../kit';
 import { createPackagingRun, listBatches, listPackageTypes } from './api';
 import type { Batch, PackageType, PackagingRun, PackagingRunBody } from './api';
+import { Form, Heading } from '../../kit/Elements/Elements';
 
 export interface PackagingFormProps {
   workspaceId: string;
@@ -153,8 +154,10 @@ export function PackagingForm({ workspaceId, onCreated }: PackagingFormProps) {
   }
 
   return (
-    <form className="e22-packaging-form" noValidate onSubmit={(event) => void submit(event)}>
-      <h3 className="e22-panel-title">{translate('ui.cip.run_form_title')}</h3>
+    <Form className="e22-packaging-form" noValidate onSubmit={(event) => void submit(event)}>
+      <Heading level={3} className="e22-panel-title">
+        {translate('ui.cip.run_form_title')}
+      </Heading>
       <SelectField
         label={translate('ui.cip.run_batch')}
         options={batches}
@@ -195,6 +198,6 @@ export function PackagingForm({ workspaceId, onCreated }: PackagingFormProps) {
           <Callout tone="success" title={translate('ui.cip.run_saved')} />
         </div>
       )}
-    </form>
+    </Form>
   );
 }

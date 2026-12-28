@@ -9,6 +9,18 @@ import {
 } from './api';
 import { ExportAction } from '../../exports/ExportAction';
 import './RecipeVersionReader.css';
+import {
+  DescList,
+  Detail,
+  Heading,
+  Label,
+  List,
+  ListItem,
+  Option,
+  SelectBox,
+  Term,
+} from '../../kit/Elements/Elements';
+import { Button } from '../../kit/Button/Button';
 
 export type NumberPrecision = 'gravity' | 'tenth';
 
@@ -162,8 +174,8 @@ function DetailRow({ label, value }: { label: string; value: string | null | und
   if (value == null || value === '') return null;
   return (
     <>
-      <dt>{label}</dt>
-      <dd>{value}</dd>
+      <Term>{label}</Term>
+      <Detail>{value}</Detail>
     </>
   );
 }
@@ -176,8 +188,8 @@ function StockBadge({ text }: { text: string | null }) {
 function IngredientSection({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="recipe-version-reader__ingredient-section">
-      <h3>{title}</h3>
-      <ul>{children}</ul>
+      <Heading level={3}>{title}</Heading>
+      <List>{children}</List>
     </section>
   );
 }
@@ -313,9 +325,9 @@ export function RecipeVersionReader({
     return (
       <section className="recipe-version-reader" data-state={current.kind} aria-busy="true">
         <p role="status">{current.kind === 'loading' ? labels.loading : labels.loadingVersion}</p>
-        <button type="button" onClick={cancel}>
+        <Button variant="secondary" type="button" onClick={cancel}>
           {labels.cancel}
-        </button>
+        </Button>
       </section>
     );
   }
@@ -323,11 +335,11 @@ export function RecipeVersionReader({
   if (current.kind === 'cancelled') {
     return (
       <section className="recipe-version-reader" data-state="cancelled">
-        {labels.title && <h1>{labels.title}</h1>}
+        {labels.title && <Heading level={1}>{labels.title}</Heading>}
         <p role="status">{labels.cancelled}</p>
-        <button type="button" onClick={retry}>
+        <Button variant="secondary" type="button" onClick={retry}>
           {labels.retry}
-        </button>
+        </Button>
       </section>
     );
   }
@@ -335,11 +347,11 @@ export function RecipeVersionReader({
   if (current.kind === 'error') {
     return (
       <section className="recipe-version-reader" data-state="error">
-        {labels.title && <h1>{labels.title}</h1>}
+        {labels.title && <Heading level={1}>{labels.title}</Heading>}
         <p role="alert">{labels.loadError}</p>
-        <button type="button" onClick={retry}>
+        <Button variant="secondary" type="button" onClick={retry}>
           {labels.retry}
-        </button>
+        </Button>
       </section>
     );
   }
@@ -347,7 +359,7 @@ export function RecipeVersionReader({
   if (current.kind === 'empty') {
     return (
       <section className="recipe-version-reader" data-state="empty">
-        <h1>{current.recipe.name}</h1>
+        <Heading level={1}>{current.recipe.name}</Heading>
         <p role="status">{labels.empty}</p>
       </section>
     );
@@ -389,12 +401,12 @@ export function RecipeVersionReader({
     <section className="recipe-version-reader" data-state="ready">
       <header className="recipe-version-reader__header">
         <div>
-          <h1>{recipe.name}</h1>
+          <Heading level={1}>{recipe.name}</Heading>
           {recipe.notes && <p>{recipe.notes}</p>}
         </div>
-        <label className="recipe-version-reader__version-select">
+        <Label className="recipe-version-reader__version-select">
           <span>{labels.versionSelect}</span>
-          <select
+          <SelectBox
             value={version.id}
             onChange={(event) => {
               const selected = versions.find((item) => item.id === event.target.value);
@@ -404,12 +416,12 @@ export function RecipeVersionReader({
             }}
           >
             {versions.map((item) => (
-              <option key={item.id} value={item.id}>
+              <Option key={item.id} value={item.id}>
                 {labels.versionOption(item)}
-              </option>
+              </Option>
             ))}
-          </select>
-        </label>
+          </SelectBox>
+        </Label>
         <div className="recipe-version-reader__chips">
           {colorChip && (
             <span className="recipe-version-reader__chip" data-chip="colour">
@@ -417,14 +429,15 @@ export function RecipeVersionReader({
             </span>
           )}
           {scaleChipText != null && onScale ? (
-            <button
+            <Button
+              variant="secondary"
               type="button"
               className="recipe-version-reader__chip-button"
               data-chip="scale"
               onClick={() => onScale(version)}
             >
               {scaleChipText}
-            </button>
+            </Button>
           ) : (
             scaleChipText != null && (
               <span className="recipe-version-reader__chip" data-chip="scale">
@@ -439,14 +452,14 @@ export function RecipeVersionReader({
       </header>
 
       <div className="recipe-version-reader__version-heading">
-        <h2>{labels.versionTitle(version.number)}</h2>
+        <Heading level={2}>{labels.versionTitle(version.number)}</Heading>
         <span className="recipe-version-reader__status" data-status={version.status}>
           {labels.statusLabel(version.status)}
         </span>
       </div>
 
       {version.change_note && <p>{version.change_note}</p>}
-      <dl className="recipe-version-reader__details">
+      <DescList className="recipe-version-reader__details">
         <DetailRow
           label={labels.recipeKind}
           value={version.kind ? labels.recipeKindLabel(version.kind) : null}
@@ -463,12 +476,12 @@ export function RecipeVersionReader({
           label={labels.efficiency}
           value={version.efficiency_pct == null ? null : format(version.efficiency_pct)}
         />
-      </dl>
+      </DescList>
 
       {summary && (
         <section className="recipe-version-reader__summary">
-          <h2>{labels.summary}</h2>
-          <dl>
+          <Heading level={2}>{labels.summary}</Heading>
+          <DescList>
             <DetailRow
               label={labels.originalGravity}
               value={summary.og_sg == null ? null : format(summary.og_sg, 'gravity')}
@@ -489,12 +502,12 @@ export function RecipeVersionReader({
               label={labels.alcohol}
               value={summary.abv_pct == null ? null : format(summary.abv_pct)}
             />
-          </dl>
+          </DescList>
         </section>
       )}
 
       <section className="recipe-version-reader__ingredients">
-        <h2>{labels.ingredients}</h2>
+        <Heading level={2}>{labels.ingredients}</Heading>
         {ingredientCount === 0 ? (
           <p>{labels.noIngredients}</p>
         ) : (
@@ -504,10 +517,10 @@ export function RecipeVersionReader({
                 {version.fermentables.map((item, index) => {
                   const share = item.id == null ? undefined : shares.get(item.id);
                   return (
-                    <li key={item.id ?? `${index}-${item.name ?? 'fermentable'}`}>
+                    <ListItem key={item.id ?? `${index}-${item.name ?? 'fermentable'}`}>
                       <strong>{item.name ?? labels.unnamedIngredient}</strong>
                       <StockBadge text={stockBadgeText(ingredientIdOf(item))} />
-                      <dl>
+                      <DescList>
                         <DetailRow label={labels.amountKg} value={format(item.amount_kg)} />
                         {labels.share && labels.formatShare && share != null && (
                           <DetailRow label={labels.share} value={labels.formatShare(share)} />
@@ -524,13 +537,13 @@ export function RecipeVersionReader({
                           label={labels.colorSrm}
                           value={item.color_srm == null ? null : format(item.color_srm, 'tenth')}
                         />
-                      </dl>
+                      </DescList>
                       {labels.formatShare && share != null && (
                         <span className="recipe-version-reader__share" aria-hidden="true">
                           <span style={{ inlineSize: `${share}%` }} />
                         </span>
                       )}
-                    </li>
+                    </ListItem>
                   );
                 })}
               </IngredientSection>
@@ -538,10 +551,10 @@ export function RecipeVersionReader({
             {version.hops.length > 0 && (
               <IngredientSection title={labels.hops}>
                 {version.hops.map((item, index) => (
-                  <li key={item.id ?? `${index}-${item.name ?? 'hop'}`}>
+                  <ListItem key={item.id ?? `${index}-${item.name ?? 'hop'}`}>
                     <strong>{item.name ?? labels.unnamedIngredient}</strong>
                     <StockBadge text={stockBadgeText(ingredientIdOf(item))} />
-                    <dl>
+                    <DescList>
                       <DetailRow label={labels.amountKg} value={format(item.amount_kg)} />
                       <DetailRow
                         label={labels.usage}
@@ -555,18 +568,18 @@ export function RecipeVersionReader({
                         label={labels.timeMinutes}
                         value={item.time_min == null ? null : format(item.time_min)}
                       />
-                    </dl>
-                  </li>
+                    </DescList>
+                  </ListItem>
                 ))}
               </IngredientSection>
             )}
             {version.yeasts.length > 0 && (
               <IngredientSection title={labels.yeasts}>
                 {version.yeasts.map((item, index) => (
-                  <li key={item.id ?? `${index}-${item.name ?? 'yeast'}`}>
+                  <ListItem key={item.id ?? `${index}-${item.name ?? 'yeast'}`}>
                     <strong>{item.name ?? labels.unnamedIngredient}</strong>
                     <StockBadge text={stockBadgeText(ingredientIdOf(item))} />
-                    <dl>
+                    <DescList>
                       <DetailRow
                         label={labels.packs}
                         value={item.packs == null ? null : format(item.packs)}
@@ -575,18 +588,18 @@ export function RecipeVersionReader({
                         label={labels.amountKg}
                         value={item.amount_kg == null ? null : format(item.amount_kg)}
                       />
-                    </dl>
-                  </li>
+                    </DescList>
+                  </ListItem>
                 ))}
               </IngredientSection>
             )}
             {version.miscs.length > 0 && (
               <IngredientSection title={labels.miscs}>
                 {version.miscs.map((item, index) => (
-                  <li key={item.id ?? `${index}-${item.name ?? 'misc'}`}>
+                  <ListItem key={item.id ?? `${index}-${item.name ?? 'misc'}`}>
                     <strong>{item.name ?? labels.unnamedIngredient}</strong>
                     <StockBadge text={stockBadgeText(ingredientIdOf(item))} />
-                    <dl>
+                    <DescList>
                       <DetailRow
                         label={item.is_liquid ? labels.liquidAmount : labels.amount}
                         value={format(item.amount)}
@@ -599,25 +612,25 @@ export function RecipeVersionReader({
                         label={labels.timeMinutes}
                         value={item.time_min == null ? null : format(item.time_min)}
                       />
-                    </dl>
-                  </li>
+                    </DescList>
+                  </ListItem>
                 ))}
               </IngredientSection>
             )}
             {version.water_additions.length > 0 && (
               <IngredientSection title={labels.waterAdditions}>
                 {version.water_additions.map((item, index) => (
-                  <li key={item.id ?? `${index}-${item.agent}`}>
+                  <ListItem key={item.id ?? `${index}-${item.agent}`}>
                     <strong>{item.agent}</strong>
-                    <dl>
+                    <DescList>
                       <DetailRow label={labels.waterAgent} value={item.agent} />
                       <DetailRow label={labels.amountKg} value={format(item.amount_kg)} />
                       <DetailRow
                         label={labels.stage}
                         value={item.stage ? labels.waterStageLabel(item.stage) : null}
                       />
-                    </dl>
-                  </li>
+                    </DescList>
+                  </ListItem>
                 ))}
               </IngredientSection>
             )}

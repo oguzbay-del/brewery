@@ -9,6 +9,7 @@ import { FormError, StaleNotice } from './ApiState';
 import { errorAt, fieldErrors, memberLabel, writeError } from './onCall';
 import type { FieldErrors, Strings } from './onCall';
 import { web06Text } from './text';
+import { FieldSet, Form, Heading, Legend, List, ListItem } from '../../kit/Elements/Elements';
 
 const MAX_STEPS = 5;
 
@@ -73,13 +74,15 @@ export function EscalationPanel(props: EscalationPanelProps) {
   const targets = targetOptions(strings, props);
   return (
     <section className="web06-panel" aria-labelledby="web06-escalation-heading">
-      <h2 id="web06-escalation-heading">{strings.escalation}</h2>
+      <Heading level={2} id="web06-escalation-heading">
+        {strings.escalation}
+      </Heading>
       <p className="web06-hint">{strings.escalationHint}</p>
       {props.recordNeeded && <p className="web06-hint">{strings.recordNeeded}</p>}
       {rules.length === 0 ? (
         <p>{strings.escalationRulesEmpty}</p>
       ) : (
-        <ul className="web06-list">
+        <List className="web06-list">
           {rules.map((rule) => (
             <RuleChain
               key={rule.id}
@@ -90,7 +93,7 @@ export function EscalationPanel(props: EscalationPanelProps) {
               onChanged={props.onChanged}
             />
           ))}
-        </ul>
+        </List>
       )}
     </section>
   );
@@ -216,20 +219,20 @@ function RuleChain({
 
   const priority = Math.min(3, Math.max(1, rule.priority)) as 1 | 2 | 3;
   return (
-    <li>
-      <h3 id={`web06-rule-${rule.id}`}>
+    <ListItem>
+      <Heading level={3} id={`web06-rule-${rule.id}`}>
         <AlarmMark level={priority} label={rule.name} />
-      </h3>
+      </Heading>
       {!draft && steps.length === 0 && <span>{strings.escalationNone}</span>}
       {!draft && steps.length > 0 && (
-        <ol className="web06-steps">
+        <List ordered className="web06-steps">
           {steps.map((step) => (
-            <li key={step.after_minutes}>
+            <ListItem key={step.after_minutes}>
               {step.after_minutes} {strings.minutesShort} → {targetName(strings, targets, step)} ·{' '}
               {step.channel === 'push' ? strings.push : strings.email}
-            </li>
+            </ListItem>
           ))}
-        </ol>
+        </List>
       )}
       {editable && !draft && (
         <div className="web06-actions">
@@ -239,7 +242,7 @@ function RuleChain({
         </div>
       )}
       {editable && draft && (
-        <form
+        <Form
           className="web06-editor"
           aria-labelledby={`web06-rule-${rule.id}`}
           noValidate
@@ -253,10 +256,10 @@ function RuleChain({
                 ? [...known, { value: step.targetId, label: strings.targetUnknown }]
                 : known;
             return (
-              <fieldset key={step.key} className="web06-row" disabled={busy}>
-                <legend>
+              <FieldSet key={step.key} className="web06-row" disabled={busy}>
+                <Legend>
                   {strings.step} {i + 1}
-                </legend>
+                </Legend>
                 <div className="web06-fields">
                   <NumberField
                     label={strings.minutes}
@@ -315,7 +318,7 @@ function RuleChain({
                     {strings.removeStep}
                   </Button>
                 </div>
-              </fieldset>
+              </FieldSet>
             );
           })}
           {stale && (
@@ -343,10 +346,10 @@ function RuleChain({
               {strings.cancel}
             </Button>
           </div>
-        </form>
+        </Form>
       )}
       {error && <FormError>{error}</FormError>}
       {saved && <span role="status">{strings.saved}</span>}
-    </li>
+    </ListItem>
   );
 }

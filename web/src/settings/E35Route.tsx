@@ -9,6 +9,7 @@ import { useTranslate } from '../i18n/useText';
 import { SubscriptionDetails } from './SubscriptionDetails';
 import { useBilling } from './useBilling';
 import { useBillingActions } from './useBillingActions';
+import { Heading } from '../kit/Elements/Elements';
 
 type SessionInfo = components['schemas']['SessionInfo'];
 
@@ -75,7 +76,7 @@ function E35Content({
 
   return (
     <>
-      <h1>{translate('ui.nav.subscription')}</h1>
+      <Heading level={1}>{translate('ui.nav.subscription')}</Heading>
       <SubscriptionDetails
         status={billing.status}
         labels={subscriptionDetailsLabels(translate)}

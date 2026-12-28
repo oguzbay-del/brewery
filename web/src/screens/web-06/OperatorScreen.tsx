@@ -5,6 +5,8 @@ import { listBatches, type Batch } from './api';
 import { ApiState } from './ApiState';
 import { formatLitres, web06Text } from './text';
 import './web06.css';
+import { Heading, List, ListItem } from '../../kit/Elements/Elements';
+import { Button } from '../../kit/Button/Button';
 
 type State =
   | { kind: 'loading' }
@@ -77,7 +79,9 @@ export function OperatorScreen({ workspaceId, onOpenBatch }: OperatorScreenProps
   return (
     <section className="web06-screen" aria-labelledby="operator-heading">
       <header className="web06-screen__header">
-        <h1 id="operator-heading">{strings.operator}</h1>
+        <Heading level={1} id="operator-heading">
+          {strings.operator}
+        </Heading>
         <p>{strings.operatorBody}</p>
       </header>
       {state.kind !== 'ready' ? (
@@ -87,9 +91,9 @@ export function OperatorScreen({ workspaceId, onOpenBatch }: OperatorScreenProps
           {active.length === 0 ? (
             <ApiState kind="empty" />
           ) : (
-            <ul className="web06-grid web06-list">
+            <List className="web06-grid web06-list">
               {active.map((batch) => (
-                <li key={batch.id}>
+                <ListItem key={batch.id}>
                   <div className="web06-meta">
                     <span>{stageLabels[batch.stage] ?? batch.stage}</span>
                     <span>{batch.code}</span>
@@ -102,18 +106,23 @@ export function OperatorScreen({ workspaceId, onOpenBatch }: OperatorScreenProps
                     <span>{formatLitres(batch.target_volume_l)}</span>
                   )}
                   {onOpenBatch && (
-                    <button type="button" onClick={() => onOpenBatch(batch.id)}>
+                    <Button variant="secondary" type="button" onClick={() => onOpenBatch(batch.id)}>
                       {strings.openBatch}
-                    </button>
+                    </Button>
                   )}
-                </li>
+                </ListItem>
               ))}
-            </ul>
+            </List>
           )}
           {state.cursor && (
-            <button type="button" disabled={loadingMore} onClick={() => void loadMore()}>
+            <Button
+              variant="secondary"
+              type="button"
+              isDisabled={loadingMore}
+              onClick={() => void loadMore()}
+            >
               {strings.loadMore}
-            </button>
+            </Button>
           )}
         </>
       )}

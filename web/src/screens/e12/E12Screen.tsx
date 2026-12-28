@@ -11,6 +11,7 @@ import {
 } from '../../kit';
 import { ScreenTip } from '../../help/ScreenTip';
 import './E12Screen.css';
+import { Heading } from '../../kit/Elements/Elements';
 
 export interface E12ScreenState {
   kind: 'loading' | 'empty' | 'error' | 'forbidden';
@@ -91,7 +92,7 @@ export function E12Screen(props: E12ScreenProps) {
   return (
     <div className="screen-e12">
       <header className="screen-e12__header">
-        <h1>{props.title}</h1>
+        <Heading level={1}>{props.title}</Heading>
         {props.description && <p>{props.description}</p>}
       </header>
       {props.notice && !state && (
@@ -168,7 +169,7 @@ export function E12Screen(props: E12ScreenProps) {
             <section className="screen-e12__results" aria-label={props.resultsLegend}>
               {props.matchProfileName && (
                 <header className="screen-e12__match">
-                  <h2>{props.matchLabel}</h2>
+                  <Heading level={2}>{props.matchLabel}</Heading>
                   <p>
                     <strong>{props.matchProfileName}</strong>
                   </p>

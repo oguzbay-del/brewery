@@ -4,6 +4,18 @@ import { formatDay } from '../i18n/dates';
 import { createBackwardPlan, listPlanRecipes } from './api';
 import type { BackwardPlanResult } from './api';
 import type { CalendarText } from './text';
+import {
+  DescList,
+  Detail,
+  Form,
+  Heading,
+  Input,
+  Label,
+  Option,
+  SelectBox,
+  Term,
+} from '../kit/Elements/Elements';
+import { Button } from '../kit/Button/Button';
 
 type Recipes =
   | { workspaceId: string; kind: 'error' }
@@ -84,26 +96,27 @@ export default function BackwardPlanForm({ workspaceId, strings }: Props) {
 
   return (
     <section className="calendar__plan">
-      <h2>{strings.planTitle}</h2>
-      <form onSubmit={submit} noValidate>
-        <label htmlFor="calendar-version">{strings.recipeVersion}</label>
-        <select
+      <Heading level={2}>{strings.planTitle}</Heading>
+      <Form onSubmit={submit} noValidate>
+        <Label htmlFor="calendar-version">{strings.recipeVersion}</Label>
+        <SelectBox
           id="calendar-version"
           value={selectedVersionId}
           disabled={versions.length === 0}
           onChange={(event) => setRecipeVersionId(event.target.value)}
         >
-          <option value="">{placeholder}</option>
+          <Option value="">{placeholder}</Option>
           {versions.map((version) => (
-            <option key={version.id} value={version.id}>
+            <Option key={version.id} value={version.id}>
               {version.label}
-            </option>
+            </Option>
           ))}
-        </select>
+        </SelectBox>
         {currentRecipes?.kind === 'error' && (
           <div role="alert">
             <p>{strings.recipesError}</p>
-            <button
+            <Button
+              variant="secondary"
               type="button"
               onClick={() => {
                 setRecipes(null);
@@ -111,30 +124,30 @@ export default function BackwardPlanForm({ workspaceId, strings }: Props) {
               }}
             >
               {strings.retry}
-            </button>
+            </Button>
           </div>
         )}
-        <label htmlFor="calendar-ready">{strings.readyDate}</label>
-        <input
+        <Label htmlFor="calendar-ready">{strings.readyDate}</Label>
+        <Input
           id="calendar-ready"
           type="date"
           value={readyDate}
           onChange={(event) => setReadyDate(event.target.value)}
         />
-        <button type="submit" disabled={submitting}>
+        <Button variant="primary" type="submit" isDisabled={submitting}>
           {strings.plan}
-        </button>
-      </form>
+        </Button>
+      </Form>
       {error && <p role="alert">{error}</p>}
       {result && (
-        <dl aria-label={strings.planTitle}>
-          <dt>{strings.brewDate}</dt>
-          <dd>{formatDay(result.brew_date, resolveLocale())}</dd>
-          <dt>{strings.fermentationDays}</dt>
-          <dd>{result.fermentation_days}</dd>
-          <dt>{strings.conditioningDays}</dt>
-          <dd>{result.conditioning_days}</dd>
-        </dl>
+        <DescList aria-label={strings.planTitle}>
+          <Term>{strings.brewDate}</Term>
+          <Detail>{formatDay(result.brew_date, resolveLocale())}</Detail>
+          <Term>{strings.fermentationDays}</Term>
+          <Detail>{result.fermentation_days}</Detail>
+          <Term>{strings.conditioningDays}</Term>
+          <Detail>{result.conditioning_days}</Detail>
+        </DescList>
       )}
     </section>
   );

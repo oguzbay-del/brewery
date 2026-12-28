@@ -13,6 +13,8 @@ import {
 } from './api';
 import { securityText } from './text';
 import './security.css';
+import { Heading, List, ListItem } from '../kit/Elements/Elements';
+import { Button } from '../kit/Button/Button';
 
 type ListState<T> = { kind: 'loading' } | { kind: 'error' } | { kind: 'ready'; items: T[] };
 
@@ -104,12 +106,12 @@ export default function SecurityScreen(props: SecurityScreenProps) {
   function section<T>(title: string, state: ListState<T>, render: (item: T) => React.ReactNode) {
     return (
       <section className="security__section" aria-label={title}>
-        <h2>{title}</h2>
+        <Heading level={2}>{title}</Heading>
         {state.kind === 'loading' && <p role="status">{strings.loading}</p>}
         {state.kind === 'error' && <p role="alert">{strings.error}</p>}
         {state.kind === 'ready' && state.items.length === 0 && <p>{strings.empty}</p>}
         {state.kind === 'ready' && state.items.length > 0 && (
-          <ul className="security__list">{state.items.map(render)}</ul>
+          <List className="security__list">{state.items.map(render)}</List>
         )}
       </section>
     );
@@ -117,41 +119,41 @@ export default function SecurityScreen(props: SecurityScreenProps) {
 
   return (
     <div className="security" data-testid="security-screen">
-      <h1>{strings.title}</h1>
+      <Heading level={1}>{strings.title}</Heading>
       {message && (
         <p role="alert">
           {message}{' '}
-          <button type="button" onClick={() => setMessage(null)}>
+          <Button variant="secondary" type="button" onClick={() => setMessage(null)}>
             {strings.retry}
-          </button>
+          </Button>
         </p>
       )}
       {section(strings.sessions, sessions, (session) => (
-        <li key={session.id}>
+        <ListItem key={session.id}>
           <strong>{session.device_name}</strong>
           {session.current && <span>{strings.current}</span>}
           <span>{session.client}</span>
-          <button type="button" onClick={() => void removeSession(session)}>
+          <Button variant="secondary" type="button" onClick={() => void removeSession(session)}>
             {strings.remove}
-          </button>
-        </li>
+          </Button>
+        </ListItem>
       ))}
       {section(strings.identities, identities, (identity) => (
-        <li key={identity.id}>
+        <ListItem key={identity.id}>
           <strong>{identity.provider}</strong>
           {identity.label && <span>{identity.label}</span>}
-          <button type="button" onClick={() => void removeIdentity(identity)}>
+          <Button variant="secondary" type="button" onClick={() => void removeIdentity(identity)}>
             {strings.remove}
-          </button>
-        </li>
+          </Button>
+        </ListItem>
       ))}
       {section(strings.passkeys, passkeys, (passkey) => (
-        <li key={passkey.id}>
+        <ListItem key={passkey.id}>
           <strong>{passkey.name}</strong>
-          <button type="button" onClick={() => void removePasskey(passkey)}>
+          <Button variant="secondary" type="button" onClick={() => void removePasskey(passkey)}>
             {strings.remove}
-          </button>
-        </li>
+          </Button>
+        </ListItem>
       ))}
     </div>
   );

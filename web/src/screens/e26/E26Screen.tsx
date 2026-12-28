@@ -5,6 +5,7 @@ import { PageHeader } from '../../kit/PageHeader/PageHeader';
 import { createReportRun, getReportRun, listReportDefinitions } from './api';
 import type { ReportDefinition, ReportRun } from './api';
 import './E26Screen.css';
+import { Heading } from '../../kit/Elements/Elements';
 
 export interface E26Metric {
   id: string;
@@ -184,9 +185,9 @@ export function E26Screen({
     body = (
       <>
         <section className="e26-section" aria-labelledby={dashId}>
-          <h2 id={dashId} className="e26-section-title">
+          <Heading level={2} id={dashId} className="e26-section-title">
             {text.dashboardTitle}
-          </h2>
+          </Heading>
           <div className="e26-metrics">
             {metrics.map((m) => (
               <SummaryCard
@@ -201,9 +202,9 @@ export function E26Screen({
         </section>
         <section className="e26-section" aria-labelledby={reportsId}>
           <div className="e26-section-head">
-            <h2 id={reportsId} className="e26-section-title">
+            <Heading level={2} id={reportsId} className="e26-section-title">
               {text.reportsTitle}
-            </h2>
+            </Heading>
             <SelectField
               label={text.periodLabel}
               placeholder={text.periodPlaceholder}
@@ -224,9 +225,9 @@ export function E26Screen({
           />
         </section>
         <section className="e26-section e26-regulatory" aria-labelledby={regId}>
-          <h2 id={regId} className="e26-section-title">
+          <Heading level={2} id={regId} className="e26-section-title">
             {text.regulatoryTitle}
-          </h2>
+          </Heading>
           <p className="e26-regulatory-text">{text.regulatoryDescription}</p>
           <div>
             <Button

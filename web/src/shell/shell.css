@@ -107,6 +107,23 @@
   font-weight: var(--t-headline-weight);
 }
 
+.app-shell__home {
+  display: grid;
+  align-content: start;
+  gap: var(--space-5);
+  max-inline-size: 48rem;
+}
+
+.app-shell__home > * {
+  min-inline-size: 0;
+  margin-block: 0;
+}
+
+.app-shell__home .kit-page-header-title {
+  font-size: var(--t-large-title-size);
+  line-height: var(--t-large-title-line);
+}
+
 .app-shell__settings-list {
   display: grid;
   gap: var(--space-1);

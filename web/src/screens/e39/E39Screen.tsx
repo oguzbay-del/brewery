@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Button, Callout, SelectField, StateView, TextField } from '../../kit';
 import { PageHeader } from '../../kit/PageHeader/PageHeader';
 import './E39Screen.css';
+import { Form } from '../../kit/Elements/Elements';
 
 export type E39Mode = 'transfer' | 'split' | 'merge';
 export type E39Status = 'ready' | 'loading' | 'empty' | 'error' | 'forbidden';
@@ -179,7 +180,7 @@ export function E39Screen({
       )}
       {succeeded && <Callout tone="success" title={text.successTitle} />}
       {attempted && duplicate && <Callout tone="error" title={text.sameVesselError} />}
-      <form
+      <Form
         className="e39-form"
         onSubmit={(event) => {
           event.preventDefault();
@@ -262,7 +263,7 @@ export function E39Screen({
             {submitting ? text.submitting : text.submit}
           </Button>
         </div>
-      </form>
+      </Form>
     </div>
   );
 }

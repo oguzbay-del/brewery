@@ -4,6 +4,8 @@ import { ApiError } from '../../api/errors';
 import { Callout, StateView } from '../../kit';
 import { createRecipe, newIdempotencyKey } from '../draft/api';
 import './alternative-recipe.css';
+import { Form, Heading, Input, Label, Option, SelectBox } from '../../kit/Elements/Elements';
+import { Button } from '../../kit/Button/Button';
 
 const kinds = ['mead', 'cider', 'seltzer'] as const;
 
@@ -116,7 +118,9 @@ export function AlternativeRecipeForm({
   return (
     <section className="alternative-recipe" aria-labelledby={`${id}-title`}>
       <header>
-        <h1 id={`${id}-title`}>{labels.title}</h1>
+        <Heading level={1} id={`${id}-title`}>
+          {labels.title}
+        </Heading>
         <p>{labels.description}</p>
       </header>
       {!canWrite && <Callout tone="warning" title={labels.readOnly} />}
@@ -124,7 +128,7 @@ export function AlternativeRecipeForm({
       {state === 'denied' && <Callout tone="warning" title={labels.denied} />}
       {state === 'error' && <StateView kind="error" title={labels.error} />}
       {state === 'created' && <p role="status">{labels.created}</p>}
-      <form
+      <Form
         onSubmit={submit}
         onChange={() => {
           setState((current) =>
@@ -132,29 +136,29 @@ export function AlternativeRecipeForm({
           );
         }}
       >
-        <label htmlFor={`${id}-name`}>{labels.name}</label>
-        <input
+        <Label htmlFor={`${id}-name`}>{labels.name}</Label>
+        <Input
           id={`${id}-name`}
           value={name}
           maxLength={200}
           disabled={!canWrite || state === 'submitting'}
           onChange={(event) => setName(event.target.value)}
         />
-        <label htmlFor={`${id}-kind`}>{labels.kind}</label>
-        <select
+        <Label htmlFor={`${id}-kind`}>{labels.kind}</Label>
+        <SelectBox
           id={`${id}-kind`}
           value={kind}
           disabled={!canWrite || state === 'submitting'}
           onChange={(event) => setKind(event.target.value as AlternativeKind)}
         >
           {kinds.map((value) => (
-            <option key={value} value={value}>
+            <Option key={value} value={value}>
               {labels.kinds[value]}
-            </option>
+            </Option>
           ))}
-        </select>
-        <label htmlFor={`${id}-volume`}>{labels.batchVolume}</label>
-        <input
+        </SelectBox>
+        <Label htmlFor={`${id}-volume`}>{labels.batchVolume}</Label>
+        <Input
           id={`${id}-volume`}
           type="number"
           min="0"
@@ -164,8 +168,8 @@ export function AlternativeRecipeForm({
           disabled={!canWrite || state === 'submitting'}
           onChange={(event) => setBatchVolume(event.target.value)}
         />
-        <label htmlFor={`${id}-efficiency`}>{labels.efficiency}</label>
-        <input
+        <Label htmlFor={`${id}-efficiency`}>{labels.efficiency}</Label>
+        <Input
           id={`${id}-efficiency`}
           type="number"
           min="0"
@@ -175,8 +179,8 @@ export function AlternativeRecipeForm({
           disabled={!canWrite || state === 'submitting'}
           onChange={(event) => setEfficiency(event.target.value)}
         />
-        <label htmlFor={`${id}-gravity`}>{labels.targetGravity}</label>
-        <input
+        <Label htmlFor={`${id}-gravity`}>{labels.targetGravity}</Label>
+        <Input
           id={`${id}-gravity`}
           type="number"
           min="0"
@@ -186,10 +190,10 @@ export function AlternativeRecipeForm({
           disabled={!canWrite || state === 'submitting'}
           onChange={(event) => setTargetGravity(event.target.value)}
         />
-        <button type="submit" disabled={!canWrite || state === 'submitting'}>
+        <Button variant="primary" type="submit" isDisabled={!canWrite || state === 'submitting'}>
           {state === 'submitting' ? labels.creating : labels.create}
-        </button>
-      </form>
+        </Button>
+      </Form>
     </section>
   );
 }

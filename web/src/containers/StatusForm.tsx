@@ -4,6 +4,7 @@ import { resolveLocale } from '../i18n/catalog';
 import { useTranslate } from '../i18n/useText';
 import { ModuleWriteButton } from '../modules/ModuleGate';
 import { changeStatus, setContainerStatus, type Container } from './api';
+import { Input, Label, Option, SelectBox } from '../kit/Elements/Elements';
 
 /** `filled` needs a packaging run, and `retired` has its own form. */
 const TARGETS = ['clean', 'out', 'dirty', 'maintenance'] as const;
@@ -79,21 +80,21 @@ export function StatusForm({
 
   return (
     <div className="containers__status-form">
-      <label htmlFor={statusId}>{texts.status}</label>
-      <select
+      <Label htmlFor={statusId}>{texts.status}</Label>
+      <SelectBox
         id={statusId}
         value={selected}
         disabled={busy}
         onChange={(event) => setStatus(event.target.value)}
       >
         {options.map((option) => (
-          <option key={option} value={option}>
+          <Option key={option} value={option}>
             {t(`ui.containers.status_${option}`)}
-          </option>
+          </Option>
         ))}
-      </select>
-      <label htmlFor={noteId}>{t('ui.containers.col_note')}</label>
-      <input
+      </SelectBox>
+      <Label htmlFor={noteId}>{t('ui.containers.col_note')}</Label>
+      <Input
         id={noteId}
         value={note}
         maxLength={2000}

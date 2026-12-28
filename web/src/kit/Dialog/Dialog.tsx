@@ -15,6 +15,8 @@ interface DialogBaseProps {
   onOpenChange?: (isOpen: boolean) => void;
   title: string;
   trigger?: ReactNode;
+  /** False: a press outside the dialog does not close it. Escape still closes it. */
+  isDismissable?: boolean;
   placement?: 'center' | 'inline-start';
 }
 
@@ -34,11 +36,12 @@ export type DialogProps = DialogBaseProps &
 
 export function Dialog(props: DialogProps) {
   const { children, isOpen, onOpenChange, title, trigger, placement = 'center' } = props;
+  const { isDismissable = true } = props;
   const overlay = (
     <ModalOverlay
       className="kit-dialog-overlay"
       data-placement={placement}
-      isDismissable
+      isDismissable={isDismissable}
       {...(trigger === undefined ? { isOpen, onOpenChange } : {})}
     >
       {/* `data-overlay`: the hidden dismiss button is outside the dialog element (UIQ geometry). */}

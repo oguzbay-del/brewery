@@ -5,6 +5,17 @@ import type { CreatePackageType, PackageType } from './api';
 import { ApiState, FormError } from './ApiState';
 import { formatLitres, web06Text } from './text';
 import './web06.css';
+import {
+  Form,
+  Heading,
+  Input,
+  Label,
+  List,
+  ListItem,
+  Option,
+  SelectBox,
+} from '../../kit/Elements/Elements';
+import { Button } from '../../kit/Button/Button';
 
 export interface PackageTypesScreenProps {
   workspaceId: string;
@@ -103,17 +114,19 @@ export function PackageTypesScreen({ workspaceId, canWrite = true }: PackageType
   return (
     <section className="web06-screen" aria-labelledby="package-types-heading">
       <header className="web06-screen__header">
-        <h1 id="package-types-heading">{strings.packageTypes}</h1>
+        <Heading level={1} id="package-types-heading">
+          {strings.packageTypes}
+        </Heading>
         <p>{strings.packageTypesBody}</p>
       </header>
       {state !== 'ready' ? (
         <ApiState kind={state} onRetry={() => setReload((value) => value + 1)} />
       ) : (
         <div className="web06-grid">
-          <form className="web06-form" onSubmit={submit}>
-            <label>
+          <Form className="web06-form" onSubmit={submit}>
+            <Label>
               {strings.packageName}
-              <input
+              <Input
                 value={name}
                 maxLength={200}
                 disabled={busy || denied || !canWrite}
@@ -122,10 +135,10 @@ export function PackageTypesScreen({ workspaceId, canWrite = true }: PackageType
                   setName(event.target.value);
                 }}
               />
-            </label>
-            <label>
+            </Label>
+            <Label>
               {strings.packageKind}
-              <select
+              <SelectBox
                 value={kind}
                 disabled={busy || denied || !canWrite}
                 onChange={(event) => {
@@ -134,15 +147,15 @@ export function PackageTypesScreen({ workspaceId, canWrite = true }: PackageType
                 }}
               >
                 {kinds.map((value) => (
-                  <option key={value} value={value}>
+                  <Option key={value} value={value}>
                     {kindLabels[value]}
-                  </option>
+                  </Option>
                 ))}
-              </select>
-            </label>
-            <label>
+              </SelectBox>
+            </Label>
+            <Label>
               {strings.volume}
-              <input
+              <Input
                 type="number"
                 min="0.0001"
                 step="any"
@@ -153,10 +166,10 @@ export function PackageTypesScreen({ workspaceId, canWrite = true }: PackageType
                   setVolume(event.target.value);
                 }}
               />
-            </label>
-            <label>
+            </Label>
+            <Label>
               {strings.material}
-              <input
+              <Input
                 value={material}
                 maxLength={100}
                 disabled={busy || denied || !canWrite}
@@ -165,10 +178,10 @@ export function PackageTypesScreen({ workspaceId, canWrite = true }: PackageType
                   setMaterial(event.target.value);
                 }}
               />
-            </label>
-            <label>
+            </Label>
+            <Label>
               {strings.tare}
-              <input
+              <Input
                 type="number"
                 min="0"
                 step="any"
@@ -179,9 +192,9 @@ export function PackageTypesScreen({ workspaceId, canWrite = true }: PackageType
                   setTare(event.target.value);
                 }}
               />
-            </label>
-            <label>
-              <input
+            </Label>
+            <Label>
+              <Input
                 type="checkbox"
                 checked={singleUse}
                 disabled={busy || denied || !canWrite}
@@ -191,19 +204,20 @@ export function PackageTypesScreen({ workspaceId, canWrite = true }: PackageType
                 }}
               />
               {strings.singleUse}
-            </label>
-            <button
+            </Label>
+            <Button
+              variant="primary"
               type="submit"
               className="web06-button-primary"
-              disabled={busy || denied || !canWrite}
+              isDisabled={busy || denied || !canWrite}
             >
               {strings.create}
-            </button>
+            </Button>
             {error && <FormError>{error}</FormError>}
-          </form>
-          <ul className="web06-list">
+          </Form>
+          <List className="web06-list">
             {items.map((item) => (
-              <li key={item.id}>
+              <ListItem key={item.id}>
                 <strong>{item.name}</strong>
                 <div className="web06-meta">
                   <span>{kindLabels[item.kind as (typeof kinds)[number]] ?? item.kind}</span>
@@ -211,14 +225,14 @@ export function PackageTypesScreen({ workspaceId, canWrite = true }: PackageType
                   {item.material && <span>{item.material}</span>}
                   <span>{item.system ? strings.system : strings.workspace}</span>
                 </div>
-              </li>
+              </ListItem>
             ))}
             {items.length === 0 && (
-              <li>
+              <ListItem>
                 <ApiState kind="empty" />
-              </li>
+              </ListItem>
             )}
-          </ul>
+          </List>
         </div>
       )}
     </section>

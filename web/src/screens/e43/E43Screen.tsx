@@ -3,6 +3,7 @@ import { Button, Callout, DataTable, StateView, StatusBadge, TextField } from '.
 import type { DataTableColumn, StatusTone } from '../../kit';
 import { PageHeader } from '../../kit/PageHeader/PageHeader';
 import './E43Screen.css';
+import { Form } from '../../kit/Elements/Elements';
 
 export interface DeviationRecord {
   id: string;
@@ -95,7 +96,7 @@ function NoteForm({
   };
 
   return (
-    <form className="e43-form" onSubmit={(event) => void submit(event)} noValidate>
+    <Form className="e43-form" onSubmit={(event) => void submit(event)} noValidate>
       <TextField
         label={text.noteLabel}
         description={text.noteDescription}
@@ -109,7 +110,7 @@ function NoteForm({
       <Button type="submit" isDisabled={busy}>
         {text.saveAction}
       </Button>
-    </form>
+    </Form>
   );
 }
 

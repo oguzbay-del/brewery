@@ -11,6 +11,18 @@ import {
 } from './api';
 import type { WaterProfileText } from './text';
 import './water.css';
+import {
+  Form,
+  Heading,
+  Input,
+  Label,
+  List,
+  ListItem,
+  Option,
+  SelectBox,
+  TextArea,
+} from '../../kit/Elements/Elements';
+import { Button } from '../../kit/Button/Button';
 
 export interface WaterProfilesProps {
   workspaceId: string;
@@ -105,16 +117,18 @@ function WaterProfilesInstance({
 
   return (
     <section className="water-profiles" aria-labelledby={`${id}-title`}>
-      <h1 id={`${id}-title`}>{labels.title}</h1>
+      <Heading level={1} id={`${id}-title`}>
+        {labels.title}
+      </Heading>
       {load.kind === 'loading' && <StateView kind="loading" title={labels.loading} />}
       {load.kind === 'error' && (
         <StateView
           kind="error"
           title={labels.loadError}
           action={
-            <button type="button" onClick={reload}>
+            <Button variant="secondary" type="button" onClick={reload}>
               {labels.retry}
-            </button>
+            </Button>
           }
         />
       )}
@@ -124,12 +138,12 @@ function WaterProfilesInstance({
           title={labels.stale}
           action={
             <>
-              <button type="button" onClick={reload}>
+              <Button variant="secondary" type="button" onClick={reload}>
                 {labels.retry}
-              </button>
-              <button type="button" onClick={onWorkspaceStale}>
+              </Button>
+              <Button variant="secondary" type="button" onClick={onWorkspaceStale}>
                 {labels.changeWorkspace}
-              </button>
+              </Button>
             </>
           }
         />
@@ -162,29 +176,33 @@ function WaterProfilesInstance({
           ) : (
             <>
               {canWrite && !writeDenied && (
-                <button type="button" onClick={() => setEditing('create')}>
+                <Button variant="secondary" type="button" onClick={() => setEditing('create')}>
                   {labels.create}
-                </button>
+                </Button>
               )}
               {load.profiles.length === 0 ? (
                 <StateView kind="empty" title={labels.empty} />
               ) : (
-                <ul className="water-profiles__list">
+                <List className="water-profiles__list">
                   {load.profiles.map((profile) => (
-                    <li key={profile.id}>
+                    <ListItem key={profile.id}>
                       <strong>{profile.name}</strong>
                       <span>{profile.kind === 'source' ? labels.source : labels.target}</span>
-                      <button type="button" onClick={() => onSelect(profile)}>
+                      <Button variant="secondary" type="button" onClick={() => onSelect(profile)}>
                         {labels.select}
-                      </button>
+                      </Button>
                       {canWrite && !writeDenied && (
-                        <button type="button" onClick={() => setEditing(profile)}>
+                        <Button
+                          variant="secondary"
+                          type="button"
+                          onClick={() => setEditing(profile)}
+                        >
                           {labels.edit}
-                        </button>
+                        </Button>
                       )}
-                    </li>
+                    </ListItem>
                   ))}
-                </ul>
+                </List>
               )}
             </>
           )}
@@ -391,8 +409,8 @@ function WaterProfileForm({
     const inputId = `${id}-${field}`;
     return (
       <div>
-        <label htmlFor={inputId}>{label}</label>
-        <input
+        <Label htmlFor={inputId}>{label}</Label>
+        <Input
           id={inputId}
           type="number"
           step="any"
@@ -406,10 +424,10 @@ function WaterProfileForm({
   }
 
   return (
-    <form className="water-profiles__form" onSubmit={submit}>
+    <Form className="water-profiles__form" onSubmit={submit}>
       <div>
-        <label htmlFor={`${id}-name`}>{labels.name}</label>
-        <input
+        <Label htmlFor={`${id}-name`}>{labels.name}</Label>
+        <Input
           id={`${id}-name`}
           value={name}
           maxLength={200}
@@ -417,15 +435,15 @@ function WaterProfileForm({
         />
       </div>
       <div>
-        <label htmlFor={`${id}-kind`}>{labels.kind}</label>
-        <select
+        <Label htmlFor={`${id}-kind`}>{labels.kind}</Label>
+        <SelectBox
           id={`${id}-kind`}
           value={kind}
           onChange={(event) => setKind(event.target.value as 'source' | 'target')}
         >
-          <option value="source">{labels.source}</option>
-          <option value="target">{labels.target}</option>
-        </select>
+          <Option value="source">{labels.source}</Option>
+          <Option value="target">{labels.target}</Option>
+        </SelectBox>
       </div>
       {numberInput('calcium_mg_l', labels.calcium, calcium, setCalcium)}
       {numberInput('magnesium_mg_l', labels.magnesium, magnesium, setMagnesium)}
@@ -436,8 +454,8 @@ function WaterProfileForm({
       {numberInput('alkalinity_mg_l', labels.alkalinity, alkalinity, setAlkalinity)}
       {numberInput('ph', labels.ph, ph, setPh)}
       <div>
-        <label htmlFor={`${id}-notes`}>{labels.notes}</label>
-        <textarea
+        <Label htmlFor={`${id}-notes`}>{labels.notes}</Label>
+        <TextArea
           id={`${id}-notes`}
           value={notes}
           onChange={(event) => setNotes(event.target.value)}
@@ -451,12 +469,12 @@ function WaterProfileForm({
           ))}
         </Callout>
       )}
-      <button type="submit" disabled={busy || terminalWriteState !== null}>
+      <Button variant="primary" type="submit" isDisabled={busy || terminalWriteState !== null}>
         {busy ? labels.save : labels.save}
-      </button>
-      <button type="button" onClick={onCancel}>
+      </Button>
+      <Button variant="secondary" type="button" onClick={onCancel}>
         {labels.cancel}
-      </button>
-    </form>
+      </Button>
+    </Form>
   );
 }

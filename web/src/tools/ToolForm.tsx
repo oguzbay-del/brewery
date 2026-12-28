@@ -3,6 +3,18 @@ import type { FormEvent } from 'react';
 import { extractFieldErrors } from './api';
 import type { ToolBody, ToolResult } from './api';
 import type { Messages } from './text';
+import {
+  DescList,
+  Detail,
+  Form,
+  Heading,
+  Input,
+  Label,
+  Option,
+  SelectBox,
+  Term,
+} from '../kit/Elements/Elements';
+import { Button } from '../kit/Button/Button';
 
 export type ToolFieldOption = {
   value: string;
@@ -192,7 +204,7 @@ export function ToolForm({
   const rows = result ? resultRows(result) : [];
 
   return (
-    <form className="tool-form" noValidate onSubmit={handleSubmit}>
+    <Form className="tool-form" noValidate onSubmit={handleSubmit}>
       <p className="tool-form__units">{text.unitsNote}</p>
 
       <div className="tool-form__fields">
@@ -205,8 +217,8 @@ export function ToolForm({
           if (field.kind === 'checkbox') {
             return (
               <div className="tool-field tool-field--checkbox" key={field.name}>
-                <label className="tool-field__label tool-field__check">
-                  <input
+                <Label className="tool-field__label tool-field__check">
+                  <Input
                     id={inputId}
                     type="checkbox"
                     checked={checked[field.name] === true}
@@ -217,7 +229,7 @@ export function ToolForm({
                     aria-invalid={error ? true : undefined}
                   />
                   {field.label}
-                </label>
+                </Label>
                 {error ? (
                   <p className="tool-field__error" id={errorId}>
                     {error}
@@ -229,16 +241,16 @@ export function ToolForm({
 
           return (
             <div className="tool-field" key={field.name}>
-              <label className="tool-field__label" htmlFor={inputId}>
+              <Label className="tool-field__label" htmlFor={inputId}>
                 {field.label}
                 {field.unit ? <span className="tool-field__unit"> ({field.unit})</span> : null}
                 {field.optional && text.optional ? (
                   <span className="tool-field__unit"> · {text.optional}</span>
                 ) : null}
-              </label>
+              </Label>
 
               {field.kind === 'select' ? (
-                <select
+                <SelectBox
                   id={inputId}
                   className="tool-field__control"
                   value={values[field.name] ?? ''}
@@ -247,13 +259,13 @@ export function ToolForm({
                   aria-invalid={error ? true : undefined}
                 >
                   {(field.options ?? []).map((option) => (
-                    <option key={option.value} value={option.value}>
+                    <Option key={option.value} value={option.value}>
                       {option.label}
-                    </option>
+                    </Option>
                   ))}
-                </select>
+                </SelectBox>
               ) : (
-                <input
+                <Input
                   id={inputId}
                   className="tool-field__control"
                   type="number"
@@ -278,9 +290,14 @@ export function ToolForm({
         })}
       </div>
 
-      <button className="tool-form__submit" type="submit" disabled={status === 'submitting'}>
+      <Button
+        variant="primary"
+        className="tool-form__submit"
+        type="submit"
+        isDisabled={status === 'submitting'}
+      >
         {status === 'submitting' ? text.submitting : text.submit}
-      </button>
+      </Button>
 
       {formError ? (
         <p className="tool-form__error" role="alert">
@@ -289,20 +306,22 @@ export function ToolForm({
       ) : null}
 
       <section className="tool-result" aria-live="polite">
-        <h4 className="tool-result__title">{text.resultTitle}</h4>
+        <Heading level={4} className="tool-result__title">
+          {text.resultTitle}
+        </Heading>
         {result ? (
-          <dl className="tool-result__list">
+          <DescList className="tool-result__list">
             {rows.map(([key, value]) => (
               <div className="tool-result__row" key={key}>
-                <dt>{resultLabel?.(key) ?? formatResultKey(key)}</dt>
-                <dd>{value}</dd>
+                <Term>{resultLabel?.(key) ?? formatResultKey(key)}</Term>
+                <Detail>{value}</Detail>
               </div>
             ))}
-          </dl>
+          </DescList>
         ) : (
           <p className="tool-result__empty">{text.resultEmpty}</p>
         )}
       </section>
-    </form>
+    </Form>
   );
 }

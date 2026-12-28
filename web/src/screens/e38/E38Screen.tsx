@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { DataTable, SelectField, StateView, type DataTableColumn } from '../../kit';
 import './E38Screen.css';
+import { Heading } from '../../kit/Elements/Elements';
 
 export interface E38ScreenState {
   kind: 'loading' | 'empty' | 'error' | 'forbidden';
@@ -45,7 +46,7 @@ export function E38Screen(props: E38ScreenProps) {
   return (
     <div className="screen-e38">
       <header className="screen-e38__header">
-        <h1>{props.title}</h1>
+        <Heading level={1}>{props.title}</Heading>
         {props.description && <p>{props.description}</p>}
       </header>
       {state ? (

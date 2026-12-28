@@ -10,6 +10,7 @@ import {
   type UserSettingsRecord,
 } from './userSettingsApi';
 import './UnitSettings.css';
+import { Heading } from '../kit/Elements/Elements';
 
 /** The allowed values of the server (`SETTING_KEYS`). */
 const FIELDS = [
@@ -134,7 +135,9 @@ export function UnitSettings() {
   if (workspace.status !== 'ready') return null;
   return (
     <section className="unit-settings" aria-labelledby="unit-settings-heading">
-      <h2 id="unit-settings-heading">{translate('ui.unit_settings.title')}</h2>
+      <Heading level={2} id="unit-settings-heading">
+        {translate('ui.unit_settings.title')}
+      </Heading>
       <UnitForm key={workspace.workspaceId} workspaceId={workspace.workspaceId} />
     </section>
   );

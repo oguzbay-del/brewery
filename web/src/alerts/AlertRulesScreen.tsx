@@ -4,6 +4,8 @@ import { deleteAlertRule, listAlertRules, type AlertRule } from './api';
 import AlertRuleForm from './AlertRuleForm';
 import { alertText } from './text';
 import './alerts.css';
+import { Heading, List, ListItem } from '../kit/Elements/Elements';
+import { Button } from '../kit/Button/Button';
 
 type State = { kind: 'loading' } | { kind: 'error' } | { kind: 'ready'; items: AlertRule[] };
 
@@ -55,18 +57,19 @@ function AlertRulesScreenForWorkspace({ workspaceId }: AlertRulesScreenProps) {
   return (
     <section className="alerts" data-testid="alert-rules-screen" data-state={state.kind}>
       <header className="alerts__header">
-        <h1>{strings.title}</h1>
+        <Heading level={1}>{strings.title}</Heading>
         {formRule === false && (
-          <button type="button" onClick={() => setFormRule(null)}>
+          <Button variant="secondary" type="button" onClick={() => setFormRule(null)}>
             {strings.create}
-          </button>
+          </Button>
         )}
       </header>
       {stale && (
         <div role="alert">
           <p>{strings.stale}</p>
           {state.kind === 'ready' && formRule === false && (
-            <button
+            <Button
+              variant="secondary"
               type="button"
               onClick={() => {
                 setStale(false);
@@ -75,7 +78,7 @@ function AlertRulesScreenForWorkspace({ workspaceId }: AlertRulesScreenProps) {
               }}
             >
               {strings.retry}
-            </button>
+            </Button>
           )}
         </div>
       )}
@@ -83,9 +86,9 @@ function AlertRulesScreenForWorkspace({ workspaceId }: AlertRulesScreenProps) {
       {state.kind === 'error' && (
         <div role="alert">
           <p>{strings.error}</p>
-          <button type="button" onClick={() => setReload((value) => value + 1)}>
+          <Button variant="secondary" type="button" onClick={() => setReload((value) => value + 1)}>
             {strings.retry}
-          </button>
+          </Button>
         </div>
       )}
       {formRule !== false && (
@@ -107,25 +110,26 @@ function AlertRulesScreenForWorkspace({ workspaceId }: AlertRulesScreenProps) {
         (state.items.length === 0 ? (
           <p>{strings.empty}</p>
         ) : (
-          <ul className="alerts__list">
+          <List className="alerts__list">
             {state.items.map((rule) => (
-              <li key={rule.id}>
+              <ListItem key={rule.id}>
                 <strong>{rule.name}</strong>
                 <span>{rule.enabled ? strings.enabled : strings.disabled}</span>
                 <span>{rule.priority}</span>
-                <button type="button" onClick={() => setFormRule(rule)}>
+                <Button variant="secondary" type="button" onClick={() => setFormRule(rule)}>
                   {strings.edit}
-                </button>
-                <button
+                </Button>
+                <Button
+                  variant="secondary"
                   type="button"
                   onClick={() => void remove(rule)}
-                  disabled={removingId === rule.id}
+                  isDisabled={removingId === rule.id}
                 >
                   {strings.remove}
-                </button>
-              </li>
+                </Button>
+              </ListItem>
             ))}
-          </ul>
+          </List>
         ))}
     </section>
   );

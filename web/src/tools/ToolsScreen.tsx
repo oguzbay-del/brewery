@@ -1,5 +1,4 @@
-import { useRef, useState } from 'react';
-import type { KeyboardEvent } from 'react';
+import { useState } from 'react';
 import { useWorkspace } from '../workspace/useWorkspace';
 import { runTool } from './api';
 import { GROUP_ORDER, TOOLS } from './definitions';
@@ -9,6 +8,8 @@ import type { ToolField } from './ToolForm';
 import { getMessages } from './text';
 import type { Messages } from './text';
 import './tools.css';
+import { Heading } from '../kit/Elements/Elements';
+import { Tabs } from '../kit/Tabs/Tabs';
 
 // The browser never converts or calculates values. Inputs are sent in SI units
 // and the server is the only place where calculations run.
@@ -30,7 +31,6 @@ function formFields(tool: ToolDef, text: Messages): ToolField[] {
 export function ToolsScreen() {
   const text = getMessages();
   const [activeGroup, setActiveGroup] = useState<GroupId>('refractometer');
-  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   const workspaceContext = useWorkspace() as unknown as {
     workspaceId?: string | null;
@@ -45,43 +45,11 @@ export function ToolsScreen() {
     workspaceContext.workspaceId ?? workspaceContext.id ?? workspaceContext.workspace?.id ?? null;
   const isLoading = workspaceContext.loading === true || workspaceContext.isLoading === true;
 
-  function selectTab(index: number) {
-    const group = GROUP_ORDER[index];
-    if (!group) {
-      return;
-    }
-
-    setActiveGroup(group);
-    tabRefs.current[index]?.focus();
-  }
-
-  function handleTabKeyDown(event: KeyboardEvent<HTMLButtonElement>, index: number) {
-    let nextIndex: number;
-
-    switch (event.key) {
-      case 'ArrowRight':
-        nextIndex = (index + 1) % GROUP_ORDER.length;
-        break;
-      case 'ArrowLeft':
-        nextIndex = (index - 1 + GROUP_ORDER.length) % GROUP_ORDER.length;
-        break;
-      case 'Home':
-        nextIndex = 0;
-        break;
-      case 'End':
-        nextIndex = GROUP_ORDER.length - 1;
-        break;
-      default:
-        return;
-    }
-
-    event.preventDefault();
-    selectTab(nextIndex);
-  }
-
   const header = (
     <header className="tools-screen__header">
-      <h1 id="tools-heading">{text.title}</h1>
+      <Heading level={1} id="tools-heading">
+        {text.title}
+      </Heading>
       <p className="tools-screen__subtitle">{text.subtitle}</p>
     </header>
   );
@@ -119,60 +87,44 @@ export function ToolsScreen() {
     );
   }
 
-  const visibleTools = TOOLS.filter((tool) => tool.group === activeGroup);
-
   return (
     <section className="tools-screen" aria-labelledby="tools-heading">
       {header}
 
-      <div className="tools-tabs" role="tablist" aria-label={text.tabsLabel}>
-        {GROUP_ORDER.map((group, index) => {
-          const selected = group === activeGroup;
-
-          return (
-            <button
-              key={group}
-              ref={(element) => {
-                tabRefs.current[index] = element;
-              }}
-              type="button"
-              role="tab"
-              id={`tools-tab-${group}`}
-              aria-selected={selected}
-              aria-controls={`tools-panel-${group}`}
-              tabIndex={selected ? 0 : -1}
-              className={selected ? 'tools-tab tools-tab--active' : 'tools-tab'}
-              onClick={() => setActiveGroup(group)}
-              onKeyDown={(event) => handleTabKeyDown(event, index)}
-            >
-              {text.groups[group]}
-            </button>
-          );
-        })}
-      </div>
-
-      <div
-        className="tools-panel"
-        role="tabpanel"
-        id={`tools-panel-${activeGroup}`}
-        aria-labelledby={`tools-tab-${activeGroup}`}
-      >
-        {visibleTools.map((tool) => (
-          <section key={tool.id} className="tools-card" aria-labelledby={`tools-title-${tool.id}`}>
-            <h3 id={`tools-title-${tool.id}`}>{text.tools[tool.id]}</h3>
-            <ToolForm
-              fields={formFields(tool, text)}
-              text={text}
-              resultKeys={tool.resultKeys}
-              resultLabel={(key) => text.results[key]}
-              warningLabel={(code) => text.warnings[code]}
-              onSubmit={(values) =>
-                runTool(workspaceId, tool.endpoint, { ...values, ...tool.fixed })
-              }
-            />
-          </section>
-        ))}
-      </div>
+      <Tabs
+        label={text.tabsLabel}
+        selectedKey={activeGroup}
+        onSelectionChange={(id) => setActiveGroup(id as GroupId)}
+        tabs={GROUP_ORDER.map((group) => ({
+          id: group,
+          label: text.groups[group],
+          content: (
+            <div className="tools-panel">
+              {TOOLS.filter((tool) => tool.group === group).map((tool) => (
+                <section
+                  key={tool.id}
+                  className="tools-card"
+                  aria-labelledby={`tools-title-${tool.id}`}
+                >
+                  <Heading level={3} id={`tools-title-${tool.id}`}>
+                    {text.tools[tool.id]}
+                  </Heading>
+                  <ToolForm
+                    fields={formFields(tool, text)}
+                    text={text}
+                    resultKeys={tool.resultKeys}
+                    resultLabel={(key) => text.results[key]}
+                    warningLabel={(code) => text.warnings[code]}
+                    onSubmit={(values) =>
+                      runTool(workspaceId, tool.endpoint, { ...values, ...tool.fixed })
+                    }
+                  />
+                </section>
+              ))}
+            </div>
+          ),
+        }))}
+      />
     </section>
   );
 }

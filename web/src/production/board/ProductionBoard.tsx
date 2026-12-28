@@ -7,6 +7,8 @@ import { useLocale } from '../../i18n/locale';
 import { StateView } from '../../kit';
 import { AddTankForm } from './AddTankForm';
 import './productionBoard.css';
+import { Heading, List, ListItem, TextLink } from '../../kit/Elements/Elements';
+import { Button } from '../../kit/Button/Button';
 
 type Board = components['schemas']['ProductionBoard'];
 type BoardState = { kind: 'loading' | 'error' | 'denied' } | { kind: 'ready'; board: Board };
@@ -95,52 +97,58 @@ function BoardContent({
 
   const vesselName = (vessel: { id: string; name?: string | null }) =>
     vesselHref ? (
-      <a className="production-board__vessel" href={vesselHref(vessel.id)}>
+      <TextLink className="production-board__vessel" href={vesselHref(vessel.id)}>
         {vessel.name}
-      </a>
+      </TextLink>
     ) : (
       vessel.name
     );
 
   return (
     <section className="production-board">
-      <h1>{labels.title}</h1>
+      <Heading level={1}>{labels.title}</Heading>
       {state.kind === 'loading' && <StateView kind="loading" title={labels.loading} />}
       {state.kind === 'denied' && <StateView kind="error" title={labels.denied} />}
       {state.kind === 'error' && (
         <StateView
           kind="error"
           title={labels.error}
-          action={<button onClick={retry}>{labels.retry}</button>}
+          action={
+            <Button variant="secondary" type="submit" onClick={retry}>
+              {labels.retry}
+            </Button>
+          }
         />
       )}
       {state.kind === 'ready' && (
         <div className="production-board__columns">
           <section>
-            <h2>{labels.batches}</h2>
+            <Heading level={2}>{labels.batches}</Heading>
             {state.board.columns.every((column) => column.batches.length === 0) && (
               <StateView kind="empty" title={labels.emptyBatches} />
             )}
             {state.board.columns.map((column) => (
               <section key={column.stage}>
-                <h3>{labels.batchStages[column.stage] ?? labels.unknownStatus}</h3>
-                <ul className="production-board__list">
+                <Heading level={3}>
+                  {labels.batchStages[column.stage] ?? labels.unknownStatus}
+                </Heading>
+                <List className="production-board__list">
                   {column.batches.map((batch) => (
-                    <li key={JSON.stringify([batch.batch_id, batch.vessel?.id])}>
+                    <ListItem key={JSON.stringify([batch.batch_id, batch.vessel?.id])}>
                       <strong>{batch.recipe_name}</strong>
                       {batch.vessel && <span>{vesselName(batch.vessel)}</span>}
                       {batch.next_step && <span>{batchStepName({ name: batch.next_step })}</span>}
                       {batch.reading_stale && batch.last_reading_at && (
                         <StaleReading at={batch.last_reading_at} labels={labels} />
                       )}
-                    </li>
+                    </ListItem>
                   ))}
-                </ul>
+                </List>
               </section>
             ))}
           </section>
           <section>
-            <h2>{labels.vessels}</h2>
+            <Heading level={2}>{labels.vessels}</Heading>
             {canAddTank && (
               <AddTankForm
                 workspaceId={workspaceId}
@@ -151,13 +159,13 @@ function BoardContent({
             {state.board.unassigned_vessels.length === 0 && (
               <StateView kind="empty" title={labels.emptyVessels} />
             )}
-            <ul className="production-board__list">
+            <List className="production-board__list">
               {state.board.unassigned_vessels.map((vessel) => (
-                <li key={vessel.id}>
+                <ListItem key={vessel.id}>
                   <strong>{vesselName(vessel)}</strong>
-                </li>
+                </ListItem>
               ))}
-            </ul>
+            </List>
           </section>
         </div>
       )}

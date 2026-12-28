@@ -8,6 +8,7 @@ import { Button, StateView } from '../kit';
 import { useWorkspace } from '../workspace/useWorkspace';
 import { SignedOutRedirect, WorkspaceStatus } from '../workspace/WorkspaceGate';
 import './DataRoute.css';
+import { DescList, Detail, Heading, List, ListItem, Term } from '../kit/Elements/Elements';
 
 type TrashItem = components['schemas']['TrashItem'];
 type Page = components['schemas']['Page_TrashItem'];
@@ -43,7 +44,7 @@ export function DataRoute() {
   return (
     <div className="data-screen">
       <SignedOutRedirect />
-      <h1>{translate('ui.data.title')}</h1>
+      <Heading level={1}>{translate('ui.data.title')}</Heading>
       {workspace.status === 'ready' ? (
         <RecentlyDeleted key={workspace.workspaceId} workspaceId={workspace.workspaceId} />
       ) : (
@@ -165,27 +166,27 @@ function RecentlyDeleted({ workspaceId }: { workspaceId: string }) {
     }
     return (
       <>
-        <ul className="data-screen__list" aria-label={translate('ui.data.recently_deleted')}>
+        <List className="data-screen__list" aria-label={translate('ui.data.recently_deleted')}>
           {items.map((item) => {
             const kind = translate(
               `ui.data.kind_${KINDS.includes(item.kind) ? item.kind : 'other'}`,
             );
             return (
-              <li key={`${item.kind}:${item.id}`} className="data-screen__row">
+              <ListItem key={`${item.kind}:${item.id}`} className="data-screen__row">
                 <div className="data-screen__record">
                   <span className="data-screen__kind">{kind}</span>
-                  <h3>{item.name}</h3>
+                  <Heading level={3}>{item.name}</Heading>
                 </div>
-                <dl className="data-screen__dates">
+                <DescList className="data-screen__dates">
                   <div>
-                    <dt>{translate('ui.data.deleted_at')}</dt>
-                    <dd>{date(item.deleted_at)}</dd>
+                    <Term>{translate('ui.data.deleted_at')}</Term>
+                    <Detail>{date(item.deleted_at)}</Detail>
                   </div>
                   <div>
-                    <dt>{translate('ui.data.restorable_until')}</dt>
-                    <dd>{date(item.restorable_until)}</dd>
+                    <Term>{translate('ui.data.restorable_until')}</Term>
+                    <Detail>{date(item.restorable_until)}</Detail>
                   </div>
-                </dl>
+                </DescList>
                 <Button
                   variant="secondary"
                   aria-label={translate('ui.data.restore_label', { name: item.name, kind })}
@@ -194,10 +195,10 @@ function RecentlyDeleted({ workspaceId }: { workspaceId: string }) {
                 >
                   {translate('ui.data.restore')}
                 </Button>
-              </li>
+              </ListItem>
             );
           })}
-        </ul>
+        </List>
         {moreState === 'error' ? <p role="alert">{translate('ui.data.more_error')}</p> : null}
         {cursor !== null ? (
           <div>
@@ -216,9 +217,9 @@ function RecentlyDeleted({ workspaceId }: { workspaceId: string }) {
 
   return (
     <section className="data-screen__section" aria-labelledby="data-recently-deleted">
-      <h2 id="data-recently-deleted" ref={heading} tabIndex={-1}>
+      <Heading level={2} id="data-recently-deleted" ref={heading} tabIndex={-1}>
         {translate('ui.data.recently_deleted')}
-      </h2>
+      </Heading>
       <p className="data-screen__hint">{translate('ui.data.hint')}</p>
       <p role="status" className="data-screen__notice">
         {notice}

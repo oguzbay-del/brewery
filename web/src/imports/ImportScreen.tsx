@@ -21,6 +21,8 @@ import { lineKey, type LineChoice, type LineChoices } from './ImportMatches';
 import ImportPreview from './ImportPreview';
 import { formatTemplate, importText, type ImportText } from './text';
 import { ExportAction } from '../exports/ExportAction';
+import { Form, Heading, Input, Label, Option, SelectBox } from '../kit/Elements/Elements';
+import { Button } from '../kit/Button/Button';
 
 export type ImportScreenState = 'idle' | 'uploading' | 'preview' | 'applying' | 'done' | 'error';
 
@@ -227,7 +229,9 @@ export default function ImportScreen({ workspaceId, canWrite = true }: ImportScr
   return (
     <section className="imports" data-testid="import-screen" data-state={state}>
       <header className="imports__header">
-        <h1 className="imports__title">{strings.title}</h1>
+        <Heading level={1} className="imports__title">
+          {strings.title}
+        </Heading>
         <p className="imports__subtitle">{strings.subtitle}</p>
       </header>
 
@@ -237,12 +241,12 @@ export default function ImportScreen({ workspaceId, canWrite = true }: ImportScr
         </p>
       )}
 
-      <form className="imports__form" data-testid="import-form" onSubmit={onSubmit}>
+      <Form className="imports__form" data-testid="import-form" onSubmit={onSubmit}>
         <div className="imports__field">
-          <label className="imports__label" htmlFor="import-format">
+          <Label className="imports__label" htmlFor="import-format">
             {strings.formatLabel}
-          </label>
-          <select
+          </Label>
+          <SelectBox
             className="imports__select"
             id="import-format"
             value={format}
@@ -250,18 +254,18 @@ export default function ImportScreen({ workspaceId, canWrite = true }: ImportScr
             onChange={onFormatChange}
           >
             {IMPORT_FORMATS.map((value) => (
-              <option key={value} value={value}>
+              <Option key={value} value={value}>
                 {strings.formats[value]}
-              </option>
+              </Option>
             ))}
-          </select>
+          </SelectBox>
         </div>
 
         <div className="imports__field">
-          <label className="imports__label" htmlFor="import-file">
+          <Label className="imports__label" htmlFor="import-file">
             {strings.fileLabel}
-          </label>
-          <input
+          </Label>
+          <Input
             className="imports__file"
             id="import-file"
             key={inputKey}
@@ -274,23 +278,25 @@ export default function ImportScreen({ workspaceId, canWrite = true }: ImportScr
         </div>
 
         <div className="imports__actions">
-          <button
+          <Button
+            variant="primary"
             className="imports__button imports__button--primary"
             type="submit"
-            disabled={busy || !canWrite}
+            isDisabled={busy || !canWrite}
           >
             {state === 'uploading' ? strings.uploading : strings.upload}
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="secondary"
             className="imports__button imports__button--ghost"
             type="button"
             onClick={reset}
-            disabled={busy}
+            isDisabled={busy}
           >
             {strings.reset}
-          </button>
+          </Button>
         </div>
-      </form>
+      </Form>
 
       <div className="imports__status-area">
         {state === 'uploading' && (
@@ -314,13 +320,14 @@ export default function ImportScreen({ workspaceId, canWrite = true }: ImportScr
         {state === 'error' && (
           <div className="imports__error" role="alert">
             <p className="imports__error-message">{error ?? strings.error}</p>
-            <button
+            <Button
+              variant="secondary"
               className="imports__button imports__button--danger"
               type="button"
               onClick={onRetry}
             >
               {strings.retry}
-            </button>
+            </Button>
           </div>
         )}
       </div>

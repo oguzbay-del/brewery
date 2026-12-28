@@ -78,4 +78,19 @@ export default tseslint.config(
       'no-restricted-imports': ['error', { patterns: serverPatterns }],
     },
   },
+  {
+    // Screens draw controls, lists, tables and headings with Kit components only.
+    files: ['src/**/*.tsx'],
+    ignores: ['src/kit/**', 'src/**/*.test.tsx', 'src/**/visual*.tsx'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector:
+            'JSXOpeningElement[name.name=/^(a|button|input|select|option|optgroup|textarea|label|form|fieldset|legend|dialog|details|summary|progress|meter|ul|ol|li|dl|dt|dd|table|caption|thead|tbody|tfoot|tr|th|td|h[1-6])$/]',
+          message: 'Use a Kit component from web/src/kit/ for this element.',
+        },
+      ],
+    },
+  },
 );

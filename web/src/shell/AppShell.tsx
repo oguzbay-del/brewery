@@ -12,6 +12,7 @@ import { NAV_GROUPS, ROUTE_MODULES, screenHash, type AppRoute, type NavEntry } f
 import { useHashLocation, useHashRoute } from './routes';
 import { useTheme, type ThemeChoice } from './ThemeProvider';
 import { useShellLayout } from './useShellLayout';
+import { Label, Option, SelectBox, TextLink } from '../kit/Elements/Elements';
 
 export interface ShellLabels {
   appName: string;
@@ -92,7 +93,11 @@ function NavLink({
   onNavigate?: () => void;
 }) {
   return (
-    <a href={entryHash(entry)} aria-current={current ? 'page' : undefined} onClick={onNavigate}>
+    <TextLink
+      href={entryHash(entry)}
+      aria-current={current ? 'page' : undefined}
+      onClick={onNavigate}
+    >
       {label}
       {access === 'read_only' && <span className="app-shell__nav-mark"> ({readOnlyLabel})</span>}
       {shortcut && (
@@ -100,7 +105,7 @@ function NavLink({
           {shortcut}
         </kbd>
       )}
-    </a>
+    </TextLink>
   );
 }
 
@@ -221,7 +226,7 @@ export function AppShell({ labels, children, returnStrip }: AppShellProps) {
 
   return (
     <div className="app-shell" data-layout={layout}>
-      <a
+      <TextLink
         className="app-shell__skip-link"
         href="#main-content"
         onClick={(event) => {
@@ -231,39 +236,39 @@ export function AppShell({ labels, children, returnStrip }: AppShellProps) {
         }}
       >
         {labels.skipToContent}
-      </a>
+      </TextLink>
       <header className="app-shell__header">
-        <a className="app-shell__brand" href="#/" aria-label={labels.appName}>
+        <TextLink className="app-shell__brand" href="#/" aria-label={labels.appName}>
           <BrandSymbol />
           <span className="app-shell__wordmark">{labels.appName}</span>
-        </a>
-        <label className="app-shell__theme-control">
+        </TextLink>
+        <Label className="app-shell__theme-control">
           <span>{labels.theme}</span>
-          <select
+          <SelectBox
             aria-label={labels.theme}
             value={theme}
             onChange={(event) => setTheme(event.currentTarget.value as ThemeChoice)}
           >
-            <option value="light">{labels.light}</option>
-            <option value="dark">{labels.dark}</option>
-            <option value="high-contrast">{labels.highContrast}</option>
-          </select>
-        </label>
-        <label className="app-shell__language-control">
+            <Option value="light">{labels.light}</Option>
+            <Option value="dark">{labels.dark}</Option>
+            <Option value="high-contrast">{labels.highContrast}</Option>
+          </SelectBox>
+        </Label>
+        <Label className="app-shell__language-control">
           <span>{languageLabel}</span>
-          <select
+          <SelectBox
             aria-label={languageLabel}
             value={locale}
             onChange={(event) => setLocale(event.currentTarget.value === 'tr' ? 'tr' : 'en')}
           >
-            <option value="tr" lang="tr">
+            <Option value="tr" lang="tr">
               {turkish}
-            </option>
-            <option value="en" lang="en">
+            </Option>
+            <Option value="en" lang="en">
               {english}
-            </option>
-          </select>
-        </label>
+            </Option>
+          </SelectBox>
+        </Label>
         {actions.length > 0 && (
           <div className="app-shell__actions">
             <Toolbar

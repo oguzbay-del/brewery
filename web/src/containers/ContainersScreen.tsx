@@ -23,6 +23,26 @@ import {
 import { scanTexts } from './scanTexts';
 import { StatusForm } from './StatusForm';
 import './containers.css';
+import {
+  DescList,
+  Detail as KitDetail,
+  HeaderCell,
+  Heading,
+  Input,
+  Label,
+  List,
+  ListItem,
+  Option,
+  PlainTable,
+  SelectBox,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableRow,
+  Term,
+  TextLink,
+} from '../kit/Elements/Elements';
+import { Button } from '../kit/Button/Button';
 
 const MODULE_ID = 'production';
 
@@ -70,14 +90,14 @@ function EventRow({ event }: { event: ContainerDetail['events'][number] }) {
         })`
       : '';
   return (
-    <tr>
-      <td>
+    <TableRow>
+      <TableCell>
         {label}
         {change}
-      </td>
-      <td>{event.note ?? ''}</td>
-      <td>{formatTime(event.occurred_at)}</td>
-    </tr>
+      </TableCell>
+      <TableCell>{event.note ?? ''}</TableCell>
+      <TableCell>{formatTime(event.occurred_at)}</TableCell>
+    </TableRow>
   );
 }
 
@@ -111,8 +131,8 @@ function RetireForm({
 
   return (
     <div className="containers__retire">
-      <label htmlFor={noteId}>{noteLabel}</label>
-      <input id={noteId} value={note} maxLength={2000} onChange={(e) => setNote(e.target.value)} />
+      <Label htmlFor={noteId}>{noteLabel}</Label>
+      <Input id={noteId} value={note} maxLength={2000} onChange={(e) => setNote(e.target.value)} />
       <ModuleWriteButton moduleId={MODULE_ID} onClick={retire}>
         {retireLabel}
       </ModuleWriteButton>
@@ -171,49 +191,53 @@ function Detail({
   return (
     <section className="containers__detail" aria-labelledby="containers-detail-heading">
       <div className="containers__row">
-        <h2 id="containers-detail-heading">{title}</h2>
-        <button type="button" onClick={onClose}>
+        <Heading level={2} id="containers-detail-heading">
+          {title}
+        </Heading>
+        <Button variant="secondary" type="button" onClick={onClose}>
           {closeLabel}
-        </button>
+        </Button>
       </div>
       {!current && <p role="status">{loading}</p>}
       {current?.status === 'error' && <p role="alert">{failed}</p>}
       {current?.status === 'ready' && (
         <>
-          <dl className="containers__facts">
-            <dt>{t('ui.containers.serial')}</dt>
-            <dd className="containers__mono">{current.detail.container.serial_number}</dd>
-            <dt>{typeLabel}</dt>
-            <dd>{current.detail.container.package_type_name}</dd>
-            <dt>{statusLabel}</dt>
-            <dd>
+          <DescList className="containers__facts">
+            <Term>{t('ui.containers.serial')}</Term>
+            <KitDetail className="containers__mono">
+              {current.detail.container.serial_number}
+            </KitDetail>
+            <Term>{typeLabel}</Term>
+            <KitDetail>{current.detail.container.package_type_name}</KitDetail>
+            <Term>{statusLabel}</Term>
+            <KitDetail>
               <StatusBadge status={current.detail.container.status} />
-            </dd>
-          </dl>
+            </KitDetail>
+          </DescList>
           <p>
-            <a href={containerLabelHash(current.detail.container.id)}>
+            <TextLink href={containerLabelHash(current.detail.container.id)}>
               {t('ui.containers.label_info')}
-            </a>
+            </TextLink>
           </p>
-          <h3>{eventsTitle}</h3>
+          <Heading level={3}>{eventsTitle}</Heading>
           {current.detail.events.length === 0 ? (
             <p>{eventsEmpty}</p>
           ) : (
             <div className="containers__scroll">
-              <table>
-                <thead>
-                  <tr>
-                    <th scope="col">{colEvent}</th>
-                    <th scope="col">{colNote}</th>
-                    <th scope="col">{colWhen}</th>
-                  </tr>
-                </thead>
-                <tbody>
+              <PlainTable>
+                <TableHead>
+                  <TableRow>
+                    <HeaderCell scope="col">{colEvent}</HeaderCell>
+                    <HeaderCell scope="col">{colNote}</HeaderCell>
+                    <HeaderCell scope="col">{colWhen}</HeaderCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
                   {current.detail.events.map((event) => (
                     <EventRow key={event.id} event={event} />
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </PlainTable>
             </div>
           )}
           <StatusForm
@@ -301,30 +325,32 @@ function CreateForm({
 
   return (
     <section className="containers__create" aria-labelledby="containers-create-heading">
-      <h2 id="containers-create-heading">{title}</h2>
+      <Heading level={2} id="containers-create-heading">
+        {title}
+      </Heading>
       {types && types.length === 0 && <p>{noTypes}</p>}
       <div className="containers__form">
-        <label htmlFor={typeId}>{typeLabel}</label>
-        <select
+        <Label htmlFor={typeId}>{typeLabel}</Label>
+        <SelectBox
           id={typeId}
           value={packageTypeId}
           onChange={(e) => setPackageTypeId(e.target.value)}
         >
           {(types ?? []).map((type) => (
-            <option key={type.id} value={type.id}>
+            <Option key={type.id} value={type.id}>
               {type.name}
-            </option>
+            </Option>
           ))}
-        </select>
-        <label htmlFor={prefixId}>{prefixLabel}</label>
-        <input
+        </SelectBox>
+        <Label htmlFor={prefixId}>{prefixLabel}</Label>
+        <Input
           id={prefixId}
           value={prefix}
           maxLength={90}
           onChange={(e) => setPrefix(e.target.value)}
         />
-        <label htmlFor={countId}>{countLabel}</label>
-        <input
+        <Label htmlFor={countId}>{countLabel}</Label>
+        <Input
           id={countId}
           type="number"
           min={1}
@@ -541,10 +567,12 @@ function ContainersForWorkspace({ workspaceId }: { workspaceId: string }) {
       {current?.state === 'error' && <p role="alert">{failed}</p>}
 
       <section className="containers__scan" aria-labelledby="containers-scan-heading">
-        <h2 id="containers-scan-heading">{texts.title}</h2>
+        <Heading level={2} id="containers-scan-heading">
+          {texts.title}
+        </Heading>
         <div className="containers__form">
-          <label htmlFor={scanCodeId}>{texts.codeLabel}</label>
-          <input
+          <Label htmlFor={scanCodeId}>{texts.codeLabel}</Label>
+          <Input
             id={scanCodeId}
             value={scanCode}
             autoComplete="off"
@@ -556,9 +584,9 @@ function ContainersForWorkspace({ workspaceId }: { workspaceId: string }) {
               }
             }}
           />
-          <button type="button" onClick={runScan}>
+          <Button variant="secondary" type="button" onClick={runScan}>
             {texts.submit}
-          </button>
+          </Button>
         </div>
         <div aria-live="polite">
           {scan?.status === 'loading' && <p>{texts.loading}</p>}
@@ -569,19 +597,21 @@ function ContainersForWorkspace({ workspaceId }: { workspaceId: string }) {
         </div>
         {scanned && (
           <section className="containers__scan-card" aria-labelledby="containers-scan-card-heading">
-            <h3 id="containers-scan-card-heading">{texts.resultTitle}</h3>
-            <dl className="containers__facts">
-              <dt>{serialLabel}</dt>
-              <dd className="containers__mono">{scanned.serial_number}</dd>
-              <dt>{typeLabel}</dt>
-              <dd>{scanned.package_type_name}</dd>
-              <dt>{statusLabel}</dt>
-              <dd>
+            <Heading level={3} id="containers-scan-card-heading">
+              {texts.resultTitle}
+            </Heading>
+            <DescList className="containers__facts">
+              <Term>{serialLabel}</Term>
+              <KitDetail className="containers__mono">{scanned.serial_number}</KitDetail>
+              <Term>{typeLabel}</Term>
+              <KitDetail>{scanned.package_type_name}</KitDetail>
+              <Term>{statusLabel}</Term>
+              <KitDetail>
                 <StatusBadge status={scanned.status} />
-              </dd>
-              <dt>{paperLabel}</dt>
-              <dd>{paper === 'letter' ? letter : a4}</dd>
-            </dl>
+              </KitDetail>
+              <Term>{paperLabel}</Term>
+              <KitDetail>{paper === 'letter' ? letter : a4}</KitDetail>
+            </DescList>
             {!manageDenied && (
               <ModuleWriteButton moduleId={MODULE_ID} onClick={() => printScanned(scanned)}>
                 {texts.print}
@@ -606,49 +636,51 @@ function ContainersForWorkspace({ workspaceId }: { workspaceId: string }) {
 
       {counts && (
         <section aria-labelledby="containers-counts-heading">
-          <h2 id="containers-counts-heading" className="containers__visually-hidden">
+          <Heading level={2} id="containers-counts-heading" className="containers__visually-hidden">
             {countsTitle}
-          </h2>
-          <ul className="containers__counts">
-            <li>
-              <button
+          </Heading>
+          <List className="containers__counts">
+            <ListItem>
+              <Button
+                variant="secondary"
                 type="button"
                 aria-pressed={filter === null}
                 onClick={() => changeFilter(null)}
               >
                 {allLabel}
-              </button>
-            </li>
+              </Button>
+            </ListItem>
             {CONTAINER_STATUSES.map((status) => {
               const count = counts.find((entry) => entry.status === status)?.count ?? 0;
               return (
-                <li key={status}>
-                  <button
+                <ListItem key={status}>
+                  <Button
+                    variant="secondary"
                     type="button"
                     aria-pressed={filter === status}
                     onClick={() => changeFilter(status)}
                   >
                     {t(`ui.containers.status_${status}`)} <b>{count}</b>
-                  </button>
-                </li>
+                  </Button>
+                </ListItem>
               );
             })}
-          </ul>
+          </List>
         </section>
       )}
       {data && (
         <>
           {!manageDenied && (
             <div className="containers__row">
-              <label htmlFor={paperId}>{paperLabel}</label>
-              <select
+              <Label htmlFor={paperId}>{paperLabel}</Label>
+              <SelectBox
                 id={paperId}
                 value={paper}
                 onChange={(e) => setPaper(e.target.value === 'letter' ? 'letter' : 'a4')}
               >
-                <option value="a4">{a4}</option>
-                <option value="letter">{letter}</option>
-              </select>
+                <Option value="a4">{a4}</Option>
+                <Option value="letter">{letter}</Option>
+              </SelectBox>
               <ModuleWriteButton moduleId={MODULE_ID} onClick={print}>
                 {printLabel}
               </ModuleWriteButton>
@@ -660,26 +692,26 @@ function ContainersForWorkspace({ workspaceId }: { workspaceId: string }) {
             <p>{empty}</p>
           ) : (
             <div className="containers__scroll">
-              <table>
-                <thead>
-                  <tr>
+              <PlainTable>
+                <TableHead>
+                  <TableRow>
                     {!manageDenied && (
-                      <th scope="col">
+                      <HeaderCell scope="col">
                         <span className="containers__visually-hidden">{printLabel}</span>
-                      </th>
+                      </HeaderCell>
                     )}
-                    <th scope="col">{serialLabel}</th>
-                    <th scope="col">{typeLabel}</th>
-                    <th scope="col">{statusLabel}</th>
-                  </tr>
-                </thead>
-                <tbody>
+                    <HeaderCell scope="col">{serialLabel}</HeaderCell>
+                    <HeaderCell scope="col">{typeLabel}</HeaderCell>
+                    <HeaderCell scope="col">{statusLabel}</HeaderCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
                   {items.map((container) => (
-                    <tr key={container.id}>
+                    <TableRow key={container.id}>
                       {!manageDenied && (
-                        <td>
-                          <label className="containers__select">
-                            <input
+                        <TableCell>
+                          <Label className="containers__select">
+                            <Input
                               type="checkbox"
                               aria-label={t('ui.containers.select_one', {
                                 serial: container.serial_number,
@@ -687,34 +719,35 @@ function ContainersForWorkspace({ workspaceId }: { workspaceId: string }) {
                               checked={selected.has(container.id)}
                               onChange={() => toggle(container.id)}
                             />
-                          </label>
-                        </td>
+                          </Label>
+                        </TableCell>
                       )}
-                      <td>
-                        <button
+                      <TableCell>
+                        <Button
+                          variant="plain"
                           type="button"
                           className="containers__link containers__mono"
                           aria-expanded={detailId === container.id}
                           onClick={() => setDetailId(container.id)}
                         >
                           {container.serial_number}
-                        </button>
-                      </td>
-                      <td>{container.package_type_name}</td>
-                      <td>
+                        </Button>
+                      </TableCell>
+                      <TableCell>{container.package_type_name}</TableCell>
+                      <TableCell>
                         <StatusBadge status={container.status} />
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </PlainTable>
             </div>
           )}
           {moreFailed && <p role="alert">{failed}</p>}
           {nextCursor && (
-            <button type="button" onClick={showMore} disabled={loadingMore}>
+            <Button variant="secondary" type="button" onClick={showMore} isDisabled={loadingMore}>
               {moreLabel}
-            </button>
+            </Button>
           )}
         </>
       )}

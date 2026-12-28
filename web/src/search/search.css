@@ -44,6 +44,7 @@
 }
 
 .workspace-search li button {
+  justify-content: flex-start;
   display: grid;
   gap: var(--space-1);
   width: 100%;

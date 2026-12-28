@@ -3,6 +3,18 @@ import type { RecipeLineSections, VersionInput } from '../api';
 import { searchIngredients, type Ingredient, type IngredientKind } from './api';
 import type { LineEditorText } from './text';
 import './recipeLineEditor.css';
+import {
+  FieldSet,
+  Heading,
+  Input,
+  Label,
+  Legend,
+  List,
+  ListItem,
+  Option,
+  SelectBox,
+} from '../../../kit/Elements/Elements';
+import { Button } from '../../../kit/Button/Button';
 
 type SectionKey = 'fermentables' | 'hops' | 'yeasts' | 'miscs';
 type Line = Record<string, unknown>;
@@ -253,9 +265,9 @@ function NumberCell({
   const parsed = parseNumber(text);
   const invalid = parsed === undefined || (required && parsed === null);
   return (
-    <label className="recipe-line-editor__cell">
+    <Label className="recipe-line-editor__cell">
       <span>{label}</span>
-      <input
+      <Input
         type="text"
         inputMode="decimal"
         autoComplete="off"
@@ -276,7 +288,7 @@ function NumberCell({
           {invalidText}
         </small>
       )}
-    </label>
+    </Label>
   );
 }
 
@@ -326,9 +338,9 @@ function LibrarySearch({
   const current = ready && result?.query === trimmed ? result : null;
   return (
     <div className="recipe-line-editor__search">
-      <label className="recipe-line-editor__cell">
+      <Label className="recipe-line-editor__cell">
         <span>{text.search}</span>
-        <input
+        <Input
           type="search"
           autoComplete="off"
           value={query}
@@ -341,29 +353,30 @@ function LibrarySearch({
             if (event.key === 'Enter') event.preventDefault();
           }}
         />
-      </label>
+      </Label>
       {ready && !current && <p role="status">{text.searching}</p>}
       {current?.state === 'failed' && <p role="alert">{text.searchFailed}</p>}
       {current?.state === 'done' && current.items.length === 0 && (
         <p role="status">{text.noResults}</p>
       )}
       {current?.state === 'done' && current.items.length > 0 && (
-        <ul className="recipe-line-editor__results">
+        <List className="recipe-line-editor__results">
           {current.items.map((ingredient) => (
-            <li key={ingredient.id}>
-              <button
+            <ListItem key={ingredient.id}>
+              <Button
+                variant="secondary"
                 type="button"
-                disabled={disabled}
+                isDisabled={disabled}
                 onClick={() => {
                   onPick(ingredient);
                   setQuery('');
                 }}
               >
                 {text.addFromLibrary(ingredient.name)}
-              </button>
-            </li>
+              </Button>
+            </ListItem>
           ))}
-        </ul>
+        </List>
       )}
     </div>
   );
@@ -390,7 +403,7 @@ export function RecipeLineEditor({
 }: RecipeLineEditorProps) {
   return (
     <section className="recipe-line-editor" aria-label={text.heading}>
-      <h2>{text.heading}</h2>
+      <Heading level={2}>{text.heading}</Heading>
       {SECTIONS.map((spec) => {
         const lines = linesOf(draft, spec);
         const title = spec.title(text);
@@ -407,8 +420,8 @@ export function RecipeLineEditor({
             }),
           );
         return (
-          <fieldset key={spec.key} className="recipe-line-editor__section">
-            <legend>{title}</legend>
+          <FieldSet key={spec.key} className="recipe-line-editor__section">
+            <Legend>{title}</Legend>
             {lines.length === 0 && <p className="recipe-line-editor__empty">{text.noLines}</p>}
             {lines.map((line, index) => (
               <div
@@ -435,69 +448,71 @@ export function RecipeLineEditor({
                   }
                   if (field.kind === 'checkbox') {
                     return (
-                      <label key={field.key} className="recipe-line-editor__check">
-                        <input
+                      <Label key={field.key} className="recipe-line-editor__check">
+                        <Input
                           type="checkbox"
                           checked={value === true}
                           disabled={disabled}
                           onChange={(event) => update(index, field.key, event.target.checked)}
                         />
                         <span>{label}</span>
-                      </label>
+                      </Label>
                     );
                   }
                   if (field.kind === 'select') {
                     return (
-                      <label key={field.key} className="recipe-line-editor__cell">
+                      <Label key={field.key} className="recipe-line-editor__cell">
                         <span>{label}</span>
-                        <select
+                        <SelectBox
                           value={typeof value === 'string' ? value : ''}
                           disabled={disabled}
                           onChange={(event) => update(index, field.key, event.target.value)}
                         >
-                          <option value="">{text.defaultOption}</option>
+                          <Option value="">{text.defaultOption}</Option>
                           {field.options?.map((option) => (
-                            <option key={option} value={option}>
+                            <Option key={option} value={option}>
                               {field.optionLabel?.(text, option) ?? option}
-                            </option>
+                            </Option>
                           ))}
-                        </select>
-                      </label>
+                        </SelectBox>
+                      </Label>
                     );
                   }
                   return (
-                    <label key={field.key} className="recipe-line-editor__cell">
+                    <Label key={field.key} className="recipe-line-editor__cell">
                       <span>{label}</span>
-                      <input
+                      <Input
                         type="text"
                         autoComplete="off"
                         value={typeof value === 'string' ? value : ''}
                         disabled={disabled}
                         onChange={(event) => update(index, field.key, event.target.value)}
                       />
-                    </label>
+                    </Label>
                   );
                 })}
-                <button
+                <Button
+                  variant="secondary"
                   type="button"
                   className="recipe-line-editor__remove"
-                  disabled={disabled}
+                  isDisabled={disabled}
                   aria-label={`${text.removeLine}: ${text.lineLabel(title, index + 1)}`}
                   onClick={() => emit(lines.filter((_, position) => position !== index))}
                 >
                   {text.removeLine}
-                </button>
+                </Button>
               </div>
             ))}
             <div className="recipe-line-editor__tools">
-              <button
+              <Button
+                variant="secondary"
                 type="button"
-                disabled={disabled}
+                isDisabled={disabled}
                 aria-label={`${text.addLine}: ${title}`}
                 onClick={() => emit([...lines, blankLine(spec)])}
               >
                 {text.addLine}
-              </button>
+              </Button>
               <LibrarySearch
                 workspaceId={workspaceId}
                 spec={spec}
@@ -506,7 +521,7 @@ export function RecipeLineEditor({
                 onPick={(ingredient) => emit([...lines, lineFromIngredient(spec, ingredient)])}
               />
             </div>
-          </fieldset>
+          </FieldSet>
         );
       })}
     </section>

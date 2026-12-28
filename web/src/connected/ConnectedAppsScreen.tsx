@@ -7,6 +7,18 @@ import {
 } from './api';
 import { ConnectAgent, type ConnectAgentLabels } from './ConnectAgent';
 import './connected.css';
+import {
+  HeaderCell,
+  Heading,
+  List,
+  ListItem,
+  PlainTable,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableRow,
+} from '../kit/Elements/Elements';
+import { Button } from '../kit/Button/Button';
 
 export interface ConnectedAppsLabels {
   title: string;
@@ -234,14 +246,15 @@ export function ConnectedAppsScreen({ labels, locale }: ConnectedAppsScreenProps
 
   return (
     <section className="connected-apps" aria-labelledby="connected-apps-title">
-      <h1
+      <Heading
+        level={1}
         className="connected-apps__title"
         id="connected-apps-title"
         ref={headingRef}
         tabIndex={-1}
       >
         {labels.title}
-      </h1>
+      </Heading>
 
       {actionError ? (
         <p className="connected-apps__error" role="alert">
@@ -266,9 +279,14 @@ export function ConnectedAppsScreen({ labels, locale }: ConnectedAppsScreenProps
           <p className="connected-apps__error" role="alert">
             {error}
           </p>
-          <button className="connected-apps__button" type="button" onClick={handleRetry}>
+          <Button
+            variant="secondary"
+            className="connected-apps__button"
+            type="button"
+            onClick={handleRetry}
+          >
             {labels.retry}
-          </button>
+          </Button>
         </div>
       ) : null}
 
@@ -279,27 +297,27 @@ export function ConnectedAppsScreen({ labels, locale }: ConnectedAppsScreenProps
       {!loading && !error && apps.length > 0 ? (
         <div className="connected-apps__table-frame" data-scroll-region>
           {/* The narrow layout changes `display`, which removes the table roles in some browsers. */}
-          <table className="connected-apps__table" role="table">
-            <thead role="rowgroup">
-              <tr role="row">
-                <th scope="col" role="columnheader">
+          <PlainTable className="connected-apps__table" role="table">
+            <TableHead role="rowgroup">
+              <TableRow role="row">
+                <HeaderCell scope="col" role="columnheader">
                   {labels.appName}
-                </th>
-                <th scope="col" role="columnheader">
+                </HeaderCell>
+                <HeaderCell scope="col" role="columnheader">
                   {labels.workspace}
-                </th>
-                <th scope="col" role="columnheader">
+                </HeaderCell>
+                <HeaderCell scope="col" role="columnheader">
                   {labels.scopes}
-                </th>
-                <th scope="col" role="columnheader">
+                </HeaderCell>
+                <HeaderCell scope="col" role="columnheader">
                   {labels.lastUsed}
-                </th>
-                <th scope="col" role="columnheader">
+                </HeaderCell>
+                <HeaderCell scope="col" role="columnheader">
                   <span className="connected-apps__visually-hidden">{labels.remove}</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody role="rowgroup">
+                </HeaderCell>
+              </TableRow>
+            </TableHead>
+            <TableBody role="rowgroup">
               {apps.map((app) => {
                 const fields = appFields(app);
                 const grantId = getGrantId(app);
@@ -308,52 +326,55 @@ export function ConnectedAppsScreen({ labels, locale }: ConnectedAppsScreenProps
                 const isRemoving = removingId === grantId;
 
                 return (
-                  <tr key={grantId} role="row">
-                    <td role="cell" data-label={labels.appName}>
+                  <TableRow key={grantId} role="row">
+                    <TableCell role="cell" data-label={labels.appName}>
                       {fields.client_name ?? ''}
-                    </td>
-                    <td role="cell" data-label={labels.workspace}>
+                    </TableCell>
+                    <TableCell role="cell" data-label={labels.workspace}>
                       {fields.workspace_name ?? ''}
-                    </td>
-                    <td role="cell" data-label={labels.scopes}>
-                      <ul className="connected-apps__scopes">
+                    </TableCell>
+                    <TableCell role="cell" data-label={labels.scopes}>
+                      <List className="connected-apps__scopes">
                         {scopeNames(fields.scopes).map((scope) => (
-                          <li key={scope}>{labels.scopeName?.(scope) ?? scope}</li>
+                          <ListItem key={scope}>{labels.scopeName?.(scope) ?? scope}</ListItem>
                         ))}
-                      </ul>
-                    </td>
-                    <td role="cell" data-label={labels.lastUsed}>
+                      </List>
+                    </TableCell>
+                    <TableCell role="cell" data-label={labels.lastUsed}>
                       {lastUsed ?? labels.neverUsed}
-                    </td>
-                    <td role="cell">
+                    </TableCell>
+                    <TableCell role="cell">
                       <div className="connected-apps__actions">
                         {isConfirming ? (
                           <>
-                            <button
+                            <Button
+                              variant="secondary"
                               className="connected-apps__button connected-apps__button--danger"
                               type="button"
-                              disabled={isRemoving}
+                              isDisabled={isRemoving}
                               onClick={() => {
                                 void handleConfirmRemove(grantId);
                               }}
                             >
                               {isRemoving ? labels.removing : labels.confirm}
-                            </button>
-                            <button
+                            </Button>
+                            <Button
+                              variant="secondary"
                               className="connected-apps__button"
                               type="button"
-                              disabled={isRemoving}
+                              isDisabled={isRemoving}
                               ref={cancelButtonRef}
                               onClick={() => handleCancelRemove(grantId)}
                             >
                               {labels.cancel}
-                            </button>
+                            </Button>
                           </>
                         ) : (
-                          <button
+                          <Button
+                            variant="secondary"
                             className="connected-apps__button"
                             type="button"
-                            disabled={removingId !== null}
+                            isDisabled={removingId !== null}
                             ref={(element) => {
                               if (element) {
                                 removeButtonRefs.current.set(grantId, element);
@@ -364,15 +385,15 @@ export function ConnectedAppsScreen({ labels, locale }: ConnectedAppsScreenProps
                             onClick={() => handleStartRemove(grantId)}
                           >
                             {labels.remove}
-                          </button>
+                          </Button>
                         )}
                       </div>
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 );
               })}
-            </tbody>
-          </table>
+            </TableBody>
+          </PlainTable>
         </div>
       ) : null}
 

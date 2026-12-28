@@ -3,6 +3,8 @@ import { ApiError } from '../../api/errors';
 import { Callout, StateView } from '../../kit';
 import { getRecipeVersionCalculation, type RecipeVersionCalculation } from './api';
 import './explanation.css';
+import { DescList, Detail, Heading, Term } from '../../kit/Elements/Elements';
+import { Button } from '../../kit/Button/Button';
 
 const resultFields = [
   'og_sg',
@@ -93,7 +95,9 @@ export default function HowCalculated({
 
   return (
     <section className="how-calculated" aria-labelledby="how-calculated-title">
-      <h2 id="how-calculated-title">{labels.title}</h2>
+      <Heading level={2} id="how-calculated-title">
+        {labels.title}
+      </Heading>
       {!current && <StateView kind="loading" title={labels.loading} />}
       {current?.status === 'denied' && <StateView kind="error" title={labels.denied} />}
       {current?.status === 'error' && (
@@ -101,9 +105,13 @@ export default function HowCalculated({
           kind="error"
           title={labels.error}
           action={
-            <button type="button" onClick={() => setAttempt((value) => value + 1)}>
+            <Button
+              variant="secondary"
+              type="button"
+              onClick={() => setAttempt((value) => value + 1)}
+            >
               {labels.retry}
-            </button>
+            </Button>
           }
         />
       )}
@@ -113,39 +121,39 @@ export default function HowCalculated({
       {current?.status === 'ready' && current.version.calc_summary !== null && (
         <>
           <p>{labels.version(current.version.number)}</p>
-          <dl className="how-calculated__inputs">
-            <dt>{labels.batchVolume}</dt>
-            <dd>
+          <DescList className="how-calculated__inputs">
+            <Term>{labels.batchVolume}</Term>
+            <Detail>
               {display(current.version.batch_volume_l)} {labels.volumeUnit}
-            </dd>
-            <dt>{labels.boilTime}</dt>
-            <dd>
+            </Detail>
+            <Term>{labels.boilTime}</Term>
+            <Detail>
               {display(current.version.boil_time_min)} {labels.timeUnit}
-            </dd>
-            <dt>{labels.efficiency}</dt>
-            <dd>
+            </Detail>
+            <Term>{labels.efficiency}</Term>
+            <Detail>
               {display(current.version.efficiency_pct)} {labels.percentUnit}
-            </dd>
-          </dl>
-          <h3>{labels.serverResult}</h3>
-          <dl className="how-calculated__results">
+            </Detail>
+          </DescList>
+          <Heading level={3}>{labels.serverResult}</Heading>
+          <DescList className="how-calculated__results">
             {resultFields.map((field) => {
               const summary = current.version.calc_summary;
               if (summary?.[field] === undefined || summary[field] === null) return null;
               return (
                 <div key={field}>
-                  <dt>{labels.results[field]}</dt>
-                  <dd>{displayResult(field, summary[field])}</dd>
+                  <Term>{labels.results[field]}</Term>
+                  <Detail>{displayResult(field, summary[field])}</Detail>
                 </div>
               );
             })}
-          </dl>
-          <dl className="how-calculated__meta">
-            <dt>{labels.source}</dt>
-            <dd>{display(current.version.calc_summary.source)}</dd>
-            <dt>{labels.engineVersion}</dt>
-            <dd>{display(current.version.calc_summary.engine_version)}</dd>
-          </dl>
+          </DescList>
+          <DescList className="how-calculated__meta">
+            <Term>{labels.source}</Term>
+            <Detail>{display(current.version.calc_summary.source)}</Detail>
+            <Term>{labels.engineVersion}</Term>
+            <Detail>{display(current.version.calc_summary.engine_version)}</Detail>
+          </DescList>
         </>
       )}
     </section>

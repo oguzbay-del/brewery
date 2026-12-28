@@ -2,6 +2,16 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { StateView } from '../../kit';
 import { listRecipes, type Recipe, type RecipeQuery } from './api';
 import './recipe-list.css';
+import {
+  Heading,
+  Input,
+  Label,
+  List,
+  ListItem,
+  Option as KitOption,
+  SelectBox,
+} from '../../kit/Elements/Elements';
+import { Button } from '../../kit/Button/Button';
 
 type RecipeKind = 'extract' | 'partial_mash' | 'all_grain' | 'cider' | 'mead' | 'wine' | 'seltzer';
 type Option = { id: string; label: string };
@@ -201,62 +211,64 @@ function RecipeListForWorkspace({
   const current = state?.key === key ? state : null;
   return (
     <section className="recipe-list" aria-labelledby={`${id}-title`}>
-      <h1 id={`${id}-title`}>{labels.title}</h1>
+      <Heading level={1} id={`${id}-title`}>
+        {labels.title}
+      </Heading>
       {actions != null && <div className="recipe-list__actions">{actions}</div>}
       {banner}
       <div className="recipe-list__filters">
-        <label>
+        <Label>
           {labels.search}
-          <input type="search" value={q} onChange={(event) => setQ(event.target.value)} />
-        </label>
-        <label>
+          <Input type="search" value={q} onChange={(event) => setQ(event.target.value)} />
+        </Label>
+        <Label>
           {labels.folder}
-          <select value={folder} onChange={(event) => setFolder(event.target.value)}>
-            <option value="">{labels.allFolders}</option>
+          <SelectBox value={folder} onChange={(event) => setFolder(event.target.value)}>
+            <KitOption value="">{labels.allFolders}</KitOption>
             {folders.map((option) => (
-              <option key={option.id} value={option.id}>
+              <KitOption key={option.id} value={option.id}>
                 {option.label}
-              </option>
+              </KitOption>
             ))}
-          </select>
-        </label>
-        <label>
+          </SelectBox>
+        </Label>
+        <Label>
           {labels.tag}
-          <select value={tag} onChange={(event) => setTag(event.target.value)}>
-            <option value="">{labels.allTags}</option>
+          <SelectBox value={tag} onChange={(event) => setTag(event.target.value)}>
+            <KitOption value="">{labels.allTags}</KitOption>
             {tags.map((option) => (
-              <option key={option.id} value={option.id}>
+              <KitOption key={option.id} value={option.id}>
                 {option.label}
-              </option>
+              </KitOption>
             ))}
-          </select>
-        </label>
-        <label>
+          </SelectBox>
+        </Label>
+        <Label>
           {labels.kind}
-          <select value={kind} onChange={(event) => setKind(event.target.value)}>
-            <option value="">{labels.allKinds}</option>
+          <SelectBox value={kind} onChange={(event) => setKind(event.target.value)}>
+            <KitOption value="">{labels.allKinds}</KitOption>
             {kinds.map((value) => (
-              <option key={value} value={value}>
+              <KitOption key={value} value={value}>
                 {labels.kinds[value]}
-              </option>
+              </KitOption>
             ))}
-          </select>
-        </label>
-        <label>
+          </SelectBox>
+        </Label>
+        <Label>
           {labels.sort}
-          <select value={sort} onChange={(event) => setSort(event.target.value)}>
-            <option value="name">{labels.sortAscending}</option>
-            <option value="-name">{labels.sortDescending}</option>
-          </select>
-        </label>
-        <label className="recipe-list__favorite">
-          <input
+          <SelectBox value={sort} onChange={(event) => setSort(event.target.value)}>
+            <KitOption value="name">{labels.sortAscending}</KitOption>
+            <KitOption value="-name">{labels.sortDescending}</KitOption>
+          </SelectBox>
+        </Label>
+        <Label className="recipe-list__favorite">
+          <Input
             type="checkbox"
             checked={favorite}
             onChange={(event) => setFavorite(event.target.checked)}
           />
           {labels.favorite}
-        </label>
+        </Label>
       </div>
       {!current && <StateView kind="loading" title={labels.loading} />}
       {current?.kind === 'error' && (
@@ -264,9 +276,13 @@ function RecipeListForWorkspace({
           kind="error"
           title={labels.error}
           action={
-            <button type="button" onClick={() => setRetry((value) => value + 1)}>
+            <Button
+              variant="secondary"
+              type="button"
+              onClick={() => setRetry((value) => value + 1)}
+            >
               {labels.retry}
-            </button>
+            </Button>
           }
         />
       )}
@@ -275,22 +291,22 @@ function RecipeListForWorkspace({
           {current.items.length === 0 && !current.cursor ? (
             <StateView kind="empty" title={labels.empty} />
           ) : (
-            <ul className="recipe-list__items">
+            <List className="recipe-list__items">
               {current.items.map((recipe) => (
-                <li key={recipe.id}>
-                  <button type="button" onClick={() => onSelect(recipe)}>
+                <ListItem key={recipe.id}>
+                  <Button variant="secondary" type="button" onClick={() => onSelect(recipe)}>
                     {recipe.name}
-                  </button>
-                </li>
+                  </Button>
+                </ListItem>
               ))}
-            </ul>
+            </List>
           )}
           {current.pageStatus === 'loading' && <p role="status">{labels.loading}</p>}
           {current.pageStatus === 'error' && <p role="alert">{labels.error}</p>}
           {current.cursor && current.pageStatus !== 'loading' && (
-            <button type="button" onClick={loadMore}>
+            <Button variant="secondary" type="button" onClick={loadMore}>
               {current.pageStatus === 'error' ? labels.retry : labels.loadMore}
-            </button>
+            </Button>
           )}
         </>
       )}

@@ -18,9 +18,9 @@ export function ApiState({
       title={strings.loadError}
       action={
         onRetry && (
-          <button type="button" onClick={onRetry}>
+          <Button variant="secondary" type="button" onClick={onRetry}>
             {strings.retry}
-          </button>
+          </Button>
         )
       }
     />

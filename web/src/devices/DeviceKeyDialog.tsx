@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import type { DeviceText } from './text';
+import { Dialog } from '../kit/Dialog/Dialog';
+import { Button } from '../kit/Button/Button';
 
 interface Props {
   deviceKey: string;
@@ -17,27 +19,24 @@ export default function DeviceKeyDialog({ deviceKey, ingestUrl, strings, onClose
   }
 
   return (
-    <dialog
-      open
-      aria-label={strings.keyTitle}
-      onKeyDown={(event) => {
-        if (event.key !== 'Escape') return;
-        event.preventDefault();
-        onClose();
+    <Dialog
+      title={strings.keyTitle}
+      closeLabel={strings.close}
+      isOpen
+      // The key shows only one time: a press outside must not lose it.
+      isDismissable={false}
+      onOpenChange={(open) => {
+        if (!open) onClose();
       }}
     >
-      <h2>{strings.keyTitle}</h2>
       <p role="alert">{strings.keyWarning}</p>
       {ingestUrl && <p>{ingestUrl}</p>}
       <output>{deviceKey}</output>
       <div>
-        <button type="button" onClick={() => void copyKey()}>
+        <Button variant="secondary" type="button" onClick={() => void copyKey()}>
           {copied ? strings.copied : strings.copy}
-        </button>
-        <button type="button" onClick={onClose}>
-          {strings.close}
-        </button>
+        </Button>
       </div>
-    </dialog>
+    </Dialog>
   );
 }

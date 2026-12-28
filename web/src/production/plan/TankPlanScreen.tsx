@@ -9,6 +9,7 @@ import { getTankPlan, type TankPlan, type TankPlanEntry, type TankPlanVessel } f
 import { addDays, bar, dayIndex, lanes, type Bar } from './layout';
 import { tankPlanText } from './text';
 import './tankPlan.css';
+import { List, ListItem, TextLink } from '../../kit/Elements/Elements';
 
 type Filter = 'all' | 'fermenter' | 'brite' | 'free' | 'problem';
 type Load =
@@ -211,14 +212,14 @@ function Plan({ workspaceId, canPlan }: { workspaceId: string; canPlan: boolean 
                 ))}
               </div>
             </div>
-            <ul className="tank-plan__rows">
+            <List className="tank-plan__rows">
               {shown.map((vessel) => {
                 const placed = lanes(plan.entries.filter((e) => e.vessel_id === vessel.vessel_id));
                 const laneCount = Math.max(1, ...placed.map((p) => p.lane + 1));
                 return (
-                  <li key={vessel.vessel_id} className="tank-plan__row">
+                  <ListItem key={vessel.vessel_id} className="tank-plan__row">
                     <span className="tank-plan__vessel">
-                      <a href={vesselHash(vessel.vessel_id)}>{vessel.name}</a>
+                      <TextLink href={vesselHash(vessel.vessel_id)}>{vessel.name}</TextLink>
                       <small>
                         {text.kinds[vessel.kind] ?? vessel.kind} ·{' '}
                         {number.format(vessel.capacity_l)} L
@@ -280,17 +281,17 @@ function Plan({ workspaceId, canPlan }: { workspaceId: string; canPlan: boolean 
                           );
                         })}
                     </div>
-                  </li>
+                  </ListItem>
                 );
               })}
-            </ul>
+            </List>
           </div>
         </div>
       )}
       {plan.conflicts.length > 0 && (
-        <ul className="tank-plan__conflicts" aria-label={text.conflicts}>
+        <List className="tank-plan__conflicts" aria-label={text.conflicts}>
           {plan.conflicts.map((conflict) => (
-            <li key={conflict.occupancy_ids.join()}>
+            <ListItem key={conflict.occupancy_ids.join()}>
               <strong>
                 {text.conflict} · {vesselName(conflict.vessel_id)}
               </strong>{' '}
@@ -305,21 +306,21 @@ function Plan({ workspaceId, canPlan }: { workspaceId: string; canPlan: boolean 
                   )
                 );
               })}
-            </li>
+            </ListItem>
           ))}
-        </ul>
+        </List>
       )}
-      <ul className="tank-plan__legend" aria-label={text.legend}>
+      <List className="tank-plan__legend" aria-label={text.legend}>
         {['brewing', 'fermenting', 'conditioning', 'packaging'].map((stage) => (
-          <li key={stage} data-stage={stage}>
+          <ListItem key={stage} data-stage={stage}>
             {text.stages[stage]}
-          </li>
+          </ListItem>
         ))}
-        <li data-stage="estimate">{text.estimate}</li>
-        <li data-stage="plan">{text.planned}</li>
-        <li data-stage="cip">{text.cleaning}</li>
-        <li data-stage="clash">{text.conflict}</li>
-      </ul>
+        <ListItem data-stage="estimate">{text.estimate}</ListItem>
+        <ListItem data-stage="plan">{text.planned}</ListItem>
+        <ListItem data-stage="cip">{text.cleaning}</ListItem>
+        <ListItem data-stage="clash">{text.conflict}</ListItem>
+      </List>
       {selected && (
         <EntryDialog
           workspaceId={workspaceId}

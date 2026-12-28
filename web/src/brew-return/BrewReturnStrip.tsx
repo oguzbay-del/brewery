@@ -7,6 +7,7 @@ import { useWorkspace } from '../workspace/useWorkspace';
 import { useOpenBrewDay } from './presence';
 import { formatRemaining, readRunningBrewDay, type RunningBrewDay } from './running';
 import './brew-return.css';
+import { TextLink } from '../kit/Elements/Elements';
 
 /** A low rate: the countdown runs in the browser and needs no request. */
 export const BREW_RETURN_POLL_MS = 60_000;
@@ -86,12 +87,12 @@ export function BrewReturnStrip() {
 
   if (!day || day.batchId === openId) return null;
   return (
-    <a className="brew-return" href={brewDayHash(day.batchId)}>
+    <TextLink className="brew-return" href={brewDayHash(day.batchId)}>
       <span className="brew-return__title">
         {translate('ui.brew_return.open_step', { number: day.number, total: day.total })}
       </span>
       <span>{day.stepName}</span>
       {day.endsAt !== null && <Remaining key={day.endsAt} endsAt={day.endsAt} />}
-    </a>
+    </TextLink>
   );
 }

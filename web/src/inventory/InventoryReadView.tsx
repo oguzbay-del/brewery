@@ -21,6 +21,21 @@ import { HopProfile } from './HopProfile';
 import { IngredientEdit } from './IngredientEdit';
 import { IngredientUsage } from './IngredientUsage';
 import './inventory.css';
+import {
+  DescList,
+  Detail,
+  Form,
+  Heading,
+  Input,
+  Label,
+  List,
+  ListItem,
+  Option,
+  SelectBox,
+  Term,
+  TextLink,
+} from '../kit/Elements/Elements';
+import { Button } from '../kit/Button/Button';
 
 type IngredientKind = 'fermentable' | 'hop' | 'yeast' | 'misc';
 type IngredientSource = 'library' | 'user';
@@ -163,9 +178,9 @@ function ResultState({
       title={title}
       action={
         retry && (
-          <button type="button" onClick={retry}>
+          <Button variant="secondary" type="button" onClick={retry}>
             {labels.retry}
-          </button>
+          </Button>
         )
       }
     />
@@ -194,7 +209,7 @@ function TotalsView({ workspaceId, labels }: { workspaceId: string; labels: Inve
   const amount = useAmountFormat();
   return (
     <section aria-label={labels.inventory}>
-      <h2>{labels.inventory}</h2>
+      <Heading level={2}>{labels.inventory}</Heading>
       {!result ? (
         <ResultState state="loading" labels={labels} />
       ) : result.status !== 'ready' ? (
@@ -223,13 +238,13 @@ function TotalsView({ workspaceId, labels }: { workspaceId: string; labels: Inve
           {result.data.items.length === 0 ? (
             <ResultState state="empty" labels={labels} />
           ) : (
-            <ul>
+            <List card>
               {result.data.items.map((item) => (
-                <li key={`${item.ingredient_id}-${item.unit}`}>
+                <ListItem key={`${item.ingredient_id}-${item.unit}`}>
                   {item.ingredient_name}: {amount(item.quantity)} {item.unit}
-                </li>
+                </ListItem>
               ))}
-            </ul>
+            </List>
           )}
         </>
       )}
@@ -252,18 +267,19 @@ function Pagination({
 }) {
   return (
     <div className="inventory-pagination">
-      <button type="button" disabled={!previous} onClick={onPrevious}>
+      <Button variant="secondary" type="button" isDisabled={!previous} onClick={onPrevious}>
         {labels.previous}
-      </button>
-      <button
+      </Button>
+      <Button
+        variant="secondary"
         type="button"
-        disabled={!next}
+        isDisabled={!next}
         onClick={() => {
           if (next) onNext(next);
         }}
       >
         {labels.next}
-      </button>
+      </Button>
     </div>
   );
 }
@@ -298,33 +314,37 @@ function LotsView({ workspaceId, labels }: { workspaceId: string; labels: Invent
   }
   return (
     <section aria-labelledby={`${id}-title`}>
-      <h2 id={`${id}-title`}>{labels.lots}</h2>
-      <form className="inventory-filters" onSubmit={apply}>
-        <label>
+      <Heading level={2} id={`${id}-title`}>
+        {labels.lots}
+      </Heading>
+      <Form className="inventory-filters" onSubmit={apply}>
+        <Label>
           {labels.search}
-          <input name="q" />
-        </label>
-        <label>
+          <Input name="q" />
+        </Label>
+        <Label>
           {labels.ingredientId}
-          <input name="ingredient_id" />
-        </label>
-        <label>
-          <input name="negative" type="checkbox" />
+          <Input name="ingredient_id" />
+        </Label>
+        <Label>
+          <Input name="negative" type="checkbox" />
           {labels.negativeOnly}
-        </label>
-        <label>
+        </Label>
+        <Label>
           {labels.sort}
-          <select name="sort">
-            <option value="id">{labels.ascending}</option>
-            <option value="-id">{labels.descending}</option>
-          </select>
-        </label>
-        <label>
+          <SelectBox name="sort">
+            <Option value="id">{labels.ascending}</Option>
+            <Option value="-id">{labels.descending}</Option>
+          </SelectBox>
+        </Label>
+        <Label>
           {labels.limit}
-          <input name="limit" type="number" min="1" max="200" defaultValue="50" required />
-        </label>
-        <button type="submit">{labels.apply}</button>
-      </form>
+          <Input name="limit" type="number" min="1" max="200" defaultValue="50" required />
+        </Label>
+        <Button variant="primary" type="submit">
+          {labels.apply}
+        </Button>
+      </Form>
       {!result ? (
         <ResultState state="loading" labels={labels} />
       ) : result.status !== 'ready' ? (
@@ -334,24 +354,24 @@ function LotsView({ workspaceId, labels }: { workspaceId: string; labels: Invent
           {result.data.items.length === 0 ? (
             <ResultState state="empty" labels={labels} />
           ) : (
-            <ul>
+            <List card>
               {result.data.items.map((lot) => (
-                <li key={lot.id}>
+                <ListItem key={lot.id}>
                   {lot.ingredient_name} — {lot.lot_code}: {amount(lot.quantity)} {lot.unit}
                   {showTrace && (
                     <>
                       {' '}
-                      <a
+                      <TextLink
                         className="inventory-lot-link"
                         href={lotTraceabilityHash(lot.id, lot.lot_code)}
                       >
                         {translate('ui.inventory_links.trace', { lot: lot.lot_code })}
-                      </a>
+                      </TextLink>
                     </>
                   )}
-                </li>
+                </ListItem>
               ))}
-            </ul>
+            </List>
           )}
           <Pagination
             labels={labels}
@@ -399,37 +419,39 @@ function IngredientDetail({
   const [stale, setStale] = useState(false);
   return (
     <section className="inventory-detail" aria-label={labels.ingredientDetail}>
-      <h3>{labels.ingredientDetail}</h3>
+      <Heading level={3}>{labels.ingredientDetail}</Heading>
       {!result ? (
         <ResultState state="loading" labels={labels} />
       ) : result.status !== 'ready' ? (
         <ResultState state={result.status} labels={labels} retry={retry} />
       ) : (
-        <dl>
-          <dt>{labels.name}</dt>
-          <dd>{result.data.name}</dd>
-          <dt>{labels.kind}</dt>
-          <dd>{enumLabel(result.data.kind, ingredientKinds, labels.kinds, labels.unknown)}</dd>
-          <dt>{labels.source}</dt>
-          <dd>
+        <DescList>
+          <Term>{labels.name}</Term>
+          <Detail>{result.data.name}</Detail>
+          <Term>{labels.kind}</Term>
+          <Detail>
+            {enumLabel(result.data.kind, ingredientKinds, labels.kinds, labels.unknown)}
+          </Detail>
+          <Term>{labels.source}</Term>
+          <Detail>
             {enumLabel(result.data.source, ingredientSources, labels.sources, labels.unknown)}
-          </dd>
+          </Detail>
           {result.data.manufacturer && (
             <>
-              <dt>{labels.manufacturer}</dt>
-              <dd>{result.data.manufacturer}</dd>
+              <Term>{labels.manufacturer}</Term>
+              <Detail>{result.data.manufacturer}</Detail>
             </>
           )}
           {result.data.origin && (
             <>
-              <dt>{labels.origin}</dt>
-              <dd>{result.data.origin}</dd>
+              <Term>{labels.origin}</Term>
+              <Detail>{result.data.origin}</Detail>
             </>
           )}
           {result.data.notes && (
             <>
-              <dt>{labels.notes}</dt>
-              <dd>{result.data.notes}</dd>
+              <Term>{labels.notes}</Term>
+              <Detail>{result.data.notes}</Detail>
             </>
           )}
           {Object.entries(labels.detailFields).map(([field, label]) => {
@@ -443,8 +465,8 @@ function IngredientDetail({
               return null;
             return (
               <Fragment key={field}>
-                <dt>{label}</dt>
-                <dd>
+                <Term>{label}</Term>
+                <Detail>
                   {typeof value === 'boolean'
                     ? value
                       ? labels.yes
@@ -452,11 +474,11 @@ function IngredientDetail({
                     : typeof value === 'number'
                       ? amount(value)
                       : value}
-                </dd>
+                </Detail>
               </Fragment>
             );
           })}
-        </dl>
+        </DescList>
       )}
       {result?.status === 'ready' && (
         <>
@@ -529,59 +551,63 @@ function IngredientsView({
   }
   return (
     <section aria-labelledby={`${id}-title`}>
-      <h2 id={`${id}-title`}>{labels.ingredients}</h2>
-      <form className="inventory-filters" onSubmit={apply}>
-        <label>
+      <Heading level={2} id={`${id}-title`}>
+        {labels.ingredients}
+      </Heading>
+      <Form className="inventory-filters" onSubmit={apply}>
+        <Label>
           {labels.search}
-          <input name="q" />
-        </label>
-        <label>
+          <Input name="q" />
+        </Label>
+        <Label>
           {labels.kind}
-          <select name="kind">
-            <option value="">{labels.all}</option>
+          <SelectBox name="kind">
+            <Option value="">{labels.all}</Option>
             {ingredientKinds.map((kind) => (
-              <option key={kind} value={kind}>
+              <Option key={kind} value={kind}>
                 {labels.kinds[kind]}
-              </option>
+              </Option>
             ))}
-          </select>
-        </label>
-        <label>
+          </SelectBox>
+        </Label>
+        <Label>
           {labels.source}
-          <select name="source">
-            <option value="">{labels.all}</option>
+          <SelectBox name="source">
+            <Option value="">{labels.all}</Option>
             {ingredientSources.map((source) => (
-              <option key={source} value={source}>
+              <Option key={source} value={source}>
                 {labels.sources[source]}
-              </option>
+              </Option>
             ))}
-          </select>
-        </label>
-        <label>
+          </SelectBox>
+        </Label>
+        <Label>
           {labels.updatedSince}
-          <input
+          <Input
             name="updated_since"
             type="datetime-local"
             onChange={(event) => event.currentTarget.setCustomValidity('')}
           />
-        </label>
-        <label>
-          <input name="include_deleted" type="checkbox" />
+        </Label>
+        <Label>
+          <Input name="include_deleted" type="checkbox" />
           {labels.includeDeleted}
-        </label>
-        <label>
+        </Label>
+        <Label>
           {labels.sort}
-          <select name="sort">
-            <option value="name">{labels.ascending}</option>
-            <option value="-name">{labels.descending}</option>
-          </select>
-        </label>
-        <label>
+          <SelectBox name="sort">
+            <Option value="name">{labels.ascending}</Option>
+            <Option value="-name">{labels.descending}</Option>
+          </SelectBox>
+        </Label>
+        <Label>
           {labels.limit}
-          <input name="limit" type="number" min="1" max="200" defaultValue="50" required />
-        </label>
-        <button type="submit">{labels.apply}</button>
-      </form>
+          <Input name="limit" type="number" min="1" max="200" defaultValue="50" required />
+        </Label>
+        <Button variant="primary" type="submit">
+          {labels.apply}
+        </Button>
+      </Form>
       {!result ? (
         <ResultState state="loading" labels={labels} />
       ) : result.status !== 'ready' ? (
@@ -591,20 +617,21 @@ function IngredientsView({
           {result.data.items.length === 0 ? (
             <ResultState state="empty" labels={labels} />
           ) : (
-            <ul>
+            <List card>
               {result.data.items.map((ingredient) => (
-                <li key={ingredient.id}>
-                  <button
+                <ListItem key={ingredient.id}>
+                  <Button
+                    variant="secondary"
                     type="button"
                     onClick={() => setSelected(ingredient.id)}
                     aria-label={`${labels.selectIngredient}: ${ingredient.name}`}
                   >
                     {ingredient.name}
-                  </button>{' '}
+                  </Button>{' '}
                   — {enumLabel(ingredient.kind, ingredientKinds, labels.kinds, labels.unknown)}
-                </li>
+                </ListItem>
               ))}
-            </ul>
+            </List>
           )}
           <Pagination
             labels={labels}

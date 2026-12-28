@@ -4,6 +4,7 @@ import { useTranslate } from '../i18n/useText';
 import { Callout } from '../kit/Callout/Callout';
 import { StateView } from '../kit/StateView/StateView';
 import './offline.css';
+import { Button } from '../kit/Button/Button';
 
 function subscribe(onChange: () => void): () => void {
   window.addEventListener('online', onChange);
@@ -47,13 +48,14 @@ export function OfflineBoundary({ children }: { children: ReactNode }) {
           description={message}
           action={
             // A new render reads the connection state again.
-            <button
+            <Button
+              variant="secondary"
               type="button"
               className="offline-retry"
               onClick={() => setAttempt((n) => n + 1)}
             >
               {translate('ui.search.retry')}
-            </button>
+            </Button>
           }
         />
       )}

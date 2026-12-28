@@ -6,6 +6,8 @@ import { Callout } from '../../kit';
 import { newIdempotencyKey, type Recipe } from '../draft/api';
 import { copyRecipeTemplate, listRecipeTemplates, type RecipeTemplateSummary } from './templates';
 import './recipeWizard.css';
+import { Heading, Input, Label, List, ListItem } from '../../kit/Elements/Elements';
+import { Button } from '../../kit/Button/Button';
 
 export interface TemplatePickerProps {
   workspaceId: string;
@@ -129,12 +131,14 @@ export function TemplatePicker({ workspaceId, onCreated, onBack }: TemplatePicke
   return (
     <section className="recipe-wizard recipe-templates" aria-labelledby={titleId}>
       <header className="recipe-wizard__header">
-        <h1 id={titleId}>{translate('ui.recipe_wizard.template_title')}</h1>
+        <Heading level={1} id={titleId}>
+          {translate('ui.recipe_wizard.template_title')}
+        </Heading>
         <p>{translate('ui.recipe_wizard.template_description')}</p>
       </header>
       <div className="recipe-wizard__field">
-        <label htmlFor={searchId}>{translate('ui.recipe_wizard.template_search')}</label>
-        <input
+        <Label htmlFor={searchId}>{translate('ui.recipe_wizard.template_search')}</Label>
+        <Input
           id={searchId}
           type="search"
           value={query}
@@ -150,9 +154,9 @@ export function TemplatePicker({ workspaceId, onCreated, onBack }: TemplatePicke
           tone="error"
           title={translate('ui.recipe_wizard.template_load_error')}
           action={
-            <button type="button" onClick={() => setRetry((n) => n + 1)}>
+            <Button variant="secondary" type="button" onClick={() => setRetry((n) => n + 1)}>
               {translate('ui.recipe_wizard.retry')}
-            </button>
+            </Button>
           }
         />
       )}
@@ -160,14 +164,14 @@ export function TemplatePicker({ workspaceId, onCreated, onBack }: TemplatePicke
         <p role="status">{translate('ui.recipe_wizard.template_empty')}</p>
       )}
       {list.kind === 'ready' && list.items.length > 0 && (
-        <ul className="recipe-templates__list">
+        <List className="recipe-templates__list">
           {list.items.map((item) => {
             const line = figures(item);
             const busy = copy.kind === 'copying' && copy.id === item.id;
             return (
-              <li key={item.id} className="recipe-templates__item">
+              <ListItem key={item.id} className="recipe-templates__item">
                 <div className="recipe-templates__text">
-                  <h2>{item.name}</h2>
+                  <Heading level={2}>{item.name}</Heading>
                   {item.summary && <p>{item.summary}</p>}
                   {line && <p className="recipe-templates__figures">{line}</p>}
                   {!item.complete && (
@@ -176,26 +180,27 @@ export function TemplatePicker({ workspaceId, onCreated, onBack }: TemplatePicke
                     </p>
                   )}
                 </div>
-                <button
+                <Button
+                  variant="secondary"
                   type="button"
                   aria-label={translate('ui.recipe_wizard.template_copy_named', {
                     name: item.name,
                   })}
-                  disabled={copy.kind === 'copying'}
+                  isDisabled={copy.kind === 'copying'}
                   aria-busy={busy}
                   onClick={() => startCopy(item.id)}
                 >
                   {translate('ui.recipe_wizard.template_copy')}
-                </button>
-              </li>
+                </Button>
+              </ListItem>
             );
           })}
-        </ul>
+        </List>
       )}
       {list.kind === 'ready' && list.nextCursor && (
-        <button type="button" disabled={moreLoading} onClick={loadMore}>
+        <Button variant="secondary" type="button" isDisabled={moreLoading} onClick={loadMore}>
           {translate('ui.recipe_wizard.template_more')}
-        </button>
+        </Button>
       )}
       {copy.kind === 'copying' && (
         <p role="status">{translate('ui.recipe_wizard.template_copying')}</p>
@@ -206,18 +211,18 @@ export function TemplatePicker({ workspaceId, onCreated, onBack }: TemplatePicke
           title={copyFailureTitle(copy.status)}
           action={
             copy.status === 403 ? undefined : (
-              <button type="button" onClick={() => startCopy(copy.id)}>
+              <Button variant="secondary" type="button" onClick={() => startCopy(copy.id)}>
                 {translate('ui.recipe_wizard.retry')}
-              </button>
+              </Button>
             )
           }
         />
       )}
       <p className="recipe-templates__source">{translate('ui.recipe_wizard.template_source')}</p>
       <div className="recipe-wizard__actions">
-        <button type="button" onClick={onBack}>
+        <Button variant="secondary" type="button" onClick={onBack}>
           {translate('ui.recipe_wizard.start_blank')}
-        </button>
+        </Button>
       </div>
     </section>
   );

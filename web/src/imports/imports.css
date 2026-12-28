@@ -386,6 +386,7 @@
 }
 
 .imports__options .imports__button {
+  justify-content: flex-start;
   text-align: start;
   overflow-wrap: anywhere;
 }

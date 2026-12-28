@@ -11,6 +11,7 @@ import {
 } from '../../kit';
 import { e51Text } from './text';
 import './E51Screen.css';
+import { Heading } from '../../kit/Elements/Elements';
 
 interface Contribution {
   id: string;
@@ -55,9 +56,9 @@ function CalculationView({ calculation }: { calculation: CalculationExplanation 
       </p>
       {calculation.metrics.map((metric) => (
         <div key={metric.metric} className="e51-metric">
-          <h2>
+          <Heading level={2}>
             {metric.metric} = {metric.value} {metric.unit}
-          </h2>
+          </Heading>
           <p className="e51-precision">
             {text.precision}: {metric.precision}
           </p>
@@ -75,7 +76,9 @@ export function E51Screen(props: E51ScreenProps) {
   return (
     <section className="e51-screen" aria-labelledby={titleId}>
       <header>
-        <h1 id={titleId}>{title}</h1>
+        <Heading level={1} id={titleId}>
+          {title}
+        </Heading>
         {description && <p>{description}</p>}
       </header>
       {props.kind === 'ready' ? (
@@ -85,7 +88,7 @@ export function E51Screen(props: E51ScreenProps) {
             <CalculationView calculation={props.calculation} />
           ) : props.breakdown ? (
             <section className="e51-panel">
-              <h2>{props.breakdown.title}</h2>
+              <Heading level={2}>{props.breakdown.title}</Heading>
               <DataTable
                 aria-label={props.breakdown.title}
                 rows={props.breakdown.contributions}

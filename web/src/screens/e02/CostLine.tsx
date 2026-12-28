@@ -3,6 +3,7 @@ import type { components } from '../../../../sozlesme/istemci/typescript/src/sch
 import { apiFetch } from '../../api/client';
 import { ApiError } from '../../api/errors';
 import { useLocale, useTranslate } from '../../i18n/useText';
+import { Button } from '../../kit/Button/Button';
 
 type RecipeCost = components['schemas']['RecipeCost'];
 
@@ -51,7 +52,8 @@ function CostRequest({ workspaceId, versionId }: Pick<CostLineProps, 'workspaceI
     return (
       <div role="alert" className="e02__retry">
         <p>{translate('ui.recipe_cost.error')}</p>
-        <button
+        <Button
+          variant="secondary"
           type="button"
           onClick={() => {
             setState({ kind: 'loading' });
@@ -59,7 +61,7 @@ function CostRequest({ workspaceId, versionId }: Pick<CostLineProps, 'workspaceI
           }}
         >
           {translate('ui.recipe_cost.retry')}
-        </button>
+        </Button>
       </div>
     );
   }

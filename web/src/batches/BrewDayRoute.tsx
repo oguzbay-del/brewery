@@ -4,6 +4,7 @@ import { StateView } from '../kit';
 import { getBatch, type Batch } from './api';
 import BrewDayHost from './BrewDayHost';
 import { batchText } from './text';
+import { Button } from '../kit/Button/Button';
 
 interface BrewDayRouteProps {
   workspaceId: string;
@@ -48,9 +49,13 @@ export default function BrewDayRoute({
         kind="error"
         title={strings.error}
         action={
-          <button type="button" onClick={() => setAttempt((value) => value + 1)}>
+          <Button
+            variant="secondary"
+            type="button"
+            onClick={() => setAttempt((value) => value + 1)}
+          >
             {strings.retry}
-          </button>
+          </Button>
         }
       />
     );

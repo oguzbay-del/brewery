@@ -3,6 +3,8 @@ import { useTranslate } from '../../i18n/useText';
 import { NEW_RECIPE_HASH } from '../../shell/screenLinks';
 import { clearWizardProgress, loadWizardProgress, WIZARD_STEPS } from './progress';
 import './recipeWizard.css';
+import { Heading, TextLink } from '../../kit/Elements/Elements';
+import { Button } from '../../kit/Button/Button';
 
 /** E60: the "Devam et" card of the recipe list for a half-finished recipe wizard. */
 export function ResumeCard({ workspaceId, userId }: { workspaceId: string; userId?: string }) {
@@ -12,7 +14,9 @@ export function ResumeCard({ workspaceId, userId }: { workspaceId: string; userI
 
   return (
     <section className="recipe-resume" aria-labelledby="recipe-resume-title">
-      <h2 id="recipe-resume-title">{translate('ui.resume.title')}</h2>
+      <Heading level={2} id="recipe-resume-title">
+        {translate('ui.resume.title')}
+      </Heading>
       <p>
         <strong>
           {translate('ui.resume.recipe_wizard', {
@@ -23,8 +27,9 @@ export function ResumeCard({ workspaceId, userId }: { workspaceId: string; userI
         {progress.name && <span> {progress.name}</span>}
       </p>
       <div className="recipe-resume__actions">
-        <a href={NEW_RECIPE_HASH}>{translate('ui.resume.action')}</a>
-        <button
+        <TextLink href={NEW_RECIPE_HASH}>{translate('ui.resume.action')}</TextLink>
+        <Button
+          variant="secondary"
           type="button"
           onClick={() => {
             clearWizardProgress(workspaceId, userId);
@@ -32,7 +37,7 @@ export function ResumeCard({ workspaceId, userId }: { workspaceId: string; userI
           }}
         >
           {translate('ui.resume.discard')}
-        </button>
+        </Button>
       </div>
     </section>
   );

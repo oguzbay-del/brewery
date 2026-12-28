@@ -7,6 +7,21 @@ import { Button, Callout, StateView } from '../../kit';
 import { listPaperSteps, updatePaperStep, type PaperStep } from './api';
 import { ScanUpload, type ScanCallbacks } from './ScanUpload';
 import './paperTransfer.css';
+import {
+  Form,
+  HeaderCell,
+  Heading,
+  Input,
+  Label,
+  Option,
+  PlainTable,
+  SelectBox,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableRow,
+  TextLink,
+} from '../../kit/Elements/Elements';
 
 const STEP_STATUSES = ['pending', 'running', 'done', 'skipped'] as const;
 type StepStatus = (typeof STEP_STATUSES)[number];
@@ -230,10 +245,12 @@ export function PaperTransfer({
 
   return (
     <section className="paper-transfer" aria-labelledby={titleId} data-state={current?.status}>
-      <h1 id={titleId}>{labels.title}</h1>
-      <a className="paper-transfer__sheet-link" href={brewSheetHash(batchId)}>
+      <Heading level={1} id={titleId}>
+        {labels.title}
+      </Heading>
+      <TextLink className="paper-transfer__sheet-link" href={brewSheetHash(batchId)}>
         {translate('ui.brew_sheet.open')}
-      </a>
+      </TextLink>
       {!current && <StateView kind="loading" title={labels.loading} />}
       {current?.status === 'error' && (
         <StateView kind="error" title={labels.error} action={retry} />
@@ -246,15 +263,15 @@ export function PaperTransfer({
           {notice === 'stale' && <Callout tone="warning" title={labels.stale} action={retry} />}
           {notice === 'reason' && <Callout tone="warning" title={labels.reasonRequired} />}
           {reason?.key === ready.key && (
-            <label>
+            <Label>
               {labels.reason}{' '}
-              <input
+              <Input
                 type="text"
                 maxLength={500}
                 value={reason.text}
                 onChange={(event) => setReason({ key: reason.key, text: event.target.value })}
               />
-            </label>
+            </Label>
           )}
         </>
       )}
@@ -273,35 +290,35 @@ export function PaperTransfer({
             <StateView kind="empty" title={labels.empty} />
           ) : (
             <div className="paper-transfer__table-region" data-scroll-region>
-              <table>
-                <thead>
-                  <tr>
-                    <th scope="col">{labels.step}</th>
-                    <th scope="col">{labels.planned}</th>
-                    <th scope="col">{labels.started}</th>
-                    <th scope="col">{labels.ended}</th>
-                    <th scope="col">{labels.status}</th>
-                    <th scope="col">
+              <PlainTable>
+                <TableHead>
+                  <TableRow>
+                    <HeaderCell scope="col">{labels.step}</HeaderCell>
+                    <HeaderCell scope="col">{labels.planned}</HeaderCell>
+                    <HeaderCell scope="col">{labels.started}</HeaderCell>
+                    <HeaderCell scope="col">{labels.ended}</HeaderCell>
+                    <HeaderCell scope="col">{labels.status}</HeaderCell>
+                    <HeaderCell scope="col">
                       <span className="paper-transfer__visually-hidden">{labels.save}</span>
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
+                    </HeaderCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
                   {ready.steps.map((step) => {
                     const edit = ready.edits[step.id]!;
                     const stepName = batchStepName(step);
                     const rangeInvalid = invalidStep === step.id;
                     const errorId = `${titleId}-${step.id}-error`;
                     return (
-                      <tr key={step.id}>
-                        <th scope="row">
+                      <TableRow key={step.id}>
+                        <HeaderCell scope="row">
                           {step.position + 1}. {stepName}
-                        </th>
-                        <td>
+                        </HeaderCell>
+                        <TableCell>
                           {formatPlanned(step.planned_start_at ?? step.planned_end_at, locale)}
-                        </td>
-                        <td>
-                          <input
+                        </TableCell>
+                        <TableCell>
+                          <Input
                             type="datetime-local"
                             aria-label={`${labels.started}: ${stepName}`}
                             aria-invalid={rangeInvalid}
@@ -312,9 +329,9 @@ export function PaperTransfer({
                               updateEdit(step.id, 'actualStart', event.target.value)
                             }
                           />
-                        </td>
-                        <td>
-                          <input
+                        </TableCell>
+                        <TableCell>
+                          <Input
                             type="datetime-local"
                             aria-label={`${labels.ended}: ${stepName}`}
                             aria-invalid={rangeInvalid}
@@ -325,43 +342,44 @@ export function PaperTransfer({
                               updateEdit(step.id, 'actualEnd', event.target.value)
                             }
                           />
-                        </td>
-                        <td>
-                          <select
+                        </TableCell>
+                        <TableCell>
+                          <SelectBox
                             aria-label={`${labels.status}: ${stepName}`}
                             value={edit.status}
                             disabled={!canRecord || pendingStep !== null}
                             onChange={(event) => updateEdit(step.id, 'status', event.target.value)}
                           >
                             {STEP_STATUSES.map((candidate) => (
-                              <option key={candidate} value={candidate}>
+                              <Option key={candidate} value={candidate}>
                                 {status(candidate, labels)}
-                              </option>
+                              </Option>
                             ))}
-                          </select>
-                        </td>
-                        <td>
-                          <form onSubmit={(event) => void save(event, step)}>
-                            <button
+                          </SelectBox>
+                        </TableCell>
+                        <TableCell>
+                          <Form onSubmit={(event) => void save(event, step)}>
+                            <Button
+                              variant="primary"
                               type="submit"
                               aria-label={`${labels.save}: ${stepName}`}
-                              disabled={!canRecord || pendingStep !== null}
+                              isDisabled={!canRecord || pendingStep !== null}
                               aria-busy={pendingStep === step.id}
                             >
                               {labels.save}
-                            </button>
-                          </form>
+                            </Button>
+                          </Form>
                           {rangeInvalid && (
                             <p className="paper-transfer__field-error" id={errorId} role="alert">
                               {labels.invalidRange}
                             </p>
                           )}
-                        </td>
-                      </tr>
+                        </TableCell>
+                      </TableRow>
                     );
                   })}
-                </tbody>
-              </table>
+                </TableBody>
+              </PlainTable>
             </div>
           )}
         </>
