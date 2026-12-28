@@ -212,6 +212,111 @@ pub fn batch_cost(p: &BatchCostInput) -> Result<BatchCost> {
     })
 }
 
+/// Fewest comparable batches of one recipe that give a baseline (spec 08 §1.5).
+pub const COST_BASELINE_MIN: usize = 3;
+/// Default deviation from the baseline that marks a batch, percent (spec 08 §1.5).
+pub const COST_OUTLIER_PCT: u32 = 15;
+
+/// The cost of one batch as the cost report reads it (spec 08 §1.5).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ReportBatch<'a> {
+    /// Batches are compared inside one group (the recipe).
+    pub group: &'a str,
+    /// Total cost of the batch.
+    pub total: Decimal,
+    /// Cost per litre of the batch.
+    pub per_litre: Decimal,
+    /// Packaged volume, L.
+    pub packaged_l: Decimal,
+    /// False when a price is missing: the batch has no part in averages and baselines.
+    pub comparable: bool,
+}
+
+/// The place of one batch against the other batches of its group.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ReportPlace {
+    /// Median litre cost of the group, 3 decimals; `None` below [`COST_BASELINE_MIN`].
+    pub baseline_per_l: Option<Decimal>,
+    /// `(per_litre - baseline) / baseline`, percent with 1 decimal.
+    pub deviation_pct: Option<Decimal>,
+    /// The absolute deviation is at or above the threshold.
+    pub outlier: bool,
+}
+
+/// Cost report over several batches.
+#[derive(Debug, Clone, PartialEq)]
+pub struct CostReport {
+    /// One row for each input batch, same order.
+    pub places: Vec<ReportPlace>,
+    /// Total cost of the comparable batches.
+    pub total: Decimal,
+    /// Packaged volume of the comparable batches, L.
+    pub packaged_l: Decimal,
+    /// `total / packaged_l`, 3 decimals; `None` without a comparable batch.
+    pub average_per_l: Option<Decimal>,
+}
+
+fn half_up(x: Decimal, places: u32) -> Decimal {
+    x.round_dp_with_strategy(places, RoundingStrategy::MidpointAwayFromZero)
+}
+
+/// Median litre cost, average litre cost and outliers of a set of batches (spec 08 §1.5).
+pub fn cost_report(batches: &[ReportBatch<'_>], threshold_pct: Decimal) -> Result<CostReport> {
+    let range = || Error::invalid("batches", "amount out of range");
+    if threshold_pct <= Decimal::ZERO {
+        return Err(Error::invalid("threshold_pct", "must be > 0"));
+    }
+    let mut groups = std::collections::HashMap::<&str, Vec<Decimal>>::new();
+    let mut total = Decimal::ZERO;
+    let mut packaged_l = Decimal::ZERO;
+    for b in batches.iter().filter(|b| b.comparable) {
+        groups.entry(b.group).or_default().push(b.per_litre);
+        total = total.checked_add(b.total).ok_or_else(range)?;
+        packaged_l = packaged_l.checked_add(b.packaged_l).ok_or_else(range)?;
+    }
+    let mut medians = std::collections::HashMap::<&str, Decimal>::new();
+    for (group, mut values) in groups {
+        if values.len() < COST_BASELINE_MIN {
+            continue;
+        }
+        values.sort_unstable();
+        let mid = values.len() / 2;
+        let median = if values.len() % 2 == 1 {
+            values[mid]
+        } else {
+            values[mid - 1].checked_add(values[mid]).ok_or_else(range)? / Decimal::TWO
+        };
+        medians.insert(group, half_up(median, 3));
+    }
+    let mut places = Vec::with_capacity(batches.len());
+    for b in batches {
+        let baseline = medians.get(b.group).copied().filter(|_| b.comparable);
+        let deviation = match baseline.filter(|m| !m.is_zero()) {
+            Some(m) => Some(half_up(
+                b.per_litre
+                    .checked_sub(m)
+                    .and_then(|d| d.checked_mul(Decimal::ONE_HUNDRED))
+                    .and_then(|d| d.checked_div(m))
+                    .ok_or_else(range)?,
+                1,
+            )),
+            None => None,
+        };
+        places.push(ReportPlace {
+            baseline_per_l: baseline,
+            deviation_pct: deviation,
+            outlier: deviation.is_some_and(|d| d.abs() >= threshold_pct),
+        });
+    }
+    let average_per_l = total.checked_div(packaged_l).map(|v| half_up(v, 3));
+    Ok(CostReport {
+        places,
+        total,
+        packaged_l,
+        average_per_l,
+    })
+}
+
 // --------------------------------------------------------------- 2. Blending
 
 /// One blend component: volume (L), ABV (%), IBU, SRM, CO₂ (volumes), extract (°P).

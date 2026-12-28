@@ -21,6 +21,9 @@ service BreweryService {
   // Engine: `brewery::fifo_consume`, `kwh_from_heat`, `gas_m3_from_heat`,
   // `energy_cost_electric` (also used as `m³ · price` for gas), `batch_cost`.
   rpc BatchCost(BatchCostRequest) returns (BatchCostResponse);
+  // Cost of several batches with median litre cost, average and outliers (spec 08 §1.5).
+  // Engine: `brewery::batch_cost` for each batch, then `brewery::cost_report`.
+  rpc BatchCostReport(BatchCostReportRequest) returns (BatchCostReportResponse);
   // Lot unit price including its shipping share, at stock acceptance (spec 08 §1.1).
   // Engine: `brewery::landed_price`.
   rpc LandedPrice(LandedPriceRequest) returns (LandedPriceResponse);
@@ -159,6 +162,44 @@ message BatchCostResponse {
   // Energy used: electric kWh (heat plus additional) or gas m³; unset when energy is off.
   optional double energy_kwh = 8;
   optional double gas_m3 = 9;
+}
+
+// One batch of a cost report.
+message ReportBatch {
+  // Batch identifier, echoed in the response.
+  string id = 1;
+  // Batches are compared inside one group (the recipe).
+  string group = 2;
+  BatchCostRequest cost = 3;
+  // False when a price is missing: no part in averages and baselines.
+  bool comparable = 4;
+}
+
+message BatchCostReportRequest {
+  repeated ReportBatch batches = 1;
+  // Deviation from the group median that marks a batch, percent, decimal text; empty = 15.
+  string outlier_threshold_pct = 2;
+}
+
+message ReportRow {
+  string id = 1;
+  BatchCostResponse cost = 2;
+  // Median litre cost of the group, 3 decimals; unset below 3 comparable batches.
+  optional string baseline_per_l = 3;
+  // Deviation from the median, percent with 1 decimal.
+  optional string deviation_pct = 4;
+  bool outlier = 5;
+}
+
+message BatchCostReportResponse {
+  // One row for each input batch, same order.
+  repeated ReportRow batches = 1;
+  // Total cost of the comparable batches.
+  string total_cost = 2;
+  // Packaged volume of the comparable batches, L.
+  string packaged_l = 3;
+  // `total_cost / packaged_l`, 3 decimals; unset without a comparable batch.
+  optional string average_per_l = 4;
 }
 
 message LandedPriceRequest {

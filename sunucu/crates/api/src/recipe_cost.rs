@@ -238,7 +238,7 @@ fn skipped(l: &Line, reason: &str) -> RecipeCostSkipped {
 }
 
 /// The currency that most lines use; on a tie the first one in line order.
-fn main_currency(currencies: &[&str]) -> Option<String> {
+pub(crate) fn main_currency(currencies: &[&str]) -> Option<String> {
     let mut counts: Vec<(&str, usize)> = Vec::new();
     for c in currencies {
         match counts.iter_mut().find(|(k, _)| k == c) {

@@ -45,6 +45,27 @@ def batch_cost(ingredient_cost, water_L, water_price_m3, energy_cost, pack_units
     return {"malzeme": lines[0], "su": lines[1], "enerji": lines[2], "ambalaj": lines[3],
             "toplam": total, "litre": (total/packaged_L).quantize(Decimal("0.001"), rounding=ROUND_HALF_UP)}
 
+def cost_report(batches, threshold=Decimal(15)):
+    """batches: [(tarif, toplam, litre_maliyeti, ambalajlanan_L, karşılaştırılır)] Decimal (§1.5)."""
+    q3, q1 = Decimal("0.001"), Decimal("0.1")
+    groups = {}
+    for g, _, per_l, _, ok in batches:
+        if ok: groups.setdefault(g, []).append(per_l)
+    med = {}
+    for g, v in groups.items():
+        if len(v) < 3: continue
+        v.sort(); m = len(v)//2
+        med[g] = (v[m] if len(v) % 2 else (v[m-1]+v[m])/2).quantize(q3, rounding=ROUND_HALF_UP)
+    rows = []
+    for g, _, per_l, _, ok in batches:
+        base = med.get(g) if ok else None
+        dev = ((per_l-base)*100/base).quantize(q1, rounding=ROUND_HALF_UP) if base else None
+        rows.append((base, dev, dev is not None and abs(dev) >= threshold))
+    total = sum((b[1] for b in batches if b[4]), Decimal(0))
+    litres = sum((b[3] for b in batches if b[4]), Decimal(0))
+    avg = (total/litres).quantize(q3, rounding=ROUND_HALF_UP) if litres else None
+    return rows, total, litres, avg
+
 # ---------------------------------------------------------------- 2. Harmanlama
 def blend(parts):
     """parts: [dict(V, ABV, IBU, SRM, CO2, P)] -> karışım. V litre. P gerçek ekstrakt °P (veya FG °P)."""
@@ -160,6 +181,16 @@ if __name__ == "__main__":
     print("TV1.5 gaz: yalnız ısınma (strike + kaynamaya), η 0.40:", r(gas_m3_from_heat(kJ_strike + kJ_boil_up, 0.40), 3), "m³")
     en = energy_cost_electric(Decimal(repr(round(kwh, 2))), Decimal("2.6"))
     print("TV1.6 parti:", batch_cost(Decimal("18.40"), Decimal(35), Decimal(30), en, Decimal(60), Decimal("0.35"), Decimal(20)))
+
+    d = Decimal
+    batches = [("IPA", d("20.00"), d("1.000"), d(20), True), ("IPA", d("22.00"), d("1.100"), d(20), True),
+               ("IPA", d("30.00"), d("1.500"), d(20), True), ("Lager", d("18.00"), d("0.900"), d(20), True),
+               ("IPA", d("5.00"), d("0.250"), d(20), False)]
+    rows, total, litres, avg = cost_report(batches)
+    assert rows[0] == (d("1.100"), d("-9.1"), False) and rows[2] == (d("1.100"), d("36.4"), True)
+    assert rows[3] == (None, None, False) and rows[4] == (None, None, False)
+    assert (total, litres, avg) == (d("90.00"), d(80), d("1.125"))
+    print("TV1.7 maliyet raporu: ortalama", avg, "; sapma", [str(x[1]) for x in rows])
 
     print("== 2 Harmanlama")
     a = dict(V=960, ABV=5.4, IBU=38, SRM=7.0, CO2=1.0, P=2.8)

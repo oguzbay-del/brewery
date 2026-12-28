@@ -2,7 +2,7 @@
 
 Bu dosya sozlesme/openapi/openapi.json kaynağından belgeler/uret-api-ozet.py ile üretilir. Kaynak sözleşmeyi değiştirin; bu dosyayı elle düzenlemeyin.
 
-Toplam **327** operasyon. Yetki ve adım bilgisi yalnız OpenAPI operasyon alanlarından alınır. Boş hücre, sözleşmede ilgili bilgi bulunmadığını gösterir.
+Toplam **328** operasyon. Yetki ve adım bilgisi yalnız OpenAPI operasyon alanlarından alınır. Boş hücre, sözleşmede ilgili bilgi bulunmadığını gösterir.
 
 ## access
 
@@ -67,6 +67,7 @@ Batches, steps, actual amounts, measurements, the brew day package and the calen
 
 | Yöntem | Yol | Açıklama | Yetki / ek adım | Idempotency-Key | If-Match |
 |---|---|---|---|---|---|
+| GET | `/v1/workspaces/{workspace_id}/batch-costs` | Reports the litre cost of the completed batches and the batches far from their recipe median. | cost.view |  |  |
 | GET | `/v1/workspaces/{workspace_id}/batches` | Lists the batches of the workspace. | recipe.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/batches` | Starts a batch from an approved or released recipe version and writes its steps. | batch.plan | required |  |
 | POST | `/v1/workspaces/{workspace_id}/batches/{batch_id}/yeast-harvests` | Records a yeast harvest of a batch. The generation is the source generation plus one. | recipe.edit |  |  |

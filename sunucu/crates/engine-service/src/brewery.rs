@@ -4,8 +4,8 @@
 //! wire and `rust_decimal::Decimal` inside; physical quantities are `f64`.
 
 use engine::brewery::{
-    self as eb, BatchCostInput, BlendPart, DIASTATIC_MIN_L, GAS_HU_KJ_M3, Lot,
-    SLURRY_DEFAULT_DENSITY, YEAST_MAX_GENERATION, YeastReuseInput, YeastWarning,
+    self as eb, BatchCostInput, BlendPart, COST_OUTLIER_PCT, DIASTATIC_MIN_L, GAS_HU_KJ_M3, Lot,
+    ReportBatch, SLURRY_DEFAULT_DENSITY, YEAST_MAX_GENERATION, YeastReuseInput, YeastWarning,
 };
 use engine::brewery_tax::{self as bt, LabelDeclaration as EngineDeclaration, SpundWarning};
 use rust_decimal::Decimal;
@@ -15,11 +15,12 @@ use tonic::{Request, Response, Status};
 use crate::check::{finite, non_negative, out};
 use crate::convert;
 use crate::proto::{
-    BatchCostRequest, BatchCostResponse, BlendRequest, BlendResponse, BlendToTargetRequest,
-    BlendToTargetResponse, BrewhouseEfficiencyRequest, BrewhouseEfficiencyResponse, CostEnergy,
-    DiastaticCheckRequest, DiastaticCheckResponse, FifoRow, IngredientCost, LabelDeclaration,
-    LabelEnergyRequest, LabelEnergyResponse, LandedPriceRequest, LandedPriceResponse,
-    MaltAnalysisRequest, MaltAnalysisResponse, MaltLabValues, SpundingRequest, SpundingResponse,
+    BatchCostReportRequest, BatchCostReportResponse, BatchCostRequest, BatchCostResponse,
+    BlendRequest, BlendResponse, BlendToTargetRequest, BlendToTargetResponse,
+    BrewhouseEfficiencyRequest, BrewhouseEfficiencyResponse, CostEnergy, DiastaticCheckRequest,
+    DiastaticCheckResponse, FifoRow, IngredientCost, LabelDeclaration, LabelEnergyRequest,
+    LabelEnergyResponse, LandedPriceRequest, LandedPriceResponse, MaltAnalysisRequest,
+    MaltAnalysisResponse, MaltLabValues, ReportRow, SpundingRequest, SpundingResponse,
     SpundingWarning, TaxReportRequest, TaxReportResponse, YeastReuseRequest, YeastReuseResponse,
     YeastReuseWarning,
     brewery_service_server::{BreweryService, BreweryServiceServer},
@@ -179,6 +180,51 @@ fn batch_cost(r: &BatchCostRequest) -> Result<BatchCostResponse, Status> {
         cost_per_l: dec::fmt(c.per_litre),
         energy_kwh,
         gas_m3,
+    })
+}
+
+/// Cost of each batch and the report over them (spec 08 §1.5).
+fn batch_cost_report(r: &BatchCostReportRequest) -> Result<BatchCostReportResponse, Status> {
+    let threshold = if r.outlier_threshold_pct.is_empty() {
+        Decimal::from(COST_OUTLIER_PCT)
+    } else {
+        dec::stock("outlier_threshold_pct", &r.outlier_threshold_pct)?
+    };
+    let mut costs = Vec::with_capacity(r.batches.len());
+    let mut inputs = Vec::with_capacity(r.batches.len());
+    for (i, b) in r.batches.iter().enumerate() {
+        let field = format!("batches[{i}].cost");
+        let Some(request) = &b.cost else {
+            return Err(range_error(&field, "must be set"));
+        };
+        let cost = batch_cost(request)?;
+        inputs.push(ReportBatch {
+            group: &b.group,
+            total: dec::stock(&field, &cost.total_cost)?,
+            per_litre: dec::stock(&field, &cost.cost_per_l)?,
+            packaged_l: dec::stock(&field, &request.packaged_l)?,
+            comparable: b.comparable,
+        });
+        costs.push(cost);
+    }
+    let report = eb::cost_report(&inputs, threshold).map_err(|e| from_engine(&e))?;
+    Ok(BatchCostReportResponse {
+        batches: r
+            .batches
+            .iter()
+            .zip(costs)
+            .zip(&report.places)
+            .map(|((b, cost), place)| ReportRow {
+                id: b.id.clone(),
+                cost: Some(cost),
+                baseline_per_l: place.baseline_per_l.map(dec::fmt),
+                deviation_pct: place.deviation_pct.map(dec::fmt),
+                outlier: place.outlier,
+            })
+            .collect(),
+        total_cost: dec::fmt(report.total),
+        packaged_l: dec::fmt(report.packaged_l),
+        average_per_l: report.average_per_l.map(dec::fmt),
     })
 }
 
@@ -467,6 +513,13 @@ impl BreweryService for BreweryHandler {
         request: Request<BatchCostRequest>,
     ) -> Result<Response<BatchCostResponse>, Status> {
         batch_cost(&request.into_inner()).map(Response::new)
+    }
+
+    async fn batch_cost_report(
+        &self,
+        request: Request<BatchCostReportRequest>,
+    ) -> Result<Response<BatchCostReportResponse>, Status> {
+        batch_cost_report(&request.into_inner()).map(Response::new)
     }
 
     async fn landed_price(

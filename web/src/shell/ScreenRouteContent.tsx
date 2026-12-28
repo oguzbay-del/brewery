@@ -79,6 +79,9 @@ const ConnectedAppsRoute = lazy(() => import('../connected/ConnectedAppsRoute'))
 const TankPlanScreen = lazy(() =>
   import('../production/plan/TankPlanScreen').then((m) => ({ default: m.TankPlanScreen })),
 );
+const BatchCostScreen = lazy(() =>
+  import('../production/cost/BatchCostScreen').then((m) => ({ default: m.BatchCostScreen })),
+);
 const E09Route = lazy(() =>
   import('../production/board/E09Route').then((m) => ({ default: m.E09Route })),
 );
@@ -170,6 +173,16 @@ export function ScreenRouteContent({ match }: { match: ScreenRouteMatch }) {
           canPlan={
             canWrite &&
             (workspace.permissions === undefined || workspace.permissions.includes('batch.plan'))
+          }
+        />
+      );
+    case 'E26C':
+      return (
+        <BatchCostScreen
+          workspaceId={workspaceId}
+          allowed={
+            canRead &&
+            (workspace.permissions === undefined || workspace.permissions.includes('cost.view'))
           }
         />
       );
