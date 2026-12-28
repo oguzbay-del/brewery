@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { withUnit } from '../../i18n/numbers';
 import { ApiError } from '../../api/errors';
 import { useLocale } from '../../i18n/locale';
 import { useTranslate } from '../../i18n/useText';
@@ -104,7 +105,7 @@ function E22Content({ workspaceId, vesselId, canWrite }: E22RouteProps) {
       }
     : null;
 
-  const liters = (value: number) => `${number(value)} L`;
+  const liters = (value: number) => withUnit(number(value), 'L');
   const fact = (id: string, value: string) => ({
     id,
     label: translate(`ui.cip.${id}`),

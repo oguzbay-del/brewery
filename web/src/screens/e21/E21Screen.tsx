@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { withUnit } from '../../i18n/numbers';
 import {
   Button,
   Callout,
@@ -188,7 +189,7 @@ export function E21Screen({
   const labColumns: DataTableColumn<E21LabRow>[] = [
     { id: 'lot', header: c.lot, isRowHeader: true, render: (r) => r.lot },
     { id: 'parameter', header: c.parameter, render: (r) => r.parameter },
-    { id: 'value', header: c.value, numeric: true, render: (r) => `${r.value} ${r.unit}` },
+    { id: 'value', header: c.value, numeric: true, render: (r) => withUnit(r.value, r.unit) },
     {
       id: 'result',
       header: c.result,

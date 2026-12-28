@@ -1,4 +1,5 @@
 import { useEffect, useId, useState } from 'react';
+import { formatNumber } from '../../../i18n/numbers';
 import type { RecipeLineSections, VersionInput } from '../api';
 import { searchIngredients, type Ingredient, type IngredientKind } from './api';
 import type { LineEditorText } from './text';
@@ -236,8 +237,11 @@ function parseNumber(value: string): number | null | undefined {
   return Number.isFinite(parsed) ? parsed : undefined;
 }
 
-function formatNumber(value: unknown): string {
-  return typeof value === 'number' && Number.isFinite(value) ? String(value) : '';
+/** The full value with the decimal separator of the locale; `parseNumber` reads both separators. */
+function fieldNumber(value: unknown): string {
+  return typeof value === 'number' && Number.isFinite(value)
+    ? formatNumber(value, { useGrouping: false, maximumFractionDigits: 20 })
+    : '';
 }
 
 function NumberCell({
@@ -255,12 +259,12 @@ function NumberCell({
   invalidText: string;
   onValue: (value: number | null) => void;
 }) {
-  const [text, setText] = useState(formatNumber(value));
+  const [text, setText] = useState(fieldNumber(value));
   const [last, setLast] = useState(value);
   const errorId = useId();
   if (value !== last) {
     setLast(value);
-    if (parseNumber(text) !== value) setText(formatNumber(value));
+    if (parseNumber(text) !== value) setText(fieldNumber(value));
   }
   const parsed = parseNumber(text);
   const invalid = parsed === undefined || (required && parsed === null);

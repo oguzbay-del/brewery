@@ -51,7 +51,7 @@ describe('E45Screen', () => {
     expect(screen.getByText('FV-1')).toBeTruthy();
     expect(screen.getByText('Pale ale')).toBeTruthy();
     expect(screen.getByText('4')).toBeTruthy();
-    expect(screen.getByText('1.02 SG (gravity)')).toBeTruthy();
+    expect(screen.getByText('1.020 SG (gravity)')).toBeTruthy();
     expect(screen.getByText('fermenting')).toBeTruthy();
     expect(screen.getByText('warning: stale_measurement')).toBeTruthy();
     expect(screen.getByText('S-open')).toBeTruthy();

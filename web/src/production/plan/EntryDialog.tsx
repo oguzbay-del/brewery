@@ -49,7 +49,7 @@ export function EntryDialog({
         <p>
           {entry.planned ? text.planned : (text.stages[entry.stage] ?? entry.stage)}
           {entry.volume_l != null &&
-            ` · ${new Intl.NumberFormat(text.locale).format(entry.volume_l)} L`}
+            ` · ${new Intl.NumberFormat(text.locale).format(entry.volume_l)}\u00a0L`}
         </p>
         <p>
           {day(entry.start_date)} –{' '}

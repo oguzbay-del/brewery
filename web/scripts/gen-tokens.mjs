@@ -23,13 +23,18 @@ for (const required of ['light', 'dark', 'contrast', 'contrast-dark']) {
 
 const plain = (group) => tokens[group].tokens.map((t) => [t.name, t.value]);
 const fonts = Object.entries(tokens.type.families).map(([k, v]) => [`font-${k}`, v]);
-const styles = tokens.type.groups
-  .flatMap((g) => g.styles)
-  .flatMap((s) => [
+const styleDecls = (list) =>
+  list.flatMap((s) => [
     [`${s.name}-size`, s.fontSize],
     [`${s.name}-line`, s.lineHeight],
     [`${s.name}-weight`, String(s.fontWeight)],
   ]);
+const styles = styleDecls(tokens.type.groups.flatMap((g) => g.styles));
+// The `web` group is only for this generator: the iOS generator does not read it.
+const webOnly = [
+  ...styleDecls(tokens.web.type),
+  ...tokens.web.density.map((t) => [t.name, t.value]),
+];
 
 // Every explicit theme block must be complete: a theme selected by data-theme
 // must not fall back to light values (contrast-dark once did).
@@ -56,6 +61,7 @@ const out = [
       ...plain('layout'),
       ...plain('z'),
       ...plain('motion'),
+      ...webOnly,
     ],
     '  ',
   ),

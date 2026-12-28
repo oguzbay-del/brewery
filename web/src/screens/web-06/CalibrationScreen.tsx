@@ -164,7 +164,8 @@ export function CalibrationScreen({ workspaceId, canWrite = true }: CalibrationS
               >
                 {equipment.map((item) => (
                   <Option key={item.id} value={item.id}>
-                    {item.name} · {item.efficiency_pct}%
+                    {item.name}
+                    {item.efficiency_pct == null ? '' : ` · ${formatPercent(item.efficiency_pct)}`}
                   </Option>
                 ))}
               </SelectBox>

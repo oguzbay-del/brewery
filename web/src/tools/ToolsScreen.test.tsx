@@ -146,7 +146,7 @@ describe('ToolsScreen', () => {
     fireEvent.change(within(card).getByLabelText(/Bira sıcaklığı/), { target: { value: '4' } });
     fireEvent.click(within(card).getByRole('button', { name: 'Hesapla' }));
 
-    expect(await within(card).findByText('0.83')).toBeTruthy();
+    expect(await within(card).findByText('0,83')).toBeTruthy();
     const call = fetchMock.mock.calls[0] as unknown[];
     expect(calledUrl(call)).toContain('/v1/workspaces/ws-1/tools/carbonation');
     expect(calledBody(call)).toEqual({ co2_volumes: 2.4, temp_c: 4, type: 'keg', volume_l: 0 });
@@ -169,7 +169,7 @@ describe('ToolsScreen', () => {
     });
     fireEvent.click(within(card).getByRole('button', { name: 'Hesapla' }));
 
-    expect(await within(card).findByText('72.6666')).toBeTruthy();
+    expect(await within(card).findByText('72,6666')).toBeTruthy();
     const call = fetchMock.mock.calls[0] as unknown[];
     expect(calledUrl(call)).toContain('/v1/workspaces/ws-1/tools/strike-temp');
     expect(calledBody(call)).toEqual({ water_l: 15, grain_kg: 5, grain_c: 20, step_c: 66 });
@@ -256,7 +256,7 @@ describe('ToolsScreen', () => {
     });
     fireEvent.click(within(card).getByRole('button', { name: 'Hesapla' }));
 
-    expect(await screen.findByText('1.048')).toBeTruthy();
+    expect(await screen.findByText('1,048')).toBeTruthy();
     expect(screen.getByText('OG (SG)')).toBeTruthy();
     expect(screen.queryByText('engine')).toBeNull();
   });
@@ -283,6 +283,6 @@ describe('ToolsScreen', () => {
     await waitFor(() => expect(resolveFetch).toBeDefined());
     resolveFetch?.(jsonResponse({ og_sg: 1.048 }));
 
-    expect(await screen.findByText('1.048')).toBeTruthy();
+    expect(await screen.findByText('1,048')).toBeTruthy();
   });
 });

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { formatNumber } from '../i18n/numbers';
 
 import { ApiError } from '../api/errors';
 import { TASTING_NOTE_MAX, updateTastingNote, type BatchSummaryData } from './api';
@@ -43,11 +44,11 @@ interface Props {
 }
 
 function numberValue(value: unknown): string {
-  return typeof value === 'number' && Number.isFinite(value) ? String(value) : '–';
+  return typeof value === 'number' && Number.isFinite(value) ? formatNumber(value) : '–';
 }
 
 function cellValue(value: number | null, fallback: string): string {
-  return value === null ? fallback : String(value);
+  return value === null ? fallback : formatNumber(value, { useGrouping: false });
 }
 
 function finiteNumber(value: unknown): number | null {
