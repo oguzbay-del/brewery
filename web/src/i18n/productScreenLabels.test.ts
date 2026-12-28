@@ -15,6 +15,7 @@ import {
   mashScreenLabels,
   paperTransferLabels,
   sharedDeviceSwitchLabels,
+  styleComparisonLabels,
 } from './productScreenLabels';
 
 describe('product screen labels', () => {
@@ -69,6 +70,18 @@ describe('product screen labels', () => {
     expect(formatNumber(1.05, 'gravity')).toBe(`1${mark}050`);
     expect(formatNumber(38.127456, 'tenth')).toBe(`38${mark}1`);
     expect(formatNumber(4.125)).toBe(`4${mark}125`);
+  });
+
+  it.each([
+    ['tr', '1,050', '1,045–1,060', '4,5–6,25'],
+    ['en', '1.050', '1.045–1.060', '4.5–6.25'],
+  ] as const)('formats the %s style comparison values', (locale, og, ogRange, abvRange) => {
+    const labels = styleComparisonLabels((key: TextKey, params = {}) =>
+      translate(key, locale, params),
+    );
+    expect(labels.recipeValue('og', { og_sg: 1.05 } as never)).toBe(og);
+    expect(labels.range('og', { og_min_sg: 1.045, og_max_sg: 1.06 } as never)).toBe(ogRange);
+    expect(labels.range('abv', { abv_min_pct: 4.5, abv_max_pct: 6.25 } as never)).toBe(abvRange);
   });
 
   it.each(['tr', 'en'] as const)('builds the %s labels of the catalog screens', (locale) => {

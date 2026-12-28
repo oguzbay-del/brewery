@@ -39,6 +39,13 @@ function Sortable() {
 }
 
 describe('DataTable', () => {
+  it('uses the regular density unless the caller asks for compact', () => {
+    const { rerender } = render(<DataTable aria-label="Tanks" columns={columns} rows={rows} />);
+    expect(screen.getByRole('grid')).toHaveAttribute('data-density', 'regular');
+    rerender(<DataTable aria-label="Tanks" columns={columns} rows={rows} density="compact" />);
+    expect(screen.getByRole('grid')).toHaveAttribute('data-density', 'compact');
+  });
+
   it('renders an accessible grid with column and row headers', () => {
     render(<DataTable aria-label="Tanks" columns={columns} rows={rows} />);
     expect(screen.getByRole('grid', { name: 'Tanks' })).toBeVisible();

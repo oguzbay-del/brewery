@@ -17,6 +17,14 @@ for (const theme of themes) {
     await page.getByRole('option', { name: themeLabels[theme] }).click();
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
     await expect(page.locator('[data-case]')).toHaveCount(5);
+    const typography = page.locator('[data-gallery="typography"]');
+    await expect(typography.locator('[data-style]')).toHaveCount(6);
+    await expect(typography.getByRole('gridcell', { name: '1,050' })).toBeVisible();
+    await expect(typography.getByRole('gridcell', { name: '1.050' })).toBeVisible();
+    await typography.screenshot({
+      path: testInfo.outputPath(`typography-${theme}.png`),
+      animations: 'disabled',
+    });
     await page.screenshot({
       path: testInfo.outputPath(`kit-${theme}.png`),
       animations: 'disabled',

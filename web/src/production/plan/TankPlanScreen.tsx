@@ -1,4 +1,5 @@
 import { useEffect, useState, type CSSProperties } from 'react';
+import { withUnit } from '../../i18n/numbers';
 import { ApiError } from '../../api/errors';
 import { Button, SegmentedControl, StateView, SummaryCard } from '../../kit';
 import { PageHeader } from '../../kit/PageHeader/PageHeader';
@@ -222,7 +223,7 @@ function Plan({ workspaceId, canPlan }: { workspaceId: string; canPlan: boolean 
                       <TextLink href={vesselHash(vessel.vessel_id)}>{vessel.name}</TextLink>
                       <small>
                         {text.kinds[vessel.kind] ?? vessel.kind} ·{' '}
-                        {number.format(vessel.capacity_l)} L
+                        {withUnit(number.format(vessel.capacity_l), 'L')}
                       </small>
                     </span>
                     <div

@@ -2,7 +2,10 @@ import tokensJson from '../../../tasarim-sistemi/tokens.json?raw';
 import { describe, expect, it } from 'vitest';
 
 type Token = { name: string; value: string };
-type Tokens = Record<string, { tokens: Token[] }>;
+type TypeStyle = { name: string; fontSize: string; fontWeight: number };
+type Tokens = Record<string, { tokens: Token[] }> & {
+  web: { type: TypeStyle[]; density: Token[] };
+};
 
 const tokens = JSON.parse(tokensJson) as Tokens;
 
@@ -41,5 +44,26 @@ describe('structural tokens', () => {
     for (let i = 1; i < values.length; i += 1) {
       expect(values[i]).toBeGreaterThan(values[i - 1] ?? Infinity);
     }
+  });
+});
+
+describe('web type and density scale', () => {
+  const style = (name: string): TypeStyle => {
+    const found = tokens.web.type.find((item) => item.name === name);
+    if (!found) throw new Error(`web type style ${name} missing`);
+    return found;
+  };
+  const size = (name: string) => Number.parseFloat(style(name).fontSize);
+
+  it('steps down from title 1 to footnote', () => {
+    expect(size('w-title-1')).toBeGreaterThan(size('w-title-2'));
+    expect(size('w-title-2')).toBeGreaterThan(size('w-title-3'));
+    expect(size('w-title-3')).toBeGreaterThan(size('w-headline'));
+    expect(size('w-body')).toBeGreaterThan(size('w-footnote'));
+  });
+
+  it('separates h1 from h2 by size and by weight', () => {
+    expect(size('w-title-1') / size('w-title-2')).toBeGreaterThanOrEqual(1.25);
+    expect(style('w-title-1').fontWeight).toBeGreaterThan(style('w-title-2').fontWeight);
   });
 });

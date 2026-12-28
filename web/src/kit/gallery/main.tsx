@@ -27,7 +27,9 @@ import {
   Tooltip,
 } from '../index';
 import type { CalloutTone, Selection, StateViewProps, StatusTone } from '../index';
+import { PageHeader } from '../PageHeader/PageHeader';
 import { galleryText as text } from './catalog';
+import { formatGravity, formatNumber, withUnit } from '../../i18n/numbers';
 import '../../styles/tokens.css';
 import './gallery.css';
 
@@ -209,6 +211,53 @@ function Gallery() {
           onSelectionChange={setSelectedRows}
           selectAllLabel={text.tableSelectAll}
           selectRowLabel={(row) => `${text.tableSelectRow}${row.name}`}
+        />
+      </section>
+      <section
+        className="kit-gallery-controls"
+        data-gallery="typography"
+        aria-labelledby="kit-gallery-type-title"
+      >
+        <h2 id="kit-gallery-type-title">{text.typographyTitle}</h2>
+        <PageHeader level={3} title={text.headerTitle} description={text.headerDescription} />
+        <dl className="kit-gallery-type">
+          {text.typeScale.map((item) => (
+            <div key={item.style}>
+              <dt>{item.label}</dt>
+              <dd data-style={item.style}>{item.sample}</dd>
+            </div>
+          ))}
+        </dl>
+        <DataTable
+          aria-label={text.numbersLabel}
+          density="compact"
+          columns={[
+            {
+              id: 'locale',
+              header: text.numbersColumns.locale,
+              isRowHeader: true,
+              render: (row) => row.label,
+            },
+            {
+              id: 'gravity',
+              header: text.numbersColumns.gravity,
+              numeric: true,
+              render: (row) => formatGravity(1.05, row.id),
+            },
+            {
+              id: 'temperature',
+              header: text.numbersColumns.temperature,
+              numeric: true,
+              render: (row) => withUnit(formatNumber(19.2, undefined, row.id), text.unit),
+            },
+            {
+              id: 'volume',
+              header: text.numbersColumns.volume,
+              numeric: true,
+              render: (row) => withUnit(formatNumber(1250.5, undefined, row.id), 'L'),
+            },
+          ]}
+          rows={[...text.numbersRows]}
         />
       </section>
       <div className="kit-gallery-grid">

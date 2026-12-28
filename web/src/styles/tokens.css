@@ -134,6 +134,30 @@
   --z-skip-link: 700;
   --motion-fast: 150ms;
   --motion-base: 250ms;
+  --w-title-1-size: 28px;
+  --w-title-1-line: 34px;
+  --w-title-1-weight: 700;
+  --w-title-2-size: 20px;
+  --w-title-2-line: 26px;
+  --w-title-2-weight: 600;
+  --w-title-3-size: 17px;
+  --w-title-3-line: 24px;
+  --w-title-3-weight: 600;
+  --w-headline-size: 15px;
+  --w-headline-line: 20px;
+  --w-headline-weight: 600;
+  --w-body-size: 15px;
+  --w-body-line: 22px;
+  --w-body-weight: 400;
+  --w-footnote-size: 13px;
+  --w-footnote-line: 18px;
+  --w-footnote-weight: 400;
+  --density-row-block: 8px;
+  --density-row-block-compact: 4px;
+  --density-row-inline: 12px;
+  --density-label-gap: 4px;
+  --density-field-gap: 12px;
+  --density-group-gap: 16px;
 }
 
 @media (prefers-reduced-motion: reduce) {

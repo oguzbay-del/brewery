@@ -101,6 +101,36 @@ export const galleryText = {
     { id: 'fv2', name: 'FV2', style: 'Lager', temperature: '11,0' },
     { id: 'fv3', name: 'FV3', style: 'Stout', temperature: '19,2' },
   ],
+  typographyTitle: 'Tipografi ve yoğunluk / Typography and density',
+  headerTitle: 'Fermantasyon ölçümleri / Fermentation readings',
+  headerDescription: 'PageHeader, üçüncü düzey / PageHeader, level three',
+  typeScale: [
+    { style: 'title-1', label: 'title1 · 28/34 · 700', sample: 'Citra Pale Ale #12' },
+    { style: 'title-2', label: 'title2 · 20/26 · 600', sample: 'Mayşe adımları / Mash steps' },
+    {
+      style: 'title-3',
+      label: 'title3 · 17/24 · 600',
+      sample: 'Kaynatma ve şerbetçiotu ilaveleri / Boil and hop additions',
+    },
+    { style: 'headline', label: 'headline · 15/20 · 600', sample: 'Fermentör FV2 / Fermenter FV2' },
+    {
+      style: 'body',
+      label: 'body · 15/22 · 400',
+      sample: 'Son ölçüm bekleniyor. / The last reading is due.',
+    },
+    { style: 'footnote', label: 'footnote · 13/18 · 400', sample: 'Gün 5 / Day 5' },
+  ],
+  numbersLabel: 'Sayı biçimi, sıkı tablo / Number format, compact table',
+  numbersColumns: {
+    locale: 'Dil / Language',
+    gravity: 'SG',
+    temperature: 'Sıcaklık / Temperature',
+    volume: 'Hacim / Volume',
+  },
+  numbersRows: [
+    { id: 'tr', label: 'Türkçe' },
+    { id: 'en', label: 'English' },
+  ],
   cases: [
     { id: 'normal', label: 'Normal', title: 'Ölçüm hazır', detail: 'Hedef 19 °C' },
     { id: 'disabled', label: 'Pasif eylem', title: 'Salt okunur', detail: 'Kayıt değiştirilemez' },

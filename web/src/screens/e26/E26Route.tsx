@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { formatNumber } from '../../i18n/numbers';
 import { newUuid } from '../../api/client';
 import { ApiError } from '../../api/errors';
 import { StateView, TextField } from '../../kit';
@@ -89,7 +90,7 @@ function widgets(value: ReportRun | undefined, titles: E26Titles): E26Metric[] {
       {
         id: widget.id,
         label: titles.report(widget.id, widget.title),
-        value: String(widget.value),
+        value: formatNumber(widget.value),
         unit: 'unit' in widget && typeof widget.unit === 'string' ? widget.unit : undefined,
       },
     ];
