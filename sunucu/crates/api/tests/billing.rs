@@ -219,7 +219,10 @@ async fn checkout_returns_the_provider_address(pool: PgPool) {
     let body = json!({"workspace_id": w.ws, "plan": "business", "seats": 4});
     let r = post_json(&w, "/v1/billing/checkout", &body).await;
     assert_eq!(r.status, StatusCode::OK);
-    assert_eq!(r.body["checkout_url"], "https://checkout.example/txn_1");
+    assert_eq!(
+        r.body["checkout_url"],
+        "https://checkout.example/pay?_ptxn=txn_1"
+    );
     let seen = w.seen.lock().unwrap();
     let (kind, sent) = &seen[0];
     assert_eq!(kind, "transactions");
