@@ -15,6 +15,8 @@ for (const width of [400, 1280]) {
         .click();
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
       // Close the profile popover; it makes the rest of the page inert.
+      // The option list must be gone first, or it takes the Escape key.
+      await expect(page.getByRole('listbox')).toHaveCount(0);
       await page.keyboard.press('Escape');
       await expect(page.getByRole('dialog')).toHaveCount(0);
       const brand = page.locator('.app-shell__brand');
