@@ -3869,6 +3869,26 @@ export interface paths {
         patch: operations["tag_update"];
         trace?: never;
     };
+    "/v1/workspaces/{workspace_id}/tank-plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Reads the tank plan: the vessels, the actual and planned occupancies, the cleanings and the
+         *     conflicts.
+         */
+        get: operations["tank_plan_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/workspaces/{workspace_id}/tank-tour": {
         parameters: {
             query?: never;
@@ -4267,6 +4287,43 @@ export interface paths {
          */
         post: operations["vessels_place"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/vessels/{id}/planned-placements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Plans a batch for a vessel. An overlap with another entry is allowed; `tank_plan_get` reports
+         *     it as a conflict.
+         */
+        post: operations["vessels_plan_place"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/vessels/{id}/planned-placements/{occupancy_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Removes a planned placement. An actual occupancy cannot be removed here. */
+        delete: operations["vessels_plan_remove"];
         options?: never;
         head?: never;
         patch?: never;
@@ -8035,6 +8092,31 @@ export interface components {
              */
             valid_hours?: number | null;
         };
+        /** @description Request to plan a batch for a vessel. */
+        NewPlannedPlacement: {
+            /**
+             * Format: uuid
+             * @description Open batch.
+             */
+            batch_id: string;
+            /**
+             * Format: date
+             * @description The day on which the vessel is free again. It is after `starts_on` and after today.
+             */
+            ends_on: string;
+            /** @description Free-text note. */
+            note?: string | null;
+            /**
+             * Format: date
+             * @description First day in the vessel.
+             */
+            starts_on: string;
+            /**
+             * Format: double
+             * @description Planned volume in litres.
+             */
+            volume_l?: number | null;
+        };
         /** @description Body of a recipe create. */
         NewRecipe: {
             /**
@@ -9736,6 +9818,34 @@ export interface components {
         PinSet: {
             /** @description Six digits. */
             pin: string;
+        };
+        /** @description A planned placement. */
+        PlannedPlacement: {
+            /**
+             * Format: uuid
+             * @description The batch.
+             */
+            batch_id: string;
+            /**
+             * Format: date
+             * @description The day on which the vessel is free again.
+             */
+            ends_on: string;
+            /**
+             * Format: uuid
+             * @description Occupancy record.
+             */
+            occupancy_id: string;
+            /**
+             * Format: date
+             * @description First day in the vessel.
+             */
+            starts_on: string;
+            /**
+             * Format: uuid
+             * @description The vessel.
+             */
+            vessel_id: string;
         };
         /** @description Body of `POST /v1/billing/portal`. */
         PortalRequest: {
@@ -11502,6 +11612,158 @@ export interface components {
              * @description Record version (`ETag`).
              */
             version: number;
+        };
+        /** @description The tank plan for a range of days. */
+        TankPlan: {
+            /** @description Cleanings in the range. */
+            cleanings: components["schemas"]["TankPlanCleaning"][];
+            /** @description Conflicts that are not yet past. They can be outside the range. */
+            conflicts: components["schemas"]["TankPlanConflict"][];
+            /**
+             * Format: int32
+             * @description Number of days.
+             */
+            days: number;
+            /** @description Entries that touch the range. */
+            entries: components["schemas"]["TankPlanEntry"][];
+            /**
+             * Format: date
+             * @description First day of the range.
+             */
+            from: string;
+            /** @description Figures of today. */
+            summary: components["schemas"]["TankPlanSummary"];
+            /**
+             * Format: date
+             * @description Today in the workspace time zone.
+             */
+            today: string;
+            /** @description The vessels, by name. */
+            vessels: components["schemas"]["TankPlanVessel"][];
+        };
+        /** @description A day on which a vessel was cleaned. */
+        TankPlanCleaning: {
+            /**
+             * Format: date
+             * @description The day.
+             */
+            date: string;
+            /**
+             * Format: uuid
+             * @description The vessel.
+             */
+            vessel_id: string;
+        };
+        /** @description Two entries that need the same vessel on the same days. */
+        TankPlanConflict: {
+            /**
+             * Format: date
+             * @description The day after the last day of the overlap.
+             */
+            end_date: string;
+            /** @description The two entries. */
+            occupancy_ids: string[];
+            /**
+             * Format: date
+             * @description First day of the overlap.
+             */
+            start_date: string;
+            /**
+             * Format: uuid
+             * @description The vessel.
+             */
+            vessel_id: string;
+        };
+        /** @description One batch in one vessel, actual or planned. */
+        TankPlanEntry: {
+            /**
+             * Format: uuid
+             * @description The batch.
+             */
+            batch_id: string;
+            /** @description Name of the batch. */
+            batch_name: string;
+            /**
+             * Format: date
+             * @description The day on which the vessel is free again. For an open occupancy with no known end it is
+             *     the day after today.
+             */
+            end_date: string;
+            /** @description False when the batch is in the vessel and no plan says when it leaves. */
+            end_known: boolean;
+            /**
+             * Format: uuid
+             * @description Occupancy record.
+             */
+            occupancy_id: string;
+            /** @description The batch is in the vessel now. */
+            open: boolean;
+            /** @description True for a planned placement, false for an actual one. */
+            planned: boolean;
+            /** @description Stage of the batch. */
+            stage: string;
+            /**
+             * Format: date
+             * @description First day in the vessel.
+             */
+            start_date: string;
+            /**
+             * Format: uuid
+             * @description The vessel.
+             */
+            vessel_id: string;
+            /**
+             * Format: double
+             * @description Volume in litres. A planned placement can have none.
+             */
+            volume_l?: number | null;
+        };
+        /** @description Figures of the vessels as they are now. */
+        TankPlanSummary: {
+            /**
+             * Format: double
+             * @description Capacity of all vessels in the plan, in litres.
+             */
+            capacity_l: number;
+            /**
+             * Format: int32
+             * @description Volume in the vessels as a percentage of the capacity.
+             */
+            fill_percent: number;
+            /** @description Names of the occupied vessels that are planned to be free within seven days. */
+            free_soon: string[];
+            /**
+             * Format: int32
+             * @description Vessels that hold a batch now.
+             */
+            occupied_count: number;
+            /**
+             * Format: double
+             * @description Volume in the vessels now, in litres.
+             */
+            occupied_volume_l: number;
+            /**
+             * Format: int32
+             * @description Number of vessels in the plan.
+             */
+            vessel_count: number;
+        };
+        /** @description One vessel of the tank plan. */
+        TankPlanVessel: {
+            /**
+             * Format: double
+             * @description Capacity in litres.
+             */
+            capacity_l: number;
+            /** @description `fermenter`, `brite`, `yeast_brink`, `other`, or another kind that holds a batch. */
+            kind: string;
+            /** @description Short name of the vessel. */
+            name: string;
+            /**
+             * Format: uuid
+             * @description The vessel.
+             */
+            vessel_id: string;
         };
         /** @description The daily tank tour: one row per vessel. */
         TankTour: {
@@ -50223,6 +50485,161 @@ export interface operations {
             };
         };
     };
+    tank_plan_get: {
+        parameters: {
+            query?: {
+                /** @description First day (YYYY-MM-DD); default: seven days before today */
+                from?: string;
+                /** @description Number of days, 7 to 56 (default 28) */
+                days?: number;
+            };
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The tank plan */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "cleanings": [],
+                     *       "conflicts": [],
+                     *       "days": 28,
+                     *       "entries": [
+                     *         {
+                     *           "batch_id": "0192f1c07a3b70008000000000000010",
+                     *           "batch_name": "Pale ale",
+                     *           "end_date": "2027-01-18",
+                     *           "end_known": true,
+                     *           "occupancy_id": "0192f1c07a3b7000800000000000000f",
+                     *           "open": true,
+                     *           "planned": false,
+                     *           "stage": "fermenting",
+                     *           "start_date": "2027-01-07",
+                     *           "vessel_id": "0192f1c07a3b7000800000000000000e",
+                     *           "volume_l": 800
+                     *         }
+                     *       ],
+                     *       "from": "2027-01-04",
+                     *       "summary": {
+                     *         "capacity_l": 1000,
+                     *         "fill_percent": 80,
+                     *         "free_soon": [
+                     *           "FV-1"
+                     *         ],
+                     *         "occupied_count": 1,
+                     *         "occupied_volume_l": 800,
+                     *         "vessel_count": 1
+                     *       },
+                     *       "today": "2027-01-11",
+                     *       "vessels": [
+                     *         {
+                     *           "capacity_l": 1000,
+                     *           "kind": "fermenter",
+                     *           "name": "FV-1",
+                     *           "vessel_id": "0192f1c07a3b7000800000000000000e"
+                     *         }
+                     *       ]
+                     *     }
+                     */
+                    "application/json": components["schemas"]["TankPlan"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden; Module disabled; Subscription required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     tank_tour_get: {
         parameters: {
             query: {
@@ -53965,6 +54382,271 @@ export interface operations {
             };
             /** @description Precondition required */
             428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    vessels_plan_place: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client generated key (ADR-0008 rule 6) */
+                "Idempotency-Key": string;
+            };
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+                /** @description Vessel */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewPlannedPlacement"];
+            };
+        };
+        responses: {
+            /** @description The planned placement */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "batch_id": "0192f1c07a3b7000800000000000000c",
+                     *       "ends_on": "2027-02-01",
+                     *       "occupancy_id": "0192f1c07a3b7000800000000000000e",
+                     *       "starts_on": "2027-01-18",
+                     *       "vessel_id": "0192f1c07a3b7000800000000000000a"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["PlannedPlacement"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden; Module disabled; Subscription required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict; Request with this idempotency key is in progress */
+            409: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed; Idempotency key reused with a different request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Precondition required */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    vessels_plan_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+                /** @description Vessel */
+                id: string;
+                /** @description Planned placement */
+                occupancy_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden; Module disabled; Subscription required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
                 headers: {
                     [name: string]: unknown;
                 };
