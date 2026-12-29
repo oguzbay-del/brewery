@@ -102,6 +102,9 @@ export const galleryText = {
     { id: 'fv2', name: 'FV2', style: 'Lager', temperature: '11,0' },
     { id: 'fv3', name: 'FV3', style: 'Stout', temperature: '19,2' },
   ],
+  iconsTitle: 'İkonlar / Icons',
+  iconSizes: ['Tank, 16 px', 'Tank, 20 px', 'Tank, 24 px'],
+  iconOnlyButton: 'Tarif ara / Search recipes',
   cases: [
     { id: 'normal', label: 'Normal', title: 'Ölçüm hazır', detail: 'Hedef 19 °C' },
     { id: 'disabled', label: 'Pasif eylem', title: 'Salt okunur', detail: 'Kayıt değiştirilemez' },
