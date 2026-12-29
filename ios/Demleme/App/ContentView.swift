@@ -228,53 +228,6 @@ struct ContentView: View {
         }
     }
 
-    /// Home: the app wordmark and the scan screen. The tab navigation title is hidden so
-    /// "Ana sayfa" / "Home" does not compete with GRISTORA. Scanning reads data only, so a
-    /// read-only module needs no banner here; the screen is hidden only when the module is off.
-    private var home: some View {
-        VStack(spacing: 0) {
-            if UpliftTypography.homeShowsWordmark {
-                Text(UiText.text("shell.app_name"))
-                    .font(.largeTitle.bold())
-                    .multilineTextAlignment(.center)
-                    .upliftTitleWrap()
-                    .frame(maxWidth: .infinity)
-                    .padding(.horizontal, DemlemeMetric.space4)
-                    .padding(.top, DemlemeMetric.space4)
-                    .foregroundStyle(DemlemeColor.label)
-                    .accessibilityIdentifier(UpliftTypography.homeWordmarkAccessibilityID)
-                    .accessibilityAddTraits(.isHeader)
-            }
-            if store.access(for: "production") != .off {
-                ScanView(store: scanStore, batch: batchStore, modules: store)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else {
-                Spacer(minLength: 0)
-            }
-        }
-        .toolbar {
-            if !isPad, !fieldView, let live {
-                ToolbarItem(placement: .topBarTrailing) {
-                    NavigationLink {
-                        PhoneMoreView(live: live)
-                    } label: {
-                        Label(PhoneMoreText.text("title"), systemImage: "square.grid.2x2")
-                            .labelStyle(.titleAndIcon)
-                    }
-                    .frame(minWidth: UpliftLabels.minTap, minHeight: UpliftLabels.minTap)
-                    .accessibilityLabel(PhoneMoreText.text("title"))
-                    .accessibilityHint(Self.moreHint)
-                    .accessibilityIdentifier("shell.phone_more")
-                }
-                if store.access(for: AppTab.batches.moduleID) != .off {
-                    ToolbarItem(placement: .topBarLeading) {
-                        PhoneQuickBatchLink(live: live)
-                    }
-                }
-            }
-        }
-    }
-
     @ViewBuilder
     private func screen(for tab: AppTab) -> some View {
         VStack(spacing: 0) {
@@ -346,8 +299,55 @@ extension ContentView {
         }
     }
 
+    /// Home: the app wordmark and the scan screen. The tab navigation title is hidden so
+    /// "Ana sayfa" / "Home" does not compete with GRISTORA. Scanning reads data only, so a
+    /// read-only module needs no banner here; the screen is hidden only when the module is off.
+    fileprivate var home: some View {
+        VStack(spacing: 0) {
+            if UpliftTypography.homeShowsWordmark {
+                Text(UiText.text("shell.app_name"))
+                    .font(.largeTitle.bold())
+                    .multilineTextAlignment(.center)
+                    .upliftTitleWrap()
+                    .frame(maxWidth: .infinity)
+                    .padding(.horizontal, DemlemeMetric.space4)
+                    .padding(.top, DemlemeMetric.space4)
+                    .foregroundStyle(DemlemeColor.label)
+                    .accessibilityIdentifier(UpliftTypography.homeWordmarkAccessibilityID)
+                    .accessibilityAddTraits(.isHeader)
+            }
+            if store.access(for: "production") != .off {
+                ScanView(store: scanStore, batch: batchStore, modules: store)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                Spacer(minLength: 0)
+            }
+        }
+        .toolbar {
+            if !isPad, !fieldView, let live {
+                ToolbarItem(placement: .topBarTrailing) {
+                    NavigationLink {
+                        PhoneMoreView(live: live)
+                    } label: {
+                        Label(PhoneMoreText.text("title"), systemImage: "square.grid.2x2")
+                            .labelStyle(.titleAndIcon)
+                    }
+                    .frame(minWidth: UpliftLabels.minTap, minHeight: UpliftLabels.minTap)
+                    .accessibilityLabel(PhoneMoreText.text("title"))
+                    .accessibilityHint(Self.moreHint)
+                    .accessibilityIdentifier("shell.phone_more")
+                }
+                if store.access(for: AppTab.batches.moduleID) != .off {
+                    ToolbarItem(placement: .topBarLeading) {
+                        PhoneQuickBatchLink(live: live)
+                    }
+                }
+            }
+        }
+    }
+
     /// Catalog has no hint key. TR/EN fallback stays in this view (#2187).
-    private static var moreHint: String {
+    fileprivate static var moreHint: String {
         KatalogLocale.device == .tr
             ? "Diğer iPhone ekranlarını açar."
             : "Opens the other iPhone screens."

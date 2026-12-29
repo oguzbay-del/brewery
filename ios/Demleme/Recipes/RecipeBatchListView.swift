@@ -295,8 +295,15 @@ struct RecipeBatchListView: View {
         }
     }
 
+    fileprivate struct LoadRequest: Equatable {
+        let request: RecipeBatchListRequest
+        let count: Int
+    }
+}
+
+extension RecipeBatchListView {
     @ViewBuilder
-    private func rowLabel(_ row: RecipeBatchListRow) -> some View {
+    fileprivate func rowLabel(_ row: RecipeBatchListRow) -> some View {
         switch row {
         case .recipe(let item):
             Text(item.name)
@@ -313,10 +320,5 @@ struct RecipeBatchListView: View {
             }
             .accessibilityElement(children: .combine)
         }
-    }
-
-    private struct LoadRequest: Equatable {
-        let request: RecipeBatchListRequest
-        let count: Int
     }
 }
