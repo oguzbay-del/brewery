@@ -60,7 +60,7 @@ struct PhoneStateView: View {
     var body: some View {
         VStack(spacing: DemlemeMetric.space3) {
             Image(systemName: content.kind.systemImage)
-                .font(.system(size: 44))
+                .font(.largeTitle)
                 .foregroundStyle(DemlemeColor.label2)
                 .accessibilityHidden(true)
 

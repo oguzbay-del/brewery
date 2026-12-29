@@ -15,6 +15,7 @@ struct PhoneE19CompactView: View {
             VStack(alignment: .leading, spacing: DemlemeMetric.space4) {
                 Text(presentation.title)
                     .font(.title2.bold())
+                    .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityIdentifier("phone.\(screenID).title")
 
@@ -38,6 +39,7 @@ struct PhoneE19CompactView: View {
                     } label: {
                         Label {
                             Text(action.title)
+                                .fixedSize(horizontal: false, vertical: true)
                         } icon: {
                             if let systemImage = action.systemImage {
                                 Image(systemName: systemImage)
@@ -78,11 +80,13 @@ struct PhoneE19CompactView: View {
         VStack(alignment: .leading, spacing: DemlemeMetric.space3) {
             Text(section.title)
                 .font(.headline)
+                .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
             ForEach(section.fields) { field in
                 LabeledContent(field.label) {
                     Text(field.value)
                         .multilineTextAlignment(.trailing)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 .font(.subheadline)
                 .accessibilityIdentifier("phone.\(screenID).field.\(field.id)")

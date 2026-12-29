@@ -25,8 +25,8 @@ struct SummaryCard: View {
                     .font(.system(.largeTitle, design: .rounded, weight: .semibold))
                     .monospacedDigit()
                     .foregroundStyle(DemlemeColor.label)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
+                    .minimumScaleFactor(0.6)
+                    .fixedSize(horizontal: false, vertical: true)
                 Text(unit)
                     .font(.subheadline)
                     .foregroundStyle(DemlemeColor.label2)
@@ -39,7 +39,7 @@ struct SummaryCard: View {
             }
         }
         .padding(DemlemeMetric.space4)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, minHeight: DemlemeMetric.controlHeight, alignment: .leading)
         .background(DemlemeColor.card, in: RoundedRectangle(cornerRadius: DemlemeMetric.radiusLg, style: .continuous))
         .accessibilityElement(children: .combine)
     }

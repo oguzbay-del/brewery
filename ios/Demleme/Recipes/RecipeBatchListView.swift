@@ -260,7 +260,8 @@ struct RecipeBatchListView: View {
                 Text("\(item.code) · \(labels.stageNames[item.stage] ?? labels.unknownStage)")
                     .font(.subheadline)
                     .foregroundStyle(DemlemeColor.label2)
-                    .lineLimit(1)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             .accessibilityElement(children: .combine)
         }
