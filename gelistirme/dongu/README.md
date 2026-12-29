@@ -322,7 +322,7 @@ Write the plan of a change before the code. The template and the place of the pl
 
 ## 12a. Grok agent (owner decision, 2026-12-28)
 
-The owner label is `assigned-grok`. One owner label only. A ready issue with that label starts from `.github/workflows/grok-agent.yml` on the label event, on a push to main, on the schedule, or on workflow dispatch. The workflow creates branch `grok/issue-<N>` when it is absent, reserves the task files, and starts one cloud agent. The agent does not merge. A failed start is not retried. The repository secret is `CURSOR_API_KEY`, or `GROK_API_KEY` when the first secret is unset. A missing secret leaves the ready issue unchanged.
+The owner label is `assigned-grok`. One owner label only. A ready issue with that label starts from `.github/workflows/grok-agent.yml`. The start events are the label event, a push to main, the schedule, and workflow dispatch. The workflow creates branch `grok/issue-<N>` when it is absent. It reserves the task files and starts one cloud agent. The agent does not merge. A failed start is not retried. When `GROK_AUTOMATION_WEBHOOK_URL` and `GROK_AUTOMATION_WEBHOOK_KEY` are set, pickup starts the agent with that automation webhook. When both webhook secrets are unset, the repository secret is `CURSOR_API_KEY`, or `GROK_API_KEY` when the first secret is unset. A missing secret leaves the ready issue unchanged. One webhook secret without the other stops pickup.
 
 ## 12. DeepSeek agent (owner approval 2026-11-29)
 
