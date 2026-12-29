@@ -194,7 +194,8 @@ describe('RecipeVersionReader', () => {
     render(<RecipeVersionReader workspaceId="ws-1" recipeId="recipe-1" labels={labels} />);
 
     expect(await screen.findByText(recipe.name)).toBeInTheDocument();
-    expect(screen.getByText('Pale Ale malt')).toBeInTheDocument();
+    // The table rows mount after the ready header. Wait for the cell text.
+    expect(await screen.findByText('Pale Ale malt')).toBeInTheDocument();
     expect(screen.getByText('1.052')).toBeInTheDocument();
     expect(screen.getByText('38')).toBeInTheDocument();
     expect(screen.getByText('Draft')).toBeInTheDocument();
@@ -256,9 +257,10 @@ describe('RecipeVersionReader', () => {
     render(<RecipeVersionReader workspaceId="ws-1" recipeId="recipe-1" labels={labels} />);
 
     expect(await screen.findByText('All grain')).toBeInTheDocument();
-    expect(screen.getByText('Unknown usage: unknown_usage')).toBeInTheDocument();
-    expect(screen.getByText('Boil')).toBeInTheDocument();
-    expect(screen.getByText('Unknown stage: unknown_stage')).toBeInTheDocument();
+    // The table rows mount after the ready header. Wait for the cell text.
+    expect(await screen.findByText('Unknown usage: unknown_usage')).toBeInTheDocument();
+    expect(await screen.findByText('Boil')).toBeInTheDocument();
+    expect(await screen.findByText('Unknown stage: unknown_stage')).toBeInTheDocument();
   });
 
   it('places the details in the children and keeps both on a refresh', async () => {
@@ -410,7 +412,7 @@ describe('RecipeVersionReader', () => {
   it('hides the stock badge when the stock module is off', async () => {
     render(<RecipeVersionReader workspaceId="ws-1" recipeId="recipe-1" labels={labels} />);
 
-    await screen.findByText(recipe.name);
+    await screen.findByText('Pale Ale malt');
     expect(screen.queryByText(/In stock/)).not.toBeInTheDocument();
   });
 
@@ -424,7 +426,7 @@ describe('RecipeVersionReader', () => {
       />,
     );
 
-    await screen.findByText(recipe.name);
+    await screen.findByText('Pale Ale malt');
     expect(screen.queryByText(/In stock/)).not.toBeInTheDocument();
   });
 

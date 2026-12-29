@@ -86,6 +86,28 @@
   margin-inline-start: auto;
 }
 
+.app-shell__primary {
+  margin-inline-start: auto;
+}
+
+.app-shell__primary:empty {
+  display: none;
+}
+
+/* On a narrow screen the navigation button and the action share one row when both fit. */
+.app-shell__actions:has(+ .app-shell__primary:not(:empty)) {
+  flex-basis: 10.5rem;
+}
+
+.app-shell[data-layout='compact'] .app-shell__header {
+  column-gap: var(--space-3);
+}
+
+/* The free space of the row is before the action, not between the action and the profile. */
+.app-shell__primary:not(:empty) + .app-shell__profile {
+  margin-inline-start: 0;
+}
+
 /*
  * The menu is dark in all themes: the column, and the drawer on a narrow screen. The side
  * tokens replace the page tokens inside it, so links, the close button and focus rings follow.
@@ -213,6 +235,21 @@
   border-radius: var(--radius-sm);
   color: var(--label2);
   text-decoration: none;
+}
+
+/* A short window, for example 1280 x 800: all groups show without a scroll. */
+@media (max-height: 860px) and (pointer: fine) {
+  .app-shell__sidebar .app-shell__navigation {
+    gap: var(--space-1);
+  }
+
+  .app-shell__sidebar .app-shell__nav-group + .app-shell__nav-group {
+    padding-block-start: var(--space-1);
+  }
+
+  .app-shell__sidebar .app-shell__navigation a {
+    min-block-size: 32px;
+  }
 }
 
 /* A finger needs the full tap target. */

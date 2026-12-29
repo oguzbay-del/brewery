@@ -8,6 +8,7 @@ import { Popover } from '../kit/Popover/Popover';
 import { SelectField } from '../kit/SelectField/SelectField';
 import { Toolbar, type ToolbarAction } from '../kit/Toolbar/Toolbar';
 import { BrandSymbol } from './BrandSymbol';
+import { PrimaryActionProvider } from './PrimaryAction';
 import { useWorkspaceName } from '../workspace/WorkspaceProvider';
 import { useNavAccess, type NavEntryAccess } from './navAccess';
 import { navIcon } from './navIcons';
@@ -147,6 +148,7 @@ export function AppShell({ labels, children, returnStrip }: AppShellProps) {
   const english = useText('ui.shell.language_en');
   const [previousLayout, setPreviousLayout] = useState(layout);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [primarySlot, setPrimarySlot] = useState<HTMLElement | null>(null);
   const [collapsed, toggleSidebar] = useSidebarCollapsed();
   const navGroups = useNavGroups();
   const workspaceName = useWorkspaceName();
@@ -188,6 +190,9 @@ export function AppShell({ labels, children, returnStrip }: AppShellProps) {
       opensDialog: true,
     });
   }
+  // The page fills this slot. It is empty when the page has no primary action. On a narrow screen
+  // it comes after the navigation button, so the focus order follows the rows.
+  const primaryAction = <div className="app-shell__primary" ref={setPrimarySlot} />;
   const onNavigate = compact ? () => setSidebarOpen(false) : undefined;
   // "Group › Screen" of the current sidebar entry. The page heading already names the screen
   // for assistive technology.
@@ -298,6 +303,7 @@ export function AppShell({ labels, children, returnStrip }: AppShellProps) {
             {breadcrumb}
           </p>
         )}
+        {!compact && primaryAction}
         <div className="app-shell__profile">
           <Popover trigger={<Icon name="profile" label={profileLabel} />} label={profileLabel}>
             <div className="app-shell__preference">
@@ -335,6 +341,7 @@ export function AppShell({ labels, children, returnStrip }: AppShellProps) {
             />
           </div>
         )}
+        {compact && primaryAction}
       </header>
       {compact ? (
         <Dialog
@@ -353,7 +360,7 @@ export function AppShell({ labels, children, returnStrip }: AppShellProps) {
         </div>
       )}
       <main className="app-shell__main" id="main-content" tabIndex={-1}>
-        {children}
+        <PrimaryActionProvider slot={primarySlot}>{children}</PrimaryActionProvider>
         {(compact || sidebarHidden) && returnStrip}
       </main>
     </div>
