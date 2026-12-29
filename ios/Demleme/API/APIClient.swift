@@ -219,6 +219,19 @@ public struct APIClient: Sendable {
         try await APIResponseCapture.$current.withValue(capture, operation: operation)
     }
 
+    /// Runs `operation` and returns the raw body of its successful response. It throws
+    /// `missingData` when the response has no body. An error of `operation` comes first, so the
+    /// caller checks the response status inside `operation`.
+    public static func captureData(
+        orThrow missingData: @autoclosure () -> any Error,
+        operation: @Sendable () async throws -> Void
+    ) async throws -> Data {
+        let capture = APIResponseCapture()
+        try await capturing(capture, operation: operation)
+        guard let data = capture.data else { throw missingData() }
+        return data
+    }
+
     /// Language tag for `Accept-Language`, from the app locale.
     public static func currentLanguage() -> String {
         Locale.preferredLanguages.first ?? Locale.current.identifier(.bcp47)
