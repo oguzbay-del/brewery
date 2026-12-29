@@ -21,6 +21,7 @@ struct PhoneE19CompactView: View {
                     Text(presentation.title)
                         .font(.title2.bold())
                         .upliftTitleWrap()
+                        .fixedSize(horizontal: false, vertical: true)
                         .accessibilityAddTraits(.isHeader)
                         .accessibilityIdentifier(UpliftTypography.e19InViewTitleAccessibilityID)
                 }
@@ -45,6 +46,7 @@ struct PhoneE19CompactView: View {
                     } label: {
                         Label {
                             Text(action.title)
+                                .fixedSize(horizontal: false, vertical: true)
                         } icon: {
                             if let systemImage = action.systemImage {
                                 Image(systemName: systemImage)
