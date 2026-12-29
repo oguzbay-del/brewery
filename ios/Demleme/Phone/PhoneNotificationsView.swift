@@ -52,10 +52,15 @@ struct PhoneNotificationsView: View {
             }
 
             if items.isEmpty {
+                // The list row grows with the title. A full-height frame clips the text
+                // at the accessibility Dynamic Type sizes.
                 PhoneStateView(
                     content: PhoneStateContent(kind: .empty, title: text.emptyMessage),
-                    action: nil
+                    action: nil,
+                    fillsHeight: false
                 )
+                .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
             } else {
                 Section {
                     ForEach(items) { item in
