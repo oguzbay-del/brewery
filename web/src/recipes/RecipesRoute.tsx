@@ -8,6 +8,7 @@ import {
   SEARCH_HASH,
   STYLE_GUIDE_COMPARE_HASH,
 } from '../shell/screenLinks';
+import { PrimaryAction } from '../shell/PrimaryAction';
 import { WorkspaceGate } from '../workspace/WorkspaceGate';
 import { useWorkspace } from '../workspace/useWorkspace';
 import RecipeList, { type RecipeListLabels } from './list/RecipeList';
@@ -91,7 +92,7 @@ function RecipeListActions() {
   const t = useTranslate();
   return (
     <>
-      <TextLink href={NEW_RECIPE_HASH}>{t('ui.recipe_wizard.title')}</TextLink>
+      <PrimaryAction href={NEW_RECIPE_HASH}>{t('ui.recipe_wizard.title')}</PrimaryAction>
       <TextLink href={NEW_ALTERNATIVE_RECIPE_HASH}>{t('ui.alternative_recipe.title')}</TextLink>
       <TextLink href={SEARCH_HASH}>{t('ui.search.title')}</TextLink>
       <TextLink href={STYLE_GUIDE_COMPARE_HASH}>{t('ui.style_comparison.title')}</TextLink>
