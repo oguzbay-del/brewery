@@ -278,9 +278,12 @@ def pr_reservations(prs, is_fix):
                     raise ValueError("PR source issue is ambiguous")
                 for item in files:
                     path = item["filename"]
-                    if not guard.valid_path(path) or "/" not in path:
+                    if not guard.valid_path(path):
                         raise ValueError("PR source issue is ambiguous")
-                    reservations.append(path)
+                    # A task target must be in a folder (queue_guard), so no task
+                    # can collide with a root file. Do not stop all pickup for it.
+                    if "/" in path:
+                        reservations.append(path)
                 continue
         source_number = int(match.group(1)) if match else declaration["source_issue"]
         source = api("issues/" + str(source_number))
