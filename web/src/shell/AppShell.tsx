@@ -3,6 +3,7 @@ import { setLocale, useLocale } from '../i18n/locale';
 import { useText, useTranslate } from '../i18n/useText';
 import { Dialog } from '../kit/Dialog/Dialog';
 import { Button } from '../kit/Button/Button';
+import { SelectField } from '../kit/SelectField/SelectField';
 import { Toolbar, type ToolbarAction } from '../kit/Toolbar/Toolbar';
 import { BrandSymbol } from './BrandSymbol';
 import { useNavAccess, type NavEntryAccess } from './navAccess';
@@ -12,7 +13,7 @@ import { useHashLocation } from './routes';
 import { useTheme, type ThemeChoice } from './ThemeProvider';
 import { useShellLayout } from './useShellLayout';
 import { useSidebarCollapsed } from './useSidebarCollapsed';
-import { Label, Option, SelectBox, TextLink } from '../kit/Elements/Elements';
+import { TextLink } from '../kit/Elements/Elements';
 
 export interface ShellLabels {
   appName: string;
@@ -255,33 +256,29 @@ export function AppShell({ labels, children, returnStrip }: AppShellProps) {
             <span className="app-shell__wordmark">{labels.appName}</span>
           </TextLink>
         </div>
-        <Label className="app-shell__theme-control">
-          <span>{labels.theme}</span>
-          <SelectBox
-            aria-label={labels.theme}
+        <div className="app-shell__preference">
+          <SelectField
+            label={labels.theme}
             value={theme}
-            onChange={(event) => setTheme(event.currentTarget.value as ThemeChoice)}
-          >
-            <Option value="light">{labels.light}</Option>
-            <Option value="dark">{labels.dark}</Option>
-            <Option value="high-contrast">{labels.highContrast}</Option>
-          </SelectBox>
-        </Label>
-        <Label className="app-shell__language-control">
-          <span>{languageLabel}</span>
-          <SelectBox
-            aria-label={languageLabel}
+            onChange={(value) => setTheme(value as ThemeChoice)}
+            options={[
+              { value: 'light', label: labels.light },
+              { value: 'dark', label: labels.dark },
+              { value: 'high-contrast', label: labels.highContrast },
+            ]}
+          />
+        </div>
+        <div className="app-shell__preference">
+          <SelectField
+            label={languageLabel}
             value={locale}
-            onChange={(event) => setLocale(event.currentTarget.value === 'tr' ? 'tr' : 'en')}
-          >
-            <Option value="tr" lang="tr">
-              {turkish}
-            </Option>
-            <Option value="en" lang="en">
-              {english}
-            </Option>
-          </SelectBox>
-        </Label>
+            onChange={(value) => setLocale(value === 'tr' ? 'tr' : 'en')}
+            options={[
+              { value: 'tr', label: turkish, lang: 'tr' },
+              { value: 'en', label: english, lang: 'en' },
+            ]}
+          />
+        </div>
         {actions.length > 0 && (
           <div className="app-shell__actions">
             <Toolbar

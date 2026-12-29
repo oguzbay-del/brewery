@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { collectGeometryFindings, type GeometryFinding } from './visual/geometry';
+import { collectGeometryFindings } from './screen-geometry';
+import type { GeometryFinding } from './visual/geometry';
 
 const recipe = '/v1/workspaces/workspace-1/recipes/recipe-1';
 const versionPath = '/v1/workspaces/workspace-1/recipe-versions/version-1';

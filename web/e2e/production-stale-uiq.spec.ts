@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
-import { collectGeometryFindings } from './visual/geometry';
+import { collectGeometryFindings } from './screen-geometry';
 
 const workspaceId = '12345678-1234-4234-8234-123456789abc';
 const at = '2026-11-29T08:20:00Z';
