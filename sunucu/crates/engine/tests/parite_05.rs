@@ -376,6 +376,7 @@ fn extra(c: &Case) -> bool {
                 boil_time_min: c.f("boil_time_min"),
                 rate_flag: c.b("rate_flag"),
                 fermenter_loss_l: c.f("fermenter_loss"),
+                preboil_override_l: None,
             });
             c.check(&json!({
                 "boil_off": r.boil_off_l, "preboil": r.preboil_l, "postboil": r.postboil_l,
