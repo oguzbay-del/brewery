@@ -647,6 +647,9 @@ export function productionBoardLabels(translate: Translate): ProductionBoardLabe
     cleaningStatus: translate('ui.production_board.cleaning_status'),
     unknownStatus: translate('ui.production_board.unknown_status'),
     dataStale: (time) => translate('ui.production_board.data_stale', { time }),
+    day: (day) => translate('ui.production_board.day', { day }),
+    due: (time) => translate('ui.production_board.due', { time }),
+    emptyTank: translate('ui.production_board.empty_tank'),
     batchStages: {
       planned: translate('ui.production_board.batch_stage_planned'),
       brewing: translate('ui.production_board.batch_stage_brewing'),

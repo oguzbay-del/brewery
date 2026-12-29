@@ -1,5 +1,78 @@
 import SwiftUI
 
+/// Typography rules for the iOS uplift (#2186). Flags are the unit-test surface.
+enum UpliftTypography {
+    /// Home keeps the in-view wordmark. The tab navigation title is hidden so the two do not compete.
+    static let homeShowsWordmark = true
+    static let homeShowsNavigationTitle = false
+    static let homeWordmarkAccessibilityID = "app.title"
+
+    /// E19 already has a navigation title from `PhoneLiveCompactDestination`.
+    static let e19ShowsInViewTitle = false
+    static let e19InViewTitleAccessibilityID = "phone.e19.title"
+
+    /// Dynamic Type AX5: titles wrap. They are not clipped to one line.
+    static let titleLineLimit: Int? = nil
+
+    /// Two distinct section levels: headline title and subheadline / label2 secondary text.
+    enum Level: String, Equatable {
+        case headline
+        case subheadline
+    }
+
+    static let sectionTitleLevel = Level.headline
+    static let fieldLabelLevel = Level.subheadline
+
+    static func showsNavigationTitle(for tab: AppTab) -> Bool {
+        tab != .home || homeShowsNavigationTitle
+    }
+}
+
+extension View {
+    /// Titles wrap at Dynamic Type AX5. They are not clipped.
+    func upliftTitleWrap() -> some View {
+        lineLimit(UpliftTypography.titleLineLimit)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/// Headline section title. Field labels use the secondary subheadline / label2 level.
+struct CompactSectionHeader: View {
+    let title: String
+
+    var body: some View {
+        Text(title)
+            .font(.headline)
+            .foregroundStyle(DemlemeColor.label)
+            .upliftTitleWrap()
+            .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// Card label and value. The value is trailing and uses tabular digits.
+struct CompactLabeledValue: View {
+    let label: String
+    let value: String
+
+    static let usesLabeledContent = true
+    static let usesMonospacedDigits = true
+
+    var body: some View {
+        LabeledContent {
+            Text(value)
+                .font(.subheadline.monospacedDigit())
+                .foregroundStyle(DemlemeColor.label)
+                .multilineTextAlignment(.trailing)
+                .upliftTitleWrap()
+        } label: {
+            Text(label)
+                .font(.subheadline)
+                .foregroundStyle(DemlemeColor.label2)
+                .upliftTitleWrap()
+        }
+    }
+}
+
 struct PhoneCompactScreen: View {
     let presentation: PhoneCompactPresentation
     var onToolRequest: ((PhoneE16ToolRequest) -> Void)?
@@ -33,6 +106,7 @@ struct PhoneCompactScreen: View {
         } else if presentation.screen == .e19 {
             PhoneE19CompactView(
                 presentation: presentation,
+                showsInViewTitle: UpliftTypography.e19ShowsInViewTitle,
                 onCompleteTask: completeTodayTask
             )
         } else if PhoneScreenScope.hasAdapter(for: presentation.screen) {
@@ -108,6 +182,7 @@ struct PhoneCompactContent: View {
             VStack(alignment: .leading, spacing: DemlemeMetric.space4) {
                 Text(title)
                     .font(.title2.bold())
+                    .upliftTitleWrap()
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityIdentifier("phone.\(screenID).title")
 
@@ -142,16 +217,10 @@ struct PhoneCompactContent: View {
     @ViewBuilder
     private func compactSection(_ section: PhoneCompactSection) -> some View {
         VStack(alignment: .leading, spacing: DemlemeMetric.space3) {
-            Text(section.title)
-                .font(.headline)
-                .accessibilityAddTraits(.isHeader)
+            CompactSectionHeader(title: section.title)
             ForEach(section.fields) { field in
-                LabeledContent(field.label) {
-                    Text(field.value)
-                        .multilineTextAlignment(.trailing)
-                }
-                .font(.subheadline)
-                .accessibilityIdentifier("phone.\(screenID).field.\(field.id)")
+                CompactLabeledValue(label: field.label, value: field.value)
+                    .accessibilityIdentifier("phone.\(screenID).field.\(field.id)")
             }
         }
         .padding(DemlemeMetric.space4)
