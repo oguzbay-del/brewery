@@ -57,6 +57,10 @@ private func send(through transport: MockTransport) async throws -> HTTPResponse
     return response
 }
 
+private enum CaptureTestError: Error {
+    case noData
+}
+
 struct APIClientTests {
     @Test func everyRequestHasItsOwnRequestId() async throws {
         let transport = MockTransport()
@@ -149,6 +153,36 @@ struct APIClientTests {
         let transport = MockTransport()
         let response = try await send(through: transport)
         #expect(response.status == .ok)
+    }
+
+    @Test func captureDataReturnsTheRawBody() async throws {
+        let body = #"{"items":[]}"#
+        let transport = MockTransport(body: body)
+        let data = try await APIClient.captureData(orThrow: CaptureTestError.noData) {
+            _ = try await send(through: transport)
+        }
+        #expect(data == Data(body.utf8))
+    }
+
+    @Test func captureDataThrowsTheGivenErrorWithoutData() async {
+        await #expect(throws: CaptureTestError.noData) {
+            _ = try await APIClient.captureData(orThrow: CaptureTestError.noData) {
+                let (response, _) = try await APIHeadersMiddleware().intercept(
+                    HTTPRequest(method: .get, scheme: nil, authority: nil, path: "/healthz"),
+                    body: nil, baseURL: baseURL, operationID: "health_check"
+                ) { _, _, _ in (HTTPResponse(status: .noContent), nil) }
+                #expect(response.status == .noContent)
+            }
+        }
+    }
+
+    @Test func captureDataKeepsTheErrorOfTheOperation() async {
+        let transport = MockTransport(status: .internalServerError, contentType: "text/html", body: "x")
+        await #expect(throws: APIError.unexpected(status: 500)) {
+            _ = try await APIClient.captureData(orThrow: CaptureTestError.noData) {
+                _ = try await send(through: transport)
+            }
+        }
     }
 
     @Test func baseURLComesFromInfoDictionary() throws {
