@@ -99,6 +99,7 @@ struct PhoneE19CompactView: View {
                         Image(systemName: systemImage)
                             .font(.subheadline)
                             .foregroundStyle(DemlemeColor.label2)
+                            .frame(minWidth: DemlemeMetric.iconMd)
                             .accessibilityHidden(true)
                     }
                     CompactLabeledValue(label: row.label, value: field.value)
