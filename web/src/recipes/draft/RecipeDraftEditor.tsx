@@ -7,11 +7,12 @@ import {
   type ReactNode,
 } from 'react';
 
-import { StaleVersionError } from '../../api/errors';
+import { isForbidden, StaleVersionError } from '../../api/errors';
 import { Callout } from '../../kit';
 import type { ModuleAccess } from '../../modules/ModulesProvider';
-import { calculateRecipeDraft, createRecipe, newIdempotencyKey, updateRecipeDraft } from './api';
+import { calculateRecipeDraft } from './api';
 import type { NewRecipe, Recipe, RecipeLineSections, VersionInput } from './api';
+import { useRecipeSave, type RecipeCreateIntent } from './useRecipeSave';
 import './recipeDraftEditor.css';
 import {
   FieldSet,
@@ -131,10 +132,7 @@ export type RecipeReferenceOptions = Record<
   readonly { value: string; label: string }[]
 >;
 
-export interface RecipeCreateIntent {
-  payload: NewRecipe;
-  idempotencyKey: string;
-}
+export type { RecipeCreateIntent };
 
 export type RecipeDraftEditorProps =
   | {
@@ -246,10 +244,10 @@ function blockedMessage(
 }
 
 function errorMessage(error: unknown, labels: RecipeDraftEditorLabels): string {
+  if (isForbidden(error)) return labels.permissionDenied;
   if (typeof error === 'object' && error !== null && 'status' in error) {
     const status = (error as { status?: unknown }).status;
     if (status === 412) return labels.conflict;
-    if (status === 403) return labels.permissionDenied;
     if (status === 422) return labels.validationFailed;
   }
   return labels.saveFailed;
@@ -320,8 +318,11 @@ function RecipeDraftEditorStateful({ props }: { props: RecipeDraftEditorProps })
   } | null>(null);
   const [calculation, setCalculation] = useState<unknown>(null);
   const [numberError, setNumberError] = useState<VersionFieldKey | null>(null);
-  const [created, setCreated] = useState(false);
-  const [createIntent, setCreateIntent] = useState<RecipeCreateIntent | null>(initialCreateIntent);
+  const { createIntent, created, saveNewRecipe, saveDraftChanges } = useRecipeSave({
+    workspaceId,
+    initialCreateIntent,
+    onCreateIntentChange: props.mode === 'create' ? props.onCreateIntentChange : undefined,
+  });
   const [deniedAccess, setDeniedAccess] = useState<{
     moduleAccess: ModuleAccess;
     permission: 'allowed' | 'denied' | 'unknown';
@@ -454,11 +455,6 @@ function RecipeDraftEditorStateful({ props }: { props: RecipeDraftEditorProps })
     setCalculation(null);
   }
 
-  function changeCreateIntent(intent: RecipeCreateIntent | null): void {
-    setCreateIntent(intent);
-    if (props.mode === 'create') props.onCreateIntentChange?.(intent);
-  }
-
   function buildVersionChanges(): VersionInput | null {
     const changes: Partial<Record<VersionFieldKey, string | number | null>> = {};
     for (const key of dirtyFields) {
@@ -500,11 +496,13 @@ function RecipeDraftEditorStateful({ props }: { props: RecipeDraftEditorProps })
     setFeedback(null);
 
     try {
+      const operation = {
+        signal: controller.signal,
+        isCurrent: () => isCurrentOperation(controller, contextKey),
+      };
       if (mode === 'create') {
-        let intent = createIntent;
-        if (!intent) {
-          const version = { ...props.initialDraft, ...versionChanges };
-          const payload: NewRecipe = {
+        await saveNewRecipe(operation, {
+          buildPayload: () => ({
             name: name.trim(),
             folder_id: folderId.trim() || null,
             notes: notes.trim() || null,
@@ -512,54 +510,31 @@ function RecipeDraftEditorStateful({ props }: { props: RecipeDraftEditorProps })
               .split(',')
               .map((tagId) => tagId.trim())
               .filter(Boolean),
-            version,
-          };
-          intent = { payload, idempotencyKey: newIdempotencyKey() };
-          changeCreateIntent(intent);
-        }
-        const recipe = await createRecipe(
-          workspaceId,
-          intent.payload,
-          intent.idempotencyKey,
-          controller.signal,
-        );
-        if (!isCurrentOperation(controller, contextKey)) return;
-        changeCreateIntent(null);
-        setCreated(true);
-        setFeedback({ tone: 'success', text: labels.saved });
-        props.onCreated?.(recipe);
-      } else {
-        const patch = { ...versionChanges, ...dirtySections } as VersionInput;
-        if (!Object.keys(patch).length) {
-          setPendingState(null);
-          return;
-        }
-        const result = await updateRecipeDraft(
-          workspaceId,
-          props.versionId,
-          patch,
-          currentEtag,
-          controller.signal,
-        );
-        if (!isCurrentOperation(controller, contextKey)) return;
-        const nextDraft = { ...savedDraft, ...patch };
-        setSavedDraft(nextDraft);
-        setCurrentEtag(result.etag);
-        setDirtyFields(new Set());
-        setDirtySections({});
-        setFeedback({ tone: 'success', text: labels.saved });
-        props.onSaved?.(result.body, result.etag);
+            version: { ...props.initialDraft, ...versionChanges },
+          }),
+          onSuccess: (recipe) => {
+            setFeedback({ tone: 'success', text: labels.saved });
+            props.onCreated?.(recipe);
+          },
+        });
+      } else if (Object.keys(versionChanges).length > 0) {
+        await saveDraftChanges(operation, {
+          versionId: props.versionId,
+          etag: currentEtag,
+          patch: versionChanges,
+          onSuccess: (result) => {
+            setSavedDraft({ ...savedDraft, ...versionChanges });
+            setCurrentEtag(result.etag);
+            setDirtyFields(new Set());
+            setDirtySections({});
+            setFeedback({ tone: 'success', text: labels.saved });
+            props.onSaved?.(result.body, result.etag);
+          },
+        });
       }
     } catch (error) {
       if (isCurrentOperation(controller, contextKey)) {
-        if (
-          typeof error === 'object' &&
-          error !== null &&
-          'status' in error &&
-          (error as { status?: unknown }).status === 403
-        ) {
-          setDeniedAccess({ moduleAccess, permission });
-        }
+        if (isForbidden(error)) setDeniedAccess({ moduleAccess, permission });
         if (error instanceof StaleVersionError && mode === 'edit') {
           setRevisionConflict(true);
           props.onConflict?.(error);
@@ -598,20 +573,8 @@ function RecipeDraftEditorStateful({ props }: { props: RecipeDraftEditorProps })
       setFeedback({ tone: 'success', text: labels.calculationComplete });
     } catch (error) {
       if (isCurrentOperation(controller, contextKey)) {
-        if (
-          typeof error === 'object' &&
-          error !== null &&
-          'status' in error &&
-          (error as { status?: unknown }).status === 403
-        ) {
-          setDeniedAccess({ moduleAccess, permission });
-        }
-        const message =
-          typeof error === 'object' && error !== null && 'status' in error
-            ? (error as { status?: unknown }).status === 403
-              ? labels.permissionDenied
-              : labels.calculationFailed
-            : labels.calculationFailed;
+        if (isForbidden(error)) setDeniedAccess({ moduleAccess, permission });
+        const message = isForbidden(error) ? labels.permissionDenied : labels.calculationFailed;
         setFeedback({ tone: 'error', text: message });
       }
     } finally {

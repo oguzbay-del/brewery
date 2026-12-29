@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { StaleVersionError } from '../../api/errors';
@@ -474,6 +474,110 @@ describe('RecipeDraftEditor', () => {
         expect.any(AbortSignal),
       ),
     );
+  });
+
+  it('takes the server revision and drops local changes after a 412 discard', async () => {
+    api.updateRecipeDraft
+      .mockRejectedValueOnce(new StaleVersionError(412, null))
+      .mockResolvedValueOnce({ body: { version: 8 }, etag: '"version-8"' });
+    const view = renderEdit();
+    fireEvent.change(screen.getByLabelText(labels.targetOg), { target: { value: '1.055' } });
+    submitForm();
+    expect(await screen.findByText(labels.conflict)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: labels.discardChanges })).toBeDisabled();
+
+    view.rerender(
+      <RecipeDraftEditor
+        mode="edit"
+        workspaceId="workspace-1"
+        versionId="draft-1"
+        etag='"version-7"'
+        initialDraft={{ ...initialDraft, target_og_sg: 1.06 }}
+        moduleAccess="on"
+        permission="allowed"
+        labels={labels}
+        kindOptions={kindOptions}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: labels.discardChanges }));
+
+    expect(screen.queryByText(labels.conflict)).not.toBeInTheDocument();
+    expect(screen.getByLabelText(labels.targetOg)).toHaveValue('1.06');
+    expect(screen.getByRole('button', { name: labels.save })).toBeDisabled();
+    submitForm();
+    expect(api.updateRecipeDraft).toHaveBeenCalledOnce();
+
+    fireEvent.change(screen.getByLabelText(labels.targetIbu), { target: { value: '30' } });
+    submitForm();
+    await waitFor(() =>
+      expect(api.updateRecipeDraft).toHaveBeenLastCalledWith(
+        'workspace-1',
+        'draft-1',
+        { target_ibu: 30 },
+        '"version-7"',
+        expect.any(AbortSignal),
+      ),
+    );
+  });
+
+  it('resets a pending save after an access change and ignores its late response', async () => {
+    let resolveOld: ((value: { body: unknown; etag: string }) => void) | undefined;
+    api.updateRecipeDraft
+      .mockImplementationOnce(() => new Promise((resolve) => (resolveOld = resolve)))
+      .mockResolvedValueOnce({ body: { version: 2 }, etag: '"version-2"' });
+    const onSaved = vi.fn();
+    const editor = (permission: 'allowed' | 'denied') => (
+      <RecipeDraftEditor
+        mode="edit"
+        workspaceId="workspace-1"
+        versionId="draft-1"
+        etag='"version-1"'
+        initialDraft={initialDraft}
+        moduleAccess="on"
+        permission={permission}
+        labels={labels}
+        kindOptions={kindOptions}
+        onSaved={onSaved}
+      />
+    );
+    const view = render(editor('allowed'));
+    fireEvent.change(screen.getByLabelText(labels.targetOg), { target: { value: '1.055' } });
+    submitForm();
+    expect(screen.getByRole('button', { name: labels.saving })).toBeDisabled();
+
+    view.rerender(editor('denied'));
+    view.rerender(editor('allowed'));
+    await act(async () => resolveOld?.({ body: { version: 9 }, etag: '"version-9"' }));
+
+    expect(onSaved).not.toHaveBeenCalled();
+    expect(screen.queryByText(labels.saved)).not.toBeInTheDocument();
+    expect(screen.getByLabelText(labels.targetOg)).toHaveValue('1.055');
+    expect(screen.getByRole('button', { name: labels.save })).toBeEnabled();
+    submitForm();
+
+    await waitFor(() => expect(onSaved).toHaveBeenCalledWith({ version: 2 }, '"version-2"'));
+    expect(api.updateRecipeDraft.mock.calls[1]?.slice(2, 4)).toEqual([
+      { target_og_sg: 1.055 },
+      '"version-1"',
+    ]);
+  });
+
+  it('retries a restored create intent with its own key and payload', async () => {
+    const onCreateIntentChange = vi.fn();
+    const intent = { payload: { name: 'Restored recipe' }, idempotencyKey: 'restored-key' };
+    api.createRecipe.mockResolvedValue(createdRecipe);
+    renderCreate({ initialCreateIntent: intent, onCreateIntentChange });
+
+    submitForm();
+
+    await waitFor(() => expect(onCreateIntentChange).toHaveBeenCalledWith(null));
+    expect(api.createRecipe).toHaveBeenCalledWith(
+      'workspace-1',
+      intent.payload,
+      'restored-key',
+      expect.any(AbortSignal),
+    );
+    expect(api.newIdempotencyKey).not.toHaveBeenCalled();
   });
 
   it('renders only the contract-backed recipe kinds with host-provided labels', () => {
