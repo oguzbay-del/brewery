@@ -1,3 +1,4 @@
+import Foundation
 import SwiftUI
 
 /// A card that shows one number. The value never truncates.
@@ -7,6 +8,16 @@ struct SummaryCard: View {
     let unit: String
     var footnote: String?
     var badge: StatusBadge?
+
+    /// Non-breaking space between a number and its unit.
+    nonisolated static let unitSeparator = "\u{00A0}"
+
+    /// Joins a figure and a unit with a non-breaking space. Empty unit returns the figure.
+    nonisolated static func figure(_ value: String, unit: String) -> String {
+        guard !unit.isEmpty else { return value }
+        guard !value.isEmpty else { return unit }
+        return value + unitSeparator + unit
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: DemlemeMetric.space2) {
@@ -45,6 +56,53 @@ struct SummaryCard: View {
     }
 }
 
+/// Label leading, value trailing. Numeric text uses tabular digits.
+struct SummaryRow: View {
+    let label: String
+    let value: String
+
+    var body: some View {
+        LabeledContent(label) {
+            Text(TabularValue.display(value))
+                .font(.body.monospacedDigit())
+                .multilineTextAlignment(.trailing)
+                .foregroundStyle(DemlemeColor.label)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .font(.subheadline)
+    }
+}
+
+/// Display helper for a number plus a unit. No calculation.
+enum TabularValue {
+    static let nbsp = SummaryCard.unitSeparator
+
+    /// Puts a non-breaking space between a leading number and the unit.
+    static func display(_ raw: String) -> String {
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let split = splitNumberAndUnit(trimmed) else { return trimmed }
+        return SummaryCard.figure(split.number, unit: split.unit)
+    }
+
+    /// True when the string starts with a number.
+    static func looksNumeric(_ text: String) -> Bool {
+        let allowed = CharacterSet(charactersIn: "0123456789+-,.")
+        return !text.isEmpty && text.unicodeScalars.allSatisfy { allowed.contains($0) }
+    }
+
+    static func splitNumberAndUnit(_ raw: String) -> (number: String, unit: String)? {
+        let separators = CharacterSet.whitespaces.union(CharacterSet(charactersIn: nbsp))
+        guard let index = raw.unicodeScalars.firstIndex(where: { separators.contains($0) }) else {
+            return nil
+        }
+        let number = String(raw[raw.startIndex ..< index])
+        let unitStart = raw.index(after: index)
+        let unit = String(raw[unitStart...]).trimmingCharacters(in: separators)
+        guard looksNumeric(number), !unit.isEmpty else { return nil }
+        return (number, unit)
+    }
+}
+
 #Preview("SummaryCard") {
     VStack(spacing: DemlemeMetric.space3) {
         SummaryCard(title: "Gravity", value: "1.052", unit: "SG", footnote: "±0.002")
@@ -54,6 +112,7 @@ struct SummaryCard: View {
             unit: "°C",
             badge: StatusBadge(tone: .ok, label: "In range", systemImage: "checkmark.circle.fill")
         )
+        SummaryRow(label: "Day", value: "14 gün")
     }
     .padding()
     .background(DemlemeColor.bg)

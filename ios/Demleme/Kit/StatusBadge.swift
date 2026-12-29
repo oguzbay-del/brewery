@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// A status tone. It maps to a token color.
-enum GristoraTone: CaseIterable {
+enum GristoraTone: CaseIterable, Equatable {
     case ok, warning, error, info, neutral
 
     var color: Color {
@@ -23,6 +23,23 @@ struct StatusBadge: View {
 
     /// Color for a tone. Internal so tests can check it.
     static func color(for tone: GristoraTone) -> Color { tone.color }
+
+    /// ISA-101 tone for an alarm priority. Color is never the only signal.
+    static func tone(forPriority priority: Int) -> GristoraTone {
+        switch AlarmMark.clamped(priority) {
+        case 1: .error
+        case 2: .warning
+        default: .info
+        }
+    }
+
+    static func systemImage(forPriority priority: Int) -> String {
+        switch AlarmMark.clamped(priority) {
+        case 1: "xmark.octagon.fill"
+        case 2: "exclamationmark.triangle.fill"
+        default: "info.circle.fill"
+        }
+    }
 
     var body: some View {
         HStack(spacing: DemlemeMetric.space1) {

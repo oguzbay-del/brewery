@@ -128,8 +128,13 @@ struct StockShoppingView: View {
             }
             ForEach(rows) { row in
                 Toggle(isOn: checked(row)) {
-                    Text(row.name)
-                    Text(Self.amount(row.quantity, row.unit))
+                    LabeledContent {
+                        Text(Self.amount(row.quantity, row.unit))
+                            .font(.body.monospacedDigit())
+                            .multilineTextAlignment(.trailing)
+                    } label: {
+                        Label(row.name, systemImage: Self.rowIcon)
+                    }
                 }
                 .disabled(store.isSaving)
                 .swipeActions {
@@ -151,7 +156,13 @@ struct StockShoppingView: View {
             }
             ForEach(rows) { row in
                 HStack {
-                    LabeledContent(row.name, value: Self.amount(row.quantity, row.unit))
+                    LabeledContent {
+                        Text(Self.amount(row.quantity, row.unit))
+                            .font(.body.monospacedDigit())
+                            .multilineTextAlignment(.trailing)
+                    } label: {
+                        Text(row.name)
+                    }
                     receiveButton(ingredientID: row.ingredientID, name: row.name, unit: row.unit)
                         .labelStyle(.iconOnly)
                         .buttonStyle(.borderless)
@@ -167,6 +178,8 @@ struct StockShoppingView: View {
                 HStack {
                     LabeledContent {
                         Text(Self.amount(row.quantity, row.unit))
+                            .font(.body.monospacedDigit())
+                            .multilineTextAlignment(.trailing)
                     } label: {
                         Text(row.name)
                         Text(row.lotCode)
@@ -202,10 +215,18 @@ struct StockShoppingView: View {
         )
     }
 
+    /// One labeled row icon for shopping, totals and lots.
+    static let rowIcon = "shippingbox"
+
     static func amount(_ quantity: Double, _ unit: String, locale: KatalogLocale = .device) -> String {
         guard unit == "count" else { return UiText.quantity(quantity, unitCode: unit, locale: locale) }
         let label = UiText.text("stock_receiving.unit_count", locale: locale)
-        return "\(UiText.number(quantity, locale: locale)) \(label)"
+        return SummaryCard.figure(UiText.number(quantity, locale: locale), unit: label)
+    }
+
+    /// True when the amount string keeps the unit on the same line as the number.
+    static func amountKeepsUnit(_ quantity: Double, _ unit: String, locale: KatalogLocale = .device) -> Bool {
+        amount(quantity, unit, locale: locale).contains(SummaryCard.unitSeparator)
     }
 }
 
