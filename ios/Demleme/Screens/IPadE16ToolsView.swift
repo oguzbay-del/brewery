@@ -85,7 +85,7 @@ struct IPadE16ToolsView: View {
             TextField(label, text: textBinding(field.input))
                 .keyboardType(.decimalPad)
                 .textFieldStyle(.roundedBorder)
-                .frame(minHeight: 44)
+                .frame(minHeight: DemlemeMetric.tapMin)
                 .accessibilityLabel(label)
             fieldError(field.name)
         }
@@ -115,7 +115,7 @@ struct IPadE16ToolsView: View {
                 }
             }
             .pickerStyle(.menu)
-            .frame(minHeight: 44)
+            .frame(minHeight: DemlemeMetric.tapMin)
             .accessibilityLabel(label)
             fieldError(choice.name)
         }
@@ -128,7 +128,7 @@ struct IPadE16ToolsView: View {
         )
         return VStack(alignment: .leading, spacing: DemlemeMetric.space1) {
             Toggle(IPadE16Text.text("field.\(name)"), isOn: value)
-                .frame(minHeight: 44)
+                .frame(minHeight: DemlemeMetric.tapMin)
             fieldError(name)
         }
     }
@@ -165,7 +165,7 @@ struct IPadE16ToolsView: View {
             Text(UiText.text(store.phase == .loading ? "recipe_draft.calculating" : "recipe_draft.calculate"))
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .buttonStyle(.borderedProminent)
+        .buttonStyle(.gristoraPrimary)
         .disabled(store.phase == .loading)
         .accessibilityLabel(
             UiText.text(store.phase == .loading ? "recipe_draft.calculating" : "recipe_draft.calculate")

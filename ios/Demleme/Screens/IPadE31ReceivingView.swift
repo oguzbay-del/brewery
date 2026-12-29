@@ -67,15 +67,15 @@ struct IPadE31ReceivingView: View {
     }
 
     private var emptyView: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: DemlemeMetric.space2) {
             Image(systemName: "shippingbox")
                 .font(.largeTitle)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(DemlemeColor.label2)
             Text(UiText.text("stock_receiving.no_lots"))
                 .fixedSize(horizontal: false, vertical: true)
                 .multilineTextAlignment(.center)
         }
-        .padding()
+        .padding(DemlemeMetric.space4)
     }
 
     private func failureView(_ failure: IPadScreenFailure) -> some View {
@@ -87,10 +87,10 @@ struct IPadE31ReceivingView: View {
                 UiText.text("stock_receiving.load_error")
             }
         }()
-        return VStack(spacing: 12) {
+        return VStack(spacing: DemlemeMetric.space3) {
             Image(systemName: "exclamationmark.triangle")
                 .font(.largeTitle)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(DemlemeColor.label2)
             Text(message)
                 .fixedSize(horizontal: false, vertical: true)
                 .multilineTextAlignment(.center)
@@ -98,7 +98,7 @@ struct IPadE31ReceivingView: View {
                 Task { await store.reload() }
             }
         }
-        .padding()
+        .padding(DemlemeMetric.space4)
     }
 
     private func list(_ snapshot: IPadScreenSnapshot, isDetail: Bool) -> some View {
@@ -131,15 +131,15 @@ struct IPadE31ReceivingView: View {
     /// A vertical row. The text wraps, so it is not clipped at the largest
     /// Dynamic Type size.
     private func recordRow(_ record: IPadScreenRecord) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: DemlemeMetric.space2) {
             Text(record.title)
                 .font(.headline)
                 .fixedSize(horizontal: false, vertical: true)
             ForEach(Array(record.fields.enumerated()), id: \.offset) { _, field in
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: DemlemeMetric.space1) {
                     Text(field.label)
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(DemlemeColor.label2)
                         .fixedSize(horizontal: false, vertical: true)
                     Text(field.value)
                         .font(.body)

@@ -59,14 +59,14 @@ struct IPadE33RecipeKindView: View {
             ForEach(snapshot.sections, id: \.title) { section in
                 Section {
                     ForEach(section.records, id: \.id) { record in
-                        VStack(alignment: .leading, spacing: 4) {
+                        VStack(alignment: .leading, spacing: DemlemeMetric.space1) {
                             Text(record.title)
                                 .font(.headline)
                             ForEach(record.fields, id: \.label) { field in
                                 HStack(alignment: .firstTextBaseline) {
                                     Text(field.label)
-                                        .foregroundStyle(.secondary)
-                                    Spacer(minLength: 8)
+                                        .foregroundStyle(DemlemeColor.label2)
+                                    Spacer(minLength: DemlemeMetric.space2)
                                     Text(field.value)
                                         .multilineTextAlignment(.trailing)
                                 }
@@ -91,7 +91,7 @@ struct IPadE33RecipeKindView: View {
     }
 
     private func message(_ text: String, showsRetry: Bool) -> some View {
-        VStack(spacing: 16) {
+        VStack(spacing: DemlemeMetric.space4) {
             Text(text)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
@@ -101,7 +101,7 @@ struct IPadE33RecipeKindView: View {
                 }
             }
         }
-        .padding()
+        .padding(DemlemeMetric.space4)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 

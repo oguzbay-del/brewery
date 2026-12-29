@@ -19,13 +19,14 @@ struct IPadE39VesselMoveView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
+                VStack(alignment: .leading, spacing: DemlemeMetric.space5) {
                     phaseContent
                 }
-                .padding()
-                .frame(maxWidth: 900, alignment: .leading)
+                .padding(DemlemeMetric.space4)
+                .frame(maxWidth: DemlemeMetric.formMax, alignment: .leading)
                 .frame(maxWidth: .infinity)
             }
+            .background(DemlemeColor.bg)
             .navigationTitle(UiText.text(Keys.title))
             .alert(
                 UiText.text("e39.repeat.title"),
@@ -60,15 +61,15 @@ struct IPadE39VesselMoveView: View {
     private func form(_ snapshot: IPadE39VesselMoveSnapshot) -> some View {
         Text(UiText.text(Keys.instructions))
             .font(.subheadline)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(DemlemeColor.label2)
             .fixedSize(horizontal: false, vertical: true)
 
         messages
 
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: DemlemeMetric.space4) {
             kindPicker
 
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: DemlemeMetric.space2) {
                 label(Keys.from)
                 Picker(UiText.text(Keys.from), selection: $fromID) {
                     Text(UiText.text(Keys.choose))
@@ -83,7 +84,7 @@ struct IPadE39VesselMoveView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
 
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: DemlemeMetric.space2) {
                 label(Keys.to)
                 Picker(UiText.text(Keys.to), selection: $toID) {
                     Text(UiText.text(Keys.choose))
@@ -98,7 +99,7 @@ struct IPadE39VesselMoveView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
 
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: DemlemeMetric.space2) {
                 label(Keys.amount)
                 TextField(UiText.text(Keys.amount), text: $amountText)
                     .textFieldStyle(.roundedBorder)
@@ -111,11 +112,14 @@ struct IPadE39VesselMoveView: View {
                 Text(UiText.text(Keys.transfer))
                     .frame(maxWidth: .infinity)
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(.gristoraPrimary)
             .disabled(!canSubmit)
         }
-        .padding()
-        .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 16))
+        .padding(DemlemeMetric.space4)
+        .background(
+            DemlemeColor.card,
+            in: RoundedRectangle(cornerRadius: DemlemeMetric.radiusLg, style: .continuous)
+        )
 
         if store.isSubmitting {
             ProgressView(UiText.text(Keys.submitting))
@@ -139,7 +143,7 @@ struct IPadE39VesselMoveView: View {
             Text(UiText.text(Keys.done))
                 .frame(maxWidth: .infinity)
         }
-        .buttonStyle(.borderedProminent)
+        .buttonStyle(.gristoraPrimary)
     }
 
     @ViewBuilder
@@ -155,24 +159,24 @@ struct IPadE39VesselMoveView: View {
             Text(UiText.text(Keys.retry))
                 .frame(maxWidth: .infinity)
         }
-        .buttonStyle(.borderedProminent)
+        .buttonStyle(.gristoraPrimary)
     }
 
     @ViewBuilder
     private func occupancyList(_ vessels: [IPadE39VesselOccupancy]) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: DemlemeMetric.space3) {
             Text(UiText.text(Keys.occupancies))
                 .font(.headline)
 
             if vessels.isEmpty {
                 Text(UiText.text(Keys.empty))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(DemlemeColor.label2)
                     .fixedSize(horizontal: false, vertical: true)
             } else {
                 LazyVGrid(
-                    columns: [GridItem(.adaptive(minimum: 260), spacing: 12)],
+                    columns: [GridItem(.adaptive(minimum: DemlemeMetric.sidebarIdeal), spacing: DemlemeMetric.space3)],
                     alignment: .leading,
-                    spacing: 12
+                    spacing: DemlemeMetric.space3
                 ) {
                     ForEach(vessels) { vessel in
                         occupancyCard(vessel)
@@ -183,7 +187,7 @@ struct IPadE39VesselMoveView: View {
     }
 
     private func occupancyCard(_ vessel: IPadE39VesselOccupancy) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: DemlemeMetric.space2) {
             Text(vessel.name)
                 .font(.headline)
                 .fixedSize(horizontal: false, vertical: true)
@@ -200,19 +204,22 @@ struct IPadE39VesselMoveView: View {
             if let status = vessel.status {
                 Text(status)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(DemlemeColor.label2)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding()
-        .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 12))
+        .padding(DemlemeMetric.space4)
+        .background(
+            DemlemeColor.card,
+            in: RoundedRectangle(cornerRadius: DemlemeMetric.radiusMd, style: .continuous)
+        )
     }
 
     private func labeledValue(_ key: String, _ value: String) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
+        HStack(alignment: .firstTextBaseline, spacing: DemlemeMetric.space2) {
             Text(UiText.text(key))
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(DemlemeColor.label2)
             Text(value)
                 .font(.body)
                 .fixedSize(horizontal: false, vertical: true)
@@ -268,7 +275,7 @@ struct IPadE39VesselMoveView: View {
 
 private extension IPadE39VesselMoveView {
     var lossField: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: DemlemeMetric.space2) {
             label(Keys.loss)
             TextField(UiText.text(Keys.loss), text: $lossText)
                 .textFieldStyle(.roundedBorder)
@@ -278,7 +285,7 @@ private extension IPadE39VesselMoveView {
             if loss == .invalid {
                 Text(UiText.text("e39.loss_invalid"))
                     .font(.footnote)
-                    .foregroundStyle(.red)
+                    .foregroundStyle(DemlemeColor.red)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -296,7 +303,7 @@ private extension IPadE39VesselMoveView {
     }
 
     var kindPicker: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: DemlemeMetric.space2) {
             label(Keys.kind)
             Picker(UiText.text(Keys.kind), selection: $kind) {
                 ForEach(IPadE39VesselMoveKind.allCases, id: \.self) { kind in
@@ -308,7 +315,7 @@ private extension IPadE39VesselMoveView {
             .accessibilityIdentifier("e39.kind")
             Text(UiText.text("e39.note.\(kind.rawValue)"))
                 .font(.footnote)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(DemlemeColor.label2)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
@@ -351,7 +358,7 @@ private extension IPadE39VesselMoveView {
     func label(_ key: String) -> some View {
         Text(UiText.text(key))
             .font(.caption)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(DemlemeColor.label2)
     }
 }
 
