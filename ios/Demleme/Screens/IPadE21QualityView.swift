@@ -84,7 +84,7 @@ private struct QualityDetail: View {
                             Button(qualityText("e21.quality.action.save")) {
                                 save()
                             }
-                            .buttonStyle(.borderedProminent)
+                            .buttonStyle(.gristoraSecondary)
                             .accessibilityIdentifier("e21.quality.save")
                         }
                     }
@@ -115,7 +115,7 @@ private struct QualityDetail: View {
         Button(qualityText("e21.quality.action.release")) {
             Task { await store.release() }
         }
-        .buttonStyle(.borderedProminent)
+        .buttonStyle(.gristoraPrimary)
         .disabled(overview.releaseState == "released" || overview.hasFailedResult)
         .accessibilityIdentifier("e21.quality.release")
     }

@@ -119,7 +119,7 @@ struct IPadE41InvitationView: View {
                 )
                 .fixedSize(horizontal: false, vertical: true)
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(.gristoraPrimary)
             .disabled(!canSend(roles))
             .accessibilityIdentifier("ipad.e41.send")
         }
@@ -135,7 +135,7 @@ struct IPadE41InvitationView: View {
 
             if invitations.isEmpty {
                 StateView(kind: .empty, title: UiText.text("invitation.no_invitations"))
-                    .frame(minHeight: 120)
+                    .fixedSize(horizontal: false, vertical: true)
             } else {
                 AdaptiveCardGrid {
                     ForEach(invitations) { invitation in
@@ -179,7 +179,7 @@ struct IPadE41InvitationView: View {
             .accessibilityIdentifier("ipad.e41.revoke.\(invitation.id)")
         }
         .padding(DemlemeMetric.space4)
-        .frame(maxWidth: .infinity, minHeight: 44, alignment: .topLeading)
+        .frame(maxWidth: .infinity, minHeight: DemlemeMetric.tapMin, alignment: .topLeading)
         .background(
             DemlemeColor.card,
             in: RoundedRectangle(cornerRadius: DemlemeMetric.radiusMd, style: .continuous)
