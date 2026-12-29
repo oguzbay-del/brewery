@@ -7,6 +7,7 @@ const at = '2026-12-01T08:00:00Z';
 const request = {
   id: 'req-1',
   public_number: 1042,
+  kind: 'question',
   topic: 'subscription',
   title: 'The yearly subscription shows the wrong renewal date in the workspace settings',
   status: 'answered',

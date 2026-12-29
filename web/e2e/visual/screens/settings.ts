@@ -242,6 +242,7 @@ export const SETTINGS_SCREENS: Screen[] = [
         {
           id: uid(870),
           public_number: 1042,
+          kind: 'question',
           topic: 'other',
           title: 'The label printer prints an empty page',
           status: 'open',
