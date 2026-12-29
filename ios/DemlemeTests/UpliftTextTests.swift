@@ -110,7 +110,6 @@ struct UpliftTextTests {
         #expect(batch["status"] as? String == "Bekliyor")
 
         #expect(IPadServerCode.name("mash_step", field: "kind", locale: .tr) == "Mash adımı")
-        #expect(IPadServerCode.name("business", field: "mode", locale: .tr) == "İşletme")
     }
 
     @Test func iPadRecordHidesAnUnknownUnit() {

@@ -66,7 +66,7 @@ enum UiText {
     }
 }
 
-/// Display names of the server codes in an E01–E10 record. The record shows a word, never the code.
+/// Display names of the stage, status, kind and unit codes in an E01–E10 record.
 enum IPadServerCode {
     /// Catalog key prefixes of each coded field, in search order. One field name carries the codes
     /// of more than one record type (a vessel, a recipe and an ingredient all have a `kind`).
@@ -74,7 +74,6 @@ enum IPadServerCode {
         "stage": ["batches."],
         "status": ["batches.brew_day_status_", "recipe_reader.status_", "subscription.status_"],
         "kind": ["production_board.tank_kind_", "recipe_wizard.kind_", "inventory.kind_"],
-        "mode": ["workspace_mode."],
     ]
 
     static func named(_ object: [String: Any], locale: KatalogLocale = .device) -> [String: Any] {
