@@ -23,6 +23,7 @@ struct StockShoppingView: View {
     var body: some View {
         DailyLoadView(load: store.load, retry: { Task { await store.reload() } }, content: { list($0) })
             .navigationTitle(UiText.text("daily.stock_title"))
+            .accessibilityAddTraits(.isHeader)
             .task {
                 canMove = (try? await workspace.context())?.permissions.contains("stock.move") ?? false
                 await store.reload()
@@ -128,9 +129,14 @@ struct StockShoppingView: View {
             }
             ForEach(rows) { row in
                 Toggle(isOn: checked(row)) {
-                    Text(row.name)
-                    Text(Self.amount(row.quantity, row.unit))
+                    VStack(alignment: .leading, spacing: DemlemeMetric.space1) {
+                        Text(row.name)
+                        Text(Self.amount(row.quantity, row.unit))
+                            .font(.subheadline)
+                            .foregroundStyle(DemlemeColor.label2)
+                    }
                 }
+                .toggleStyle(.switch)
                 .disabled(store.isSaving)
                 .swipeActions {
                     receiveButton(ingredientID: row.ingredientID, name: row.name, unit: row.unit)
@@ -138,6 +144,12 @@ struct StockShoppingView: View {
                 .contextMenu {
                     receiveButton(ingredientID: row.ingredientID, name: row.name, unit: row.unit)
                 }
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel(UpliftAccessibility.shoppingName(
+                    name: row.name,
+                    amount: Self.amount(row.quantity, row.unit),
+                    checked: row.checked
+                ))
                 .accessibilityIdentifier("e07.shopping.\(row.id)")
             }
         }
@@ -156,6 +168,8 @@ struct StockShoppingView: View {
                         .labelStyle(.iconOnly)
                         .buttonStyle(.borderless)
                         .frame(minWidth: 44, minHeight: 44)
+                        .accessibilityLabel(UpliftAccessibility.receiveName(ingredient: row.name))
+                        .accessibilityHint(UpliftAccessibility.receiveHint())
                 }
             }
         }
@@ -179,6 +193,8 @@ struct StockShoppingView: View {
                     .labelStyle(.iconOnly)
                     .buttonStyle(.borderless)
                     .frame(minWidth: 44, minHeight: 44)
+                    .accessibilityLabel(UpliftAccessibility.countName(ingredient: row.name, lot: row.lotCode))
+                    .accessibilityHint(UpliftAccessibility.countHint())
                     .accessibilityIdentifier("e07.count.\(row.id)")
                 }
             }
@@ -192,6 +208,8 @@ struct StockShoppingView: View {
         } label: {
             Label(UiText.text("stock_receiving.receive"), systemImage: "tray.and.arrow.down")
         }
+        .accessibilityLabel(UpliftAccessibility.receiveName(ingredient: name))
+        .accessibilityHint(UpliftAccessibility.receiveHint())
         .accessibilityIdentifier("e07.receive.\(ingredientID)")
     }
 
@@ -200,6 +218,36 @@ struct StockShoppingView: View {
             get: { row.checked },
             set: { value in Task { await store.setChecked(value, item: row) } }
         )
+    }
+
+    /// VoiceOver names for stock rows. Catalog has no key for these phrases (#2191).
+    enum UpliftAccessibility {
+        static func shoppingName(
+            name: String, amount: String, checked: Bool, locale: KatalogLocale = .device
+        ) -> String {
+            let state = checked
+                ? (locale == .tr ? "alındı" : "received")
+                : (locale == .tr ? "alınmadı" : "not received")
+            return "\(name), \(amount), \(state)"
+        }
+
+        static func receiveName(ingredient: String, locale: KatalogLocale = .device) -> String {
+            locale == .tr ? "\(ingredient) için teslim al" : "Receive for \(ingredient)"
+        }
+
+        static func receiveHint(locale: KatalogLocale = .device) -> String {
+            locale == .tr
+                ? "Bu malzeme için mal kabul formunu açar."
+                : "Opens the receive form for this ingredient."
+        }
+
+        static func countName(ingredient: String, lot: String, locale: KatalogLocale = .device) -> String {
+            locale == .tr ? "\(ingredient), lot \(lot) için sayım" : "Count \(ingredient), lot \(lot)"
+        }
+
+        static func countHint(locale: KatalogLocale = .device) -> String {
+            locale == .tr ? "Bu lot için sayım formunu açar." : "Opens the count form for this lot."
+        }
     }
 
     static func amount(_ quantity: Double, _ unit: String, locale: KatalogLocale = .device) -> String {

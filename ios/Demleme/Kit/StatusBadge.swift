@@ -39,6 +39,8 @@ struct StatusBadge: View {
         .padding(.vertical, DemlemeMetric.space1)
         .background(DemlemeColor.fill, in: Capsule())
         .accessibilityElement(children: .combine)
+        .accessibilityLabel(label)
+        .accessibilityAddTraits(.isStaticText)
     }
 }
 
