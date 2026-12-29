@@ -414,6 +414,73 @@ describe('StockReceiving', () => {
     expect(api.countStock.mock.calls[2]?.[3]).not.toBe(api.countStock.mock.calls[1]?.[3]);
   });
 
+  it('blocks duplicate count submits and reuses the same key after a network error', async () => {
+    let reject!: (error: Error) => void;
+    api.countStock
+      .mockReturnValueOnce(new Promise((_, fail) => (reject = fail)))
+      .mockResolvedValueOnce(movementResult());
+    show();
+
+    const quantity = (await screen.findAllByLabelText('Quantity'))[1]!;
+    fireEvent.change(quantity, { target: { value: '1.75' } });
+    const form = screen.getByRole('button', { name: 'Record count' }).closest('form')!;
+    fireEvent.submit(form);
+    fireEvent.submit(form);
+    expect(api.countStock).toHaveBeenCalledTimes(1);
+
+    reject(new Error('network'));
+    expect(await screen.findByText('Request failed')).toBeInTheDocument();
+    expect(quantity).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    await screen.findByText('Server movement: -0.25');
+    expect(api.countStock.mock.calls).toEqual([
+      ['workspace', lot.id, 1.75, 'intent-1'],
+      ['workspace', lot.id, 1.75, 'intent-1'],
+    ]);
+  });
+
+  it('creates a new count key after the server rejects the input', async () => {
+    api.countStock
+      .mockRejectedValueOnce(
+        apiError(422, 'validation_failed', [{ field: '/counted_quantity', code: 'invalid' }]),
+      )
+      .mockResolvedValueOnce(movementResult());
+    show();
+
+    const quantity = (await screen.findAllByLabelText('Quantity'))[1]!;
+    fireEvent.change(quantity, { target: { value: '9' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Record count' }));
+    expect(await screen.findByText('Server quantity error')).toBeInTheDocument();
+
+    fireEvent.change(quantity, { target: { value: '1.75' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Record count' }));
+    await screen.findByText('Server movement: -0.25');
+    expect(api.countStock.mock.calls).toEqual([
+      ['workspace', lot.id, 9, 'intent-1'],
+      ['workspace', lot.id, 1.75, 'intent-2'],
+    ]);
+  });
+
+  it('accepts zero for a count and rejects zero for a receipt', async () => {
+    api.countStock.mockResolvedValueOnce(movementResult());
+    show();
+
+    fireEvent.change(await screen.findByLabelText('Ingredient'), {
+      target: { value: 'ingredient-1' },
+    });
+    const [receiptQuantity, countQuantity] = screen.getAllByLabelText('Quantity');
+    fireEvent.change(receiptQuantity!, { target: { value: '0' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Receive stock' }));
+    expect(screen.getByText('Enter a valid quantity')).toBeInTheDocument();
+    expect(receiptQuantity).toHaveAttribute('aria-invalid', 'true');
+    expect(api.receiveStock).not.toHaveBeenCalled();
+
+    fireEvent.change(countQuantity!, { target: { value: '0' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Record count' }));
+    await screen.findByText('Server movement: -0.25');
+    expect(api.countStock).toHaveBeenCalledWith('workspace', lot.id, 0, 'intent-1');
+  });
+
   it('shows read-only, denied, and stale-workspace states', async () => {
     const { rerender } = show({ canWrite: false });
     expect(await screen.findByText('Read only')).toBeInTheDocument();
