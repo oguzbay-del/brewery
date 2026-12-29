@@ -9,19 +9,35 @@ struct ScanView: View {
     var releasesCamera = true
     @State private var cameraOn = false
     @State private var batchMode = false
+    @FocusState private var isCodeFieldFocused: Bool
+
+    private static let codeFieldScrollID = "scan.code_field"
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: DemlemeMetric.space4) {
-                if batchMode {
-                    BatchScanView(store: batch, modules: modules, releasesCamera: releasesCamera)
-                    Button(UiText.text("scan.batch_close")) { batchMode = false }
-                        .accessibilityIdentifier("scan.batch_close")
-                } else {
-                    single
+        GeometryReader { geo in
+            ScrollViewReader { proxy in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: DemlemeMetric.space4) {
+                        if batchMode {
+                            BatchScanView(store: batch, modules: modules, releasesCamera: releasesCamera)
+                            Button(UiText.text("scan.batch_close")) { batchMode = false }
+                                .accessibilityIdentifier("scan.batch_close")
+                        } else {
+                            single
+                        }
+                    }
+                    .padding(DemlemeMetric.space4)
+                    .frame(maxWidth: .infinity, minHeight: geo.size.height, alignment: .top)
+                }
+                .scrollDismissesKeyboard(.interactively)
+                .scrollBounceBehavior(.basedOnSize)
+                .onChange(of: isCodeFieldFocused) { _, focused in
+                    guard focused else { return }
+                    withAnimation {
+                        proxy.scrollTo(Self.codeFieldScrollID, anchor: .center)
+                    }
                 }
             }
-            .padding(DemlemeMetric.space4)
         }
         .task { await store.loadPermissions() }
         // The cover of a scan request (#391) needs the camera: only one screen can use it.
@@ -68,7 +84,11 @@ struct ScanView: View {
         Text(UiText.text("scan.intro"))
             .font(.subheadline)
             .foregroundStyle(DemlemeColor.label2)
+            .upliftTitleWrap()
         camera
+            .frame(maxWidth: .infinity)
+            .frame(minHeight: 200, maxHeight: .infinity)
+        Spacer(minLength: DemlemeMetric.space4)
         Text(UiText.text("scan.code_label"))
             .font(.subheadline)
             .foregroundStyle(DemlemeColor.label)
@@ -80,6 +100,8 @@ struct ScanView: View {
             .autocorrectionDisabled()
             .submitLabel(.go)
             .frame(minHeight: UpliftLabels.minTap)
+            .focused($isCodeFieldFocused)
+            .id(Self.codeFieldScrollID)
             .onSubmit { Task { await store.resolve(store.manualCode) } }
             .accessibilityLabel(UiText.text("scan.code_label"))
             .accessibilityIdentifier("scan.code_field")
@@ -99,17 +121,24 @@ struct ScanView: View {
                     cameraOn = false
                     Task { await store.resolve(code) }
                 }
-                .frame(height: 280)
+                .frame(maxWidth: .infinity, minHeight: 280)
+                .frame(maxHeight: .infinity)
                 .clipShape(RoundedRectangle(cornerRadius: DemlemeMetric.radiusMd))
                 .accessibilityIdentifier("scan.camera_view")
             }
             Button(UiText.text(cameraOn ? "scan.camera_close" : "scan.camera")) { cameraOn.toggle() }
-                .frame(minHeight: UpliftLabels.minTap)
+                .frame(maxWidth: .infinity, minHeight: cameraOn ? UpliftLabels.minTap : 200)
                 .accessibilityIdentifier("scan.camera")
         } else {
             Text(UiText.text("scan.camera_unavailable"))
-                .font(.footnote)
+                .font(.subheadline)
                 .foregroundStyle(DemlemeColor.label2)
+                .multilineTextAlignment(.center)
+                .upliftTitleWrap()
+                .frame(maxWidth: .infinity, minHeight: 200)
+                .frame(maxHeight: .infinity)
+                .padding(DemlemeMetric.space4)
+                .background(DemlemeColor.card, in: RoundedRectangle(cornerRadius: DemlemeMetric.radiusMd))
                 .accessibilityIdentifier("scan.camera_unavailable")
         }
     }
@@ -143,21 +172,21 @@ struct ScanCardView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: DemlemeMetric.space3) {
             Text(UiText.text("scan.kind_" + card.kind.rawValue))
-                .font(.caption)
+                .font(.subheadline)
                 .foregroundStyle(DemlemeColor.label2)
+                .upliftTitleWrap()
             Text(card.label)
                 .font(.title2.bold())
+                .upliftTitleWrap()
                 .accessibilityIdentifier("scan.card_label")
             ForEach(card.details, id: \.labelKey) { detail in
-                HStack {
-                    Text(UiText.text(detail.labelKey)).foregroundStyle(DemlemeColor.label2)
-                    Spacer()
-                    Text(detail.value)
-                }
-                .font(.subheadline)
+                CompactLabeledValue(
+                    label: UiText.text(detail.labelKey),
+                    value: detail.value
+                )
             }
             Divider()
-            Text(UiText.text("scan.actions_title")).font(.headline)
+            CompactSectionHeader(title: UiText.text("scan.actions_title"))
             if offered.isEmpty, store.shortActions(for: card.kind).isEmpty {
                 Text(UiText.text("scan.no_actions"))
                     .font(.footnote)
