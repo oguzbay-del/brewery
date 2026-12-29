@@ -360,7 +360,7 @@ export function PaperTransfer({
                         <TableCell>
                           <Form onSubmit={(event) => void save(event, step)}>
                             <Button
-                              variant="primary"
+                              variant="secondary"
                               type="submit"
                               aria-label={`${labels.save}: ${stepName}`}
                               isDisabled={!canRecord || pendingStep !== null}

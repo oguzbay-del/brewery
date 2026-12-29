@@ -264,7 +264,7 @@ export function ShiftsPanel({
             >
               {strings.addShift}
             </Button>
-            <Button type="submit" variant="primary" isDisabled={busy || stale}>
+            <Button type="submit" variant="secondary" isDisabled={busy || stale}>
               {strings.saveShifts}
             </Button>
             <Button variant="secondary" isDisabled={busy} onPress={() => edit(null)}>

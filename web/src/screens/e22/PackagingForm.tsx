@@ -185,7 +185,7 @@ export function PackagingForm({ workspaceId, onCreated }: PackagingFormProps) {
         isInvalid={volumeInvalid}
         errorMessage={translate('ui.cip.run_volume_invalid')}
       />
-      <Button type="submit" isDisabled={busy}>
+      <Button variant="secondary" type="submit" isDisabled={busy}>
         {translate('ui.cip.run_submit')}
       </Button>
       {failure && (

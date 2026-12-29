@@ -16,14 +16,29 @@
 .kit-page-header-title {
   margin: 0;
   color: var(--label);
-  font-size: var(--t-title-2-size);
-  line-height: var(--t-title-2-line);
+  font-size: var(--w-title-1-size);
+  line-height: var(--w-title-1-line);
+  font-weight: var(--w-title-1-weight);
   overflow-wrap: anywhere;
+}
+
+h2.kit-page-header-title {
+  font-size: var(--w-title-2-size);
+  line-height: var(--w-title-2-line);
+  font-weight: var(--w-title-2-weight);
+}
+
+:is(h3, h4, h5, h6).kit-page-header-title {
+  font-size: var(--w-title-3-size);
+  line-height: var(--w-title-3-line);
+  font-weight: var(--w-title-3-weight);
 }
 
 .kit-page-header-description {
   margin-block-start: var(--space-2);
   color: var(--label2);
+  font-size: var(--w-body-size);
+  line-height: var(--w-body-line);
   overflow-wrap: anywhere;
 }
 

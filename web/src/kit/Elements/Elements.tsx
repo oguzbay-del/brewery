@@ -1,5 +1,6 @@
 import { Input as AriaInput, TextArea as AriaTextArea } from 'react-aria-components';
 import type { ComponentProps } from 'react';
+import '../Button/Button.css';
 import './Elements.css';
 
 /*
@@ -61,9 +62,20 @@ export function Legend({ className, ...props }: ComponentProps<'legend'>) {
   return <legend {...props} className={join('kit-legend', className)} />;
 }
 
-export function TextLink({ className, ...props }: ComponentProps<'a'>) {
+export function TextLink({
+  look: linkLook = 'text',
+  className,
+  ...props
+}: ComponentProps<'a'> & {
+  /** `button`: the secondary Button look for an action that opens another screen. */
+  look?: 'text' | 'button';
+}) {
   // A plain anchor keeps the browser behavior, also when a handler prevents the navigation.
-  return <a {...props} className={join('kit-link', className)} />;
+  return linkLook === 'button' ? (
+    <a {...props} data-variant="secondary" className={join('kit-link kit-button', className)} />
+  ) : (
+    <a {...props} className={join('kit-link', className)} />
+  );
 }
 
 export function Heading({

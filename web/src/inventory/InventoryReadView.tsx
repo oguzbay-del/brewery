@@ -1,4 +1,5 @@
 import { Fragment, useCallback, useEffect, useId, useState, type FormEvent } from 'react';
+import { withUnit } from '../i18n/numbers';
 import { ApiError } from '../api/errors';
 import { useLocale } from '../i18n/locale';
 import { useTranslate } from '../i18n/useText';
@@ -231,7 +232,7 @@ function TotalsView({ workspaceId, labels }: { workspaceId: string; labels: Inve
                   tone="warning"
                   title={labels.negativeStock}
                 >
-                  {warning.ingredient_name}: {amount(warning.quantity)} {total?.unit}
+                  {warning.ingredient_name}: {withUnit(amount(warning.quantity), total?.unit)}
                 </Callout>
               );
             })}
@@ -241,7 +242,7 @@ function TotalsView({ workspaceId, labels }: { workspaceId: string; labels: Inve
             <List card>
               {result.data.items.map((item) => (
                 <ListItem key={`${item.ingredient_id}-${item.unit}`}>
-                  {item.ingredient_name}: {amount(item.quantity)} {item.unit}
+                  {item.ingredient_name}: {withUnit(amount(item.quantity), item.unit)}
                 </ListItem>
               ))}
             </List>
@@ -341,7 +342,7 @@ function LotsView({ workspaceId, labels }: { workspaceId: string; labels: Invent
           {labels.limit}
           <Input name="limit" type="number" min="1" max="200" defaultValue="50" required />
         </Label>
-        <Button variant="primary" type="submit">
+        <Button variant="secondary" type="submit">
           {labels.apply}
         </Button>
       </Form>
@@ -357,7 +358,7 @@ function LotsView({ workspaceId, labels }: { workspaceId: string; labels: Invent
             <List card>
               {result.data.items.map((lot) => (
                 <ListItem key={lot.id}>
-                  {lot.ingredient_name} — {lot.lot_code}: {amount(lot.quantity)} {lot.unit}
+                  {lot.ingredient_name} — {lot.lot_code}: {withUnit(amount(lot.quantity), lot.unit)}
                   {showTrace && (
                     <>
                       {' '}
@@ -604,7 +605,7 @@ function IngredientsView({
           {labels.limit}
           <Input name="limit" type="number" min="1" max="200" defaultValue="50" required />
         </Label>
-        <Button variant="primary" type="submit">
+        <Button variant="secondary" type="submit">
           {labels.apply}
         </Button>
       </Form>

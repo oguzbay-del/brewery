@@ -34,7 +34,7 @@ describe('E51Route', () => {
     get.mockResolvedValueOnce(result('stored', 38));
     render(<E51Route workspaceId="w" versionId="v" metric="ibu" />);
     expect(screen.getByRole('status')).toHaveTextContent(text.loading);
-    expect(await screen.findByRole('heading', { name: 'ibu = 38 IBU' })).toBeVisible();
+    expect(await screen.findByRole('heading', { name: 'ibu = 38\u00a0IBU' })).toBeVisible();
     expect(
       screen.getByText('Source: Saved result · Schema v1 · Calculation engine 0.1.0'),
     ).toBeVisible();
@@ -50,7 +50,7 @@ describe('E51Route', () => {
       setSessionLocale('tr');
       get.mockResolvedValueOnce(result(source, 38));
       render(<E51Route workspaceId="w" versionId="v" />);
-      expect(await screen.findByRole('heading', { name: 'ibu = 38 IBU' })).toBeVisible();
+      expect(await screen.findByRole('heading', { name: 'ibu = 38\u00a0IBU' })).toBeVisible();
       expect(screen.getByText(`Kaynak: ${label} · Şema v1 · Hesaplama motoru 0.1.0`)).toBeVisible();
       expect(screen.getByText('Hassasiyet: 1')).toBeVisible();
       expect(screen.getByText('Bu yanıtta formül adı ve girdiler yer almıyor.')).toBeVisible();
@@ -60,7 +60,7 @@ describe('E51Route', () => {
   it('shows an unknown source without misidentifying a new server value', async () => {
     get.mockResolvedValueOnce({ ...result('stored', 38), source: 'future-source' });
     render(<E51Route workspaceId="w" versionId="v" />);
-    expect(await screen.findByRole('heading', { name: 'ibu = 38 IBU' })).toBeVisible();
+    expect(await screen.findByRole('heading', { name: 'ibu = 38\u00a0IBU' })).toBeVisible();
     expect(
       screen.getByText('Source: Unknown · Schema v1 · Calculation engine 0.1.0'),
     ).toBeVisible();
@@ -77,7 +77,7 @@ describe('E51Route', () => {
     render(<E51Route workspaceId="w" versionId="v" />);
     expect(await screen.findByText(text.failed)).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: text.retry }));
-    expect(await screen.findByRole('heading', { name: 'ibu = 21 IBU' })).toBeVisible();
+    expect(await screen.findByRole('heading', { name: 'ibu = 21\u00a0IBU' })).toBeVisible();
     expect(get).toHaveBeenCalledTimes(2);
   });
 
@@ -99,17 +99,17 @@ describe('E51Route', () => {
       )
       .mockResolvedValueOnce(result('engine', 21));
     const { rerender } = render(<E51Route workspaceId="w" versionId="v1" />);
-    expect(await screen.findByRole('heading', { name: 'ibu = 38 IBU' })).toBeVisible();
+    expect(await screen.findByRole('heading', { name: 'ibu = 38\u00a0IBU' })).toBeVisible();
     rerender(<E51Route workspaceId="w" versionId="obsolete" />);
     expect(screen.getByText(text.loading)).toBeVisible();
     expect(screen.queryByText('ibu = 38 IBU')).not.toBeInTheDocument();
     rerender(<E51Route workspaceId="other" versionId="v2" />);
-    expect(await screen.findByRole('heading', { name: 'ibu = 21 IBU' })).toBeVisible();
+    expect(await screen.findByRole('heading', { name: 'ibu = 21\u00a0IBU' })).toBeVisible();
     expect(get.mock.calls[1]?.[3]?.aborted).toBe(true);
     await act(async () => {
       finishOld(result('stored', 99));
     });
-    expect(screen.getByRole('heading', { name: 'ibu = 21 IBU' })).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'ibu = 21\u00a0IBU' })).toBeVisible();
     expect(screen.queryByText('ibu = 99 IBU')).not.toBeInTheDocument();
   });
 });

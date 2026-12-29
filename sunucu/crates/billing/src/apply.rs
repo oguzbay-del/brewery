@@ -89,12 +89,7 @@ pub async fn store(conn: &mut PgConnection, update: &SubscriptionUpdate) -> db::
 pub struct NotificationHandler;
 
 fn classify(e: &sqlx::Error) -> HandlerError {
-    // Constraint violations (class 23) never succeed on a retry.
-    let permanent = e
-        .as_database_error()
-        .and_then(sqlx::error::DatabaseError::code)
-        .is_some_and(|c| c.starts_with("23"));
-    if permanent {
+    if events::consumer::is_permanent_db_error(e) {
         HandlerError::Permanent(e.to_string())
     } else {
         HandlerError::Retry(e.to_string())

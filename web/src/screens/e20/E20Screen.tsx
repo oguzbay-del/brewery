@@ -81,7 +81,7 @@ export function E20Screen({
       header: labels.columnActions,
       render: (row) => (
         <div className="e20-screen__actions">
-          <Button size="sm" onPress={() => onApprove?.(row.id)}>
+          <Button size="sm" variant="secondary" onPress={() => onApprove?.(row.id)}>
             {row.approveLabel ?? labels.approve}
           </Button>
           {row.canReject !== false && (

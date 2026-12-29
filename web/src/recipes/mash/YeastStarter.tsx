@@ -330,7 +330,7 @@ export function YeastStarter({ workspaceId, labels, locale, today }: YeastStarte
             </div>
             {needsCells && <p id={`${id}-cells-hint`}>{labels.cellsPerPackHint}</p>}
             <div className="mash-editor__actions">
-              <Button variant="primary" type="submit" isDisabled={yeastId === ''}>
+              <Button variant="secondary" type="submit" isDisabled={yeastId === ''}>
                 {result.kind === 'pending' ? labels.calculating : labels.calculate}
               </Button>
             </div>

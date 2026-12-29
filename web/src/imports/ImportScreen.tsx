@@ -279,8 +279,9 @@ export default function ImportScreen({ workspaceId, canWrite = true }: ImportScr
 
         <div className="imports__actions">
           <Button
-            variant="primary"
-            className="imports__button imports__button--primary"
+            // The preview has the next step (import), so the upload is not the main action then.
+            variant={preview ? 'secondary' : 'primary'}
+            className={preview ? 'imports__button' : 'imports__button imports__button--primary'}
             type="submit"
             isDisabled={busy || !canWrite}
           >

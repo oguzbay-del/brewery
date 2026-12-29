@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
+import { formatNumber, withUnit } from '../../i18n/numbers';
 import { Button } from '../../kit';
 import { ApiError } from '../../api/errors';
 import { E50Screen, type E50ScreenState, type E50TraceRow } from './E50Screen';
@@ -24,7 +25,7 @@ function toRow(text: E50Text, container: RecallContainer): E50TraceRow {
       ? { label: text.statusOut, tone: 'success' }
       : { label: text.statusFilled, tone: 'info' },
     reference: `${container.serial_number} · ${container.package_type_name}`,
-    quantity: `${container.volume_l} ${text.volumeUnit}`,
+    quantity: withUnit(formatNumber(container.volume_l), text.volumeUnit),
     date: container.filled_at ?? '',
   };
 }

@@ -211,6 +211,7 @@ function E39RouteContent({ workspaceId, scope }: { workspaceId: string; scope: s
             !submitting &&
             (expired ? (
               <Button
+                variant="secondary"
                 onPress={() => {
                   unresolved.delete(scope);
                   setIntent(undefined);
@@ -221,7 +222,9 @@ function E39RouteContent({ workspaceId, scope }: { workspaceId: string; scope: s
                 {text.acknowledgeExpired}
               </Button>
             ) : (
-              <Button onPress={() => void send(intent)}>{text.check}</Button>
+              <Button variant="secondary" onPress={() => void send(intent)}>
+                {text.check}
+              </Button>
             ))}
         </Callout>
       )}

@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import { formatGravity, formatNumber, isGravityCode, withUnit } from '../../i18n/numbers';
 import type { components } from '../../../../sozlesme/istemci/typescript/src/schema';
 import {
   StateView,
@@ -44,6 +45,13 @@ export type E51ScreenProps = {
   | { kind: 'loading' | 'empty' | 'error' | 'permission'; status: Omit<StateViewProps, 'kind'> }
 );
 
+/** A gravity keeps three decimals; another metric shows at most the precision of the server. */
+function metricValue({ value, unit, precision }: CalculationExplanation['metrics'][number]) {
+  return isGravityCode(unit)
+    ? formatGravity(value)
+    : formatNumber(value, { maximumFractionDigits: precision });
+}
+
 function CalculationView({ calculation }: { calculation: CalculationExplanation }) {
   const text = e51Text();
   const { source } = calculation;
@@ -57,7 +65,7 @@ function CalculationView({ calculation }: { calculation: CalculationExplanation 
       {calculation.metrics.map((metric) => (
         <div key={metric.metric} className="e51-metric">
           <Heading level={2}>
-            {metric.metric} = {metric.value} {metric.unit}
+            {metric.metric} = {withUnit(metricValue(metric), metric.unit)}
           </Heading>
           <p className="e51-precision">
             {text.precision}: {metric.precision}

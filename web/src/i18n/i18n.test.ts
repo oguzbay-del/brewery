@@ -21,7 +21,7 @@ describe('text catalog', () => {
         max: 1.12,
         unit: 'SG',
       }),
-    ).toBe('Original gravity must be between 1 and 1.12 SG.');
+    ).toBe('Original gravity must be between 1 and 1.12\u00a0SG.');
     expect(translate('errors.required', 'tr')).toContain('{label}');
   });
 

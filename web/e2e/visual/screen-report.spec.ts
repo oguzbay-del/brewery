@@ -4,6 +4,7 @@ import { SCREEN_COVERAGE } from './screen-coverage';
 import { SCREENS } from './screens';
 import {
   FULL_CELLS,
+  ONE_PRIMARY_RULE,
   SHORT_CELLS,
   buildCases,
   expectScreen,
@@ -18,7 +19,7 @@ import {
  * light and dark themes. Empty and error states, and WebKit (ready states only): 400 px light and
  * 1280 px dark.
  * A request without a mock answer, a mock outside the contract or a screen that is not ready
- * fails the test. A finding does not fail the test.
+ * fails the test. More than one primary action also fails it. Other findings do not.
  */
 const CASES = buildCases(SCREENS);
 /** E11 and E15 have their own report (`route-report.spec.ts`). */
@@ -73,6 +74,10 @@ test.describe('product screen report', () => {
           findings,
         });
 
+        expect(
+          findings.filter((finding) => finding.rule === ONE_PRIMARY_RULE),
+          'more than one primary action',
+        ).toEqual([]);
         expect(mock.unmatched, 'requests without a mock answer').toEqual([]);
         expect(mock.violations, 'mock answers outside the contract').toEqual([]);
         if (current.state === 'error') {

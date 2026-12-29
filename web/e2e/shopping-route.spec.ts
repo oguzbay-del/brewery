@@ -107,7 +107,7 @@ for (const { theme, preference, colorScheme, locale, width } of [
     const region = page.getByRole('region', {
       name: locale === 'tr' ? 'Alışveriş listesi' : 'Shopping list',
     });
-    await expect(region.getByText(/Pilsner: 2 kg/)).toBeVisible();
+    await expect(region.getByText(/Pilsner: 2[\s\u00a0]kg/)).toBeVisible();
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
     const pager = region.getByRole('button', {
       name: locale === 'tr' ? /^(Önceki|Sonraki)/ : /^(Previous|Next)/,
