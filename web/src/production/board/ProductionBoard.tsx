@@ -11,6 +11,7 @@ import { Heading, List, ListItem, TextLink } from '../../kit/Elements/Elements';
 import { Button } from '../../kit/Button/Button';
 
 type Board = components['schemas']['ProductionBoard'];
+type BoardBatch = components['schemas']['BoardBatch'];
 type BoardState = { kind: 'loading' | 'error' | 'denied' } | { kind: 'ready'; board: Board };
 
 export interface ProductionBoardLabels {
@@ -29,6 +30,10 @@ export interface ProductionBoardLabels {
   unknownStatus: string;
   /** The hint of a batch with an old reading. `time` is the time of the last reading. */
   dataStale: (time: string) => string;
+  /** The last specific gravity of a batch. */
+  gravity: (sg: number) => string;
+  /** The last temperature of a batch in °C. */
+  temperature: (celsius: number) => string;
   /** The day of a batch in its stage. */
   day: (day: number) => string;
   /** When the next step is due. */
@@ -73,6 +78,19 @@ function StaleReading({ at, labels }: { at: string; labels: ProductionBoardLabel
         <path d="M8 4.5V8l2.5 1.5" />
       </svg>
       {labels.dataStale(time(at))}
+    </span>
+  );
+}
+
+/** The last gravity and temperature. A missing value has no text. */
+function Readings({ batch, labels }: { batch: BoardBatch; labels: ProductionBoardLabels }) {
+  const gravity = batch.last_gravity_sg ?? null;
+  const temperature = batch.last_temperature_c ?? null;
+  if (gravity === null && temperature === null) return null;
+  return (
+    <span className="production-board__readings">
+      {gravity !== null && <span>{labels.gravity(gravity)}</span>}
+      {temperature !== null && <span>{labels.temperature(temperature)}</span>}
     </span>
   );
 }
@@ -156,6 +174,7 @@ function BoardContent({
                       )}
                       <strong>{batch.recipe_name}</strong>
                       <span className="production-board__meta">{labels.day(batch.day)}</span>
+                      <Readings batch={batch} labels={labels} />
                       {batch.next_step && <span>{batchStepName({ name: batch.next_step })}</span>}
                       {batch.due_at && (
                         <span className="production-board__meta">

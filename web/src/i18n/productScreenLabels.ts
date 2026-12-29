@@ -632,6 +632,7 @@ export function fermentationLabels(translate: Translate): FermentationLabels {
 }
 
 export function productionBoardLabels(translate: Translate): ProductionBoardLabels {
+  const locale = translate('ui.recipe_reader.number_locale');
   return {
     title: translate('ui.production_board.title'),
     limitation: translate('ui.production_board.limitation'),
@@ -647,6 +648,11 @@ export function productionBoardLabels(translate: Translate): ProductionBoardLabe
     cleaningStatus: translate('ui.production_board.cleaning_status'),
     unknownStatus: translate('ui.production_board.unknown_status'),
     dataStale: (time) => translate('ui.production_board.data_stale', { time }),
+    gravity: (sg) => translate('ui.production_board.gravity', { value: formatGravity(sg, locale) }),
+    temperature: (celsius) =>
+      translate('ui.production_board.temperature', {
+        value: formatNumber(celsius, { maximumFractionDigits: 1 }, locale),
+      }),
     day: (day) => translate('ui.production_board.day', { day }),
     due: (time) => translate('ui.production_board.due', { time }),
     emptyTank: translate('ui.production_board.empty_tank'),
