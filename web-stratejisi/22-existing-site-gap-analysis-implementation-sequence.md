@@ -77,7 +77,7 @@ No claim is made here about live visual quality at 1440/390 px: this is a source
 - Sitemap route list is manually assembled from the three primary pages and feature data. Add future routes only when published/indexable; do not expose drafts or placeholder routes.
 - Sitemap currently emits no `lastmod`. Add it only when a reliable content-update timestamp exists; do not use build time as a false update.
 - Robots endpoint allows all and points to the active sitemap. Verify production host, preview noindex and base-path behavior after deployment.
-- Astro config supports Vercel and GitHub Pages base paths. Verify canonical and sitemap URLs for the actual production domain, not only a preview host.
+- Astro config supports the Cloudflare Pages root path and the GitHub Pages `/brewery` base path. Verify canonical and sitemap URLs for the actual production domain, not only a preview host.
 - No analytics package is configured in the inspected marketing-site package. Keep that state until privacy/consent decisions are approved.
 
 ## 6. Design-system and component gaps

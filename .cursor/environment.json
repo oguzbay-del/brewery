@@ -1,0 +1,7 @@
+{
+  "platform": "ubuntu",
+  "user": "ubuntu",
+  "baseInstall": "bash .cursor/linux-base-install.sh",
+  "install": "bash .cursor/linux-install.sh",
+  "start": "bash .cursor/linux-start.sh"
+}
