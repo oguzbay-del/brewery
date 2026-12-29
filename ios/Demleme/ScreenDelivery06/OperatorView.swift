@@ -386,7 +386,7 @@ private struct OperatorScaleValue: View {
                     .foregroundStyle(DemlemeColor.hpInk)
                     .fixedSize(horizontal: false, vertical: true)
                 if let unit = field.unit, !unit.isEmpty {
-                    Text(SummaryCard.figure("", unit: unit))
+                    Text(SummaryCard.unitSeparator + unit)
                         .font(.footnote)
                         .foregroundStyle(DemlemeColor.hpInk2)
                 }

@@ -15,6 +15,7 @@ struct SummaryCard: View {
     /// Joins a figure and a unit with a non-breaking space. Empty unit returns the figure.
     static func figure(_ value: String, unit: String) -> String {
         guard !unit.isEmpty else { return value }
+        guard !value.isEmpty else { return unit }
         return value + unitSeparator + unit
     }
 

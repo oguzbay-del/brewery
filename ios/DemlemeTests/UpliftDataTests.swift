@@ -9,6 +9,7 @@ struct UpliftDataPresentationTests {
         #expect(TabularValue.display("1.082") == "1.082")
         #expect(SummaryCard.figure("48", unit: "kg") == "48\(SummaryCard.unitSeparator)kg")
         #expect(SummaryCard.figure("12", unit: "") == "12")
+        #expect(SummaryCard.figure("", unit: "°C") == "°C")
     }
 
     @Test func calendarParserUsesRecipeNameNotRawVersionId() {

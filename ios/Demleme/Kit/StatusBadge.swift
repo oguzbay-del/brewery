@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// A status tone. It maps to a token color.
-enum GristoraTone: CaseIterable {
+enum GristoraTone: CaseIterable, Equatable {
     case ok, warning, error, info, neutral
 
     var color: Color {
