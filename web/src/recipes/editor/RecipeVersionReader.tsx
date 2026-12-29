@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   getRecipe,
   getRecipeVersion,
@@ -7,7 +7,6 @@ import {
   type RecipeVersion,
   type RecipeVersionSummary,
 } from './api';
-import { ExportAction } from '../../exports/ExportAction';
 import './RecipeVersionReader.css';
 import {
   DescList,
@@ -101,6 +100,13 @@ export interface RecipeVersionReaderProps {
   onScale?: (version: RecipeVersion) => void;
   /** Stock data. The stock badge is hidden when this is missing. */
   stock?: RecipeVersionReaderStock | null;
+  /** A new value reads the recipe again. The last version stays visible until the answer. */
+  refreshKey?: number;
+  /**
+   * Places the version details; without it they follow the header. It also runs with `null` while
+   * there is no version, so the content around the details keeps its state.
+   */
+  children?: (details: ReactNode) => ReactNode;
 }
 
 type RequestKey = {
@@ -262,6 +268,8 @@ export function RecipeVersionReader({
   onVersionSelect,
   onScale,
   stock,
+  refreshKey,
+  children,
 }: RecipeVersionReaderProps) {
   const key = { workspaceId, recipeId };
   const [state, setState] = useState<State>({ key, kind: 'loading' });
@@ -292,15 +300,20 @@ export function RecipeVersionReader({
       versions: RecipeVersionSummary[],
       versionId: string,
       requestKey: RequestKey,
+      keepVersion = false,
     ) => {
       const { controller, number } = beginRequest();
-      setState({
-        key: requestKey,
-        kind: 'version-loading',
-        recipe,
-        versions,
-        selectedVersionId: versionId,
-      });
+      setState((previous) =>
+        keepVersion && previous.kind === 'ready' && sameKey(previous.key, requestKey)
+          ? previous
+          : {
+              key: requestKey,
+              kind: 'version-loading',
+              recipe,
+              versions,
+              selectedVersionId: versionId,
+            },
+      );
       void getRecipeVersion(requestKey.workspaceId, versionId, controller.signal).then(
         (version) => {
           if (!isCurrentRequest(number, controller, requestKey)) return;
@@ -337,7 +350,7 @@ export function RecipeVersionReader({
           setState({ key: requestKey, kind: 'empty', recipe });
           return;
         }
-        loadVersion(recipe, page.items, versionId, requestKey);
+        loadVersion(recipe, page.items, versionId, requestKey, true);
       },
       (error: unknown) => {
         if (!isCurrentRequest(number, controller, requestKey) || isAbortError(error)) {
@@ -356,6 +369,7 @@ export function RecipeVersionReader({
     isCurrentRequest,
     loadVersion,
     recipeId,
+    refreshKey,
     reload,
     selectedVersionId,
     workspaceId,
@@ -373,55 +387,62 @@ export function RecipeVersionReader({
   };
   const current = sameKey(state.key, key) ? state : { key, kind: 'loading' as const };
 
+  const place = (reader: ReactNode, details: ReactNode = null) => (
+    <>
+      {reader}
+      {children?.(details)}
+    </>
+  );
+
   if (!sameKey(state.key, key)) {
-    return (
+    return place(
       <section className="recipe-version-reader" data-state="stale-workspace" aria-busy="true">
         <p role="status">{labels.staleWorkspace}</p>
-      </section>
+      </section>,
     );
   }
 
   if (current.kind === 'loading' || current.kind === 'version-loading') {
-    return (
+    return place(
       <section className="recipe-version-reader" data-state={current.kind} aria-busy="true">
         <p role="status">{current.kind === 'loading' ? labels.loading : labels.loadingVersion}</p>
         <Button variant="secondary" type="button" onClick={cancel}>
           {labels.cancel}
         </Button>
-      </section>
+      </section>,
     );
   }
 
   if (current.kind === 'cancelled') {
-    return (
+    return place(
       <section className="recipe-version-reader" data-state="cancelled">
         {labels.title && <Heading level={1}>{labels.title}</Heading>}
         <p role="status">{labels.cancelled}</p>
         <Button variant="secondary" type="button" onClick={retry}>
           {labels.retry}
         </Button>
-      </section>
+      </section>,
     );
   }
 
   if (current.kind === 'error') {
-    return (
+    return place(
       <section className="recipe-version-reader" data-state="error">
         {labels.title && <Heading level={1}>{labels.title}</Heading>}
         <p role="alert">{labels.loadError}</p>
         <Button variant="secondary" type="button" onClick={retry}>
           {labels.retry}
         </Button>
-      </section>
+      </section>,
     );
   }
 
   if (current.kind === 'empty') {
-    return (
+    return place(
       <section className="recipe-version-reader" data-state="empty">
         <Heading level={1}>{current.recipe.name}</Heading>
         <p role="status">{labels.empty}</p>
-      </section>
+      </section>,
     );
   }
 
@@ -457,60 +478,62 @@ export function RecipeVersionReader({
     (summary?.fermentable_shares ?? []).map((item) => [item.line_id, item.share_pct]),
   );
 
-  return (
-    <section className="recipe-version-reader" data-state="ready">
-      <header className="recipe-version-reader__header">
-        <div>
-          <Heading level={1}>{recipe.name}</Heading>
-          {recipe.notes && <p>{recipe.notes}</p>}
-        </div>
-        <Label className="recipe-version-reader__version-select">
-          <span>{labels.versionSelect}</span>
-          <SelectBox
-            value={version.id}
-            onChange={(event) => {
-              const selected = versions.find((item) => item.id === event.target.value);
-              if (!selected) return;
-              onVersionSelect?.(selected);
-              loadVersion(recipe, versions, selected.id, current.key);
-            }}
-          >
-            {versions.map((item) => (
-              <Option key={item.id} value={item.id}>
-                {labels.versionOption(item)}
-              </Option>
-            ))}
-          </SelectBox>
-        </Label>
-        <div className="recipe-version-reader__chips">
-          {colorChip && (
-            <span className="recipe-version-reader__chip" data-chip="colour">
-              {colorChip}
-            </span>
-          )}
-          {scaleChipText != null && onScale ? (
-            <Button
-              variant="secondary"
-              type="button"
-              className="recipe-version-reader__chip-button"
-              data-chip="scale"
-              onClick={() => onScale(version)}
-            >
-              {scaleChipText}
-            </Button>
-          ) : (
-            scaleChipText != null && (
-              <span className="recipe-version-reader__chip" data-chip="scale">
-                {scaleChipText}
-              </span>
-            )
-          )}
-          <span className="recipe-version-reader__chip" data-chip="version">
-            {labels.versionTitle(version.number)}
+  const header = (
+    <header className="recipe-version-reader__header">
+      <div>
+        <Heading level={1}>{recipe.name}</Heading>
+        {recipe.notes && <p>{recipe.notes}</p>}
+      </div>
+      <Label className="recipe-version-reader__version-select">
+        <span>{labels.versionSelect}</span>
+        <SelectBox
+          value={version.id}
+          onChange={(event) => {
+            const selected = versions.find((item) => item.id === event.target.value);
+            if (!selected) return;
+            onVersionSelect?.(selected);
+            loadVersion(recipe, versions, selected.id, current.key);
+          }}
+        >
+          {versions.map((item) => (
+            <Option key={item.id} value={item.id}>
+              {labels.versionOption(item)}
+            </Option>
+          ))}
+        </SelectBox>
+      </Label>
+      <div className="recipe-version-reader__chips">
+        {colorChip && (
+          <span className="recipe-version-reader__chip" data-chip="colour">
+            {colorChip}
           </span>
-        </div>
-      </header>
+        )}
+        {scaleChipText != null && onScale ? (
+          <Button
+            variant="secondary"
+            type="button"
+            className="recipe-version-reader__chip-button"
+            data-chip="scale"
+            onClick={() => onScale(version)}
+          >
+            {scaleChipText}
+          </Button>
+        ) : (
+          scaleChipText != null && (
+            <span className="recipe-version-reader__chip" data-chip="scale">
+              {scaleChipText}
+            </span>
+          )
+        )}
+        <span className="recipe-version-reader__chip" data-chip="version">
+          {labels.versionTitle(version.number)}
+        </span>
+      </div>
+    </header>
+  );
 
+  const details = (
+    <>
       <div className="recipe-version-reader__version-heading">
         <Heading level={2}>{labels.versionTitle(version.number)}</Heading>
         <span className="recipe-version-reader__status" data-status={version.status}>
@@ -688,7 +711,14 @@ export function RecipeVersionReader({
           </>
         )}
       </section>
-      <ExportAction workspaceId={workspaceId} scope="recipe" scopeId={recipeId} />
-    </section>
+    </>
+  );
+
+  return place(
+    <section className="recipe-version-reader" data-state="ready">
+      {header}
+      {!children && details}
+    </section>,
+    <div className="recipe-version-reader__content">{details}</div>,
   );
 }

@@ -116,7 +116,7 @@ export function PublishPanel({
       <div className="e02__publish-actions">
         {steps.includes('review') && (
           <Button
-            variant="secondary"
+            variant="primary"
             type="button"
             isDisabled={disabled}
             onClick={() => run('review')}
@@ -126,7 +126,8 @@ export function PublishPanel({
         )}
         {steps.includes('publish') && (
           <Button
-            variant="secondary"
+            // One primary action: the review step when the user has both.
+            variant={steps.includes('review') ? 'secondary' : 'primary'}
             type="button"
             isDisabled={disabled}
             onClick={() => run('publish')}
