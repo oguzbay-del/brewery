@@ -305,6 +305,8 @@ TURKISH = {
     "Fill kegs": "Fıçı dolumu", "Gravity reading due: FV-1": "Yoğunluk ölçümü zamanı: FV-1",
     "Magnum is running low": "Magnum azalıyor", "Brewery well": "Kuyu suyu", "Hoppy pale": "Şerbetçiotlu pale",
     "House beers": "Sürekli biralar", "Seasonal": "Mevsimlik",
+    "Fermenter 1": "Fermentör 1", "Fermenter 2": "Fermentör 2", "Fermenter 3": "Fermentör 3",
+    "Fermenter 4": "Fermentör 4", "Bright tank 1": "Berraklaştırma tankı 1",
 }
 
 
