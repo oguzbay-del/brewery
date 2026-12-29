@@ -53,6 +53,20 @@ struct SummaryCard: View {
         .frame(maxWidth: .infinity, minHeight: DemlemeMetric.controlHeight, alignment: .leading)
         .background(DemlemeColor.card, in: RoundedRectangle(cornerRadius: DemlemeMetric.radiusLg, style: .continuous))
         .accessibilityElement(children: .combine)
+        .accessibilityLabel(Self.spokenLabel(title: title, value: value, unit: unit, footnote: footnote, badge: badge))
+    }
+
+    static func spokenLabel(
+        title: String, value: String, unit: String, footnote: String?, badge: StatusBadge?
+    ) -> String {
+        var parts = ["\(title): \(value) \(unit)".trimmingCharacters(in: .whitespaces)]
+        if let badge {
+            parts.append(badge.label)
+        }
+        if let footnote, !footnote.isEmpty {
+            parts.append(footnote)
+        }
+        return parts.joined(separator: ", ")
     }
 }
 
