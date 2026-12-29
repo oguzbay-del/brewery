@@ -63,10 +63,10 @@ struct PhoneE17CompactView: View {
                 .accessibilityIdentifier("phone.e17.list.loading")
         case .empty:
             Text(UiText.text("phone_more.no_ingredients"))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(DemlemeColor.label2)
                 .accessibilityIdentifier("phone.e17.list.empty")
         case .failed(let message):
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: DemlemeMetric.space2) {
                 Text(message)
                     .font(.headline)
                 Button(UiText.text("phone_more.retry")) {
@@ -114,7 +114,7 @@ struct PhoneE17DetailView: View {
                 ProgressView(UiText.text("daily.loading"))
                     .accessibilityIdentifier("phone.e17.detail.loading")
             case .failed(let message):
-                VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: DemlemeMetric.space2) {
                     Text(message)
                         .font(.headline)
                     Button(UiText.text("phone_more.retry")) {
@@ -122,7 +122,7 @@ struct PhoneE17DetailView: View {
                     }
                     .accessibilityIdentifier("phone.e17.detail.retry")
                 }
-                .padding()
+                .padding(DemlemeMetric.space4)
                 .accessibilityIdentifier("phone.e17.detail.error")
             case .loaded(let detail):
                 List {
