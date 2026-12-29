@@ -36,6 +36,12 @@ struct IPadE32CalendarView: View {
     @ViewBuilder
     private var planControls: some View {
         recipePicker
+        if store.recipesFailed {
+            Text(IPadCalendarCopy.recipesFailed())
+                .font(.footnote)
+                .foregroundStyle(DemlemeColor.label2)
+                .accessibilityIdentifier("e32.recipes_failed")
+        }
         if store.selectedVersions.count > 1 {
             versionPicker
         }

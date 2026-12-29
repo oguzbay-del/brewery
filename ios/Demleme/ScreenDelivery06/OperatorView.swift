@@ -324,7 +324,7 @@ private struct OperatorTankCard: View {
             }
             if OperatorISA101.tankHasData(tank) {
                 ForEach(tank.values) { field in
-                    OperatorScaleValue(field: field)
+                    OperatorReading(field: field)
                 }
                 if let task = tank.task {
                     Text(task)
@@ -354,25 +354,9 @@ private struct OperatorTankCard: View {
     }
 }
 
-/// ISA-101 scale: `hp-track` rail and `hp-band` as the normal-range band only.
-struct OperatorScaleRail: View {
-    var body: some View {
-        GeometryReader { geo in
-            ZStack(alignment: .leading) {
-                Capsule()
-                    .fill(DemlemeColor.hpTrack)
-                Capsule()
-                    .fill(DemlemeColor.hpBand)
-                    .frame(width: max(geo.size.width * 0.4, 8))
-                    .offset(x: geo.size.width * 0.3)
-            }
-        }
-        .frame(height: 6)
-        .accessibilityHidden(true)
-    }
-}
-
-private struct OperatorScaleValue: View {
+/// A reading on the operator board. A range scale needs the normal range from the server.
+/// The board does not get it, so no band is drawn (an invented band reads as "in range").
+private struct OperatorReading: View {
     let field: DeliveryLabelValue
 
     var body: some View {
@@ -391,7 +375,6 @@ private struct OperatorScaleValue: View {
                         .foregroundStyle(DemlemeColor.hpInk2)
                 }
             }
-            OperatorScaleRail()
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)

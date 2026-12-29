@@ -19,6 +19,7 @@ final class IPadE32CalendarStore {
     private(set) var recipeVersionID: String = ""
     private(set) var selectedRecipeID: String = ""
     private(set) var recipeOptions: [IPadCalendarRecipeOption] = []
+    private(set) var recipesFailed = false
 
     @ObservationIgnored private let service: any IPadE32CalendarService
     @ObservationIgnored private var generation = 0
@@ -90,11 +91,15 @@ final class IPadE32CalendarStore {
 
     /// Loads versions with `recipe_get` when the list row has none.
     func loadRecipeVersionsIfNeeded() async {
-        guard let index = recipeOptions.firstIndex(where: { $0.id == selectedRecipeID }) else { return }
-        guard recipeOptions[index].versions.isEmpty else { return }
+        let recipeID = selectedRecipeID
+        guard let recipe = selectedRecipe, recipe.versions.isEmpty else { return }
         do {
-            let versions = try await service.loadRecipeVersions(recipeID: selectedRecipeID)
+            let versions = try await service.loadRecipeVersions(recipeID: recipeID)
             try Task.checkCancellation()
+            // The list can change during the request: find the row and the selection again.
+            guard recipeID == selectedRecipeID,
+                  let index = recipeOptions.firstIndex(where: { $0.id == recipeID })
+            else { return }
             var options = recipeOptions
             options[index] = IPadCalendarRecipeOption(
                 id: options[index].id,
@@ -132,7 +137,14 @@ final class IPadE32CalendarStore {
     }
 
     private func recipeList() async -> [IPadCalendarRecipeOption] {
-        (try? await service.loadRecipes()) ?? []
+        do {
+            let options = try await service.loadRecipes()
+            recipesFailed = false
+            return options
+        } catch {
+            recipesFailed = !(error is CancellationError)
+            return []
+        }
     }
 
     private func syncPickerFromVersionID() {

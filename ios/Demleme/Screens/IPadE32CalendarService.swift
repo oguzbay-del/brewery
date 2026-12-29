@@ -86,6 +86,10 @@ enum IPadCalendarCopy {
         locale == .tr ? "Taslak" : "Draft"
     }
 
+    static func recipesFailed(_ locale: KatalogLocale = .device) -> String {
+        locale == .tr ? "Tarifler yüklenemedi" : "Could not load the recipes"
+    }
+
     static func choose(_ locale: KatalogLocale = .device) -> String {
         locale == .tr ? "Tarif seç" : "Choose a recipe"
     }
@@ -163,7 +167,7 @@ struct LiveIPadE32CalendarService: IPadE32CalendarService {
         let workspaceID = try await requireWorkspace()
         let data = try await capture {
             var query = Operations.recipe_list.Input.Query()
-            query.limit = 50
+            query.limit = 200
             let output = try await api.client.recipe_list(
                 .init(path: .init(workspace_id: workspaceID), query: query)
             )
