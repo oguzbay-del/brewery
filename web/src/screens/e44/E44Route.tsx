@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { withUnit } from '../../i18n/numbers';
 import { ApiError } from '../../api/errors';
 import { getContainer, printLabels, type Container, type PaperSize } from '../../containers/api';
 import { resolveLocale } from '../../i18n/catalog';
@@ -56,7 +57,7 @@ export function labelFields(
     { id: 'serial', label: text.serial, value: container.serial_number },
     { id: 'package_type', label: text.packageType, value: container.package_type_name },
     { id: 'package_kind', label: text.packageKind, value: container.package_kind },
-    { id: 'volume', label: text.volume, value: `${volume} L` },
+    { id: 'volume', label: text.volume, value: withUnit(volume, 'L') },
     {
       id: 'status',
       label: text.status,

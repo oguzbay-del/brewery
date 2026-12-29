@@ -1,4 +1,5 @@
 import { Button, DataTable, StateView, SummaryCard } from '../../kit';
+import { formatGravity, formatNumber, isGravityCode, withUnit } from '../../i18n/numbers';
 import { PageHeader } from '../../kit/PageHeader/PageHeader';
 import './E45Screen.css';
 
@@ -71,7 +72,11 @@ function measurementLabel(measurement?: E45TankTourMeasurement | null): string {
   if (!measurement) return '-';
   // The unit of these kinds already names the value: "SG (sg)" says the same thing twice.
   const named = ['sg', 'temp_c', 'ph'].includes(measurement.kind);
-  return `${measurement.value} ${measurement.unit}${named ? '' : ` (${measurement.kind})`}`;
+  const value =
+    isGravityCode(measurement.kind) || isGravityCode(measurement.unit)
+      ? formatGravity(measurement.value)
+      : formatNumber(measurement.value);
+  return `${withUnit(value, measurement.unit)}${named ? '' : ` (${measurement.kind})`}`;
 }
 
 function alertsLabel(alerts?: E45TankTourAlert[]): string {

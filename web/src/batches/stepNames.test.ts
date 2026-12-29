@@ -18,8 +18,8 @@ it.each([
 
 it('keeps the number and the temperature of a mash step', () => {
   const step = { kind: 'mash_step', name: 'Mash step 2: 66.5 C' };
-  expect(batchStepName(step, 'tr')).toBe('Mash adımı 2: 66,5 °C');
-  expect(batchStepName(step, 'en')).toBe('Mash step 2: 66.5 °C');
+  expect(batchStepName(step, 'tr')).toBe('Mash adımı 2: 66,5\u00a0°C');
+  expect(batchStepName(step, 'en')).toBe('Mash step 2: 66.5\u00a0°C');
   expect(batchStepName({ kind: 'mash_step', name: '' }, 'tr')).toBe('Mash adımı');
 });
 

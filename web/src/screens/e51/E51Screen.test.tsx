@@ -53,8 +53,8 @@ describe('E51Screen', () => {
         'Source: Result calculated by the engine · Schema v1 · Calculation engine 0.1.0',
       ),
     ).toBeVisible();
-    expect(screen.getByRole('heading', { name: 'ibu = 38 IBU' })).toBeVisible();
-    expect(screen.getByRole('heading', { name: 'og = 1.052 SG' })).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'ibu = 38\u00a0IBU' })).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'og = 1.052\u00a0SG' })).toBeVisible();
     expect(screen.getByText('Precision: 1')).toBeVisible();
     expect(screen.getByText('Precision: 3')).toBeVisible();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
@@ -80,7 +80,7 @@ describe('E51Screen', () => {
       />,
     );
     expect(screen.getByRole('heading', { name: calculationProps.title })).toBeVisible();
-    expect(screen.getByRole('heading', { name: 'color = 8 SRM' })).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'color = 8\u00a0SRM' })).toBeVisible();
     expect(
       screen.getByText('Source: Saved result · Schema v1 · Calculation engine 0.1.0'),
     ).toBeVisible();

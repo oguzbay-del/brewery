@@ -13,8 +13,8 @@
   border-collapse: separate;
   border-spacing: 0;
   color: var(--label);
-  font-size: var(--t-body-size);
-  line-height: var(--t-body-line);
+  font-size: var(--w-body-size);
+  line-height: var(--w-body-line);
 }
 
 .kit-data-table-head {
@@ -28,12 +28,16 @@
 .kit-data-table-cell,
 .kit-data-table-select {
   min-block-size: var(--control-height);
-  padding: var(--space-2) var(--space-3);
+  padding: var(--density-row-block) var(--density-row-inline);
   border-block-end: 1px solid var(--sep);
   text-align: start;
   vertical-align: middle;
   /* Not `anywhere`: a narrow column must not break a word; the frame scrolls instead. */
   overflow-wrap: break-word;
+}
+
+.kit-data-table[data-density='compact'] :is(.kit-data-table-cell, .kit-data-table-select) {
+  padding-block: var(--density-row-block-compact);
 }
 
 .kit-data-table .kit-data-table-cell * {
@@ -42,9 +46,9 @@
 
 .kit-data-table-column {
   color: var(--label2);
-  font-size: var(--t-footnote-size);
-  line-height: var(--t-footnote-line);
-  font-weight: 600;
+  font-size: var(--w-footnote-size);
+  line-height: var(--w-footnote-line);
+  font-weight: var(--w-headline-weight);
   cursor: default;
 }
 

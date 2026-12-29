@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { withUnit } from '../../i18n/numbers';
 import { ApiError } from '../../api/errors';
 import {
   recipeDraftEditorLabels,
@@ -454,9 +455,9 @@ function readerLabels(base: RecipeVersionReaderLabels, text: E02Text): RecipeVer
   return {
     ...base,
     title: text.title,
-    scaleChip: (volumeL) => (volumeL == null ? text.scale : `${text.scale} · ${format(volumeL)} L`),
-    stockBadge: (amount, unit) =>
-      unit ? `${text.inStock}: ${format(amount)} ${unit}` : `${text.inStock}: ${format(amount)}`,
+    scaleChip: (volumeL) =>
+      volumeL == null ? text.scale : `${text.scale} · ${format(volumeL)}\u00a0L`,
+    stockBadge: (amount, unit) => `${text.inStock}: ${withUnit(format(amount), unit)}`,
   };
 }
 

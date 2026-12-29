@@ -22,7 +22,7 @@ describe('BrewSheet', () => {
     ).toBeInTheDocument();
     expect(rowNames().slice(0, 9)).toEqual([
       '1 · Prepare equipment',
-      '2 · Mash step 1: 66 °C',
+      '2 · Mash step 1: 66\u00a0°C',
       'Sparge',
       '3 · Boil',
       'Magnum',
@@ -34,7 +34,7 @@ describe('BrewSheet', () => {
     // Four empty rows; fermentation and packaging are not brew day.
     expect(rowNames()).toHaveLength(13);
     expect(screen.getByText('24.5\u00A0L · 72\u00A0°C', { normalizer: (v) => v })).toBeVisible();
-    expect(screen.getByText('19\u00A0g · 60 min', { normalizer: (v) => v })).toBeVisible();
+    expect(screen.getByText('19\u00A0g · 60\u00a0min', { normalizer: (v) => v })).toBeVisible();
     expect(screen.getByText('US-05 · Packs: 1')).toBeInTheDocument();
     expect(screen.getByText('Pre-boil SG · target 1.045')).toBeInTheDocument();
     expect(screen.getByText('OG · target 1.052')).toBeInTheDocument();
@@ -67,7 +67,7 @@ describe('BrewSheet', () => {
 
     await screen.findByRole('table');
     expect(rowNames().slice(1, 8)).toEqual([
-      '2 · Mash step 1: 66 °C',
+      '2 · Mash step 1: 66\u00a0°C',
       'Gypsum',
       'Sparge',
       'Lactic acid',

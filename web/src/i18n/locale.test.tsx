@@ -110,8 +110,8 @@ describe('screen dictionaries', () => {
   it('format numbers for the active locale', () => {
     expect(formatPercent(75, 'en')).toBe('75.0%');
     expect(formatPercent(75, 'tr')).toBe('%75,0');
-    expect(formatLitres(1200.5, 'en')).toBe('1,200.5 L');
-    expect(formatLitres(1200.5, 'tr')).toBe('1.200,5 L');
+    expect(formatLitres(1200.5, 'en')).toBe('1,200.5\u00a0L');
+    expect(formatLitres(1200.5, 'tr')).toBe('1.200,5\u00a0L');
 
     setLocale('tr');
     expect(formatPercent(72.25)).toBe('%72,3');

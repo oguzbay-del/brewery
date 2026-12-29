@@ -39,7 +39,7 @@ describe('FermentationChart', () => {
     const summaryId = chart.getAttribute('aria-describedby');
     const summary = summaryId ? document.getElementById(summaryId) : null;
     expect(summary?.textContent).toContain('Latest gravity 1.013.');
-    expect(summary?.textContent).toContain('Latest temperature 18 °C.');
+    expect(summary?.textContent).toContain('Latest temperature 18\u00a0°C.');
     expect(summary?.textContent).toContain('3 readings');
     expect(screen.getByText(text.target)).toBeTruthy();
   });

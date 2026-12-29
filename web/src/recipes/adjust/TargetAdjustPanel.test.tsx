@@ -149,7 +149,7 @@ describe('TargetAdjustPanel', () => {
     fireEvent.click(screen.getByRole('button', { name: text.preview }));
 
     expect(await screen.findByText(text.status.out_of_range)).toBeInTheDocument();
-    expect(screen.getByText(text.range('3.3', '40'))).toBeInTheDocument();
+    expect(screen.getByText(text.range('3.3', '40').replace('\u00a0', ' '))).toBeInTheDocument();
     expect(api.adjustRecipeVersion).toHaveBeenCalledWith('w', 'v', {
       target: 'color',
       value: 120,

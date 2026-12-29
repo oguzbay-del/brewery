@@ -105,11 +105,24 @@ export function getTextKeys(locale: Locale): string[] {
   return keys.sort();
 }
 
-function interpolate(value: string, params: TextParams): string {
-  return value.replace(/\{([a-zA-Z0-9_]+)\}/g, (match, name: string) => {
-    const replacement = params[name];
-    return replacement === undefined ? match : String(replacement);
-  });
+/** A space between a placeholder and a unit symbol (or a `{unit}` placeholder). */
+const UNIT_SPACE = /(\{[a-zA-Z0-9_]+\}) (?=\{unit\}|(?:°C|L|ml|IBU|min|dk)(?![\p{L}\p{N}_]))/gu;
+
+function interpolate(value: string, locale: Locale, params: TextParams): string {
+  // A value and its unit stay on one line. A number gets the decimal separator of the locale, but
+  // no groups: it can also be a version number.
+  return value
+    .replace(UNIT_SPACE, '$1\u00a0')
+    .replace(/\{([a-zA-Z0-9_]+)\}/g, (match, name: string) => {
+      const replacement = params[name];
+      if (replacement === undefined) return match;
+      return typeof replacement === 'number'
+        ? new Intl.NumberFormat(locale, {
+            useGrouping: false,
+            maximumFractionDigits: 20,
+          }).format(replacement)
+        : replacement;
+    });
 }
 
 export function translate(key: string, locale: Locale, params: TextParams = {}): string {
@@ -121,5 +134,5 @@ export function translate(key: string, locale: Locale, params: TextParams = {}):
     }
     return key;
   }
-  return interpolate(value, params);
+  return interpolate(value, locale, params);
 }
