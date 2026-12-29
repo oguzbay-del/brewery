@@ -203,7 +203,7 @@ private struct WaterReportForm: View {
                         .accessibilityIdentifier("e53.save")
                     if isSaving {
                         HStack(spacing: DemlemeMetric.space2) {
-                            ProgressView()
+                            ProgressView(UiText.text("daily.loading"))
                             Text(copy.saving.localized())
                                 .foregroundStyle(DemlemeColor.label2)
                         }

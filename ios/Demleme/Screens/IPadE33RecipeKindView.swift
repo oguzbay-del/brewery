@@ -20,7 +20,7 @@ struct IPadE33RecipeKindView: View {
     private var content: some View {
         switch store.phase {
         case .idle, .loading:
-            ProgressView()
+            ProgressView(UiText.text("daily.loading"))
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         case .empty:
             message(IPadText.state("recipe.kind.empty"), showsRetry: false)

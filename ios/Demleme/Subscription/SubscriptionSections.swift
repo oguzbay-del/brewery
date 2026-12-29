@@ -51,7 +51,7 @@ struct SubscriptionSections: View {
                 .accessibilityIdentifier("subscription.offer_note")
         }
         if store.offer == .loadingProducts || store.isBusy {
-            ProgressView()
+            ProgressView(UiText.text("daily.loading"))
                 .accessibilityLabel(UiText.text("subscription.pending"))
         }
         if store.offer == .purchase {

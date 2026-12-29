@@ -119,7 +119,7 @@ private extension IPadE17IngredientDetailView {
                 .controlSize(.large)
                 .disabled(!canSave)
                 if store.isSaving {
-                    ProgressView()
+                    ProgressView(UiText.text("daily.loading"))
                         .controlSize(.small)
                         .accessibilityLabel(IPadE17Text.saving)
                 }

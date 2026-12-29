@@ -69,7 +69,7 @@ struct IPadE36SearchView: View {
         case .idle:
             placeholder(IPadSearchText.hint)
         case .loading:
-            ProgressView()
+            ProgressView(UiText.text("daily.loading"))
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         case .empty:
             placeholder(IPadSearchText.noResults)

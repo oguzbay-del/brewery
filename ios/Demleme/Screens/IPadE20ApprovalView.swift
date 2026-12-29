@@ -122,7 +122,7 @@ private extension IPadE20ApprovalView {
                 } label: {
                     HStack(spacing: DemlemeMetric.space2) {
                         if store.isBusy(action: action, version: version) {
-                            ProgressView()
+                            ProgressView(UiText.text("daily.loading"))
                                 .controlSize(.small)
                         }
                         Text(title(for: action))

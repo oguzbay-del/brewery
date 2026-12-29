@@ -24,6 +24,7 @@ struct OfflineStateView: View {
         } actions: {
             Button(actionTitle, action: action)
                 .buttonStyle(.gristoraSecondary)
+                .accessibilityHint(actionTitle)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .accessibilityElement(children: .contain)

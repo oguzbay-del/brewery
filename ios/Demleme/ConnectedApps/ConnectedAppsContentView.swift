@@ -8,7 +8,7 @@ struct ConnectedAppsContentView: View {
     var body: some View {
         switch store.phase {
         case .idle, .loading:
-            ProgressView()
+            ProgressView(UiText.text("daily.loading"))
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         case .failed(let requestID):
             errorBox(
@@ -18,14 +18,12 @@ struct ConnectedAppsContentView: View {
             .padding()
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         case .empty:
-            ContentUnavailableView(
-                UiText.text("connected_apps.empty_title", fallback: "No connected apps"),
-                systemImage: "link.badge.plus",
-                description: Text(
-                    UiText.text(
-                        "connected_apps.empty_message",
-                        fallback: "Apps you connect with your account appear here."
-                    )
+            StateView(
+                kind: .empty,
+                title: UiText.text("connected_apps.empty_title", fallback: "No connected apps"),
+                message: UiText.text(
+                    "connected_apps.empty_message",
+                    fallback: "Apps you connect with your account appear here."
                 )
             )
         case .ready(let apps):
@@ -75,7 +73,7 @@ struct ConnectedAppsContentView: View {
                     .foregroundStyle(.secondary)
                 Spacer()
                 if store.revokingIDs.contains(app.id) {
-                    ProgressView()
+                    ProgressView(UiText.text("daily.loading"))
                 } else {
                     Button(role: .destructive) {
                         pendingRevoke = app

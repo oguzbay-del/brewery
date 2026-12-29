@@ -21,7 +21,7 @@ struct IPadRouteDestination: View {
             }
             .offlineAware()
         } else {
-            ContentUnavailableView(RecipeBatchRouteText.unavailable, systemImage: "icloud.slash")
+            StateView(kind: .error, title: RecipeBatchRouteText.unavailable)
                 .accessibilityIdentifier("ipad_route.unavailable")
         }
     }
@@ -253,7 +253,7 @@ private struct IPadE40Route: View {
         if let mode = live.sharedDevice {
             SharedDeviceSettingsView(api: live.api, workspace: live.workspace, mode: mode)
         } else {
-            ContentUnavailableView(RecipeBatchRouteText.unavailable, systemImage: "icloud.slash")
+            StateView(kind: .error, title: RecipeBatchRouteText.unavailable)
         }
     }
 }
@@ -399,10 +399,10 @@ struct IPadE55Route: View {
             if let workspaceID {
                 LiveOperatorBoardScreen(api: api, workspaceID: workspaceID, operatorName: "", copy: copy)
             } else if didResolve {
-                ContentUnavailableView(RecipeBatchRouteText.unavailable, systemImage: "icloud.slash")
+                StateView(kind: .error, title: RecipeBatchRouteText.unavailable)
                     .accessibilityIdentifier("ipad_route.e55.unavailable")
             } else {
-                ProgressView()
+                ProgressView(UiText.text("daily.loading"))
                     .accessibilityIdentifier("ipad_route.e55.loading")
             }
         }
