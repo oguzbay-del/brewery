@@ -87,7 +87,7 @@ struct PhoneLiveQuickBatchDestination: View {
             .frame(maxHeight: .infinity, alignment: .top)
             .accessibilityIdentifier("phone.e46.load_error")
         } else {
-            ProgressView()
+            ProgressView(UiText.text("daily.loading"))
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .accessibilityIdentifier("phone.e46.loading")
         }

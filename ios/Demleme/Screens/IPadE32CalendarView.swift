@@ -104,14 +104,17 @@ struct IPadE32CalendarView: View {
     private var content: some View {
         switch store.phase {
         case .idle, .loading:
-            ProgressView()
+            StateView(kind: .loading, title: UiText.text("daily.loading"))
                 .frame(maxWidth: .infinity, minHeight: 160)
         case let .ready(snapshot), let .planned(snapshot):
             sectionScroller(snapshot)
         case .failed:
-            Text(IPadText.state("error"))
-                .foregroundStyle(.secondary)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            StateView(
+                kind: .error,
+                title: IPadText.state("error"),
+                actionTitle: IPadText.state("retry"),
+                action: { Task { await store.load() } }
+            )
         }
     }
 

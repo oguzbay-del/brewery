@@ -27,7 +27,7 @@ struct PhoneE38StyleGuideView: View {
                 sideSection(.left, store.left)
                 sideSection(.right, store.right)
             case .loading:
-                ProgressView()
+                ProgressView(UiText.text("daily.loading"))
                     .frame(maxWidth: .infinity)
             case let .guides(guides):
                 guidesSection(guides)

@@ -265,7 +265,7 @@ private extension IPadE38StyleGuideView {
     // MARK: State screens
 
     private var loadingView: some View {
-        ProgressView()
+        ProgressView(UiText.text("daily.loading"))
             .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 

@@ -19,6 +19,7 @@ struct StateView: View {
             if kind == .loading {
                 ProgressView(title)
                     .controlSize(.large)
+                    .accessibilityLabel(title)
             } else {
                 ContentUnavailableView {
                     Label(title, systemImage: systemImage)

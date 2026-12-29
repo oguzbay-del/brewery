@@ -96,7 +96,7 @@ struct ContentView: View {
                 .id(ObjectIdentifier(signInStore))
             } else if needsSignIn {
                 // The first task makes the sign-in store. Show no screen of a user until then.
-                ProgressView()
+                ProgressView(UiText.text("daily.loading"))
             } else if showsEquipmentStep, let live {
                 PhoneFirstLaunchEquipmentStep(
                     service: LivePhoneDeliveryService(api: live.api, workspace: live.workspace),
