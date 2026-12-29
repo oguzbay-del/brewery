@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { collectGeometryFindings, type GeometryFinding } from './visual/geometry';
+import { collectGeometryFindings } from './screen-geometry';
+import type { GeometryFinding } from './visual/geometry';
 
 const recipe = '/v1/workspaces/workspace-1/recipes/recipe-1';
 const versionPath = '/v1/workspaces/workspace-1/recipe-versions/version-1';
@@ -187,7 +188,7 @@ for (const mode of ['home', 'business'] as const) {
           for (const format of await formats.all()) {
             expect(await format.evaluate(textContrast)).toBeGreaterThanOrEqual(4.5);
           }
-          const publish = page.locator('.e02__publish button.e02__primary');
+          const publish = page.locator('.e02__publish .kit-button');
           await expect(publish).toBeVisible();
           expect(await publish.evaluate(textContrast)).toBeGreaterThanOrEqual(4.5);
           await testInfo.attach(`e02-${mode}-${locale}-${theme}-${viewport.name}.png`, {

@@ -178,23 +178,15 @@
   color: inherit;
 }
 
-.app-shell__theme-control,
-.app-shell__language-control {
-  display: flex;
+/* The label stays beside the control, so the header keeps one row. */
+.app-shell__preference .kit-select {
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   gap: var(--space-2);
-  color: var(--label2);
 }
 
-.app-shell__theme-control select,
-.app-shell__language-control select {
-  min-height: 44px;
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--sep);
-  border-radius: var(--radius-sm);
-  background: var(--card);
-  color: var(--label);
-  font: inherit;
+.app-shell__preference .kit-select-label {
+  color: var(--label2);
 }
 
 .app-shell__main {
@@ -225,21 +217,9 @@
   font-size: 0.75em;
 }
 
-.module-message,
-.module-banner,
-.module-notice {
+.module-gate {
   max-width: 40rem;
   margin-block: var(--space-4);
-  padding: var(--space-4);
-  border: 1px solid var(--sep);
-  border-radius: var(--radius-sm);
-  background: var(--card);
-  color: var(--label);
-}
-
-.module-banner,
-.module-notice {
-  border-inline-start: 4px solid var(--tint);
 }
 
 .module-reason {

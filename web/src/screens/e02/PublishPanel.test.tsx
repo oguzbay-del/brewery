@@ -82,6 +82,8 @@ describe('PublishPanel', () => {
       permissions: ['recipe.edit', 'recipe.approve'],
     });
 
+    // The save button of the draft editor is the one primary action of the screen.
+    expect(document.querySelectorAll('[data-variant="primary"]')).toHaveLength(0);
     fireEvent.click(screen.getByRole('button', { name: text.approveAndPublish }));
 
     await vi.waitFor(() => expect(onDone).toHaveBeenCalledWith('approved'));

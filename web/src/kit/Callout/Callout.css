@@ -49,6 +49,12 @@
   line-height: var(--t-callout-line);
 }
 
+.kit-callout-title {
+  margin: 0;
+  font-size: inherit;
+  line-height: inherit;
+}
+
 @container (max-width: 280px) {
   .kit-callout-action {
     flex-basis: 100%;

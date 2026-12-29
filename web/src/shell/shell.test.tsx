@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppShell, type ShellLabels } from './AppShell';
 import { ThemeProvider, systemTheme } from './ThemeProvider';
@@ -66,19 +66,23 @@ describe('app shell', () => {
 
   it('supports keyboard theme selection and persistence', async () => {
     renderShell();
-    const control = screen.getByRole('combobox', { name: 'Theme' });
+    const control = screen.getByRole('button', { name: /Theme$/ });
     control.focus();
     expect(control).toHaveFocus();
-    fireEvent.change(control, { target: { value: 'dark' } });
+    fireEvent.keyDown(control, { key: 'ArrowDown' });
+    fireEvent.keyUp(control, { key: 'ArrowDown' });
+    const dark = screen.getByRole('option', { name: 'Dark' });
+    act(() => dark.focus());
+    fireEvent.keyDown(dark, { key: 'Enter' });
+    fireEvent.keyUp(dark, { key: 'Enter' });
     await waitFor(() => expect(document.documentElement.dataset.theme).toBe('dark'));
     expect(window.localStorage.getItem('demleme.theme')).toBe('dark');
   });
 
   it('maps high contrast to the existing token set', async () => {
     renderShell();
-    fireEvent.change(screen.getByRole('combobox', { name: 'Theme' }), {
-      target: { value: 'high-contrast' },
-    });
+    fireEvent.click(screen.getByRole('button', { name: /Theme$/ }));
+    fireEvent.click(screen.getByRole('option', { name: 'High contrast' }));
     await waitFor(() => expect(document.documentElement.dataset.theme).toBe('contrast'));
     expect(document.documentElement.dataset.themePreference).toBe('high-contrast');
   });

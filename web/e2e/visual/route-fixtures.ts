@@ -582,7 +582,7 @@ export async function waitForBatchListScenario(
     }
   }
   if (scenario === 'read-only') {
-    await page.locator('.module-banner').waitFor({ state: 'visible' });
+    await page.locator('.module-gate .kit-callout').waitFor({ state: 'visible' });
   }
 }
 

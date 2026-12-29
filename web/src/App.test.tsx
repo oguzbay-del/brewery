@@ -18,7 +18,7 @@ describe('App', () => {
 
     expect(screen.getByRole('link', { name: 'GRISTORA' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 1, name: 'Ana sayfa' })).toBeInTheDocument();
-    expect(screen.getByRole('combobox', { name: 'Tema' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Tema$/ })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Ana içeriğe geç' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Gezinmeyi aç' }));
     expect(screen.getByRole('navigation', { name: 'Ana gezinme' })).toBeInTheDocument();
@@ -31,7 +31,7 @@ describe('App', () => {
 
     expect(screen.getByRole('link', { name: 'GRISTORA' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 1, name: 'Home' })).toBeInTheDocument();
-    expect(screen.getByRole('combobox', { name: 'Theme' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Theme$/ })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Skip to content' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Open navigation' }));
     expect(screen.getByRole('navigation', { name: 'Main navigation' })).toBeInTheDocument();
@@ -42,20 +42,19 @@ describe('App', () => {
     window.localStorage.setItem('demleme.locale', 'tr');
     render(<App />);
 
-    fireEvent.change(screen.getByRole('combobox', { name: 'Dil' }), {
-      target: { value: 'en' },
-    });
+    fireEvent.click(screen.getByRole('button', { name: 'Türkçe Dil' }));
+    expect(screen.getByRole('option', { name: 'Türkçe' })).toBeInTheDocument();
+    const englishOption = screen.getByRole('option', { name: 'English' });
+    expect(englishOption.querySelector('[lang="en"]')).toHaveTextContent('English');
+    fireEvent.click(englishOption);
 
     expect(window.localStorage.getItem('demleme.locale')).toBe('en');
     expect(document.documentElement.lang).toBe('en');
     expect(screen.getByRole('heading', { level: 1, name: 'Home' })).toBeInTheDocument();
-    const selector = screen.getByRole('combobox', { name: 'Language' });
-    expect(selector).toHaveValue('en');
-    expect(screen.getByRole('option', { name: 'Türkçe' })).toBeInTheDocument();
-    expect(screen.getByRole('option', { name: 'English' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'English Language' })).toBeInTheDocument();
 
     act(() => setLocale('tr'));
-    expect(screen.getByRole('combobox', { name: 'Dil' })).toHaveValue('tr');
+    expect(screen.getByRole('button', { name: 'Türkçe Dil' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 1, name: 'Ana sayfa' })).toBeInTheDocument();
   });
 });

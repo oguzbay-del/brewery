@@ -89,7 +89,7 @@ test.describe('UIQ-10C batch screen state report', () => {
         }
 
         if (scenario === 'read-only') {
-          expect(await page.locator('.module-banner').isVisible()).toBe(true);
+          expect(await page.locator('.module-gate .kit-callout').isVisible()).toBe(true);
           const batchName = (
             await page.locator('.batches__list strong').first().textContent()
           )?.trim();
