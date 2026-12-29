@@ -55,6 +55,8 @@ describe('BatchDeviations', () => {
     expect(await screen.findByText('Pale malt')).toBeInTheDocument();
     expect(screen.getAllByRole('row')).toHaveLength(2);
     expect(screen.getByText('0.1 kg / 2.2 %')).toBeInTheDocument();
+    expect(screen.queryByText('2026-11-28T09:00:00Z')).not.toBeInTheDocument();
+    expect(screen.queryByText('fermentable')).not.toBeInTheDocument();
   });
 
   it('shows an unplanned ingredient with null calculated deviations', async () => {
