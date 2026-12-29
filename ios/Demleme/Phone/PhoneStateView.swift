@@ -67,6 +67,7 @@ struct PhoneStateView: View {
             Text(content.title)
                 .font(.title3.bold())
                 .multilineTextAlignment(.center)
+                .lineLimit(nil)
                 .fixedSize(horizontal: false, vertical: true)
 
             if let message = content.message {
@@ -74,6 +75,7 @@ struct PhoneStateView: View {
                     .font(.subheadline)
                     .foregroundStyle(DemlemeColor.label2)
                     .multilineTextAlignment(.center)
+                    .lineLimit(nil)
                     .fixedSize(horizontal: false, vertical: true)
             }
 
