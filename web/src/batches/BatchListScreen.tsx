@@ -29,6 +29,9 @@ import {
   TextLink,
 } from '../kit/Elements/Elements';
 import { Button } from '../kit/Button/Button';
+import { Callout } from '../kit/Callout/Callout';
+import { PageHeader } from '../kit/PageHeader/PageHeader';
+import { StateView } from '../kit/StateView/StateView';
 
 type State =
   | { kind: 'loading' }
@@ -287,8 +290,8 @@ function BatchListForWorkspace({
 
   return (
     <section className="batches" data-testid="batch-list-screen" data-state={state.kind}>
-      <header className="batches__header">
-        <Heading level={1}>{strings.title}</Heading>
+      <PageHeader title={strings.title} />
+      <div className="batches__header" role="search">
         <div className="batches__filter">
           <Label htmlFor="batch-search">{strings.search}</Label>
           <Input
@@ -318,26 +321,30 @@ function BatchListForWorkspace({
             ))}
           </SelectBox>
         </div>
-      </header>
-      {state.kind === 'loading' && <p role="status">{strings.loading}</p>}
+      </div>
+      {state.kind === 'loading' && <StateView kind="loading" title={strings.loading} />}
       {state.kind === 'error' && (
-        <div role="alert">
-          <p>{strings.error}</p>
-          <Button
-            variant="secondary"
-            type="button"
-            onClick={() => {
-              setState({ kind: 'loading' });
-              setReload((value) => value + 1);
-            }}
-          >
-            {strings.retry}
-          </Button>
-        </div>
+        <Callout
+          tone="error"
+          role="alert"
+          title={strings.error}
+          action={
+            <Button
+              variant="secondary"
+              type="button"
+              onClick={() => {
+                setState({ kind: 'loading' });
+                setReload((value) => value + 1);
+              }}
+            >
+              {strings.retry}
+            </Button>
+          }
+        />
       )}
       {state.kind === 'ready' &&
         (state.items.length === 0 ? (
-          <p>{strings.empty}</p>
+          <StateView kind="empty" title={strings.empty} />
         ) : (
           <List className="batches__list">
             {state.items.map((batch) => (
@@ -351,8 +358,8 @@ function BatchListForWorkspace({
                   }}
                 >
                   <strong>{batch.name}</strong>
-                  <span>{batch.code}</span>
-                  <span>{stageLabel[batch.stage] ?? batch.stage}</span>
+                  <span className="batches__code">{batch.code}</span>
+                  <span className="batches__stage">{stageLabel[batch.stage] ?? batch.stage}</span>
                 </Button>
               </ListItem>
             ))}

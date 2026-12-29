@@ -20,8 +20,6 @@ pub mod sync;
 pub mod webhook;
 
 use events::consumer::HandlerError;
-use sqlx::PgConnection;
-use uuid::Uuid;
 
 /// Outbox topic: a request needs a GitHub sync.
 pub const SYNC_TOPIC: &str = "support.sync_requested";
@@ -85,10 +83,7 @@ pub type Result<T> = std::result::Result<T, Error>;
 
 impl From<Error> for HandlerError {
     fn from(e: Error) -> Self {
-        let permanent = matches!(&e, Error::Db(s) if s
-            .as_database_error()
-            .and_then(sqlx::error::DatabaseError::code)
-            .is_some_and(|c| c.starts_with("23")));
+        let permanent = matches!(&e, Error::Db(s) if events::consumer::is_permanent_db_error(s));
         if permanent {
             Self::Permanent(e.to_string())
         } else {
@@ -101,11 +96,7 @@ impl From<Error> for HandlerError {
 ///
 /// # Errors
 /// Database errors.
-pub async fn enter_workspace(conn: &mut PgConnection, workspace_id: Uuid) -> Result<()> {
-    db::set_actor_kind(conn, db::ActorKind::System).await?;
-    db::set_workspace_id(conn, workspace_id).await?;
-    Ok(())
-}
+pub use notifier::enter_workspace;
 
 #[cfg(test)]
 mod tests {

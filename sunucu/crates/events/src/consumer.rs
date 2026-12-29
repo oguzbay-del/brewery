@@ -105,6 +105,15 @@ impl ConsumerConfig {
     }
 }
 
+/// Returns `true` when a database error is permanent: its SQLSTATE class is `23`
+/// (integrity constraint violation). Such an error never succeeds on retry.
+#[must_use]
+pub fn is_permanent_db_error(e: &sqlx::Error) -> bool {
+    e.as_database_error()
+        .and_then(sqlx::error::DatabaseError::code)
+        .is_some_and(|c| c.starts_with("23"))
+}
+
 fn header(msg: &async_nats::Message, name: &str) -> Option<String> {
     msg.headers
         .as_ref()
@@ -296,4 +305,15 @@ pub async fn cleanup(pool: &PgPool, keep: Duration) -> Result<u64> {
     .execute(pool)
     .await?;
     Ok(r.rows_affected())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn non_database_error_is_retry() {
+        let e = sqlx::Error::Protocol("test".to_owned());
+        assert!(!is_permanent_db_error(&e));
+    }
 }

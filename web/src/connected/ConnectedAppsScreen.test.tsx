@@ -308,6 +308,57 @@ describe('ConnectedAppsScreen', () => {
     expect(fetchMock).toHaveBeenCalledTimes(3);
   });
 
+  it('does not restore a removed app when a refresh finishes after the removal', async () => {
+    let completeRemoval!: (response: Response) => void;
+    const pendingDelete = new Promise<Response>((resolve) => {
+      completeRemoval = resolve;
+    });
+    let completeRefresh!: (response: Response) => void;
+    const pendingRefresh = new Promise<Response>((resolve) => {
+      completeRefresh = resolve;
+    });
+    const refreshedApp = { ...anotherApp, grant_id: 'grant-3', client_name: 'Brewday' };
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse({ items: [app, anotherApp] }))
+      .mockReturnValueOnce(pendingDelete)
+      .mockReturnValueOnce(pendingRefresh);
+    vi.stubGlobal('fetch', fetchMock);
+
+    const view = renderScreen();
+
+    await screen.findByText('Calendar');
+    fireEvent.click(getAppRow('Calendar').getByRole('button', { name: labels.remove }));
+    fireEvent.click(screen.getByRole('button', { name: labels.confirm }));
+
+    view.rerender(
+      <ConnectedAppsScreen
+        labels={{ ...labels, loadError: 'Could not refresh connected apps' }}
+        locale="en-US"
+      />,
+    );
+
+    completeRemoval(jsonResponse({}));
+
+    await waitFor(() => {
+      expect(screen.queryByText('Calendar')).toBeNull();
+    });
+
+    completeRefresh(jsonResponse({ items: [app, refreshedApp] }));
+
+    expect(await screen.findByText('Brewday')).not.toBeNull();
+    expect(screen.queryByText('Calendar')).toBeNull();
+    expect(screen.queryByText('Drive')).toBeNull();
+    await waitFor(() => {
+      const survivingRemoveButton = getAppRow('Brewday').getByRole('button', {
+        name: labels.remove,
+      });
+
+      expect(document.activeElement).toBe(survivingRemoveButton);
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
   it.each([403, 409, 500])(
     'keeps the stale app and shows an error after a %s removal response',
     async (status) => {

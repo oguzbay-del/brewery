@@ -65,11 +65,7 @@ pub type Result<T> = std::result::Result<T, Error>;
 
 impl From<Error> for HandlerError {
     fn from(e: Error) -> Self {
-        // Constraint violations (class 23) never succeed on a retry.
-        let permanent = matches!(&e, Error::Db(s) if s
-            .as_database_error()
-            .and_then(sqlx::error::DatabaseError::code)
-            .is_some_and(|c| c.starts_with("23")));
+        let permanent = matches!(&e, Error::Db(s) if events::consumer::is_permanent_db_error(s));
         if permanent {
             Self::Permanent(e.to_string())
         } else {
