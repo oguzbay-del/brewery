@@ -167,7 +167,7 @@ struct SignInGateView: View {
             }
             if store.isVerifyingLink {
                 HStack(spacing: DemlemeMetric.space2) {
-                    ProgressView()
+                    ProgressView(UiText.text("daily.loading"))
                     Text(text.verifyingLink)
                         .foregroundStyle(DemlemeColor.label2)
                 }

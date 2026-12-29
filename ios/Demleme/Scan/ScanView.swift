@@ -193,7 +193,7 @@ struct ScanCardView: View {
         case .idle:
             EmptyView()
         case .running:
-            ProgressView()
+            ProgressView(UiText.text("daily.loading"))
         case .done:
             Text(UiText.text("scan.action_done"))
                 .foregroundStyle(DemlemeColor.green)

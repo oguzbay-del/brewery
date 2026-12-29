@@ -123,7 +123,10 @@ struct PhoneSupportView: View {
             .accessibilityIdentifier("phone.support.load_error")
         case let .ready(requests):
             if requests.isEmpty {
-                ContentUnavailableView(text.emptyMessage, systemImage: "questionmark.bubble")
+                PhoneStateView(
+                    content: PhoneStateContent(kind: .empty, title: text.emptyMessage),
+                    action: nil
+                )
             } else {
                 ForEach(requests) { requestRow($0) }
             }
@@ -148,7 +151,7 @@ struct PhoneSupportView: View {
                 }
                 Spacer()
                 if coordinator.pendingActionID == "request:\(request.id)" {
-                    ProgressView().controlSize(.small)
+                    ProgressView(UiText.text("daily.loading")).controlSize(.small)
                 } else {
                     chevron
                 }

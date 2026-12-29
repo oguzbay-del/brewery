@@ -25,7 +25,7 @@ struct SharedDeviceSettingsView: View {
         Form {
             switch store.phase {
             case .loading:
-                ProgressView()
+                ProgressView(UiText.text("daily.loading"))
                     .accessibilityIdentifier("shared_device.settings.loading")
             case .failed:
                 Callout(
@@ -109,7 +109,7 @@ struct SharedDeviceSettingsView: View {
                 .accessibilityIdentifier("shared_device.settings.pin")
             switch store.pinState {
             case .idle: EmptyView()
-            case .saving: ProgressView()
+            case .saving: ProgressView(UiText.text("daily.loading"))
             case .saved: Callout(tone: .success, title: UiText.text("invitation.pin_saved"))
             case .invalid: Callout(tone: .error, title: UiText.text("invitation.pin_invalid"))
             case .failed: Callout(tone: .error, title: UiText.text("invitation.pin_error"))

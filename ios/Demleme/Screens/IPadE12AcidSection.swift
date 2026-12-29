@@ -135,7 +135,7 @@ struct IPadE12AcidSection: View {
                 .buttonStyle(.gristoraPrimary)
                 .disabled(working)
                 .accessibilityIdentifier("e12.acid.calculate")
-            if working { ProgressView() }
+            if working { ProgressView(UiText.text("daily.loading")) }
             if let problem {
                 Callout(tone: .error, title: UiText.text(problem))
             }

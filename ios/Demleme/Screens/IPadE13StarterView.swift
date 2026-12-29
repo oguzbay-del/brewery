@@ -37,7 +37,7 @@ struct IPadE13StarterView: View {
     private var content: some View {
         switch store.yeasts {
         case .loading:
-            ProgressView()
+            ProgressView(UiText.text("daily.loading"))
         case .denied:
             Callout(tone: .error, title: Self.text("denied"))
         case .failed:
@@ -130,7 +130,7 @@ struct IPadE13StarterView: View {
     private var result: some View {
         switch store.result {
         case .idle: EmptyView()
-        case .calculating: ProgressView()
+        case .calculating: ProgressView(UiText.text("daily.loading"))
         case .denied: Callout(tone: .error, title: Self.text("denied"))
         case .invalid: Callout(tone: .error, title: Self.text("invalid"))
         case .noCellCount: Callout(tone: .error, title: Self.text("no_cell_count"))

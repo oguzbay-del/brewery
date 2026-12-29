@@ -177,7 +177,7 @@ struct InvitationAcceptView: View {
     private var pinNotice: some View {
         switch store.pinState {
         case .idle: EmptyView()
-        case .saving: ProgressView()
+        case .saving: ProgressView(UiText.text("daily.loading"))
         case .saved: Callout(tone: .success, title: text.pinSaved)
         case .invalid: Callout(tone: .error, title: text.pinInvalid)
         case .denied: Callout(tone: .error, title: text.pinDenied)

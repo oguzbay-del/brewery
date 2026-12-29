@@ -59,7 +59,7 @@ struct PhoneE17CompactView: View {
     private var content: some View {
         switch state {
         case .loading:
-            ProgressView()
+            ProgressView(UiText.text("daily.loading"))
                 .accessibilityIdentifier("phone.e17.list.loading")
         case .empty:
             Text(UiText.text("phone_more.no_ingredients"))
@@ -111,7 +111,7 @@ struct PhoneE17DetailView: View {
         Group {
             switch state {
             case .loading:
-                ProgressView()
+                ProgressView(UiText.text("daily.loading"))
                     .accessibilityIdentifier("phone.e17.detail.loading")
             case .failed(let message):
                 VStack(alignment: .leading, spacing: 8) {

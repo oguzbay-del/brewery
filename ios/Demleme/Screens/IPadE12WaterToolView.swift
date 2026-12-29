@@ -103,7 +103,7 @@ struct IPadE12WaterToolView: View {
         }
         switch store.action {
         case .idle: EmptyView()
-        case .working: ProgressView()
+        case .working: ProgressView(UiText.text("daily.loading"))
         case .saved: Callout(tone: .success, title: Self.text("saved"))
         case .denied: Callout(tone: .error, title: Self.text("denied"))
         case .conflict: Callout(tone: .warning, title: Self.text("conflict"))

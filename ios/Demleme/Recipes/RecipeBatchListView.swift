@@ -141,7 +141,7 @@ struct RecipeBatchListView: View {
             if let selected, let view = detail?(selected) {
                 view.id(selected.id)
             } else {
-                ContentUnavailableView(labels.selectItem, systemImage: "book.closed")
+                StateView(kind: .empty, title: labels.selectItem)
             }
         }
         .task(id: LoadRequest(request: request, count: reloadRequest + refreshCount)) { await store.load(request) }
@@ -201,14 +201,15 @@ struct RecipeBatchListView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .accessibilityIdentifier("recipe_batch_list.loading")
         case .empty:
-            ContentUnavailableView(labels.empty, systemImage: "tray")
+            StateView(kind: .empty, title: labels.empty)
                 .accessibilityIdentifier("recipe_batch_list.empty")
         case .failed:
-            Callout(
-                tone: .error, title: labels.error,
-                action: CalloutAction(title: labels.retry) { reloadRequest += 1 }
+            StateView(
+                kind: .error,
+                title: labels.error,
+                actionTitle: labels.retry,
+                action: { reloadRequest += 1 }
             )
-            .padding(DemlemeMetric.space4)
             .accessibilityIdentifier("recipe_batch_list.error")
         case .ready:
             List {

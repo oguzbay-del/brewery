@@ -111,7 +111,7 @@ struct PhoneInvitationView: View {
         } label: {
             HStack {
                 if coordinator.pendingActionID == id {
-                    ProgressView()
+                    ProgressView(UiText.text("daily.loading"))
                 } else if let systemImage {
                     Label(title, systemImage: systemImage)
                 } else {

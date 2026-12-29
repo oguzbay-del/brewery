@@ -38,7 +38,14 @@ struct PhoneCompactScreen: View {
         } else if PhoneScreenScope.hasAdapter(for: presentation.screen) {
             adapterContent
         } else {
-            EmptyView()
+            PhoneStateView(
+                content: PhoneStateContent(
+                    kind: .empty,
+                    title: presentation.title,
+                    message: PhoneMoreText.text("empty_message")
+                ),
+                action: nil
+            )
         }
     }
 

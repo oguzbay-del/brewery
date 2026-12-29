@@ -17,7 +17,7 @@ struct AccountDeletionView: View {
         Form {
             switch store.phase {
             case .loading:
-                ProgressView()
+                ProgressView(UiText.text("daily.loading"))
                     .accessibilityIdentifier("account.deletion.loading")
             case .failed:
                 Callout(

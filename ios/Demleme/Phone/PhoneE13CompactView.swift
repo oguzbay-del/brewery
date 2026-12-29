@@ -62,7 +62,7 @@ struct PhoneE13CompactView: View {
     private var content: some View {
         switch state {
         case .idle, .loading:
-            ProgressView()
+            ProgressView(UiText.text("daily.loading"))
                 .accessibilityIdentifier("\(rootID).loading")
         case .failed(let message):
             VStack(alignment: .leading, spacing: DemlemeMetric.space3) {

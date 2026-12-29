@@ -103,7 +103,7 @@ struct RecipeTemplatePickerView: View {
             }
             Spacer(minLength: DemlemeMetric.space2)
             if store.copyPhase == .copying(templateID: item.id) {
-                ProgressView()
+                ProgressView(UiText.text("daily.loading"))
             } else {
                 Button(UiText.text("recipe_wizard.template_copy")) {
                     Task { await store.copy(item.id) }
@@ -193,7 +193,7 @@ struct RecipeTemplateSheet: View {
                 RecipeTemplatePickerView(store: store)
             }
         } else {
-            ProgressView()
+            ProgressView(UiText.text("daily.loading"))
         }
     }
 }

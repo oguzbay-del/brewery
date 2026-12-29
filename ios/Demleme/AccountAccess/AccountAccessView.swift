@@ -151,14 +151,14 @@ struct AccountAccessView: View {
     private var methodsSection: some View {
         Section(text.methodsTitle) {
             if store.isLoading {
-                ProgressView()
+                ProgressView(UiText.text("daily.loading"))
                     .accessibilityIdentifier("account.methods.loading")
             } else {
                 ForEach(store.identities) { identity in
                     identityRow(identity)
                 }
                 if store.identities.isEmpty {
-                    ContentUnavailableView(text.linkedMethods, systemImage: "person.crop.circle.badge.plus")
+                    StateView(kind: .empty, title: text.linkedMethods)
                 }
             }
         }
@@ -168,7 +168,7 @@ struct AccountAccessView: View {
     private var sessionsSection: some View {
         Section(text.sessionsTitle) {
             if store.sessions.isEmpty {
-                ContentUnavailableView(text.noSessions, systemImage: "laptopcomputer")
+                StateView(kind: .empty, title: text.noSessions)
             } else {
                 ForEach(store.sessions) { session in
                     sessionRow(session)

@@ -147,20 +147,24 @@ struct PhoneE26ReportsView: View {
     private var content: some View {
         switch store.phase {
         case .loading:
-            ProgressView()
+            ProgressView(UiText.text("daily.loading"))
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         case .empty:
-            ContentUnavailableView(UiText.text("phone_reports.empty"), systemImage: "chart.bar")
-        case .denied:
-            ContentUnavailableView(UiText.text("phone_reports.permission"), systemImage: "lock")
-        case .failed:
-            Callout(
-                tone: .error,
-                title: UiText.text("phone_reports.failed"),
-                action: CalloutAction(title: UiText.text("search.retry")) { Task { await store.load() } }
+            PhoneStateView(
+                content: PhoneStateContent(kind: .empty, title: UiText.text("phone_reports.empty")),
+                action: nil
             )
-            .padding(DemlemeMetric.space4)
-            .frame(maxHeight: .infinity, alignment: .top)
+        case .denied:
+            StateView(kind: .permission, title: UiText.text("phone_reports.permission"))
+        case .failed:
+            PhoneStateView(
+                content: PhoneStateContent(
+                    kind: .error,
+                    title: UiText.text("phone_reports.failed"),
+                    actionTitle: UiText.text("search.retry")
+                ),
+                action: { Task { await store.load() } }
+            )
         case let .ready(definition):
             report(definition)
         }
@@ -192,7 +196,7 @@ struct PhoneE26ReportsView: View {
         case .none:
             EmptyView()
         case .loading:
-            ProgressView()
+            ProgressView(UiText.text("daily.loading"))
                 .frame(maxWidth: .infinity)
         case let .done(widgets):
             widgetSections(widgets)
