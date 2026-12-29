@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { prove, stubApi, ws } from './uiq-proof';
-import { collectGeometryFindings } from './visual/geometry';
+import { collectGeometryFindings } from './screen-geometry';
 
 function sheetData() {
   const step = (position: number, kind: string, name: string) => ({

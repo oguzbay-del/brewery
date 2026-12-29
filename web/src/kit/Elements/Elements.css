@@ -48,6 +48,10 @@
 
 .kit-input:focus-visible,
 .kit-select-box:focus-visible,
+.kit-link.kit-button {
+  text-decoration: none;
+}
+
 .kit-link:focus-visible {
   outline: var(--focus-ring-width) solid var(--blue);
   outline-offset: var(--focus-ring-offset);

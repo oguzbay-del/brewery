@@ -214,7 +214,7 @@ export function E21Screen({
       render: (r) =>
         canDecide && r.status === 'pending' ? (
           <span className="e21-actions">
-            <Button size="sm" onPress={() => onRelease?.(r.id)}>
+            <Button size="sm" variant="secondary" onPress={() => onRelease?.(r.id)}>
               {text.releaseAction}
             </Button>
             <Button size="sm" variant="secondary" onPress={() => onHold?.(r.id)}>

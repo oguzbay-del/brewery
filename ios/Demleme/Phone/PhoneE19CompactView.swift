@@ -44,7 +44,7 @@ struct PhoneE19CompactView: View {
                             }
                         }
                     }
-                    .buttonStyle(.gristoraPrimary)
+                    .modifier(MainActionStyle(isMain: action.id == Self.mainActionID(in: completeActions)))
                     .disabled(coordinator.pendingActionID != nil)
                     .accessibilityIdentifier("phone.\(screenID).action.\(action.id)")
                 }
@@ -63,6 +63,11 @@ struct PhoneE19CompactView: View {
     }
 
     private var screenID: String { presentation.screen.rawValue.lowercased() }
+
+    /// A screen has one main action (design system): the first task. The other tasks are secondary.
+    static func mainActionID(in actions: [PhoneCompactAction]) -> String? {
+        actions.first?.id
+    }
 
     private var completeActions: [PhoneCompactAction] {
         presentation.permittedActions.filter { $0.capability == .completeTodayTask }

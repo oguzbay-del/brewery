@@ -72,7 +72,21 @@ struct IPadRouteTests {
     @Test("Screens with their own navigation are not wrapped")
     func ownNavigation() {
         let owners = IPadRoute.allCases.filter(\.ownsNavigation)
-        #expect(owners == [.brewing, .recipeKinds, .receiving, .vesselMove, .connectedApps, .support])
+        #expect(owners == [.recipeKinds, .receiving, .vesselMove, .connectedApps, .support])
+    }
+
+    @Test("The internal E01-E10 index is not a sidebar route")
+    func noDeliveryIndexRoute() {
+        #expect(IPadRoute.allCases.allSatisfy { !$0.screenKeys.contains("–") })
+        #expect(IPadRoute.route(forTabValue: "ipad.brewing") == nil)
+    }
+
+    @Test("E07 stock and E09 production board keep a sidebar route")
+    func dailyRoutes() {
+        #expect(IPadRoute.stock.moduleID == "stock")
+        #expect(IPadRoute.productionBoard.moduleID == "production")
+        #expect(IPadRoute.stock.section == .production)
+        #expect(IPadRoute.productionBoard.section == .production)
     }
 
     @Test("Connected apps (E08) is a workspace route with no module")

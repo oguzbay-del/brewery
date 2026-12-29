@@ -339,7 +339,7 @@ function RuleChain({
             >
               {strings.addStep}
             </Button>
-            <Button type="submit" variant="primary" isDisabled={busy || stale}>
+            <Button type="submit" variant="secondary" isDisabled={busy || stale}>
               {strings.saveChain}
             </Button>
             <Button variant="secondary" isDisabled={busy} onPress={() => edit(null)}>

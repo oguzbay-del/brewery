@@ -15,6 +15,8 @@ import './SelectField.css';
 
 export interface SelectFieldOption {
   label: string;
+  /** The language of the label, when it is not the page language (WCAG 3.1.2). */
+  lang?: string;
   value: string;
 }
 
@@ -82,7 +84,7 @@ export function SelectField({
               textValue={option.label}
               className="kit-select-option"
             >
-              {option.label}
+              {option.lang ? <span lang={option.lang}>{option.label}</span> : option.label}
             </ListBoxItem>
           ))}
         </ListBox>

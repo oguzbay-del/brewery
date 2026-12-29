@@ -294,7 +294,7 @@ export function ToolForm({
       </div>
 
       <Button
-        variant="primary"
+        variant="secondary"
         className="tool-form__submit"
         type="submit"
         isDisabled={status === 'submitting'}

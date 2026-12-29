@@ -33,18 +33,22 @@ test.beforeEach(async ({ page }) => {
 
 test('theme and skip link work', async ({ page }) => {
   await page.goto('/');
-  const theme = page.getByRole('combobox', { name: 'Theme' });
+  const theme = page.getByRole('button', { name: /Theme$/ });
   const html = page.locator('html');
   await expect(theme).toBeVisible();
+  const choose = async (name: string) => {
+    await theme.click();
+    await page.getByRole('option', { name, exact: true }).click();
+  };
 
-  await theme.selectOption('dark');
+  await choose('Dark');
   await expect(html).toHaveAttribute('data-theme', 'dark');
 
-  await theme.selectOption('high-contrast');
+  await choose('High contrast');
   await expect(html).toHaveAttribute('data-theme-preference', 'high-contrast');
   await expect(html).toHaveAttribute('data-theme', /contrast/);
 
-  await theme.selectOption('light');
+  await choose('Light');
   await expect(html).toHaveAttribute('data-theme', 'light');
 
   const skip = page.getByRole('link', { name: 'Skip to content' });

@@ -284,7 +284,9 @@ function DraftPanel({ workspaceId, recipeId, text, onChanged }: DraftPanelProps)
           tone="success"
           title={text.published}
           action={
-            <TextLink href={startBatchHash(recipeId)}>{translate('ui.start_batch.title')}</TextLink>
+            <TextLink look="button" href={startBatchHash(recipeId)}>
+              {translate('ui.start_batch.title')}
+            </TextLink>
           }
         >
           {null}
@@ -294,7 +296,11 @@ function DraftPanel({ workspaceId, recipeId, text, onChanged }: DraftPanelProps)
         <Callout
           tone="info"
           title={text.inReview}
-          action={<TextLink href={APPROVALS_HASH}>{text.openApprovals}</TextLink>}
+          action={
+            <TextLink look="button" href={APPROVALS_HASH}>
+              {text.openApprovals}
+            </TextLink>
+          }
         >
           {null}
         </Callout>

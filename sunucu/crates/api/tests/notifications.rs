@@ -56,6 +56,24 @@ async fn world(pool: PgPool) -> World {
     }
 }
 
+/// An app whose fake authenticator gives `w.user` the `user_perms` and `w.other` the
+/// `other_perms` in this workspace.
+async fn app_with(w: &World, user_perms: &[&str], other_perms: &[&str]) -> axum::Router {
+    let auth = Arc::new(FakeAuth::default());
+    auth.add(w.user, w.ws, user_perms);
+    auth.add(w.other, w.ws, other_perms);
+    api::build(
+        state_with(
+            &w.pool,
+            Redis::disabled(),
+            auth,
+            config("postgres://unused"),
+        )
+        .await,
+        axum::Router::new(),
+    )
+}
+
 async fn notify(w: &World, user: Uuid, priority: i16) -> Uuid {
     let id = Uuid::now_v7();
     sqlx::query(
@@ -303,19 +321,7 @@ async fn notification_shifts_are_stored_replaced_and_validated(pool: PgPool) {
     )
     .await;
     assert_eq!(r.status, StatusCode::FORBIDDEN);
-    let state_auth = Arc::new(FakeAuth::default());
-    state_auth.add(w.user, w.ws, &["workspace.manage", "recipe.view"]);
-    state_auth.add(w.other, w.ws, &["recipe.view"]);
-    let app = api::build(
-        state_with(
-            &w.pool,
-            Redis::disabled(),
-            state_auth,
-            config("postgres://unused"),
-        )
-        .await,
-        axum::Router::new(),
-    );
+    let app = app_with(&w, &["workspace.manage", "recipe.view"], &["recipe.view"]).await;
 
     // Validation: day out of range, bad time, same start and end, unknown zone, unknown member,
     // unknown stored id, duplicate member.
@@ -458,19 +464,12 @@ async fn concurrent_shift_writes_give_one_success_and_one_412(pool: PgPool) {
     let w = world(pool).await;
     let path = format!("/v1/workspaces/{}/notification-shifts", w.ws);
     let (me, other) = member_ids(&w).await;
-    let auth = Arc::new(FakeAuth::default());
-    auth.add(w.user, w.ws, &["workspace.manage", "recipe.view"]);
-    auth.add(w.other, w.ws, &["workspace.manage", "recipe.view"]);
-    let app = api::build(
-        state_with(
-            &w.pool,
-            Redis::disabled(),
-            auth,
-            config("postgres://unused"),
-        )
-        .await,
-        axum::Router::new(),
-    );
+    let app = app_with(
+        &w,
+        &["workspace.manage", "recipe.view"],
+        &["workspace.manage", "recipe.view"],
+    )
+    .await;
     let first = json!({"shifts": [{"name": "Day", "days": [1], "start": "08:00",
         "end": "16:00", "timezone": "Europe/London", "member_ids": [me]}]});
     let r = send(&app, put_shifts(&path, w.user, &first, "\"0\"")).await;
@@ -499,20 +498,12 @@ async fn concurrent_shift_writes_give_one_success_and_one_412(pool: PgPool) {
 #[sqlx::test(migrator = "db::MIGRATOR")]
 async fn escalation_is_stored_validated_and_stopped_by_an_action(pool: PgPool) {
     let w = world(pool).await;
-    let auth = Arc::new(FakeAuth::default());
-    auth.add(
-        w.user,
-        w.ws,
+    let app = app_with(
+        &w,
         &["workspace.manage", "batch.record", "recipe.view"],
-    );
-    let state = state_with(
-        &w.pool,
-        Redis::disabled(),
-        auth,
-        config("postgres://unused"),
+        &[],
     )
     .await;
-    let app = api::build(state, axum::Router::new());
     let path = format!("/v1/workspaces/{}/alert-rules", w.ws);
     let create = |escalation: Value| {
         let body = json!({"name": "Too warm",
@@ -709,20 +700,12 @@ async fn batch_row(w: &World) -> Uuid {
 #[sqlx::test(migrator = "db::MIGRATOR")]
 async fn a_shift_of_an_escalation_step_cannot_be_removed(pool: PgPool) {
     let w = world(pool).await;
-    let auth = Arc::new(FakeAuth::default());
-    auth.add(
-        w.user,
-        w.ws,
+    let app = app_with(
+        &w,
         &["workspace.manage", "batch.record", "recipe.view"],
-    );
-    let state = state_with(
-        &w.pool,
-        Redis::disabled(),
-        auth,
-        config("postgres://unused"),
+        &[],
     )
     .await;
-    let app = api::build(state, axum::Router::new());
     let shifts = format!("/v1/workspaces/{}/notification-shifts", w.ws);
     let rules = format!("/v1/workspaces/{}/alert-rules", w.ws);
     sqlx::query("UPDATE workspaces SET mode = 'business' WHERE id = $1")
@@ -798,20 +781,12 @@ async fn wait_for_lock_waiters(pool: &PgPool, n: i64) {
 #[sqlx::test(migrator = "db::MIGRATOR")]
 async fn a_rule_save_and_a_shift_save_do_not_deadlock(pool: PgPool) {
     let w = world(pool).await;
-    let auth = Arc::new(FakeAuth::default());
-    auth.add(
-        w.user,
-        w.ws,
+    let app = app_with(
+        &w,
         &["workspace.manage", "batch.record", "recipe.view"],
-    );
-    let state = state_with(
-        &w.pool,
-        Redis::disabled(),
-        auth,
-        config("postgres://unused"),
+        &[],
     )
     .await;
-    let app = api::build(state, axum::Router::new());
     let shifts = format!("/v1/workspaces/{}/notification-shifts", w.ws);
     let rules = format!("/v1/workspaces/{}/alert-rules", w.ws);
     sqlx::query("UPDATE workspaces SET mode = 'business' WHERE id = $1")
