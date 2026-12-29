@@ -77,7 +77,7 @@ Expected results:
 
 ## Vercel retirement
 
-Vercel is not used for the GRISTORA marketing website. Do not create a replacement Vercel project, add Vercel environment variables, or rely on `VERCEL_URL` for canonical metadata.
+Vercel is not used for the GRISTORA marketing website. The owner disconnected the Vercel GitHub app on 29 December 2026. Do not create a replacement Vercel project, reconnect that app, add Vercel environment variables, or rely on `VERCEL_URL` for canonical metadata.
 
 ## Launch and SEO checks
 

@@ -9,8 +9,8 @@
 | ID | Decision | Required owner/evidence | Safe interim behavior | Blocks |
 |---|---|---|---|---|
 | LCH-01 | Customer-facing app URL, sign-in and registration route | Product owner supplies tested public URLs and confirms onboarding is open | Keep discovery CTAs; no sign-in/signup promise | Conversion CTA |
-| LCH-02 | Production domain and canonical origin | Domain owner confirms DNS, TLS, redirects, ownership and preferred host | Keep GitHub Pages/Vercel preview explicitly non-production | Canonical/sitemap/public release |
-| LCH-03 | Hosting target and deployment plan | Owner confirms Vercel quota/plan or alternative and rollback | Keep current preview; batch deployments; do not change Vercel settings | Production deployment |
+| LCH-02 | Production domain and canonical origin | Domain owner confirms DNS, TLS, redirects, ownership and preferred host | Keep GitHub Pages and Cloudflare Pages branch previews explicitly non-production | Canonical/sitemap/public release |
+| LCH-03 | Hosting target and deployment plan | Owner confirms Cloudflare Pages production launch and rollback | Use Cloudflare Pages previews; do not reconnect Vercel | Production deployment |
 | LCH-04 | Pricing, free tier, trial, packages and limits | Commercial/product owner approves exact terms, billing cadence, limits, tax and cancellation | No pricing page, free-trial or “start free” claim | Commercial conversion |
 | LCH-05 | Analytics and conversion events | Privacy owner approves provider, purposes, retention, region, consent and event taxonomy | No analytics/tracking scripts | Measurement |
 | LCH-06 | Forms, contact/demo or waitlist | Owner confirms business process, inbox/CRM destination, privacy notice and response SLA | No dead forms or invented demo/waitlist | Lead capture |

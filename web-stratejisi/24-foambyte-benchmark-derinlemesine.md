@@ -2,7 +2,7 @@
 
 **Work package:** WP-13  
 **Tarih:** 15 Kasım 2026  
-**Durum:** Benchmark ve ilk uygulama dalgaları tamamlandı; statik QA otomasyonu çalışıyor; gerçek tarayıcı QA ve Vercel Preview bekliyor.  
+**Durum:** Benchmark ve ilk uygulama dalgaları tamamlandı; statik QA otomasyonu çalışıyor; gerçek tarayıcı QA ve Cloudflare Pages önizlemesi bekliyor.
 **Kapsam:** Demleme pazarlama sitesi ile FoamByte kamuya açık pazarlama sayfaları. Ürün uygulaması, API, iOS ve ürün geliştirme kapsam dışıdır.  
 **Karar zemini:** Homebrewers + Professional Breweries; teknik konumlandırma; ABD/İngiltere önceliği; İngilizce; self-service öncelikli.
 
@@ -138,7 +138,7 @@ FoamByte'ın görsel avantajı yalnız estetik değil, **ürünün nasıl çalı
 - Calculator/technical article: birim, formül girdisi ve örnek çıktı görselleştirmesi; yalnız doğrulama sonrası.
 - Her görselin amacı belirli bir bilgiyi açıklamak olmalı; dekoratif stok görsel doldurma yapılmamalı.
 
-**Görsel QA açık:** 1440, 1024, 768, 390 ve 320 px ekranlarında gerçek render görülmeden tipografi, spacing, crop, contrast, menu ve overflow sonucu verilmemeli. Vercel erişimi açıldığında ayrı QA kaydı oluşturulmalı.
+**Görsel QA açık:** 1440, 1024, 768, 390 ve 320 px ekranlarında gerçek render görülmeden tipografi, spacing, crop, contrast, menu ve overflow sonucu verilmemeli. Cloudflare Pages önizlemesi açıldığında ayrı QA kaydı oluşturulmalı.
 
 ## 7. Önceliklendirilmiş iyileştirme backlog'u
 
@@ -155,7 +155,7 @@ FoamByte'ın görsel avantajı yalnız estetik değil, **ürünün nasıl çalı
 | FB-09 | Learn topic hub ve ilk teknik rehberler | P1 | WP-10 evidence register |
 | FB-10 | Calculators hub ve araçlar | HOLD | WP-09 formül doğrulama + public-use approval |
 | FB-11 | Orijinal görsel varlıkların eklenmesi | Kısmen tamamlandı | On bir özgün public SVG + inline homepage hero; gerçek fotoğraf ve ürün ekranı ayrı onay bekliyor |
-| FB-12 | Otomatik QA ve ilk screenshot incelemesi tamamlandı; kapsamlı manuel review bekliyor | P0 launch gate | 40 Playwright testi başarılı; 23 screenshot üretildi ve ilk tasarım incelemesi yapıldı. Keyboard/focus, screen-reader, contrast, 200% zoom ve Vercel görsel doğrulaması açık |
+| FB-12 | Otomatik QA ve ilk screenshot incelemesi tamamlandı; kapsamlı manuel review bekliyor | P0 launch gate | 40 Playwright testi başarılı; 23 screenshot üretildi ve ilk tasarım incelemesi yapıldı. Keyboard/focus, screen-reader, contrast, 200% zoom ve Cloudflare Pages görsel doğrulaması açık |
 | FB-13 | Kısmen tamamlandı | Statik route/SEO/accessibility smoke checks ve Playwright browser smoke tests CI'da. Screen-reader, contrast, keyboard focus, zoom ve manuel erişilebilirlik QA ayrıca gerekli |
 
 ## 7A. Uygulama durumu — 15 Kasım 2026
@@ -176,7 +176,7 @@ FoamByte'ın görsel avantajı yalnız estetik değil, **ürünün nasıl çalı
 | FB-12 | Otomatik tarayıcı QA eklendi; manuel görsel QA bekliyor | Playwright Chromium testleri 1440/1024/768/390/320 px için eklendi; screenshot artefact'ları CI'da saklanacak. İnsan görsel incelemesi ayrıca gerekli. |
 | FB-13 | Kısmen tamamlandı | Statik route/sitemap/link/metadata/JSON-LD, temel accessibility smoke checks ve Playwright browser smoke testleri CI'a eklendi. Screen-reader, kontrast, focus görünümü, zoom ve manuel keyboard QA ayrıca gerekli. |
 
-GitHub Pages geçici preview olarak yayınlanıyor: https://oguzbay-del.github.io/brewery/. GitHub Actions run #77 ve Pages deployment run #28 başarılı. Bu başarı gerçek tarayıcı görsel QA yerine geçmez. Vercel Preview yeniden kullanılabilir olduğunda ayrı QA kaydı tamamlanmadan public release kapatılmaz.
+GitHub Pages geçici preview olarak yayınlanıyor: https://oguzbay-del.github.io/brewery/. GitHub Actions run #77 ve Pages deployment run #28 başarılı. Bu başarı gerçek tarayıcı görsel QA yerine geçmez. Cloudflare Pages önizlemesinde ayrı QA kaydı tamamlanmadan public release kapatılmaz.
 
 ## 8. Ölçülebilir kabul kriterleri
 
@@ -195,12 +195,12 @@ GitHub Pages geçici preview olarak yayınlanıyor: https://oguzbay-del.github.i
 2. Home ve Business sayfaları için WP-07 wireframe'i bu benchmark kararlarına göre güncelle.
 3. Her iki sayfanın içerik taslağını WP-10 evidence register'a bağla.
 4. İçerik ve claim review tamamlandıktan sonra ayrı bir uygulama PR'ı aç.
-5. Vercel Preview ve tarayıcı erişimi geldiğinde gerçek responsive/design QA yap.
+5. Cloudflare Pages önizlemesi ve tarayıcı erişimi geldiğinde gerçek responsive/design QA yap.
 6. Hesaplayıcılar, pricing ve gerçek ürün CTA'larını yalnız ilgili onay kapıları geçildikten sonra ekle.
 
 ## 10. Değişiklik ve yayın sınırı
 
-Bu doküman strateji/benchmark çıktısıdır. Kullanıcı 15 Kasım 2026'da marketing-site uygulamasına açıkça devam etme onayı verdi. Ürün app/API değişikliği, calculator launch, fotoğraf satın alma/üretme, analytics ve production deployment bu onayın dışındadır. Vercel Preview ve gerçek tarayıcı QA, Vercel yeniden kullanılabilir olduğunda tamamlanacak release gate olarak kalır.
+Bu doküman strateji/benchmark çıktısıdır. Kullanıcı 15 Kasım 2026'da marketing-site uygulamasına açıkça devam etme onayı verdi. Ürün app/API değişikliği, calculator launch, fotoğraf satın alma/üretme, analytics ve production deployment bu onayın dışındadır. Cloudflare Pages önizlemesi ve gerçek tarayıcı QA release gate olarak kalır.
 
 
 ## 7B. Responsive browser QA automation — 15 Kasım 2026

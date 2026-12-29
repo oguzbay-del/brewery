@@ -24,7 +24,7 @@ FoamByte'ın güncel pazarlama sitesi özellikle ürün kabiliyetlerini somutla�
 | `/features/` | Özellik kataloğu | Merkezi veri kaynağından üretilen katalog | Kullanıcı problemi ve kanıt yerine kabiliyet listesi olma riski |
 | `/features/[slug]/` | 16 özellik alanı için detay route yapısı | Bilgi mimarisi geniş; roadmap stage bilgileri mevcut | Her iddia için ürün planı eşleştirmesi ve daha tutarlı kanıt/sınırlama anlatımı gerekli |
 | `/404` | Özel 404 route mevcut | Temel hata sayfası | Canlı yönlendirme ve bulunamayan URL testi gerekli |
-| `/sitemap.xml` | Astro endpoint mevcut | Site haritası dinamik üretilebiliyor | Vercel production/preview çıktısı ve canonical URL eşleşmesi HTTP üzerinden doğrulanmalı |
+| `/sitemap.xml` | Astro endpoint mevcut | Site haritası dinamik üretilebiliyor | Cloudflare Pages production/preview çıktısı ve canonical URL eşleşmesi HTTP üzerinden doğrulanmalı |
 | `/robots.txt` | Astro endpoint mevcut | Ortama göre üretim yaklaşımı | Preview ve production kuralları canlı kontrol edilmeli |
 | Global navigation | Desktop nav + native `details/summary` mobile menu | Basit, JS bağımlılığı düşük, skip link mevcut | Gerçek mobil cihazda açılma/kapanma, focus ve menü kullanılabilirliği QA bekliyor |
 | SEO metadata | Canonical, OG, Twitter, WebSite/WebPage JSON-LD | Temel teknik SEO temeli var | Her yeni sayfa için benzersiz metadata, breadcrumb ve schema uygunluğu kontrol edilmeli |
@@ -139,7 +139,7 @@ FoamByte'ın güncel pazarlama sitesi özellikle ürün kabiliyetlerini somutla�
 
 ## 7. Açık doğrulamalar ve sonraki işler
 
-- [ ] Vercel Preview ve production sayfalarını gerçek tarayıcıda 1440px, tablet ve 390px viewport'larda incele.
+- [ ] Cloudflare Pages önizlemesi ve production sayfalarını gerçek tarayıcıda 1440px, tablet ve 390px viewport'larda incele.
 - [ ] Sitemap, robots.txt, canonical ve 404 yanıtlarını HTTP üzerinden doğrula.
 - [ ] Tüm route'lar, dahili linkler ve CTA hedeflerini otomatik kontrol et.
 - [ ] Her özellik iddiasını `plan/demleme-plani.md` ile satır bazında eşleştir.
