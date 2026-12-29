@@ -920,16 +920,21 @@ pub struct IonBalance {
     pub class: BalanceClass,
 }
 
-/// Ion balance of a water report (§5.2). All-zero input yields NaN (the reference raises;
-/// error type: T1.16).
-#[must_use]
-pub fn ion_balance(w: &Ions) -> IonBalance {
+/// Ion balance of a water report (§5.2). Errors when the sum of all ions is zero (the
+/// reference raises too).
+pub fn ion_balance(w: &Ions) -> Result<IonBalance> {
     let c = w.ca_ppm / EQW_CA + w.mg_ppm / EQW_MG + w.na_ppm / EQW_NA + w.k_ppm / EQW_K;
     let a = w.so4_ppm / EQW_SO4
         + w.cl_ppm / EQW_CL
         + w.hco3_ppm / EQW_HCO3
         + w.co3_ppm / EQW_CO3
         + w.no3_ppm / EQW_NO3;
+    if c + a == 0.0 {
+        return Err(Error::invalid(
+            "ions",
+            "the sum of all ions must not be zero",
+        ));
+    }
     let b = 100.0 * (c - a) / (c + a);
     let class = if b.abs() <= 5.0 + 1e-9 {
         BalanceClass::Good
@@ -938,12 +943,12 @@ pub fn ion_balance(w: &Ions) -> IonBalance {
     } else {
         BalanceClass::Check
     };
-    IonBalance {
+    Ok(IonBalance {
         cations_meq_l: c,
         anions_meq_l: a,
         balance_pct: b,
         class,
-    }
+    })
 }
 
 /// Total hardness as mg/L `CaCO₃` (§5.3): `Ca·50.04/20.039 + Mg·50.04/12.153`.
@@ -1056,6 +1061,11 @@ pub fn fruit(kg: f64, density_kg_per_l: f64, sediment: f64) -> Result<FruitVolum
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn ion_balance_refuses_a_zero_total() {
+        assert!(ion_balance(&Ions::default()).is_err());
+    }
 
     #[test]
     fn forecast_reports_the_fitted_amplitude() {

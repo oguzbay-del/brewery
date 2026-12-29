@@ -37,7 +37,9 @@ async fn batch(w: &World, version: &Value) -> Uuid {
 /// A Business workspace with two batches and the vessels `FV1` and `FV2`.
 async fn plan_world(pool: &PgPool) -> (World, [Uuid; 2], [Uuid; 2]) {
     let w = world(pool).await;
-    sqlx::query("UPDATE workspaces SET mode = 'business' WHERE id = $1")
+    // `plan` takes its days from the UTC date. The workspace uses the same zone, else the test
+    // fails in the hours when the two dates differ.
+    sqlx::query("UPDATE workspaces SET mode = 'business', time_zone = 'UTC' WHERE id = $1")
         .bind(w.ws)
         .execute(pool)
         .await
