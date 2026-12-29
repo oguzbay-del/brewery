@@ -52,10 +52,12 @@ struct PhoneStateContent: Equatable, Sendable {
     }
 }
 
-/// Compact full-height state presentation for phone features. It uses no feature service or business rule.
+/// Compact state presentation for phone features. It uses no feature service or business rule.
+/// `fillsHeight` keeps the full-height frame on a screen. A list row sets it to false so the row grows with the text.
 struct PhoneStateView: View {
     let content: PhoneStateContent
     let action: (() -> Void)?
+    var fillsHeight = true
 
     var body: some View {
         VStack(spacing: DemlemeMetric.space3) {
@@ -88,7 +90,8 @@ struct PhoneStateView: View {
             }
         }
         .padding(DemlemeMetric.space4)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .frame(maxWidth: .infinity, maxHeight: fillsHeight ? .infinity : nil)
+        .fixedSize(horizontal: false, vertical: !fillsHeight)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(content.accessibilityIdentifier)
     }
