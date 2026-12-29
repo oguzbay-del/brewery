@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, type TestInfo } from '@playwright/test';
 import { collectGeometryFindings } from './visual/geometry';
+import { extraPrimaryActions } from './visual/primary-actions';
 
 // Shared browser proof of the UIQ specs: the whole API is a stub, and one call checks a screen.
 
@@ -35,7 +36,7 @@ export async function stubApi(page: Page, locale: string, answers: Record<string
   });
 }
 
-/** Geometry, axe and 44 px tap targets. Soft checks, so one run reports every defect. */
+/** Geometry, axe, 44 px tap targets and one primary action. Soft checks, so one run reports every defect. */
 export async function prove(page: Page, testInfo: TestInfo, name: string) {
   // React Aria keeps visually hidden controls (a native select for form autofill, a dismiss
   // button in a modal). The geometry collector reads them as visible controls, so take them
@@ -62,11 +63,13 @@ export async function prove(page: Page, testInfo: TestInfo, name: string) {
         return [`${element.tagName} ${target.textContent?.trim() ?? ''} ${box.height}px`];
       }),
     );
+  const primaries = await extraPrimaryActions(page);
   const path = testInfo.outputPath(`${name}.png`);
   await page.screenshot({ path, fullPage: true, animations: 'disabled' });
   await testInfo.attach(`${name}.png`, { path, contentType: 'image/png' });
   expect.soft(geometry.findings, `${name} geometry`).toEqual([]);
   expect.soft(axe.violations, `${name} axe`).toEqual([]);
   expect.soft(lowTargets, `${name} tap targets`).toEqual([]);
+  expect.soft(primaries, `${name} one primary action`).toEqual([]);
   await expect.soft(page.getByRole('main'), `${name} main landmark`).toHaveCount(1);
 }

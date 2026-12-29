@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
-import { collectGeometryFindings } from './visual/geometry';
+import { collectGeometryFindings } from './screen-geometry';
 
 const workspaceId = '12345678-1234-4234-8234-123456789abc';
 const batchId = '0192f1c0-7a3b-7000-8000-000000000011';
