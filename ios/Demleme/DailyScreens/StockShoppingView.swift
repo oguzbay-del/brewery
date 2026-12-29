@@ -145,7 +145,7 @@ struct StockShoppingView: View {
                 .contextMenu {
                     receiveButton(ingredientID: row.ingredientID, name: row.name, unit: row.unit)
                 }
-                .accessibilityElement(children: .combine)
+                // No `.combine` here: the row stays a switch for VoiceOver.
                 .accessibilityLabel(UpliftAccessibility.shoppingName(
                     name: row.name,
                     amount: Self.amount(row.quantity, row.unit),
