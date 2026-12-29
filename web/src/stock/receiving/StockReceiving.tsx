@@ -554,7 +554,7 @@ function CountForm({
           onWorkspaceStale={onWorkspaceStale}
         />
         <Button
-          variant="primary"
+          variant="secondary"
           type="submit"
           isDisabled={!canWrite || submitBlocked(state) || !selectedLot}
         >

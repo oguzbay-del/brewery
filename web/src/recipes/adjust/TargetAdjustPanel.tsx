@@ -237,7 +237,7 @@ export function TargetAdjustPanel({ workspaceId, versionId, onSaved }: TargetAdj
           />
         </I18nProvider>
         <div>
-          <Button type="submit" isDisabled={busy !== null}>
+          <Button variant="secondary" type="submit" isDisabled={busy !== null}>
             {busy === 'preview' ? text.previewing : text.preview}
           </Button>
         </div>
@@ -289,7 +289,7 @@ export function TargetAdjustPanel({ workspaceId, versionId, onSaved }: TargetAdj
           <DataTable aria-label={text.table} columns={columns} rows={rows} />
           {isDraft ? (
             <div>
-              <Button variant="primary" onPress={save} isDisabled={busy !== null}>
+              <Button variant="secondary" onPress={save} isDisabled={busy !== null}>
                 {busy === 'save' ? text.saving : text.save}
               </Button>
             </div>

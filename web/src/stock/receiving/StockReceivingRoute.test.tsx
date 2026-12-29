@@ -129,6 +129,7 @@ it('shows the loading state, then the receipt and count forms', async () => {
   expect(
     screen.getByText('ui.stock_receiving.current_stock(quantity=12.5 unit=kg)'),
   ).toBeInTheDocument();
+  expect(document.querySelectorAll('[data-variant="primary"]')).toHaveLength(1);
 });
 
 it('sends the receipt body and shows the result with the negative stock warning', async () => {

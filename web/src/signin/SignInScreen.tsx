@@ -132,7 +132,7 @@ function SignInMethods({ strings }: SignInMethodsProps) {
           onChange={(event) => setToken(event.currentTarget.value)}
           disabled={linkState.kind === 'pending'}
         />
-        <Button variant="primary" type="submit" isDisabled={linkState.kind === 'pending'}>
+        <Button variant="secondary" type="submit" isDisabled={linkState.kind === 'pending'}>
           {linkState.kind === 'pending' ? strings.linkPending : strings.linkSubmit}
         </Button>
       </Form>
@@ -258,7 +258,7 @@ export default function SignInScreen({ token = null, providerError = null }: Sig
           tone="success"
           title={strings.verified}
           action={
-            <Button variant="secondary" type="button" onClick={() => continueAfterSignIn()}>
+            <Button variant="primary" type="button" onClick={() => continueAfterSignIn()}>
               {strings.continue}
             </Button>
           }

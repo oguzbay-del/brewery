@@ -308,7 +308,7 @@ function E47RouteContent({ workspaceId, versionId }: E47RouteProps) {
             <p role="status">{text.targetNotReached}</p>
           )}
           {scaled && current?.version.status === 'draft' && (
-            <Button onPress={onApply} isDisabled={isApplying}>
+            <Button variant="secondary" onPress={onApply} isDisabled={isApplying}>
               {text.apply}
             </Button>
           )}
