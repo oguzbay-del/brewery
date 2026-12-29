@@ -232,3 +232,32 @@
   min-inline-size: 0;
   max-inline-size: 100%;
 }
+
+/* One grouped list: the rows share a card and a separator. */
+.batches__list {
+  border: 1px solid var(--sep);
+  border-radius: var(--radius-md);
+  background: var(--card);
+}
+
+.batches__list li + li {
+  border-block-start: 1px solid var(--sep);
+}
+
+.batches__list li button {
+  border: 0;
+  border-radius: 0;
+  background: none;
+  padding: var(--space-3);
+}
+
+.batches__code {
+  color: var(--label2);
+  font-variant-numeric: tabular-nums;
+}
+
+.batches__stage {
+  margin-inline-start: auto;
+  color: var(--label2);
+  font-size: var(--t-footnote-size);
+}

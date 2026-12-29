@@ -46,8 +46,12 @@ for (const { label, width, height } of viewports) {
       await page.goto(`/#${path}`);
       const main = page.getByRole('main');
       await expect(main.getByRole('heading', { level: 1, name: title })).toBeVisible();
-      if (path === '/batches' || path === '/containers') {
+      if (path === '/containers') {
         await expect(main.getByRole('status')).toHaveCount(0);
+      }
+      // The empty batch list is itself a status, so wait for the loaded state.
+      if (path === '/batches') {
+        await expect(main.getByTestId('batch-list-screen')).toHaveAttribute('data-state', 'ready');
       }
       const nav = page.getByRole('navigation', { name: 'Main navigation' });
       await expect(nav).toHaveCount(width < 740 ? 0 : 1);
