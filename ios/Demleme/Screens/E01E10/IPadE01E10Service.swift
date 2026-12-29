@@ -456,7 +456,7 @@ private extension LiveIPadE01E10Service {
         title: String,
         objects: [[String: Any]]
     ) throws -> IPadScreenSection {
-        let records = objects.compactMap { IPadScreenRecord($0) }
+        let records = objects.compactMap { IPadScreenRecord(IPadServerCode.named($0)) }
         return IPadScreenSection(title: title, records: records)
     }
 

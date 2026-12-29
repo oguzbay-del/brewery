@@ -287,16 +287,19 @@ private struct OperatorTankCard: View {
                         Text(tank.vessel)
                             .font(tank.batch.isEmpty ? .headline : .caption.weight(.semibold))
                             .foregroundStyle(DemlemeColor.hpInk2)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                     if !tank.batch.isEmpty {
                         Text(tank.batch)
                             .font(.headline)
                             .foregroundStyle(DemlemeColor.hpInk)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                     if !tank.stage.isEmpty {
                         Text(tank.stage)
                             .font(.subheadline)
                             .foregroundStyle(DemlemeColor.hpInk2)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                 }
                 Spacer(minLength: 0)
@@ -364,6 +367,7 @@ private struct OperatorReading: View {
             Text(field.label.localized())
                 .font(.caption)
                 .foregroundStyle(DemlemeColor.hpInk2)
+                .fixedSize(horizontal: false, vertical: true)
             HStack(alignment: .firstTextBaseline, spacing: 0) {
                 Text(field.value)
                     .font(.body.monospacedDigit().weight(.medium))
