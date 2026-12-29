@@ -126,7 +126,7 @@ struct IPadE29EquipmentWizardView: View {
                 guard let request = form.request else { return }
                 Task { await store.submit(request) }
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(.gristoraPrimary)
             .disabled(form.request == nil)
             .accessibilityIdentifier("e29.submit")
         }

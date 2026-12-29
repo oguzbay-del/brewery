@@ -198,6 +198,47 @@ describe('BatchListScreen', () => {
     );
   });
 
+  it('sorts from the first page and keeps the order for the next pages', async () => {
+    const batch = (id: string, name: string) => ({ id, name, code: id, stage: 'brewing' });
+    api.listBatches
+      .mockResolvedValueOnce({ items: [batch('b4', 'Newest')], next_cursor: 'new-2' })
+      .mockResolvedValueOnce({ items: [batch('b3', 'Newer')], next_cursor: 'new-3' })
+      .mockResolvedValueOnce({ items: [batch('b1', 'Oldest')], next_cursor: 'old-2' })
+      .mockResolvedValueOnce({ items: [batch('b2', 'Older')], next_cursor: null })
+      .mockResolvedValueOnce({ items: [batch('b4', 'Newest')], next_cursor: null });
+    const names = () => screen.getAllByRole('listitem').map((item) => item.textContent);
+    const request = (sort?: 'id', cursor?: string) => [
+      'ws-1',
+      { stage: undefined, q: undefined, ...(sort ? { sort } : {}), ...(cursor ? { cursor } : {}) },
+      expect.any(AbortSignal),
+    ];
+    render(<BatchListScreen workspaceId="ws-1" />);
+    const sort = screen.getByRole('combobox', { name: 'Sort' });
+    expect(sort).toHaveDisplayValue('Newest first');
+    fireEvent.click(await screen.findByRole('button', { name: 'Load more' }));
+    await screen.findByText('Newer');
+    expect(names()).toEqual([expect.stringContaining('Newest'), expect.stringContaining('Newer')]);
+
+    fireEvent.change(sort, { target: { value: 'id' } });
+    expect(screen.getByRole('status')).toHaveTextContent('Loading batches.');
+    await screen.findByText('Oldest');
+    expect(names()).toEqual([expect.stringContaining('Oldest')]);
+    fireEvent.click(screen.getByRole('button', { name: 'Load more' }));
+    await screen.findByText('Older');
+    expect(names()).toEqual([expect.stringContaining('Oldest'), expect.stringContaining('Older')]);
+
+    fireEvent.change(sort, { target: { value: '-id' } });
+    await screen.findByText('Newest');
+    expect(names()).toEqual([expect.stringContaining('Newest')]);
+    expect(api.listBatches.mock.calls).toEqual([
+      request(),
+      request(undefined, 'new-2'),
+      request('id'),
+      request('id', 'old-2'),
+      request(),
+    ]);
+  });
+
   it('opens and closes batch summary', async () => {
     api.listBatches.mockResolvedValue({
       items: [{ id: 'batch-1', name: 'House IPA', code: 'B-0001', stage: 'brewing' }],

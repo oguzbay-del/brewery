@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import {
   NEW_ALTERNATIVE_RECIPE_HASH,
@@ -6,6 +6,7 @@ import {
   SEARCH_HASH,
   STYLE_GUIDE_COMPARE_HASH,
 } from '../shell/screenLinks';
+import { PrimaryActionProvider } from '../shell/PrimaryAction';
 import RecipesRoute from './RecipesRoute';
 
 const api = vi.hoisted(() => ({
@@ -98,6 +99,31 @@ it('shows the heading and a loading state, then the recipes with the route links
   expect(screen.getByRole('combobox', { name: 'ui.recipe_list.folder' })).toBeInTheDocument();
   expect(await screen.findByRole('option', { name: 'Farmhouse' })).toBeInTheDocument();
   expect(screen.getByRole('option', { name: 'Summer' })).toBeInTheDocument();
+});
+
+it('gives "New recipe" to the top bar and keeps the other links on the page', async () => {
+  api.listRecipes.mockResolvedValue({ items: [], next_cursor: null });
+  const slot = document.createElement('div');
+  document.body.append(slot);
+  render(
+    <PrimaryActionProvider slot={slot}>
+      <main>
+        <RecipesRoute />
+      </main>
+    </PrimaryActionProvider>,
+  );
+  await screen.findByText('ui.recipe_list.empty');
+
+  const link = screen.getByRole('link', { name: 'ui.recipe_wizard.title' });
+  expect(slot).toContainElement(link);
+  expect(link).toHaveAttribute('data-variant', 'primary');
+  const page = within(screen.getByRole('main'));
+  expect(page.getAllByRole('link').map((item) => item.textContent)).toEqual([
+    'ui.alternative_recipe.title',
+    'ui.search.title',
+    'ui.style_comparison.title',
+  ]);
+  slot.remove();
 });
 
 it('opens the selected recipe on the reader route', async () => {

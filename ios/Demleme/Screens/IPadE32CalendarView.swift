@@ -13,23 +13,25 @@ struct IPadE32CalendarView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: DemlemeMetric.space4) {
             Text(IPadText.state("calendar"))
                 .font(.title2.weight(.semibold))
+                .foregroundStyle(DemlemeColor.label)
             planBar
             Divider()
             content
         }
-        .padding()
+        .padding(DemlemeMetric.space4)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(DemlemeColor.bg)
         .task { await store.load() }
         .task(id: store.selectedRecipeID) { await store.loadRecipeVersionsIfNeeded() }
     }
 
     private var planBar: some View {
         ViewThatFits(in: .horizontal) {
-            HStack(alignment: .bottom, spacing: 12) { planControls }
-            VStack(alignment: .leading, spacing: 12) { planControls }
+            HStack(alignment: .bottom, spacing: DemlemeMetric.space3) { planControls }
+            VStack(alignment: .leading, spacing: DemlemeMetric.space3) { planControls }
         }
     }
 
@@ -59,7 +61,7 @@ struct IPadE32CalendarView: View {
         } label: {
             Text(IPadText.state("plan"))
         }
-        .buttonStyle(.borderedProminent)
+        .buttonStyle(.gristoraPrimary)
         .disabled(!store.canPlan)
     }
 
@@ -71,7 +73,6 @@ struct IPadE32CalendarView: View {
             }
         }
         .pickerStyle(.menu)
-        .frame(maxWidth: 360)
         .accessibilityIdentifier("e32.recipe_version.\(store.recipeVersionID)")
     }
 
@@ -82,7 +83,6 @@ struct IPadE32CalendarView: View {
             }
         }
         .pickerStyle(.menu)
-        .frame(maxWidth: 240)
         .accessibilityIdentifier("e32.recipe_version_choice.\(store.recipeVersionID)")
     }
 
@@ -105,7 +105,6 @@ struct IPadE32CalendarView: View {
         switch store.phase {
         case .idle, .loading:
             StateView(kind: .loading, title: UiText.text("daily.loading"))
-                .frame(maxWidth: .infinity, minHeight: 160)
         case let .ready(snapshot), let .planned(snapshot):
             sectionScroller(snapshot)
         case .failed:
@@ -120,7 +119,7 @@ struct IPadE32CalendarView: View {
 
     private func sectionScroller(_ snapshot: IPadScreenSnapshot) -> some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: 20) {
+            LazyVStack(alignment: .leading, spacing: DemlemeMetric.space5) {
                 ForEach(Array(snapshot.sections.enumerated()), id: \.offset) { _, section in
                     sectionView(section)
                 }
@@ -130,12 +129,12 @@ struct IPadE32CalendarView: View {
     }
 
     private func sectionView(_ section: IPadScreenSection) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: DemlemeMetric.space2) {
             Text(section.title)
                 .font(.headline)
             if section.records.isEmpty {
                 Text(IPadText.state("empty"))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(DemlemeColor.label2)
             } else {
                 ForEach(section.records, id: \.id) { record in
                     recordView(record)

@@ -3,6 +3,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppShell, type ShellLabels } from './AppShell';
+import { PrimaryAction } from './PrimaryAction';
 
 vi.mock('../i18n/locale', () => ({
   setLocale: vi.fn(),
@@ -153,5 +154,25 @@ describe('AppShell global search shortcut', () => {
   it('shows the shortcut in the search menu item', () => {
     renderShell();
     expect(screen.getByText('Ctrl+K')).toBeTruthy();
+  });
+});
+
+describe('AppShell primary action', () => {
+  afterEach(cleanup);
+
+  it('shows the action of the page in the top bar', () => {
+    render(
+      <AppShell labels={labels}>
+        <PrimaryAction href="#/recipes/new">New recipe</PrimaryAction>
+      </AppShell>,
+    );
+    const link = screen.getByRole('link', { name: 'New recipe' });
+    expect(screen.getByRole('banner')).toContainElement(link);
+    expect(screen.getByRole('main')).not.toContainElement(link);
+  });
+
+  it('shows nothing for a page without an action', () => {
+    renderShell();
+    expect(document.querySelector('.app-shell__primary')).toBeEmptyDOMElement();
   });
 });

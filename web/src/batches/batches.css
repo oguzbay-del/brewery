@@ -45,7 +45,7 @@
 }
 @container (min-width: 40rem) {
   .batches__header {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr));
   }
   .batches__header h1 {
     grid-column: 1 / -1;
