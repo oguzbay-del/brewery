@@ -25,6 +25,9 @@ const labels: ProductionBoardLabels =
         cleaningStatus: 'Kayıtlı yıkama durumu:',
         unknownStatus: 'Bilinmeyen',
         dataStale: (time) => `Veri eski · ${time}`,
+        day: (day) => `${day}. gün`,
+        due: (time) => `Zamanı ${time}`,
+        emptyTank: 'Boş',
         batchStages: {
           fermenting: 'Fermantasyon',
           conditioning: 'Dinlendirme',
@@ -49,6 +52,9 @@ const labels: ProductionBoardLabels =
         cleaningStatus: 'Recorded cleaning status:',
         unknownStatus: 'Unknown',
         dataStale: (time) => `Data is old · ${time}`,
+        day: (day) => `Day ${day}`,
+        due: (time) => `Due ${time}`,
+        emptyTank: 'Empty',
         batchStages: {
           fermenting: 'Fermenting',
           conditioning: 'Conditioning',

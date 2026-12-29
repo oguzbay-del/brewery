@@ -22,6 +22,9 @@ const labels: ProductionBoardLabels = {
   cleaningStatus: 'Recorded cleaning status:',
   unknownStatus: 'Unknown',
   dataStale: (time) => `Data is old · ${time}`,
+  day: (day) => `Day ${day}`,
+  due: (time) => `Due ${time}`,
+  emptyTank: 'Empty',
   batchStages: { brewing: 'Brewing' },
   cleaningStatuses: { clean: 'Clean' },
 };
@@ -55,6 +58,8 @@ describe('ProductionBoard', () => {
     expect(rows).toHaveLength(2);
     expect(within(rows[0]!.closest('li')!).getByText('Tank B')).toBeInTheDocument();
     expect(within(rows[0]!.closest('li')!).getByText('Cool')).toBeInTheDocument();
+    expect(within(rows[0]!.closest('li')!).getByText('Day 1')).toBeInTheDocument();
+    expect(screen.getByText('Empty')).toBeInTheDocument();
     expect(within(rows[1]!.closest('li')!).getByText('Tank A')).toBeInTheDocument();
     expect(screen.getAllByRole('heading', { level: 3 }).map((node) => node.textContent)).toEqual([
       'Brewing',
