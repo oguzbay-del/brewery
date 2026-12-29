@@ -175,20 +175,20 @@ struct IPadE27FermentationProfileDetailView: View {
                     Button(DeliveryText(key: "e27.save", fallback: "Save").localized()) {
                         Task { await save(detail) }
                     }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(.gristoraPrimary)
                     .accessibilityIdentifier("e27.action.save")
 
                     Button(DeliveryText(key: "e27.history", fallback: "History").localized()) {
                         showHistory = true
                     }
-                    .buttonStyle(.bordered)
+                    .buttonStyle(.gristoraSecondary)
                     .accessibilityIdentifier("e27.action.history")
                 }
 
                 if let saveError {
                     Text(saveError)
                         .font(.footnote)
-                        .foregroundStyle(.red)
+                        .foregroundStyle(DemlemeColor.red)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)

@@ -256,7 +256,7 @@ Pricing ve ticari kararlar beklemede: paket, trial, limit, para birimi, ödeme, 
 ## 8. Teknik uygulama ve mimari karar kapıları
 
 - Mevcut Astro + TypeScript statik site yapısı başlangıç noktasıdır; yeniden değerlendirme yapılmadan framework değiştirilmeyecek.
-- Vercel tercih edilen hosting; Hobby planın ticari kullanım sınırları nedeniyle ticari yayına geçiş öncesi uygun plan ve domain kararı alınmalı.
+- Barındırma Cloudflare Pages üzerindedir. Vercel kullanılmaz. Ticari yayın ve domain kararı sahip onayındadır.
 - Calculators için statik istemci hesaplaması mı, ortak hesap motoru/API mi kullanılacağı formül ve ürün mimarisi denetiminden sonra kararlaştırılmalı.
 - Blog/Learn içerik yönetimi için Markdown/MDX veya hafif CMS seçenekleri; içerik hacmi ve editör ihtiyacına göre değerlendirilmeli.
 - Gereksiz bağımlılık, büyük JS paketi ve üçüncü taraf izleyici eklenmemeli.
@@ -286,7 +286,7 @@ Pricing ve ticari kararlar beklemede: paket, trial, limit, para birimi, ödeme, 
 | WP-14 | İçerik ve calculator entegrasyonu | Onaylı içerik ve test edilmiş araçların sayfalara eklenmesi | WP-09–WP-13 |
 | WP-15 | Analitik, privacy ve dönüşüm | Consent uyumlu event planı, gerçek CTA hedefleri | WP-00, WP-12 |
 | WP-16 | QA ve yayın hazırlığı | Link/route, formül, responsive, erişilebilirlik, SEO, performans ve güvenlik testleri | WP-13–WP-15 |
-| WP-17 | Lansman ve izleme | Domain, uygun Vercel planı, Search Console, hata ve dönüşüm takibi | WP-16, ticari onay |
+| WP-17 | Lansman ve izleme | Domain, Cloudflare Pages yayını, Search Console, hata ve dönüşüm takibi | WP-16, ticari onay |
 
 ### Her iş paketi için standart teslimat
 
@@ -334,7 +334,7 @@ Model seçimi işin risk ve karmaşıklığına göre yapılacak; her görevde e
 - PR öncesi Astro/TypeScript check, static build ve ilgili testler çalışacak.
 - Preview deploy ve değişen sayfaların doğrulaması beklenecek.
 - Kullanıcının belirttiği tercih gereği GitHub Auto-merge kullanılmayacak; merge manuel ve beklenen head SHA doğrulanarak yapılacak.
-- Merge sonrası main CI ve Vercel deployment kontrol edilecek.
+- Merge sonrası main CI ve Cloudflare Pages dağıtımı kontrol edilecek.
 - Browser QA yapılmadıysa yapılmış gibi raporlanmayacak.
 - Fotoğraf, domain, pricing, signup, waitlist ve ticari plan gibi kullanıcı girdisi gereken kararlar varsayılmayacak.
 
@@ -474,7 +474,7 @@ Bir sayfa “tamamlandı” sayılmadan önce:
 - İlk devam adımında tüm siteyi tek seferde kodlamaya girişilmez. Önce mevcut repo ve açık PR durumu kontrol edilir; sonra WP-00'dan itibaren küçük, doğrulanabilir ve bağımsız işlere ayrılarak ilerlenir.
 - Her oturum sonunda plan ve OTURUM.md güncellenir: son tamamlanan iş, commit/PR, doğrulama, engeller ve tek net sonraki adım.
 - Kullanıcıya aynı bağlam tekrar tekrar sorulmaz; yalnızca gerçekten yeni ve zorunlu bir karar eksikse tek net soru sorulur.
-- GitHub Auto-merge kullanılmaz. Manuel merge öncesi CI, Vercel Preview, mergeability ve beklenen head SHA doğrulanır.
+- GitHub Auto-merge kullanılmaz. Manuel merge öncesi CI, Cloudflare Pages önizlemesi, mergeability ve beklenen head SHA doğrulanır.
 
 ## 22. Tasarım ve uygulama iş paketlerine eklenen görevler
 Mevcut WP-00—WP-17 iş paketleri bu yeni standarda göre genişletilir:

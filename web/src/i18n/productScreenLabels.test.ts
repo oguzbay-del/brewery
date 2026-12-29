@@ -14,6 +14,7 @@ import {
   lotTraceabilityLabels,
   mashScreenLabels,
   paperTransferLabels,
+  productionBoardLabels,
   sharedDeviceSwitchLabels,
   styleComparisonLabels,
 } from './productScreenLabels';
@@ -82,6 +83,18 @@ describe('product screen labels', () => {
     expect(labels.recipeValue('og', { og_sg: 1.05 } as never)).toBe(og);
     expect(labels.range('og', { og_min_sg: 1.045, og_max_sg: 1.06 } as never)).toBe(ogRange);
     expect(labels.range('abv', { abv_min_pct: 4.5, abv_max_pct: 6.25 } as never)).toBe(abvRange);
+  });
+
+  it.each([
+    ['tr', 'SG 1,050', '19,5\u00a0°C', '-1\u00a0°C'],
+    ['en', 'SG 1.050', '19.5\u00a0°C', '-1\u00a0°C'],
+  ] as const)('formats the %s readings of the production board', (locale, sg, celsius, frost) => {
+    const labels = productionBoardLabels((key: TextKey, params = {}) =>
+      translate(key, locale, params),
+    );
+    expect(labels.gravity(1.05)).toBe(sg);
+    expect(labels.temperature(19.54)).toBe(celsius);
+    expect(labels.temperature(-1)).toBe(frost);
   });
 
   it.each(['tr', 'en'] as const)('builds the %s labels of the catalog screens', (locale) => {

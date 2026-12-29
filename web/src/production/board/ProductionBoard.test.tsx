@@ -22,6 +22,8 @@ const labels: ProductionBoardLabels = {
   cleaningStatus: 'Recorded cleaning status:',
   unknownStatus: 'Unknown',
   dataStale: (time) => `Data is old · ${time}`,
+  gravity: (sg) => `SG ${sg}`,
+  temperature: (celsius) => `${celsius} °C`,
   day: (day) => `Day ${day}`,
   due: (time) => `Due ${time}`,
   emptyTank: 'Empty',
@@ -117,6 +119,30 @@ describe('ProductionBoard', () => {
     expect(await screen.findByText('No vessels')).toBeInTheDocument();
     await act(async () => resolveOld(board));
     expect(screen.queryByText('Tank C')).not.toBeInTheDocument();
+  });
+
+  it('shows the last gravity and temperature, and nothing for an absent value', async () => {
+    const rows = [
+      { recipe_name: 'Both', last_gravity_sg: 1.012, last_temperature_c: 0 },
+      { recipe_name: 'Warm', last_gravity_sg: null, last_temperature_c: 19.5 },
+      { recipe_name: 'None', last_gravity_sg: null, last_temperature_c: null },
+      { recipe_name: 'Old server' },
+    ];
+    apiFetch.mockResolvedValue({
+      columns: [
+        { stage: 'brewing', batches: rows.map((row, i) => ({ ...ale, ...row, batch_id: `${i}` })) },
+      ],
+      unassigned_vessels: [],
+    });
+    render(<ProductionBoard workspaceId="ws" allowed labels={labels} />);
+    const card = async (name: string) => within((await screen.findByText(name)).closest('li')!);
+    expect((await card('Both')).getByText('SG 1.012')).toBeInTheDocument();
+    expect((await card('Both')).getByText('0 °C')).toBeInTheDocument();
+    expect((await card('Warm')).getByText('19.5 °C')).toBeInTheDocument();
+    for (const name of ['Warm', 'None', 'Old server'])
+      expect((await card(name)).queryByText(/SG/)).not.toBeInTheDocument();
+    for (const name of ['None', 'Old server'])
+      expect((await card(name)).queryByText(/°C/)).not.toBeInTheDocument();
   });
 
   it.each([

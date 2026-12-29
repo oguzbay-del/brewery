@@ -1,8 +1,10 @@
 # Grok Build coding agent (owner decision 2026-12-28).
 # Pickup starts one cloud agent for a ready issue with the single owner label assigned-grok.
-# The workflow does not push to main and does not merge. It launches the agent through the
-# Cloud Agents API. Secret: CURSOR_API_KEY, or GROK_API_KEY when the first name is unset.
-# Do not print the key. A missing key leaves ready issues unchanged. A failed launch is not retried.
+# The workflow does not push to main and does not merge. When GROK_AUTOMATION_WEBHOOK_URL
+# and GROK_AUTOMATION_WEBHOOK_KEY are set, pickup starts the agent through that webhook.
+# Otherwise it uses the Cloud Agents API. Secret: CURSOR_API_KEY, or GROK_API_KEY when the
+# first name is unset. Do not print a key. A missing key leaves ready issues unchanged.
+# A failed launch is not retried.
 name: grok-agent
 
 on:
@@ -62,6 +64,8 @@ jobs:
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           CURSOR_API_KEY: ${{ secrets.CURSOR_API_KEY }}
           GROK_API_KEY: ${{ secrets.GROK_API_KEY }}
+          GROK_AUTOMATION_WEBHOOK_URL: ${{ secrets.GROK_AUTOMATION_WEBHOOK_URL }}
+          GROK_AUTOMATION_WEBHOOK_KEY: ${{ secrets.GROK_AUTOMATION_WEBHOOK_KEY }}
           REQUESTED_ISSUE: ${{ github.event_name == 'workflow_dispatch' && inputs.issue || '' }}
         run: |
           set -euo pipefail

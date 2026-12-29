@@ -34,10 +34,28 @@
   border-radius: var(--radius-lg);
 }
 
+.e02__sections,
 .e02__draft {
   display: grid;
   gap: var(--space-4);
   min-inline-size: 0;
+}
+
+.e02__tab {
+  display: grid;
+  gap: var(--space-5);
+  min-inline-size: 0;
+}
+
+/* All tabs stay visible on a narrow screen: no hidden scroll area. */
+.e02__sections .kit-tab-list {
+  flex-wrap: wrap;
+  overflow-x: visible;
+}
+
+.e02__hint {
+  margin: 0;
+  color: var(--label2);
 }
 
 .e02__no-draft {
@@ -53,26 +71,9 @@
 }
 
 .e02__no-draft button,
-.e02__retry button {
+.e02__retry button,
+.e02__publish button {
   min-block-size: var(--tap-min);
-  padding-inline: var(--space-4);
-  border: 1px solid var(--sep);
-  border-radius: var(--radius-sm);
-  background: var(--fill2);
-  color: var(--label);
-  font: inherit;
-  cursor: pointer;
-}
-
-.e02__no-draft button:disabled {
-  cursor: not-allowed;
-  opacity: 0.6;
-}
-
-.e02__no-draft button:focus-visible,
-.e02__retry button:focus-visible {
-  outline: var(--focus-ring-width) solid var(--blue);
-  outline-offset: var(--focus-ring-offset);
 }
 
 .e02__calculation {
@@ -134,27 +135,6 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
-}
-
-.e02__publish button {
-  min-block-size: var(--tap-min);
-  padding-inline: var(--space-4);
-  border: 1px solid var(--sep);
-  border-radius: var(--radius-sm);
-  background: var(--fill2);
-  color: var(--label);
-  font: inherit;
-  cursor: pointer;
-}
-
-.e02__publish button:disabled {
-  cursor: not-allowed;
-  opacity: 0.6;
-}
-
-.e02__publish button:focus-visible {
-  outline: var(--focus-ring-width) solid var(--blue);
-  outline-offset: var(--focus-ring-offset);
 }
 
 .e02__style-list {
