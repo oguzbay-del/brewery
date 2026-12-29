@@ -359,7 +359,11 @@ export function BrewDayScreen({
                 <List ordered>
                   {readyPage.steps.map((step) => {
                     return (
-                      <ListItem key={step.id} data-status={step.status}>
+                      <ListItem
+                        key={step.id}
+                        data-status={step.status}
+                        aria-current={step.id === focusedStep?.id ? 'step' : undefined}
+                      >
                         <div className="brew-day__step">
                           <div className="brew-day__step-copy">
                             <span className="brew-day__step-name">{batchStepName(step)}</span>
