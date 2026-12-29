@@ -361,7 +361,7 @@ async fn rapt_and_brewfather_formats_and_unpaired_devices(pool: PgPool) {
         }
     };
     let (rapt_id, rapt_key) = make("rapt").await;
-    let (_, tilt_key) = make("tilt").await;
+    let (tilt_id, tilt_key) = make("tilt").await;
     let (status, _) = s
         .send(
             &format!("/v1/ingest/{rapt_key}"),
@@ -413,6 +413,14 @@ async fn rapt_and_brewfather_formats_and_unpaired_devices(pool: PgPool) {
             .await
             .unwrap();
     assert!(last.is_some());
+    // The Tilt reading sets the data time of its own device too.
+    let tilt_last: Option<chrono::DateTime<chrono::Utc>> =
+        sqlx::query_scalar("SELECT last_data_at FROM devices WHERE id = $1::uuid")
+            .bind(&tilt_id)
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+    assert!(tilt_last.is_some(), "the Tilt device got no data time");
     s.finish().await;
 }
 
