@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, cleanup, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ModuleAccess } from '../modules/ModulesProvider';
 
@@ -17,6 +17,9 @@ vi.mock('../modules/ModulesProvider', async (importOriginal) => ({
 import { AppShell, type ShellLabels } from './AppShell';
 import { NavigationProfileStub, type NavigationProfile } from './NavigationProfile';
 import { ThemeProvider } from './ThemeProvider';
+import { navIcon } from './navIcons';
+import { NAV_GROUPS } from './navigation';
+import { NAV_GROUPS_STORAGE_KEY } from './useNavGroups';
 
 const labels: ShellLabels = {
   appName: 'Demleme',
@@ -75,6 +78,8 @@ function media(matches: Record<string, boolean>) {
 
 beforeEach(() => {
   window.localStorage.clear();
+  // The long production group starts closed; most tests read its links.
+  window.localStorage.setItem(NAV_GROUPS_STORAGE_KEY, '{"production":true}');
   window.location.hash = '#/';
   Object.defineProperty(window, 'matchMedia', {
     configurable: true,
@@ -184,5 +189,45 @@ describe('current entry', () => {
     });
     expect(nav().getByRole('link', { name: 'Tools' })).toHaveAttribute('aria-current', 'page');
     expect(nav().getByRole('link', { name: 'Settings' })).not.toHaveAttribute('aria-current');
+  });
+});
+
+describe('collapsible groups', () => {
+  const business: NavigationProfile = { mode: 'business', permissions: null };
+  const toggle = () => nav().getByRole('button', { name: 'Production' });
+
+  beforeEach(() => {
+    moduleState.access = BUSINESS_MODULES;
+    window.localStorage.removeItem(NAV_GROUPS_STORAGE_KEY);
+  });
+
+  it('keeps the production group closed until the user opens it, and remembers the choice', () => {
+    const first = renderShell(business);
+    expect(toggle()).toHaveAttribute('aria-expanded', 'false');
+    expect(nav().queryByRole('link', { name: 'Production board' })).toBeNull();
+    expect(nav().getByRole('link', { name: 'Recipes' })).toBeInTheDocument();
+
+    fireEvent.click(toggle());
+    expect(toggle()).toHaveAttribute('aria-expanded', 'true');
+    expect(nav().getByRole('link', { name: 'Production board' })).toBeInTheDocument();
+
+    first.unmount();
+    renderShell(business);
+    expect(toggle()).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('opens the group of the current screen and shows it in the header', () => {
+    window.location.hash = '#/production';
+    const { container } = renderShell(business);
+
+    expect(toggle()).toHaveAttribute('aria-expanded', 'true');
+    expect(container.querySelector('.app-shell__breadcrumb')).toHaveTextContent(
+      'Production › Production board',
+    );
+  });
+
+  it('has an icon for each sidebar entry', () => {
+    const missing = NAV_GROUPS.flatMap((group) => group.entries).filter((entry) => !navIcon(entry));
+    expect(missing).toEqual([]);
   });
 });

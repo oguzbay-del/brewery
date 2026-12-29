@@ -66,6 +66,7 @@ describe('app shell', () => {
 
   it('supports keyboard theme selection and persistence', async () => {
     renderShell();
+    fireEvent.click(screen.getByRole('button', { name: 'Profile and preferences' }));
     const control = screen.getByRole('button', { name: /Theme$/ });
     control.focus();
     expect(control).toHaveFocus();
@@ -81,6 +82,7 @@ describe('app shell', () => {
 
   it('maps high contrast to the existing token set', async () => {
     renderShell();
+    fireEvent.click(screen.getByRole('button', { name: 'Profile and preferences' }));
     fireEvent.click(screen.getByRole('button', { name: /Theme$/ }));
     fireEvent.click(screen.getByRole('option', { name: 'High contrast' }));
     await waitFor(() => expect(document.documentElement.dataset.theme).toBe('contrast'));

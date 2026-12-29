@@ -1,0 +1,40 @@
+import type { IconName } from '../kit/Icon/Icon';
+import type { AppRoute, NavEntry, ScreenRouteId } from './navigation';
+
+/** The sidebar icon of each entry (ADR-0021 table). */
+const ROUTE_ICONS: Record<AppRoute, IconName> = {
+  '/': 'home',
+  '/recipes': 'recipe',
+  '/batches': 'batch',
+  '/stock': 'stock',
+  '/containers': 'container',
+  '/settings': 'settings',
+};
+
+const SCREEN_ICONS: Partial<Record<ScreenRouteId, IconName>> = {
+  E09: 'production',
+  E09P: 'tank-plan',
+  E14: 'import',
+  E16: 'tools',
+  E19: 'today',
+  E20: 'approvals',
+  E22: 'cleaning',
+  E25: 'yeast',
+  E26: 'reports',
+  E26C: 'costs',
+  E27: 'fermentation-profile',
+  E32: 'calendar',
+  E36: 'search',
+  E39: 'tank-moves',
+  E45: 'tank-tour',
+  E52: 'ingredient',
+  E53: 'water',
+  E54: 'calibration',
+  E55: 'operator',
+  E56: 'layout',
+  E61: 'inbox',
+};
+
+export function navIcon(entry: NavEntry): IconName | undefined {
+  return entry.kind === 'route' ? ROUTE_ICONS[entry.route] : SCREEN_ICONS[entry.key];
+}
