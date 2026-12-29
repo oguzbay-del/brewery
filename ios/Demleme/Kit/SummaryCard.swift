@@ -10,10 +10,10 @@ struct SummaryCard: View {
     var badge: StatusBadge?
 
     /// Non-breaking space between a number and its unit.
-    static let unitSeparator = "\u{00A0}"
+    nonisolated static let unitSeparator = "\u{00A0}"
 
     /// Joins a figure and a unit with a non-breaking space. Empty unit returns the figure.
-    static func figure(_ value: String, unit: String) -> String {
+    nonisolated static func figure(_ value: String, unit: String) -> String {
         guard !unit.isEmpty else { return value }
         guard !value.isEmpty else { return unit }
         return value + unitSeparator + unit

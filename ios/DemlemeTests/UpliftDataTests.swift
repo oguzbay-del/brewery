@@ -2,6 +2,7 @@
 import Foundation
 import Testing
 
+@MainActor
 struct UpliftDataPresentationTests {
     @Test func tabularValueInsertsNonBreakingSpaceBeforeUnit() {
         #expect(TabularValue.display("14 gün") == "14\(SummaryCard.unitSeparator)gün")
