@@ -138,7 +138,17 @@ struct PhoneQuickBatchLink: View {
             )
         } label: {
             Label(PhoneMoreText.text("quick_batch_title"), systemImage: "play.circle")
+                .labelStyle(.titleAndIcon)
         }
+        .frame(minWidth: UpliftLabels.minTap, minHeight: UpliftLabels.minTap)
+        .accessibilityLabel(PhoneMoreText.text("quick_batch_start"))
+        .accessibilityHint(Self.startHint)
         .accessibilityIdentifier("shell.phone_quick_batch")
+    }
+
+    private static var startHint: String {
+        KatalogLocale.device == .tr
+            ? "Onaylı bir tariften hızlı parti formunu açar."
+            : "Opens the quick batch form for an approved recipe."
     }
 }

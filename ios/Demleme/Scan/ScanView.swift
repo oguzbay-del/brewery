@@ -72,6 +72,8 @@ struct ScanView: View {
             }
             if store.canBatch {
                 Button(UiText.text("scan.batch_title")) { batchMode = true }
+                    .buttonStyle(.gristoraSecondary)
+                    .frame(minHeight: UpliftLabels.minTap)
                     .accessibilityIdentifier("scan.batch_open")
             }
         }
@@ -87,11 +89,17 @@ struct ScanView: View {
             .frame(maxWidth: .infinity)
             .frame(minHeight: 200, maxHeight: .infinity)
         Spacer(minLength: DemlemeMetric.space4)
+        Text(UiText.text("scan.code_label"))
+            .font(.subheadline)
+            .foregroundStyle(DemlemeColor.label)
+            .accessibilityAddTraits(.isHeader)
+            .accessibilityIdentifier("scan.code_visible_label")
         TextField(UiText.text("scan.code_placeholder"), text: code)
             .textFieldStyle(.roundedBorder)
             .textInputAutocapitalization(.characters)
             .autocorrectionDisabled()
             .submitLabel(.go)
+            .frame(minHeight: UpliftLabels.minTap)
             .focused($isCodeFieldFocused)
             .id(Self.codeFieldScrollID)
             .onSubmit { Task { await store.resolve(store.manualCode) } }
@@ -101,6 +109,7 @@ struct ScanView: View {
             Task { await store.resolve(store.manualCode) }
         }
         .buttonStyle(.gristoraPrimary)
+        .frame(minHeight: UpliftLabels.minTap)
         .accessibilityIdentifier("scan.resolve")
     }
 
@@ -118,7 +127,7 @@ struct ScanView: View {
                 .accessibilityIdentifier("scan.camera_view")
             }
             Button(UiText.text(cameraOn ? "scan.camera_close" : "scan.camera")) { cameraOn.toggle() }
-                .frame(maxWidth: .infinity, minHeight: cameraOn ? DemlemeMetric.tapMin : 200)
+                .frame(maxWidth: .infinity, minHeight: cameraOn ? UpliftLabels.minTap : 200)
                 .accessibilityIdentifier("scan.camera")
         } else {
             Text(UiText.text("scan.camera_unavailable"))
