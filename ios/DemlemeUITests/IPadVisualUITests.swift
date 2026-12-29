@@ -89,7 +89,9 @@ final class IPadVisualUITests: XCTestCase {
               !window.contains(frame) else {
             return false
         }
-        let isAppNavigationContainer = abs(frame.minX + 6) < 2
+        // #2193 moved the app sidebar. The same anonymous containers now start at minX -20.
+        // Older builds used minX -6. K66 still exempts these system containers at each height.
+        let isAppNavigationContainer = (abs(frame.minX + 20) < 2 || abs(frame.minX + 6) < 2)
             && (280...400).contains(frame.width)
         let isModuleListContainer = abs(frame.minX - 274) < 2
             && (300...420).contains(frame.width)
