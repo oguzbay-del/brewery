@@ -1,4 +1,6 @@
 import importlib.util
+import io
+import json
 from pathlib import Path
 import unittest
 
@@ -63,6 +65,20 @@ class PickupTests(unittest.TestCase):
         ]
         self.assertEqual(pickup.launch_marker(comments, 12), "bc-00000000-0000-0000-0000-000000000002")
         self.assertIsNone(pickup.launch_marker(comments, 13))
+
+    def test_error_detail_keeps_the_reason_and_hides_private_text(self):
+        body = json.dumps({"error": {
+            "code": "validation_error",
+            "message": "No access for a@b.example with key sk-secret @owner #5\n<!-- x -->"}})
+        detail = pickup.error_detail(io.BytesIO(body.encode()), "sk-secret")
+        self.assertIn("validation_error", detail)
+        self.assertIn("No access for", detail)
+        for hidden in ("a@b.example", "sk-secret", "@", "#", "<", "\n"):
+            self.assertNotIn(hidden, detail)
+
+    def test_error_detail_is_empty_for_unreadable_body(self):
+        self.assertEqual(pickup.error_detail(io.BytesIO(b"<html>"), "k"), "")
+        self.assertEqual(pickup.error_detail(io.BytesIO(b"[1]"), "k"), "")
 
 
 if __name__ == "__main__":

@@ -27,6 +27,7 @@ TERMINAL_RUN = {"FINISHED", "ERROR", "CANCELLED", "EXPIRED"}
 MAX_LAUNCH = 2
 MAX_BODY = 60000
 MAX_RESPONSE = 200000
+MAX_ERROR = 4096
 
 
 class Refusal(Exception):
@@ -153,6 +154,30 @@ def gh_json(*args):
     return data
 
 
+def error_detail(exc, key):
+    """The error code and message of a failed request, safe for a public issue comment."""
+    try:
+        data = json.loads(exc.read(MAX_ERROR).decode())
+    except (OSError, UnicodeError, ValueError, AttributeError):
+        return ""
+    error = data.get("error", data) if isinstance(data, dict) else None
+    if not isinstance(error, dict):
+        return ""
+    parts = []
+    for name in ("code", "message"):
+        value = error.get(name)
+        if not isinstance(value, str):
+            continue
+        value = value.replace(key, "[key]") if key else value
+        value = re.sub(r"[^\s@]+@[^\s@]+", "[email]", value)
+        value = re.sub(r"[A-Za-z0-9_=+-]{32,}", "[redacted]", value)
+        # One plain line: no markup, mention or issue reference from a remote text.
+        value = " ".join(re.sub(r"[^A-Za-z0-9 _.,:;'()/-]", " ", value).split())
+        if value:
+            parts.append(value[:200])
+    return " (%s)" % ": ".join(parts) if parts else ""
+
+
 def request_json(method, url, key, payload=None):
     body = None if payload is None else json.dumps(payload).encode()
     token = base64.b64encode((key + ":").encode()).decode()
@@ -166,7 +191,8 @@ def request_json(method, url, key, payload=None):
         with opener.open(req, timeout=60) as response:
             raw = response.read(MAX_RESPONSE + 1)
     except urllib.error.HTTPError as exc:
-        raise Refusal("Cloud agent request failed with HTTP %d." % exc.code) from None
+        detail = error_detail(exc, key)
+        raise Refusal("Cloud agent request failed with HTTP %d%s." % (exc.code, detail)) from None
     except (urllib.error.URLError, TimeoutError, OSError):
         raise Refusal("Cloud agent request failed.") from None
     if len(raw) > MAX_RESPONSE:
