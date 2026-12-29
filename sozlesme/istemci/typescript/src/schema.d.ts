@@ -8252,6 +8252,8 @@ export interface components {
             body: string;
             /** @description Diagnostic summary (app version and the like), without personal data. */
             diagnostics?: Record<string, never> | null;
+            /** @description `question` (default), `bug`, `improvement` or `request`. */
+            kind?: string | null;
             /**
              * Format: uuid
              * @description A closed request that this one continues.
@@ -9742,6 +9744,8 @@ export interface components {
                  * @description Identifier.
                  */
                 id: string;
+                /** @description `question`, `bug`, `improvement` or `request`. */
+                kind: string;
                 /**
                  * Format: uuid
                  * @description The closed request that this one continues.
@@ -11629,6 +11633,8 @@ export interface components {
              * @description Identifier.
              */
             id: string;
+            /** @description `question`, `bug`, `improvement` or `request`. */
+            kind: string;
             /**
              * Format: uuid
              * @description The closed request that this one continues.
@@ -49104,6 +49110,7 @@ export interface operations {
                      *         {
                      *           "created_at": "2026-11-28T12:00:00Z",
                      *           "id": "0192f1c07a3b7000800000000000000b",
+                     *           "kind": "bug",
                      *           "previous_request_id": null,
                      *           "public_number": 4182,
                      *           "related_record_id": null,
@@ -49250,6 +49257,7 @@ export interface operations {
                      *       "request": {
                      *         "created_at": "2026-11-28T12:00:00Z",
                      *         "id": "0192f1c07a3b7000800000000000000b",
+                     *         "kind": "bug",
                      *         "previous_request_id": null,
                      *         "public_number": 4182,
                      *         "related_record_id": null,
@@ -49418,6 +49426,7 @@ export interface operations {
                      *       "request": {
                      *         "created_at": "2026-11-28T12:00:00Z",
                      *         "id": "0192f1c07a3b7000800000000000000b",
+                     *         "kind": "bug",
                      *         "previous_request_id": null,
                      *         "public_number": 4182,
                      *         "related_record_id": null,
@@ -50007,6 +50016,7 @@ export interface operations {
                      *       "request": {
                      *         "created_at": "2026-11-28T12:00:00Z",
                      *         "id": "0192f1c07a3b7000800000000000000b",
+                     *         "kind": "bug",
                      *         "previous_request_id": null,
                      *         "public_number": 4182,
                      *         "related_record_id": null,

@@ -7999,6 +7999,13 @@
               "null"
             ]
           },
+          "kind": {
+            "description": "`question` (default), `bug`, `improvement` or `request`.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "previous_request_id": {
             "description": "A closed request that this one continues.",
             "format": "uuid",
@@ -10973,6 +10980,10 @@
                   "format": "uuid",
                   "type": "string"
                 },
+                "kind": {
+                  "description": "`question`, `bug`, `improvement` or `request`.",
+                  "type": "string"
+                },
                 "previous_request_id": {
                   "description": "The closed request that this one continues.",
                   "format": "uuid",
@@ -11028,6 +11039,7 @@
                 "id",
                 "public_number",
                 "topic",
+                "kind",
                 "title",
                 "status",
                 "created_at",
@@ -14835,6 +14847,10 @@
             "format": "uuid",
             "type": "string"
           },
+          "kind": {
+            "description": "`question`, `bug`, `improvement` or `request`.",
+            "type": "string"
+          },
           "previous_request_id": {
             "description": "The closed request that this one continues.",
             "format": "uuid",
@@ -14890,6 +14906,7 @@
           "id",
           "public_number",
           "topic",
+          "kind",
           "title",
           "status",
           "created_at",
@@ -103120,6 +103137,7 @@
                     {
                       "created_at": "2026-11-28T12:00:00Z",
                       "id": "0192f1c07a3b7000800000000000000b",
+                      "kind": "bug",
                       "previous_request_id": null,
                       "public_number": 4182,
                       "related_record_id": null,
@@ -103436,6 +103454,7 @@
                   "request": {
                     "created_at": "2026-11-28T12:00:00Z",
                     "id": "0192f1c07a3b7000800000000000000b",
+                    "kind": "bug",
                     "previous_request_id": null,
                     "public_number": 4182,
                     "related_record_id": null,
@@ -103844,6 +103863,7 @@
                   "request": {
                     "created_at": "2026-11-28T12:00:00Z",
                     "id": "0192f1c07a3b7000800000000000000b",
+                    "kind": "bug",
                     "previous_request_id": null,
                     "public_number": 4182,
                     "related_record_id": null,
@@ -105296,6 +105316,7 @@
                   "request": {
                     "created_at": "2026-11-28T12:00:00Z",
                     "id": "0192f1c07a3b7000800000000000000b",
+                    "kind": "bug",
                     "previous_request_id": null,
                     "public_number": 4182,
                     "related_record_id": null,

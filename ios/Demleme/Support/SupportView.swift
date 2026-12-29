@@ -10,6 +10,7 @@ struct SupportScreenText: Sendable {
     let requestsTitle: String
     let newRequestTitle: String
     let newRequestButton: String
+    let kindLabel: String
     let topicLabel: String
     let titleLabel: String
     let titlePlaceholder: String
@@ -33,6 +34,7 @@ struct SupportScreenText: Sendable {
     let closedNote: String
     let customerAuthor: String
     let supportAuthor: String
+    let kind: @Sendable (String) -> String
     let topic: @Sendable (String) -> String
     let status: @Sendable (String) -> String
     let failure: @Sendable (SupportFailure) -> SupportFailureText
@@ -256,7 +258,7 @@ struct SupportRequestRow: View {
                 .foregroundStyle(DemlemeColor.label)
                 .lineLimit(2)
                 .multilineTextAlignment(.leading)
-            Text(text.topic(request.topic))
+            Text(text.subject(kind: request.kind, topic: request.topic))
                 .font(.footnote)
                 .foregroundStyle(DemlemeColor.label2)
         }

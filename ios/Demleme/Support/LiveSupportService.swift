@@ -38,6 +38,7 @@ struct LiveSupportService: SupportService {
         let body = Components.Schemas.NewRequest(
             body: request.body,
             diagnostics: nil,
+            kind: request.kind,
             previous_request_id: nil,
             related_record_id: request.relatedRecordID?.uuidString,
             related_record_kind: request.relatedRecordKind,
@@ -155,6 +156,7 @@ private struct SupportRequestDTO: Decodable {
     let id: UUID
     let publicNumber: Int64
     let topic: String
+    let kind: String?
     let title: String
     let status: String
     let relatedRecordKind: String?
@@ -166,7 +168,7 @@ private struct SupportRequestDTO: Decodable {
 
     /// `.convertFromSnakeCase` gives `...Id`, so the `...ID` names need their converted form.
     private enum CodingKeys: String, CodingKey {
-        case id, publicNumber, topic, title, status, relatedRecordKind, createdAt, updatedAt, version
+        case id, publicNumber, topic, kind, title, status, relatedRecordKind, createdAt, updatedAt, version
         case relatedRecordID = "relatedRecordId"
         case previousRequestID = "previousRequestId"
     }
@@ -176,6 +178,7 @@ private struct SupportRequestDTO: Decodable {
             id: id,
             publicNumber: publicNumber,
             topic: topic,
+            kind: kind ?? "question",
             title: title,
             status: status,
             relatedRecordKind: relatedRecordKind,

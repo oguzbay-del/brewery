@@ -6,11 +6,13 @@ import {
   Callout,
   FieldGroup,
   SearchField,
+  SegmentedControl,
   SelectField,
   StatusBadge,
   TextField,
   Toggle,
   type SearchFieldProps,
+  type SegmentedControlProps,
   type SelectFieldProps,
   type StatusBadgeProps,
   type ToggleProps,
@@ -56,6 +58,7 @@ export type E63ScreenProps = {
       };
       draft?: {
         title: string;
+        kind?: SegmentedControlProps;
         topic: SelectFieldProps;
         relatedRecord?: SelectFieldProps;
         message: DraftMessage;
@@ -171,6 +174,7 @@ export function E63Screen(props: E63ScreenProps) {
             <section className="e63-panel">
               <Heading level={2}>{props.draft.title}</Heading>
               <FieldGroup legend={props.draft.title}>
+                {props.draft.kind && <SegmentedControl {...props.draft.kind} />}
                 <SelectField {...props.draft.topic} />
                 {props.draft.relatedRecord && <SelectField {...props.draft.relatedRecord} />}
                 <TextField

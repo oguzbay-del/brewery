@@ -517,7 +517,7 @@ pub async fn build_workspace_with_limit(
     // are not part of a customer's export.
     let support_requests: Value = sqlx::query_scalar(
         "SELECT COALESCE(jsonb_agg(jsonb_build_object(
-            'id', r.id, 'public_number', r.public_number, 'topic', r.topic,
+            'id', r.id, 'public_number', r.public_number, 'topic', r.topic, 'kind', r.kind,
             'title', r.title, 'related_record_kind', r.related_record_kind,
             'related_record_id', r.related_record_id, 'status', r.status,
             'created_at', r.created_at, 'updated_at', r.updated_at,

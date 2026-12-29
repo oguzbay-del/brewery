@@ -39,14 +39,14 @@ const answers = {
 const copy = {
   en: {
     newRequest: 'New request',
-    draft: 'New support request',
+    draft: 'Feedback',
     reply: 'Send reply',
     search: 'Search help',
     article: 'How IBU is calculated',
   },
   tr: {
     newRequest: 'Yeni talep',
-    draft: 'Yeni destek talebi',
+    draft: 'Geri bildirim',
     reply: 'Yanıtı gönder',
     search: 'Yardımda ara',
     article: 'IBU nasıl hesaplanıyor',
