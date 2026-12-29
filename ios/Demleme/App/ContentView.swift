@@ -216,21 +216,40 @@ struct ContentView: View {
         } else {
             NavigationStack {
                 screen(for: tab)
-                    .navigationTitle(UiText.text(tab.titleKey))
+                    .navigationTitle(
+                        UpliftTypography.showsNavigationTitle(for: tab)
+                            ? UiText.text(tab.titleKey)
+                            : ""
+                    )
+                    .navigationBarTitleDisplayMode(
+                        UpliftTypography.showsNavigationTitle(for: tab) ? .automatic : .inline
+                    )
             }
         }
     }
 
-    /// Home: the app name and the scan screen. Scanning reads data only, so a read-only
-    /// module needs no banner here; the screen is hidden only when the module is off.
+    /// Home: the app wordmark and the scan screen. The tab navigation title is hidden so
+    /// "Ana sayfa" / "Home" does not compete with GRISTORA. Scanning reads data only, so a
+    /// read-only module needs no banner here; the screen is hidden only when the module is off.
     private var home: some View {
         VStack(spacing: 0) {
-            Text(UiText.text("shell.app_name"))
-                .font(.largeTitle.bold())
-                .foregroundStyle(DemlemeColor.label)
-                .accessibilityIdentifier("app.title")
+            if UpliftTypography.homeShowsWordmark {
+                Text(UiText.text("shell.app_name"))
+                    .font(.largeTitle.bold())
+                    .multilineTextAlignment(.center)
+                    .upliftTitleWrap()
+                    .frame(maxWidth: .infinity)
+                    .padding(.horizontal, DemlemeMetric.space4)
+                    .padding(.top, DemlemeMetric.space4)
+                    .foregroundStyle(DemlemeColor.label)
+                    .accessibilityIdentifier(UpliftTypography.homeWordmarkAccessibilityID)
+                    .accessibilityAddTraits(.isHeader)
+            }
             if store.access(for: "production") != .off {
                 ScanView(store: scanStore, batch: batchStore, modules: store)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                Spacer(minLength: 0)
             }
         }
         .toolbar {

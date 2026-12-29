@@ -33,15 +33,22 @@ describe('Icon', () => {
     expect(icon?.innerHTML).not.toMatch(/fill=|stroke=|style=/);
   });
 
-  it('has no two icons with the same drawing', () => {
-    const drawings = ICON_NAMES.map((name) => {
+  it('shares a drawing only between names that mean the same object', () => {
+    const names = new Map<string, string[]>();
+    for (const name of ICON_NAMES) {
       const { container, unmount } = render(<Icon name={name} />);
-      const drawing = container.querySelector('svg')?.innerHTML;
+      const drawing = container.querySelector('svg')?.innerHTML ?? '';
       unmount();
-      return drawing;
-    });
+      names.set(drawing, [...(names.get(drawing) ?? []), name]);
+    }
+    const shared = [...names.values()].filter((group) => group.length > 1);
 
-    expect(new Set(drawings).size).toBe(ICON_NAMES.length);
+    // ADR-0021: the owner chose one drawing for each of these objects.
+    expect(shared.map((group) => group.sort().join(' ')).sort()).toEqual([
+      'cip cleaning',
+      'container keg',
+      'fermenter tank tank-plan',
+    ]);
   });
 
   it.each([

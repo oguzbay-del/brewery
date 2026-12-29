@@ -202,7 +202,7 @@ extension PhoneE16CompactView {
             } label: {
                 Label(PhoneE16Text.calculateTitle, systemImage: "function")
             }
-            .buttonStyle(.gristoraPrimary)
+            .buttonStyle(.gristoraSecondary)
             .accessibilityIdentifier("phone.e16.carbonation.calculate")
         }
     }
@@ -241,7 +241,7 @@ extension PhoneE16CompactView {
             } label: {
                 Label(PhoneE16Text.calculateTitle, systemImage: "function")
             }
-            .buttonStyle(.gristoraPrimary)
+            .buttonStyle(.gristoraSecondary)
             .accessibilityIdentifier("phone.e16.dilution.calculate")
         }
     }
@@ -282,7 +282,7 @@ extension PhoneE16CompactView {
             } label: {
                 Label(PhoneE16Text.convertTitle, systemImage: "function")
             }
-            .buttonStyle(.gristoraPrimary)
+            .buttonStyle(.gristoraSecondary)
             .accessibilityIdentifier("phone.e16.gravity.calculate")
         }
     }

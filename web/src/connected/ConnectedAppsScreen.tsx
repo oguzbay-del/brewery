@@ -125,6 +125,8 @@ export function ConnectedAppsScreen({ labels, locale }: ConnectedAppsScreenProps
   const removeButtonRefs = useRef(new Map<string, HTMLButtonElement>());
   const focusTargetRef = useRef<FocusTarget | null>(null);
   const removalInProgressRef = useRef(false);
+  const removedGrantIdsRef = useRef(new Set<string>());
+  const pendingRemovedPreferredRef = useRef<string | null | undefined>(undefined);
 
   const loadApps = useCallback(
     (signal?: AbortSignal) => {
@@ -134,7 +136,9 @@ export function ConnectedAppsScreen({ labels, locale }: ConnectedAppsScreenProps
             return;
           }
 
-          setApps(getApps(payload));
+          setApps(
+            getApps(payload).filter((app) => !removedGrantIdsRef.current.has(getGrantId(app))),
+          );
           setMcpUrl(Array.isArray(payload) ? '' : (payload.mcp_url ?? ''));
           setError(null);
           setLoading(false);
@@ -172,6 +176,31 @@ export function ConnectedAppsScreen({ labels, locale }: ConnectedAppsScreenProps
       return;
     }
 
+    if (target.type === 'removed') {
+      if (apps.length === 0) {
+        focusTargetRef.current = null;
+        pendingRemovedPreferredRef.current = undefined;
+        queueMicrotask(() => {
+          headingRef.current?.focus();
+        });
+        return;
+      }
+
+      const preferredGrantId = pendingRemovedPreferredRef.current ?? target.preferredGrantId;
+      const preferredApp = apps.find((app) => getGrantId(app) === preferredGrantId);
+      const focusApp = preferredApp ?? apps[0];
+      const focusButton = focusApp ? removeButtonRefs.current.get(getGrantId(focusApp)) : null;
+
+      if (!focusButton || focusButton.disabled) {
+        return;
+      }
+
+      queueMicrotask(() => {
+        focusButton.focus();
+      });
+      return;
+    }
+
     focusTargetRef.current = null;
 
     queueMicrotask(() => {
@@ -179,17 +208,11 @@ export function ConnectedAppsScreen({ labels, locale }: ConnectedAppsScreenProps
         cancelButtonRef.current?.focus();
       } else if (target.type === 'heading') {
         headingRef.current?.focus();
-      } else if (target.type === 'removed') {
-        const preferredApp = apps.find((app) => getGrantId(app) === target.preferredGrantId);
-        const focusApp = preferredApp ?? apps[0];
-        const focusButton = focusApp ? removeButtonRefs.current.get(getGrantId(focusApp)) : null;
-
-        (focusButton ?? headingRef.current)?.focus();
       } else {
         removeButtonRefs.current.get(target.grantId)?.focus();
       }
     });
-  }, [apps, confirmingId]);
+  }, [apps, confirmingId, removingId]);
 
   const handleRetry = () => {
     setLoading(true);
@@ -202,6 +225,7 @@ export function ConnectedAppsScreen({ labels, locale }: ConnectedAppsScreenProps
       return;
     }
 
+    pendingRemovedPreferredRef.current = undefined;
     focusTargetRef.current = { type: 'cancel' };
     setConfirmingId(grantId);
     setActionError(null);
@@ -231,6 +255,8 @@ export function ConnectedAppsScreen({ labels, locale }: ConnectedAppsScreenProps
 
     try {
       await removeConnectedApp(grantId);
+      removedGrantIdsRef.current.add(grantId);
+      pendingRemovedPreferredRef.current = preferredGrantId;
       focusTargetRef.current = { type: 'removed', preferredGrantId };
       setApps((current) => current.filter((app) => getGrantId(app) !== grantId));
       setConfirmingId(null);
