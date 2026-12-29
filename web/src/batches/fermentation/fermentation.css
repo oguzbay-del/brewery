@@ -8,9 +8,9 @@
 
 .fermentation h1 {
   margin: 0;
-  font-size: var(--t-title-2-size);
-  line-height: var(--t-title-2-line);
-  font-weight: var(--t-title-2-weight);
+  font-size: var(--w-title-1-size);
+  line-height: var(--w-title-1-line);
+  font-weight: var(--w-title-1-weight);
 }
 
 .fermentation__notice {

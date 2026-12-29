@@ -140,7 +140,7 @@ struct PhoneQuickBatchView: View {
 
                     if submission.isSubmitting {
                         HStack(spacing: 8) {
-                            ProgressView()
+                            ProgressView(UiText.text("daily.loading"))
                             Text(presentation.submittingMessage)
                                 .fixedSize(horizontal: false, vertical: true)
                         }

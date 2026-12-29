@@ -67,6 +67,21 @@ export async function apiErrorFromResponse(response: Response): Promise<ApiError
   return new ApiError(response.status, problem, requestId);
 }
 
+/** True for a 403 answer, also when the error is not an `ApiError`. */
+export function isForbidden(error: unknown): boolean {
+  return isRecord(error) && error.status === 403;
+}
+
+/** True for a 403 answer that asks for a fresh sign-in, by its code or by a field issue. */
+export function isStepUpRequired(error: unknown): boolean {
+  return (
+    error instanceof ApiError &&
+    error.status === 403 &&
+    (error.code === 'step_up_required' ||
+      error.errors.some((issue) => issue.code === 'step_up_required'))
+  );
+}
+
 export type ModuleErrorKind = 'disabled' | 'read_only';
 
 /** Returns the module problem kind of a 403 error, or null for any other error. */

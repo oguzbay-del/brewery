@@ -183,7 +183,7 @@ struct PhoneSubscriptionSection: View {
         switch state {
         case .loading:
             HStack(spacing: DemlemeMetric.space2) {
-                ProgressView()
+                ProgressView(UiText.text("daily.loading"))
                 Text(UiText.text("subscription.loading"))
             }
             .accessibilityIdentifier("phone.settings.subscription.loading")

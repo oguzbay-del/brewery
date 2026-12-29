@@ -1,4 +1,5 @@
 import { useId, useState } from 'react';
+import { formatGravity, formatNumber } from '../i18n/numbers';
 import type { FormEvent } from 'react';
 import { extractFieldErrors } from './api';
 import type { ToolBody, ToolResult } from './api';
@@ -81,8 +82,10 @@ function formatResultKey(key: string): string {
 }
 
 /** Rounds only for display; the server value is not changed or used again. */
-function formatNumber(value: number): string {
-  return String(Number(value.toFixed(4)));
+function formatResultNumber(key: string, value: number): string {
+  return /(?:^|_)sg$/.test(key)
+    ? formatGravity(value)
+    : formatNumber(value, { maximumFractionDigits: 4 });
 }
 
 function warningCode(item: unknown): string {
@@ -113,9 +116,9 @@ export function ToolForm({
     setValues((current) => ({ ...current, [name]: value }));
   }
 
-  function formatValue(value: unknown): string | null {
+  function formatValue(key: string, value: unknown): string | null {
     if (value === null || value === undefined) return null;
-    if (typeof value === 'number') return formatNumber(value);
+    if (typeof value === 'number') return formatResultNumber(key, value);
     if (typeof value === 'boolean') return value ? (text.yes ?? 'true') : (text.no ?? 'false');
     if (Array.isArray(value)) {
       if (value.length === 0) return text.warningsNone ?? '';
@@ -134,7 +137,7 @@ export function ToolForm({
     const keys = resultKeys ?? Object.keys(output).filter((key) => !META_KEYS.has(key));
     const rows: Array<[string, string]> = [];
     for (const key of keys) {
-      const shown = formatValue(output[key]);
+      const shown = formatValue(key, output[key]);
       if (shown !== null) rows.push([key, shown]);
     }
     return rows;

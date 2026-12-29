@@ -142,7 +142,7 @@ struct LivePhoneE01WizardView: View {
             .disabled(model.phase == .creating)
             .overlay {
                 if model.phase == .creating {
-                    ProgressView()
+                    ProgressView(UiText.text("daily.loading"))
                 }
             }
             .safeAreaInset(edge: .bottom) { failure }

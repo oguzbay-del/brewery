@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { formatGravity, formatNumber } from '../../i18n/numbers';
 import { Button } from '../../kit';
 import { ApiError } from '../../api/errors';
 import { E38Screen, type E38MetricRow, type E38ScreenState } from './E38Screen';
@@ -16,15 +17,20 @@ type Load =
   | { kind: 'ready'; bjcp: Style[]; ba: Style[]; mappings: StyleMapping[] }
   | { kind: 'failed'; status: number | null };
 
-function range(min: number | null | undefined, max: number | null | undefined): string {
+function range(
+  min: number | null | undefined,
+  max: number | null | undefined,
+  format: (value: number) => string = (value) => formatNumber(value),
+): string {
   if (min == null && max == null) return '';
-  return `${min ?? ''}–${max ?? ''}`;
+  const show = (value: number | null | undefined) => (value == null ? '' : format(value));
+  return `${show(min)}–${show(max)}`;
 }
 
 function rowsFor(text: E38Text, bjcp: Style | undefined, ba: Style | undefined): E38MetricRow[] {
   const metrics: [string, (s: Style) => string][] = [
-    [text.og, (s) => range(s.og_min_sg, s.og_max_sg)],
-    [text.fg, (s) => range(s.fg_min_sg, s.fg_max_sg)],
+    [text.og, (s) => range(s.og_min_sg, s.og_max_sg, formatGravity)],
+    [text.fg, (s) => range(s.fg_min_sg, s.fg_max_sg, formatGravity)],
     [text.ibu, (s) => range(s.ibu_min, s.ibu_max)],
     [text.srm, (s) => range(s.srm_min, s.srm_max)],
     [text.abv, (s) => range(s.abv_min_pct, s.abv_max_pct)],

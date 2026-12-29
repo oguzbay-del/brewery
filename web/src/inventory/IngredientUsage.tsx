@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { withUnit } from '../i18n/numbers';
 import { ApiError } from '../api/errors';
 import { useLocale } from '../i18n/locale';
 import { useTranslate } from '../i18n/useText';
@@ -112,7 +113,7 @@ function stockText(
   const items = totals.items.filter((item) => item.ingredient_id === ingredientId);
   return items.length === 0
     ? null
-    : items.map((item) => `${amount(item.quantity)} ${item.unit}`).join(', ');
+    : items.map((item) => withUnit(amount(item.quantity), item.unit)).join(', ');
 }
 
 function IngredientStock({

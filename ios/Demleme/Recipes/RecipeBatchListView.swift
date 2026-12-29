@@ -1,5 +1,31 @@
 import SwiftUI
 
+/// Label and touch-target rules for the iOS uplift (#2187).
+enum UpliftLabels {
+    static let minTap: CGFloat = 44
+    static let batchScanUsesButtonStyle = true
+    static let codeFieldShowsVisibleLabel = true
+    static let toolbarShowsTitleAndIcon = true
+
+    static func filterCaption(title: String, value: String) -> String {
+        "\(title): \(value)"
+    }
+
+    static func filterVoiceOver(title: String, value: String) -> String {
+        "\(title), \(value)"
+    }
+
+    static func receiveName(ingredient: String, locale: KatalogLocale = .device) -> String {
+        locale == .tr ? "\(ingredient) için teslim al" : "Receive for \(ingredient)"
+    }
+
+    static func receiveHint(locale: KatalogLocale = .device) -> String {
+        locale == .tr
+            ? "Bu malzeme için mal kabul formunu açar."
+            : "Opens the receive form for this ingredient."
+    }
+}
+
 struct RecipeBatchListLabels {
     let search: String
     let favorites: String
@@ -141,7 +167,7 @@ struct RecipeBatchListView: View {
             if let selected, let view = detail?(selected) {
                 view.id(selected.id)
             } else {
-                ContentUnavailableView(labels.selectItem, systemImage: "book.closed")
+                StateView(kind: .empty, title: labels.selectItem)
             }
         }
         .task(id: LoadRequest(request: request, count: reloadRequest + refreshCount)) { await store.load(request) }
@@ -183,14 +209,37 @@ struct RecipeBatchListView: View {
     private func filterPicker(
         _ title: String, options: [RecipeBatchFilterOption], selection: Binding<String?>
     ) -> some View {
-        Picker(title, selection: selection) {
-            Text(UiText.text("containers.filter_all")).tag(Optional<String>.none)
+        let value = selectedFilterLabel(selection.wrappedValue, options: options)
+        return Menu {
+            Button(UiText.text("containers.filter_all")) { selection.wrappedValue = nil }
             ForEach(options) { option in
-                Text(option.label).tag(Optional(option.id))
+                Button(option.label) { selection.wrappedValue = option.id }
             }
+        } label: {
+            HStack {
+                Text(UpliftLabels.filterCaption(title: title, value: value))
+                    .font(.subheadline)
+                    .foregroundStyle(DemlemeColor.label)
+                    .multilineTextAlignment(.leading)
+                Spacer(minLength: DemlemeMetric.space2)
+                Image(systemName: "chevron.down")
+                    .foregroundStyle(DemlemeColor.label2)
+                    .accessibilityHidden(true)
+            }
+            .frame(maxWidth: .infinity, minHeight: UpliftLabels.minTap, alignment: .leading)
+            .contentShape(Rectangle())
         }
-        .frame(minHeight: Self.controlMinHeight)
+        .accessibilityLabel(title)
+        .accessibilityValue(value)
+        .accessibilityIdentifier("recipe_batch_list.filter.\(title)")
         .padding(.horizontal, DemlemeMetric.space4)
+    }
+
+    private func selectedFilterLabel(_ id: String?, options: [RecipeBatchFilterOption]) -> String {
+        guard let id, let match = options.first(where: { $0.id == id }) else {
+            return UiText.text("containers.filter_all")
+        }
+        return match.label
     }
 
     @ViewBuilder
@@ -201,14 +250,15 @@ struct RecipeBatchListView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .accessibilityIdentifier("recipe_batch_list.loading")
         case .empty:
-            ContentUnavailableView(labels.empty, systemImage: "tray")
+            StateView(kind: .empty, title: labels.empty)
                 .accessibilityIdentifier("recipe_batch_list.empty")
         case .failed:
-            Callout(
-                tone: .error, title: labels.error,
-                action: CalloutAction(title: labels.retry) { reloadRequest += 1 }
+            StateView(
+                kind: .error,
+                title: labels.error,
+                actionTitle: labels.retry,
+                action: { reloadRequest += 1 }
             )
-            .padding(DemlemeMetric.space4)
             .accessibilityIdentifier("recipe_batch_list.error")
         case .ready:
             List {
@@ -246,8 +296,15 @@ struct RecipeBatchListView: View {
         }
     }
 
+    fileprivate struct LoadRequest: Equatable {
+        let request: RecipeBatchListRequest
+        let count: Int
+    }
+}
+
+extension RecipeBatchListView {
     @ViewBuilder
-    private func rowLabel(_ row: RecipeBatchListRow) -> some View {
+    fileprivate func rowLabel(_ row: RecipeBatchListRow) -> some View {
         switch row {
         case .recipe(let item):
             Text(item.name)
@@ -260,14 +317,10 @@ struct RecipeBatchListView: View {
                 Text("\(item.code) · \(labels.stageNames[item.stage] ?? labels.unknownStage)")
                     .font(.subheadline)
                     .foregroundStyle(DemlemeColor.label2)
-                    .lineLimit(1)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             .accessibilityElement(children: .combine)
         }
-    }
-
-    private struct LoadRequest: Equatable {
-        let request: RecipeBatchListRequest
-        let count: Int
     }
 }

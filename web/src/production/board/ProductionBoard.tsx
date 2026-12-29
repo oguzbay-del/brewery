@@ -29,6 +29,12 @@ export interface ProductionBoardLabels {
   unknownStatus: string;
   /** The hint of a batch with an old reading. `time` is the time of the last reading. */
   dataStale: (time: string) => string;
+  /** The day of a batch in its stage. */
+  day: (day: number) => string;
+  /** When the next step is due. */
+  due: (time: string) => string;
+  /** A tank without a batch. */
+  emptyTank: string;
   batchStages: Record<string, string>;
   cleaningStatuses: Record<string, string>;
 }
@@ -43,23 +49,30 @@ export interface ProductionBoardProps {
   canAddTank?: boolean;
 }
 
+/** A clock time, with the date when it is not today: else an old time looks like a time of today. */
+function useShortTime(): (value: string) => string {
+  const locale = useLocale();
+  return (value) => {
+    const moment = new Date(value);
+    if (Number.isNaN(moment.getTime())) return value;
+    const today = moment.toDateString() === new Date().toDateString();
+    return new Intl.DateTimeFormat(locale, {
+      ...(today ? {} : { dateStyle: 'medium' as const }),
+      timeStyle: 'short',
+    }).format(moment);
+  };
+}
+
 /** The "data is old" hint. The server decides when a reading is old. */
 function StaleReading({ at, labels }: { at: string; labels: ProductionBoardLabels }) {
-  const locale = useLocale();
-  const read = new Date(at);
-  // A reading from an earlier day also shows the date, or it looks like a reading of today.
-  const today = read.toDateString() === new Date().toDateString();
-  const time = new Intl.DateTimeFormat(locale, {
-    ...(today ? {} : { dateStyle: 'medium' as const }),
-    timeStyle: 'short',
-  }).format(read);
+  const time = useShortTime();
   return (
     <span className="production-board__stale">
       <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
         <circle cx="8" cy="8" r="6.5" />
         <path d="M8 4.5V8l2.5 1.5" />
       </svg>
-      {labels.dataStale(time)}
+      {labels.dataStale(time(at))}
     </span>
   );
 }
@@ -72,6 +85,7 @@ function BoardContent({
 }: Omit<ProductionBoardProps, 'allowed'>) {
   const [state, setState] = useState<BoardState>({ kind: 'loading' });
   const [attempt, setAttempt] = useState(0);
+  const time = useShortTime();
 
   useEffect(() => {
     const controller = new AbortController();
@@ -135,9 +149,19 @@ function BoardContent({
                 <List className="production-board__list">
                   {column.batches.map((batch) => (
                     <ListItem key={JSON.stringify([batch.batch_id, batch.vessel?.id])}>
+                      {batch.vessel && (
+                        <span className="production-board__tank-name">
+                          {vesselName(batch.vessel)}
+                        </span>
+                      )}
                       <strong>{batch.recipe_name}</strong>
-                      {batch.vessel && <span>{vesselName(batch.vessel)}</span>}
+                      <span className="production-board__meta">{labels.day(batch.day)}</span>
                       {batch.next_step && <span>{batchStepName({ name: batch.next_step })}</span>}
+                      {batch.due_at && (
+                        <span className="production-board__meta">
+                          {labels.due(time(batch.due_at))}
+                        </span>
+                      )}
                       {batch.reading_stale && batch.last_reading_at && (
                         <StaleReading at={batch.last_reading_at} labels={labels} />
                       )}
@@ -163,6 +187,7 @@ function BoardContent({
               {state.board.unassigned_vessels.map((vessel) => (
                 <ListItem key={vessel.id}>
                   <strong>{vesselName(vessel)}</strong>
+                  <span className="production-board__meta">{labels.emptyTank}</span>
                 </ListItem>
               ))}
             </List>

@@ -300,7 +300,8 @@ fn parite_07() {
                     hco3_ppm: ion(w, "HCO3"),
                     co3_ppm: ion(w, "CO3"),
                     no3_ppm: ion(w, "NO3"),
-                });
+                })
+                .expect("ion balance vector");
                 let class: BalanceClass = r.class;
                 c.check(&json!({
                     "cation": r.cations_meq_l, "anion": r.anions_meq_l,

@@ -10,6 +10,8 @@ import { AgentInbox } from '../agent/AgentInbox';
 import { matchConsentHash } from '../consent/link';
 import { StockRoute } from '../inventory/StockRoute';
 import { ModuleGate, ModuleNotice } from '../modules/ModuleGate';
+import { DisplaySettings } from '../settings/DisplaySettings';
+import { HomeSummary } from '../screens/home/HomeSummary';
 import { useModuleAccess } from '../modules/ModulesProvider';
 import { useWorkspace } from '../workspace/useWorkspace';
 import { matchWp01Route, Wp01RouteContent } from '../screen-delivery/wp01/routes';
@@ -214,6 +216,7 @@ function HomeRoute({ title }: { title: string }) {
       <RouteHeader title={title} route="/" />
       <ModuleNotice />
       <ModuleGate moduleId={ROUTE_MODULES['/']}>
+        <HomeSummary />
         <AgentInbox />
         <HomeShoppingList />
       </ModuleGate>
@@ -330,6 +333,7 @@ function RouteSwitch({ labels }: { labels: ShellLabels }) {
                 <Lazy>
                   <UnitSettings />
                 </Lazy>
+                <DisplaySettings />
                 <SettingsList />
               </>
             )}

@@ -52,6 +52,7 @@ struct RecipeBatchRoute: View {
                 detail: batchSummary
             )
             .recipeListAction(recipeActions, refreshCount: refreshCount)
+            .accessibilityIdentifier("recipe_batch_route.list")
             .sheet(isPresented: $showTemplates) { templateSheet }
             .sheet(isPresented: $showWizard) { wizardSheet }
             .sheet(isPresented: $showBlankRecipe, onDismiss: { refreshCount += 1 }, content: { blankRecipeSheet })

@@ -21,6 +21,14 @@ for (const theme of themes) {
     await expect(icons.getByRole('listitem')).toHaveCount(72);
     await expect(icons.getByRole('img', { name: 'Tank, 20 px' })).toBeVisible();
     await expect(icons.getByRole('button', { name: 'Tarif ara / Search recipes' })).toBeVisible();
+    const typography = page.locator('[data-gallery="typography"]');
+    await expect(typography.locator('[data-style]')).toHaveCount(6);
+    await expect(typography.getByRole('gridcell', { name: '1,050' })).toBeVisible();
+    await expect(typography.getByRole('gridcell', { name: '1.050' })).toBeVisible();
+    await typography.screenshot({
+      path: testInfo.outputPath(`typography-${theme}.png`),
+      animations: 'disabled',
+    });
     await page.screenshot({
       path: testInfo.outputPath(`kit-${theme}.png`),
       animations: 'disabled',

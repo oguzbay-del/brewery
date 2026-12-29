@@ -87,7 +87,7 @@ struct BatchScanView: View {
                 .font(.caption)
                 .foregroundStyle(DemlemeColor.label2)
         }
-        if store.running { ProgressView() }
+        if store.running { ProgressView(UiText.text("daily.loading")) }
         if let failure = store.failure {
             Text(UiText.text(ScanCardView.failureKey(failure)))
                 .foregroundStyle(DemlemeColor.red)

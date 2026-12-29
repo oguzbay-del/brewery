@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { formatNumber, withUnit } from '../../i18n/numbers';
 import { ApiError } from '../../api/errors';
 import { formatDateTime } from '../../i18n/dates';
 import { useLocale } from '../../i18n/locale';
@@ -51,7 +52,7 @@ type LoadState =
   | { key: string; status: 'error' | 'denied' };
 
 function numberValue(value: number, unknown: string): string {
-  return Number.isFinite(value) ? String(value) : unknown;
+  return Number.isFinite(value) ? formatNumber(value) : unknown;
 }
 
 export default function LotTraceability({
@@ -152,7 +153,7 @@ export default function LotTraceability({
                   <TableCell>{container.package_type_name}</TableCell>
                   <TableCell>{labels.statuses?.[container.status] ?? container.status}</TableCell>
                   <TableCell>
-                    {numberValue(container.volume_l, labels.unknown)} {labels.volumeUnit}
+                    {withUnit(numberValue(container.volume_l, labels.unknown), labels.volumeUnit)}
                   </TableCell>
                   <TableCell>
                     {container.filled_at ? (

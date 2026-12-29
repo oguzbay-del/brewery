@@ -23,7 +23,7 @@ const text: Record<Locale, StepNameText> = {
   en: {
     names: SERVER_NAMES,
     mash: 'Mash step',
-    mashStep: (number, temperature) => `Mash step ${number}: ${temperature} °C`,
+    mashStep: (number, temperature) => `Mash step ${number}: ${temperature}\u00a0°C`,
   },
   tr: {
     names: {
@@ -35,7 +35,7 @@ const text: Record<Locale, StepNameText> = {
       package: 'Paketleme',
     },
     mash: 'Mash adımı',
-    mashStep: (number, temperature) => `Mash adımı ${number}: ${temperature} °C`,
+    mashStep: (number, temperature) => `Mash adımı ${number}: ${temperature}\u00a0°C`,
   },
 };
 

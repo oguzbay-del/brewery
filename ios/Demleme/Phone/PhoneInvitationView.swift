@@ -31,13 +31,14 @@ struct PhoneInvitationView: View {
         ScrollView {
             VStack(spacing: DemlemeMetric.space5) {
                 Image(systemName: state == .ready ? "person.badge.plus" : "clock.badge.exclamationmark")
-                    .font(.system(size: 44))
+                    .font(.largeTitle)
                     .foregroundStyle(DemlemeColor.tint)
                     .accessibilityHidden(true)
 
                 Text(state == .ready ? text.workspaceName : text.expiredTitle)
                     .font(.title2.bold())
                     .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
 
                 Text(state == .ready ? text.invitationMessage : text.expiredMessage)
                     .multilineTextAlignment(.center)
@@ -111,7 +112,7 @@ struct PhoneInvitationView: View {
         } label: {
             HStack {
                 if coordinator.pendingActionID == id {
-                    ProgressView()
+                    ProgressView(UiText.text("daily.loading"))
                 } else if let systemImage {
                     Label(title, systemImage: systemImage)
                 } else {

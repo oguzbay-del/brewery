@@ -76,7 +76,7 @@ struct StyleRangesSection: View {
     private var content: some View {
         switch state {
         case .loading:
-            ProgressView()
+            ProgressView(UiText.text("daily.loading"))
         case .noStyle:
             note("no_style")
         case .unavailable:

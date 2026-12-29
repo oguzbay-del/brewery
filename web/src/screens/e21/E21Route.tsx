@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { formatGravity, formatNumber, isGravityCode } from '../../i18n/numbers';
 import { Callout } from '../../kit';
 import { ApiError } from '../../api/errors';
 import { resolveLocale } from '../../i18n/catalog';
@@ -39,8 +40,9 @@ function formatDate(iso: string | undefined): string {
   return iso ? formatDay(iso, resolveLocale()) : '';
 }
 
-function number(value: number | null | undefined): string {
-  return value === null || value === undefined ? '' : String(value);
+function number(value: number | null | undefined, unit: string): string {
+  if (value === null || value === undefined) return '';
+  return isGravityCode(unit) ? formatGravity(value) : formatNumber(value);
 }
 
 /** The server sends the code of the unit; specific gravity is written `SG`. */
@@ -54,15 +56,15 @@ function rows(text: E21RouteText, quality: BatchQuality, batch: Batch) {
     id: limit.parameter,
     parameter: name(limit.parameter),
     target: '',
-    min: number(limit.min),
-    max: number(limit.max),
+    min: number(limit.min, limit.unit),
+    max: number(limit.max, limit.unit),
     unit: unitName(limit.unit),
   }));
   const labResults: E21LabRow[] = quality.results.map((result) => ({
     id: result.parameter,
     lot: batch.code,
     parameter: name(result.parameter),
-    value: String(result.value),
+    value: number(result.value, result.unit),
     unit: unitName(result.unit),
     status: result.outcome === 'unknown' ? 'pending' : result.outcome,
     measuredOn: formatDate(result.measured_at),

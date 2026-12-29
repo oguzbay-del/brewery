@@ -9,7 +9,7 @@ struct AlarmMark: View {
     @ScaledMetric(relativeTo: .body) private var size = DemlemeMetric.badgeSize
 
     /// Priority clamped to 1...3.
-    static func clamped(_ priority: Int) -> Int { min(max(priority, 1), 3) }
+    nonisolated static func clamped(_ priority: Int) -> Int { min(max(priority, 1), 3) }
 
     static func fillColor(for priority: Int) -> Color {
         switch clamped(priority) {

@@ -144,7 +144,9 @@ test.describe('UIQ-10C product screen report', () => {
       expect(summaryReady.screenKey).toBe('E15');
       expect(summaryReady.heading.length).toBeGreaterThan(0);
       expect(summaryReady.values).toContain(cell.mode === 'home' ? '20' : '120');
-      expect(summaryReady.values).toContain(cell.mode === 'home' ? '19.5' : '118');
+      expect(summaryReady.values).toContain(
+        cell.mode === 'home' ? (cell.locale === 'tr' ? '19,5' : '19.5') : '118',
+      );
       expect(mockState.sessionResponses).toBeGreaterThan(0);
       expect(mockState.metaResponses).toBeGreaterThan(0);
       expect(mockState.batchListRequests).toBeGreaterThan(0);
