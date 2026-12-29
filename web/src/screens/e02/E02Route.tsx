@@ -32,6 +32,7 @@ import {
 import { RecipeDetailLinks } from '../../shell/RecipeDetailLinks';
 import { getTotals } from '../../inventory/api';
 import { scaleHash, startBatchHash } from '../../shell/screenLinks';
+import { useShellLayout } from '../../shell/useShellLayout';
 
 const APPROVALS_HASH = '#/approvals';
 import { useWorkspace } from '../../workspace/useWorkspace';
@@ -473,6 +474,7 @@ export function E02Route({ workspaceId, recipeId }: E02RouteProps) {
   const [selectedVersionId, setSelectedVersionId] = useState<string>();
   const [selectedVersionKey, setSelectedVersionKey] = useState('none');
   const stock = useStockByIngredient(workspaceId);
+  const layout = useShellLayout();
   return (
     <div className="e02">
       <RecipeActions
@@ -481,38 +483,45 @@ export function E02Route({ workspaceId, recipeId }: E02RouteProps) {
         refreshKey={refresh}
         onRenamed={() => setRefresh((value) => value + 1)}
       />
-      <RecipeVersionReader
-        key={refresh}
-        workspaceId={workspaceId}
-        recipeId={recipeId}
-        labels={labels}
-        onVersionSelect={(version) => {
-          setSelectedVersionId(version.id);
-          setSelectedVersionKey(versionKey(version));
-        }}
-        onScale={(version) => {
-          window.location.hash = scaleHash(version.id);
-        }}
-        stock={stock}
-      />
-      <RecipeDetailLinks
-        workspaceId={workspaceId}
-        recipeId={recipeId}
-        selectedVersionId={selectedVersionId}
-      />
-      <StyleRanges
-        workspaceId={workspaceId}
-        recipeId={recipeId}
-        refreshKey={`${selectedVersionKey}:${refresh}`}
-        text={text}
-        labels={labels}
-      />
-      <DraftPanel
-        workspaceId={workspaceId}
-        recipeId={recipeId}
-        text={text}
-        onChanged={() => setRefresh((value) => value + 1)}
-      />
+      <div className="e02__regions">
+        <div className="e02__main">
+          <RecipeVersionReader
+            key={refresh}
+            workspaceId={workspaceId}
+            recipeId={recipeId}
+            labels={labels}
+            onVersionSelect={(version) => {
+              setSelectedVersionId(version.id);
+              setSelectedVersionKey(versionKey(version));
+            }}
+            onScale={(version) => {
+              window.location.hash = scaleHash(version.id);
+            }}
+            stock={stock}
+          />
+          <DraftPanel
+            workspaceId={workspaceId}
+            recipeId={recipeId}
+            text={text}
+            onChanged={() => setRefresh((value) => value + 1)}
+          />
+        </div>
+        <div className="e02__side">
+          <StyleRanges
+            workspaceId={workspaceId}
+            recipeId={recipeId}
+            refreshKey={`${selectedVersionKey}:${refresh}`}
+            text={text}
+            labels={labels}
+            mode={layout === 'compact' ? 'sheet' : 'persistent'}
+          />
+          <RecipeDetailLinks
+            workspaceId={workspaceId}
+            recipeId={recipeId}
+            selectedVersionId={selectedVersionId}
+          />
+        </div>
+      </div>
     </div>
   );
 }

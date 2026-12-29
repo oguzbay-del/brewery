@@ -70,9 +70,26 @@
 }
 
 .brew-day__step {
-  gap: var(--space-3);
-  padding-block: var(--space-3);
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-2);
   border-block-end: 1px solid var(--sep);
+}
+
+.brew-day__step-list li:last-child .brew-day__step {
+  border-block-end: 0;
+}
+
+/* The current step stands out by a bar and a fill; the status badge says it in words. */
+.brew-day__step-list li[aria-current='step'] .brew-day__step {
+  border-inline-start: 4px solid var(--tint);
+  border-radius: var(--radius-sm);
+  background: var(--fill2);
+}
+
+.brew-day__step-list li[data-status='done'] .brew-day__step-name,
+.brew-day__step-list li[data-status='skipped'] .brew-day__step-name {
+  color: var(--label2);
+  font-weight: 400;
 }
 
 .brew-day__step-copy {
@@ -136,6 +153,14 @@
   margin: 0;
   overflow-wrap: anywhere;
   color: var(--label2);
+}
+
+/* Beside a long list the active step and its action stay in view. */
+@container (min-width: 721px) {
+  .brew-day__active {
+    position: sticky;
+    inset-block-start: var(--space-4);
+  }
 }
 
 @container (max-width: 720px) {

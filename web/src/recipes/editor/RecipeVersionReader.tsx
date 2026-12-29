@@ -14,13 +14,12 @@ import {
   Detail,
   Heading,
   Label,
-  List,
-  ListItem,
   Option,
   SelectBox,
   Term,
 } from '../../kit/Elements/Elements';
 import { Button } from '../../kit/Button/Button';
+import { DataTable } from '../../kit/DataTable/DataTable';
 
 export type NumberPrecision = 'gravity' | 'tenth';
 
@@ -185,11 +184,72 @@ function StockBadge({ text }: { text: string | null }) {
   return <span className="recipe-version-reader__stock">{text}</span>;
 }
 
-function IngredientSection({ title, children }: { title: string; children: React.ReactNode }) {
+interface IngredientRow {
+  id: string;
+  name: string;
+  stock: string | null;
+  values: Record<string, string | null>;
+  /** Server share of the grain bill in percent; draws the bar under the share. */
+  share?: number;
+}
+
+interface IngredientColumn {
+  id: string;
+  header: string;
+  numeric?: boolean;
+}
+
+/** One ingredient group as a table. A column without a value in any row is not shown. */
+function IngredientTable({
+  title,
+  nameHeader,
+  rows,
+  columns,
+}: {
+  title: string;
+  nameHeader: string;
+  rows: IngredientRow[];
+  columns: IngredientColumn[];
+}) {
+  const shown = columns.filter((column) =>
+    rows.some((row) => row.values[column.id] != null && row.values[column.id] !== ''),
+  );
   return (
     <section className="recipe-version-reader__ingredient-section">
       <Heading level={3}>{title}</Heading>
-      <List>{children}</List>
+      <DataTable<IngredientRow>
+        aria-label={title}
+        density="compact"
+        rows={rows}
+        columns={[
+          {
+            id: 'name',
+            header: nameHeader,
+            isRowHeader: true,
+            render: (row) => (
+              <span className="recipe-version-reader__name">
+                <strong>{row.name}</strong>
+                <StockBadge text={row.stock} />
+              </span>
+            ),
+          },
+          ...shown.map((column) => ({
+            id: column.id,
+            header: column.header,
+            numeric: column.numeric,
+            render: (row: IngredientRow) => (
+              <>
+                {row.values[column.id] ?? '–'}
+                {column.id === 'share' && row.share != null && (
+                  <span className="recipe-version-reader__share" aria-hidden="true">
+                    <span style={{ inlineSize: `${row.share}%` }} />
+                  </span>
+                )}
+              </>
+            ),
+          })),
+        ]}
+      />
     </section>
   );
 }
@@ -513,126 +573,117 @@ export function RecipeVersionReader({
         ) : (
           <>
             {version.fermentables.length > 0 && (
-              <IngredientSection title={labels.fermentables}>
-                {version.fermentables.map((item, index) => {
+              <IngredientTable
+                title={labels.fermentables}
+                nameHeader={labels.ingredients}
+                rows={version.fermentables.map((item, index) => {
                   const share = item.id == null ? undefined : shares.get(item.id);
-                  return (
-                    <ListItem key={item.id ?? `${index}-${item.name ?? 'fermentable'}`}>
-                      <strong>{item.name ?? labels.unnamedIngredient}</strong>
-                      <StockBadge text={stockBadgeText(ingredientIdOf(item))} />
-                      <DescList>
-                        <DetailRow label={labels.amountKg} value={format(item.amount_kg)} />
-                        {labels.share && labels.formatShare && share != null && (
-                          <DetailRow label={labels.share} value={labels.formatShare(share)} />
-                        )}
-                        <DetailRow
-                          label={labels.usage}
-                          value={item.usage ? labels.ingredientUsageLabel(item.usage) : null}
-                        />
-                        <DetailRow
-                          label={labels.yieldPercent}
-                          value={item.yield_pct == null ? null : format(item.yield_pct)}
-                        />
-                        <DetailRow
-                          label={labels.colorSrm}
-                          value={item.color_srm == null ? null : format(item.color_srm, 'tenth')}
-                        />
-                      </DescList>
-                      {labels.formatShare && share != null && (
-                        <span className="recipe-version-reader__share" aria-hidden="true">
-                          <span style={{ inlineSize: `${share}%` }} />
-                        </span>
-                      )}
-                    </ListItem>
-                  );
+                  return {
+                    id: item.id ?? `${index}-${item.name ?? 'fermentable'}`,
+                    name: item.name ?? labels.unnamedIngredient,
+                    stock: stockBadgeText(ingredientIdOf(item)),
+                    values: {
+                      amount: format(item.amount_kg),
+                      share: labels.formatShare && share != null ? labels.formatShare(share) : null,
+                      usage: item.usage ? labels.ingredientUsageLabel(item.usage) : null,
+                      yield: item.yield_pct == null ? null : format(item.yield_pct),
+                      color: item.color_srm == null ? null : format(item.color_srm, 'tenth'),
+                    },
+                    share,
+                  };
                 })}
-              </IngredientSection>
+                columns={[
+                  { id: 'amount', header: labels.amountKg, numeric: true },
+                  { id: 'share', header: labels.share ?? '', numeric: true },
+                  { id: 'usage', header: labels.usage },
+                  { id: 'yield', header: labels.yieldPercent, numeric: true },
+                  { id: 'color', header: labels.colorSrm, numeric: true },
+                ]}
+              />
             )}
             {version.hops.length > 0 && (
-              <IngredientSection title={labels.hops}>
-                {version.hops.map((item, index) => (
-                  <ListItem key={item.id ?? `${index}-${item.name ?? 'hop'}`}>
-                    <strong>{item.name ?? labels.unnamedIngredient}</strong>
-                    <StockBadge text={stockBadgeText(ingredientIdOf(item))} />
-                    <DescList>
-                      <DetailRow label={labels.amountKg} value={format(item.amount_kg)} />
-                      <DetailRow
-                        label={labels.usage}
-                        value={item.usage ? labels.ingredientUsageLabel(item.usage) : null}
-                      />
-                      <DetailRow
-                        label={labels.alphaPercent}
-                        value={item.alpha_pct == null ? null : format(item.alpha_pct)}
-                      />
-                      <DetailRow
-                        label={labels.timeMinutes}
-                        value={item.time_min == null ? null : format(item.time_min)}
-                      />
-                    </DescList>
-                  </ListItem>
-                ))}
-              </IngredientSection>
+              <IngredientTable
+                title={labels.hops}
+                nameHeader={labels.ingredients}
+                rows={version.hops.map((item, index) => ({
+                  id: item.id ?? `${index}-${item.name ?? 'hop'}`,
+                  name: item.name ?? labels.unnamedIngredient,
+                  stock: stockBadgeText(ingredientIdOf(item)),
+                  values: {
+                    amount: format(item.amount_kg),
+                    usage: item.usage ? labels.ingredientUsageLabel(item.usage) : null,
+                    alpha: item.alpha_pct == null ? null : format(item.alpha_pct),
+                    time: item.time_min == null ? null : format(item.time_min),
+                  },
+                }))}
+                columns={[
+                  { id: 'amount', header: labels.amountKg, numeric: true },
+                  { id: 'usage', header: labels.usage },
+                  { id: 'alpha', header: labels.alphaPercent, numeric: true },
+                  { id: 'time', header: labels.timeMinutes, numeric: true },
+                ]}
+              />
             )}
             {version.yeasts.length > 0 && (
-              <IngredientSection title={labels.yeasts}>
-                {version.yeasts.map((item, index) => (
-                  <ListItem key={item.id ?? `${index}-${item.name ?? 'yeast'}`}>
-                    <strong>{item.name ?? labels.unnamedIngredient}</strong>
-                    <StockBadge text={stockBadgeText(ingredientIdOf(item))} />
-                    <DescList>
-                      <DetailRow
-                        label={labels.packs}
-                        value={item.packs == null ? null : format(item.packs)}
-                      />
-                      <DetailRow
-                        label={labels.amountKg}
-                        value={item.amount_kg == null ? null : format(item.amount_kg)}
-                      />
-                    </DescList>
-                  </ListItem>
-                ))}
-              </IngredientSection>
+              <IngredientTable
+                title={labels.yeasts}
+                nameHeader={labels.ingredients}
+                rows={version.yeasts.map((item, index) => ({
+                  id: item.id ?? `${index}-${item.name ?? 'yeast'}`,
+                  name: item.name ?? labels.unnamedIngredient,
+                  stock: stockBadgeText(ingredientIdOf(item)),
+                  values: {
+                    packs: item.packs == null ? null : format(item.packs),
+                    amount: item.amount_kg == null ? null : format(item.amount_kg),
+                  },
+                }))}
+                columns={[
+                  { id: 'packs', header: labels.packs, numeric: true },
+                  { id: 'amount', header: labels.amountKg, numeric: true },
+                ]}
+              />
             )}
             {version.miscs.length > 0 && (
-              <IngredientSection title={labels.miscs}>
-                {version.miscs.map((item, index) => (
-                  <ListItem key={item.id ?? `${index}-${item.name ?? 'misc'}`}>
-                    <strong>{item.name ?? labels.unnamedIngredient}</strong>
-                    <StockBadge text={stockBadgeText(ingredientIdOf(item))} />
-                    <DescList>
-                      <DetailRow
-                        label={item.is_liquid ? labels.liquidAmount : labels.amount}
-                        value={format(item.amount)}
-                      />
-                      <DetailRow
-                        label={labels.usage}
-                        value={item.usage ? labels.ingredientUsageLabel(item.usage) : null}
-                      />
-                      <DetailRow
-                        label={labels.timeMinutes}
-                        value={item.time_min == null ? null : format(item.time_min)}
-                      />
-                    </DescList>
-                  </ListItem>
-                ))}
-              </IngredientSection>
+              <IngredientTable
+                title={labels.miscs}
+                nameHeader={labels.ingredients}
+                rows={version.miscs.map((item, index) => ({
+                  id: item.id ?? `${index}-${item.name ?? 'misc'}`,
+                  name: item.name ?? labels.unnamedIngredient,
+                  stock: stockBadgeText(ingredientIdOf(item)),
+                  values: {
+                    amount: item.is_liquid ? null : format(item.amount),
+                    liquid: item.is_liquid ? format(item.amount) : null,
+                    usage: item.usage ? labels.ingredientUsageLabel(item.usage) : null,
+                    time: item.time_min == null ? null : format(item.time_min),
+                  },
+                }))}
+                columns={[
+                  { id: 'amount', header: labels.amount, numeric: true },
+                  { id: 'liquid', header: labels.liquidAmount, numeric: true },
+                  { id: 'usage', header: labels.usage },
+                  { id: 'time', header: labels.timeMinutes, numeric: true },
+                ]}
+              />
             )}
             {version.water_additions.length > 0 && (
-              <IngredientSection title={labels.waterAdditions}>
-                {version.water_additions.map((item, index) => (
-                  <ListItem key={item.id ?? `${index}-${item.agent}`}>
-                    <strong>{item.agent}</strong>
-                    <DescList>
-                      <DetailRow label={labels.waterAgent} value={item.agent} />
-                      <DetailRow label={labels.amountKg} value={format(item.amount_kg)} />
-                      <DetailRow
-                        label={labels.stage}
-                        value={item.stage ? labels.waterStageLabel(item.stage) : null}
-                      />
-                    </DescList>
-                  </ListItem>
-                ))}
-              </IngredientSection>
+              <IngredientTable
+                title={labels.waterAdditions}
+                nameHeader={labels.waterAgent}
+                rows={version.water_additions.map((item, index) => ({
+                  id: item.id ?? `${index}-${item.agent}`,
+                  name: item.agent,
+                  stock: null,
+                  values: {
+                    amount: format(item.amount_kg),
+                    stage: item.stage ? labels.waterStageLabel(item.stage) : null,
+                  },
+                }))}
+                columns={[
+                  { id: 'amount', header: labels.amountKg, numeric: true },
+                  { id: 'stage', header: labels.stage },
+                ]}
+              />
             )}
           </>
         )}

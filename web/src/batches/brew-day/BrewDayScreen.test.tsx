@@ -107,6 +107,7 @@ describe('BrewDayScreen', () => {
     ]);
     expect(screen.getAllByRole('button', { name: labels.finish })).toHaveLength(1);
     expect(screen.queryByRole('button', { name: labels.start })).not.toBeInTheDocument();
+    expect([...rows].map((row) => row.getAttribute('aria-current'))).toEqual([null, 'step', null]);
   });
 
   it('records actions from the first ordered active step only', async () => {

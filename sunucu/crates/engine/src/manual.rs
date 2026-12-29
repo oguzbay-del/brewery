@@ -11,6 +11,7 @@
 use crate::Error;
 use crate::hops;
 use crate::units::{self, gravity_units, round_py};
+use Stall as StallResult;
 
 /// Default lag-phase length in hours (spec §1.2) [to be verified].
 pub const LAG_H: f64 = 12.0;
@@ -269,19 +270,17 @@ pub fn few_forecast(p: &FewForecastInput<'_>) -> Result<FewForecast, Error> {
     }
     let post: Vec<(f64, f64)> = readings.iter().copied().filter(|&(t, _)| t > lag).collect();
     // Stall rule (§1.5): last two readings ≥ 48 h apart and ≤ 0.001 difference.
-    if readings.len() >= 2 {
-        let (t1, g1) = readings[readings.len() - 2];
-        let (t2, g2) = readings[readings.len() - 1];
-        if t2 - t1 >= 48.0 && (gravity_units(g1) - gravity_units(g2)).abs() <= STALL_U {
-            return Ok(if gravity_units(g2) <= gravity_units(fg_prior) + NEAR_U {
-                FewForecast::LooksFinished { fg_measured: g2 }
-            } else {
-                FewForecast::PossiblyStuck {
-                    sg: g2,
-                    fg_expected: fg_prior,
-                }
-            });
-        }
+    if let Some(stall) = stall_check(&readings, fg_prior) {
+        let (_, sg_last) = readings[readings.len() - 1];
+        return Ok(match stall {
+            StallResult::LooksFinished => FewForecast::LooksFinished {
+                fg_measured: sg_last,
+            },
+            StallResult::PossiblyStuck => FewForecast::PossiblyStuck {
+                sg: sg_last,
+                fg_expected: fg_prior,
+            },
+        });
     }
     if post.len() < 2 {
         return Ok(FewForecast::Insufficient(Insufficient::NeedTwoReadings));

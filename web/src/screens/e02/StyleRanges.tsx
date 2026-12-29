@@ -154,13 +154,22 @@ export interface StyleRangesProps {
   refreshKey: string;
   text: E02Text;
   labels: StyleRangeLabels;
+  /** `persistent` shows the ranges in place; `sheet` opens them from a button. */
+  mode?: 'sheet' | 'persistent';
 }
 
 /**
  * Style ranges of the recipe (E02, web). The server compares the stored calculation of the recipe
  * with the ranges of the style; the client shows the values, the ranges and the status words.
  */
-export function StyleRanges({ workspaceId, recipeId, refreshKey, text, labels }: StyleRangesProps) {
+export function StyleRanges({
+  workspaceId,
+  recipeId,
+  refreshKey,
+  text,
+  labels,
+  mode = 'sheet',
+}: StyleRangesProps) {
   const [token, setToken] = useState(0);
   const [state, setState] = useState<{ key: string; fit: StyleFitState } | null>(null);
   const key = JSON.stringify([workspaceId, recipeId, refreshKey, token]);
@@ -190,7 +199,7 @@ export function StyleRanges({ workspaceId, recipeId, refreshKey, text, labels }:
 
   return (
     <InspectorPanel
-      mode="sheet"
+      mode={mode}
       title={text.styleRangesHeading}
       triggerLabel={text.styleRangesTrigger}
       closeLabel={text.styleRangesClose}
