@@ -240,7 +240,11 @@ struct ContentView: View {
                         PhoneMoreView(live: live)
                     } label: {
                         Label(PhoneMoreText.text("title"), systemImage: "square.grid.2x2")
+                            .labelStyle(.titleAndIcon)
                     }
+                    .frame(minWidth: UpliftLabels.minTap, minHeight: UpliftLabels.minTap)
+                    .accessibilityLabel(PhoneMoreText.text("title"))
+                    .accessibilityHint(Self.moreHint)
                     .accessibilityIdentifier("shell.phone_more")
                 }
                 if store.access(for: AppTab.batches.moduleID) != .off {
@@ -321,6 +325,13 @@ extension ContentView {
             ModulesSplitView(store: store, selection: $selectedModule)
                 .foregroundStyle(DemlemeColor.label)
         }
+    }
+
+    /// Catalog has no hint key. TR/EN fallback stays in this view (#2187).
+    private static var moreHint: String {
+        KatalogLocale.device == .tr
+            ? "Diğer iPhone ekranlarını açar."
+            : "Opens the other iPhone screens."
     }
 }
 

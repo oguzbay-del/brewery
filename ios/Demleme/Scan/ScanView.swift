@@ -56,6 +56,8 @@ struct ScanView: View {
             }
             if store.canBatch {
                 Button(UiText.text("scan.batch_title")) { batchMode = true }
+                    .buttonStyle(.gristoraSecondary)
+                    .frame(minHeight: UpliftLabels.minTap)
                     .accessibilityIdentifier("scan.batch_open")
             }
         }
@@ -67,11 +69,17 @@ struct ScanView: View {
             .font(.subheadline)
             .foregroundStyle(DemlemeColor.label2)
         camera
+        Text(UiText.text("scan.code_label"))
+            .font(.subheadline)
+            .foregroundStyle(DemlemeColor.label)
+            .accessibilityAddTraits(.isHeader)
+            .accessibilityIdentifier("scan.code_visible_label")
         TextField(UiText.text("scan.code_placeholder"), text: code)
             .textFieldStyle(.roundedBorder)
             .textInputAutocapitalization(.characters)
             .autocorrectionDisabled()
             .submitLabel(.go)
+            .frame(minHeight: UpliftLabels.minTap)
             .onSubmit { Task { await store.resolve(store.manualCode) } }
             .accessibilityLabel(UiText.text("scan.code_label"))
             .accessibilityIdentifier("scan.code_field")
@@ -79,6 +87,7 @@ struct ScanView: View {
             Task { await store.resolve(store.manualCode) }
         }
         .buttonStyle(.gristoraPrimary)
+        .frame(minHeight: UpliftLabels.minTap)
         .accessibilityIdentifier("scan.resolve")
     }
 
@@ -95,6 +104,7 @@ struct ScanView: View {
                 .accessibilityIdentifier("scan.camera_view")
             }
             Button(UiText.text(cameraOn ? "scan.camera_close" : "scan.camera")) { cameraOn.toggle() }
+                .frame(minHeight: UpliftLabels.minTap)
                 .accessibilityIdentifier("scan.camera")
         } else {
             Text(UiText.text("scan.camera_unavailable"))

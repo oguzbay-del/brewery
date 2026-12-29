@@ -155,7 +155,7 @@ struct StockShoppingView: View {
                     receiveButton(ingredientID: row.ingredientID, name: row.name, unit: row.unit)
                         .labelStyle(.iconOnly)
                         .buttonStyle(.borderless)
-                        .frame(minWidth: 44, minHeight: 44)
+                        .frame(minWidth: UpliftLabels.minTap, minHeight: UpliftLabels.minTap)
                 }
             }
         }
@@ -178,7 +178,8 @@ struct StockShoppingView: View {
                     }
                     .labelStyle(.iconOnly)
                     .buttonStyle(.borderless)
-                    .frame(minWidth: 44, minHeight: 44)
+                    .frame(minWidth: UpliftLabels.minTap, minHeight: UpliftLabels.minTap)
+                    .accessibilityLabel(UiText.text("stock_receiving.count_title"))
                     .accessibilityIdentifier("e07.count.\(row.id)")
                 }
             }
@@ -192,6 +193,9 @@ struct StockShoppingView: View {
         } label: {
             Label(UiText.text("stock_receiving.receive"), systemImage: "tray.and.arrow.down")
         }
+        .frame(minWidth: UpliftLabels.minTap, minHeight: UpliftLabels.minTap)
+        .accessibilityLabel(UpliftLabels.receiveName(ingredient: name))
+        .accessibilityHint(UpliftLabels.receiveHint())
         .accessibilityIdentifier("e07.receive.\(ingredientID)")
     }
 
