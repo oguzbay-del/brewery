@@ -95,6 +95,10 @@ async function fixture(page: Page, permissions: string[], mode: 'home' | 'busine
 const labels = {
   en: {
     panel: 'Adjust to target',
+    recipe: 'Recipe',
+    finish: 'Export and approval',
+    volume: 'Batch volume',
+    reapply: 'Reapply my changes',
     value: 'Target OG',
     preview: 'Preview adjustment',
     save: 'Save to draft',
@@ -104,6 +108,10 @@ const labels = {
   },
   tr: {
     panel: 'Hedefle ayarla',
+    recipe: 'Tarif',
+    finish: 'Dışa aktarma ve onay',
+    volume: 'Parti hacmi',
+    reapply: 'Değişikliklerimi yeniden uygula',
     value: 'Hedef OG',
     preview: 'Ayarı önizle',
     save: 'Taslağa kaydet',
@@ -137,6 +145,34 @@ function textContrast(element: Element): number {
   return (Math.max(background, foreground) + 0.05) / (Math.min(background, foreground) + 0.05);
 }
 
+async function expectClean(page: Page): Promise<void> {
+  // React Aria's live announcer is a visually hidden status node for screen readers
+  // (1x1 px, clipped on purpose). It is not visible content, so it is left out.
+  const findings: GeometryFinding[] = [];
+  for (const finding of (await collectGeometryFindings(page)).findings) {
+    const selector = finding.element?.selector;
+    const announcer =
+      selector !== undefined &&
+      (await page.evaluate(
+        (target) =>
+          Boolean(document.querySelector(target)?.closest('[data-live-announcer="true"]')),
+        selector,
+      ));
+    if (!announcer) findings.push(finding);
+  }
+  expect(findings).toEqual([]);
+  expect(
+    (
+      await new AxeBuilder({ page })
+        .include('#main-content')
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
+        .analyze()
+    ).violations,
+  ).toEqual([]);
+}
+
+const openTab = (page: Page, name: string) => page.getByRole('tab', { name }).click();
+
 for (const mode of ['home', 'business'] as const) {
   for (const locale of ['en', 'tr'] as const) {
     for (const theme of ['light', 'dark', 'contrast', 'contrast-dark'] as const) {
@@ -163,6 +199,7 @@ for (const mode of ['home', 'business'] as const) {
           );
           const events = await fixture(page, ['recipe.edit'], mode);
           await page.goto('/#/recipes/recipe-1');
+          await openTab(page, labels[locale].panel);
           const panel = page.getByRole('region', { name: labels[locale].panel });
           await expect(panel).toBeVisible();
           await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
@@ -181,6 +218,14 @@ for (const mode of ['home', 'business'] as const) {
           await expect(panel.locator('.target-adjust__summary dd').first()).toHaveText(
             labels[locale].shownSg,
           );
+          await testInfo.attach(`e02-adjust-${mode}-${locale}-${theme}-${viewport.name}.png`, {
+            body: await page.screenshot({ fullPage: true, animations: 'disabled' }),
+            contentType: 'image/png',
+          });
+          await expectClean(page);
+
+          await openTab(page, labels[locale].finish);
+          await expect(panel).toHaveCount(0);
           const formats = page.locator('.export-action .kit-segment');
           await expect(formats).toHaveText(['BeerXML', 'BeerJSON']);
           await expect(formats.nth(0)).toHaveAttribute('data-selected', 'true');
@@ -191,33 +236,11 @@ for (const mode of ['home', 'business'] as const) {
           const publish = page.locator('.e02__publish .kit-button');
           await expect(publish).toBeVisible();
           expect(await publish.evaluate(textContrast)).toBeGreaterThanOrEqual(4.5);
-          await testInfo.attach(`e02-${mode}-${locale}-${theme}-${viewport.name}.png`, {
+          await testInfo.attach(`e02-finish-${mode}-${locale}-${theme}-${viewport.name}.png`, {
             body: await page.screenshot({ fullPage: true, animations: 'disabled' }),
             contentType: 'image/png',
           });
-          // React Aria's live announcer is a visually hidden status node for screen readers
-          // (1x1 px, clipped on purpose). It is not visible content, so it is left out.
-          const findings: GeometryFinding[] = [];
-          for (const finding of (await collectGeometryFindings(page)).findings) {
-            const selector = finding.element?.selector;
-            const announcer =
-              selector !== undefined &&
-              (await page.evaluate(
-                (target) =>
-                  Boolean(document.querySelector(target)?.closest('[data-live-announcer="true"]')),
-                selector,
-              ));
-            if (!announcer) findings.push(finding);
-          }
-          expect(findings).toEqual([]);
-          expect(
-            (
-              await new AxeBuilder({ page })
-                .include('#main-content')
-                .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
-                .analyze()
-            ).violations,
-          ).toEqual([]);
+          await expectClean(page);
         });
       }
     }
@@ -226,6 +249,7 @@ for (const mode of ['home', 'business'] as const) {
     await page.addInitScript(() => localStorage.setItem('demleme.locale', 'en'));
     const events = await fixture(page, ['recipe.edit'], mode);
     await page.goto('/#/recipes/recipe-1');
+    await openTab(page, labels.en.panel);
     const panel = page.getByRole('region', { name: labels.en.panel });
     await panel.getByRole('textbox', { name: labels.en.value }).fill('1.06');
     await panel.getByRole('button', { name: labels.en.preview }).click();
@@ -266,6 +290,80 @@ for (const mode of ['home', 'business'] as const) {
       page.locator('.recipe-draft-editor__fieldset :is(input, select, textarea, button):enabled'),
     ).toHaveCount(0);
     await expect(page.getByRole('region', { name: labels.en.panel })).toHaveCount(0);
+    await expect(page.getByRole('tab')).toHaveText([labels.en.recipe, labels.en.finish]);
     expect(events.filter((event) => event.path === `${versionPath}/adjust`)).toEqual([]);
   });
+}
+
+for (const locale of ['en', 'tr'] as const) {
+  const text = labels[locale];
+
+  test(`the edit area is in the first view at 1280 x 800 (${locale})`, async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.addInitScript((value) => localStorage.setItem('demleme.locale', value), locale);
+    await fixture(page, ['recipe.edit'], 'home');
+    await page.goto('/#/recipes/recipe-1');
+    const field = page.getByRole('textbox', { name: text.volume });
+    await expect(field).toBeVisible();
+    await expect(page.locator('.recipe-version-reader__content')).toBeVisible();
+    expect(await page.evaluate(() => document.scrollingElement!.scrollTop)).toBe(0);
+    await expect(field).toBeInViewport({ ratio: 1 });
+    // The edit form starts in the top half of the first view.
+    const form = (await page.locator('.recipe-draft-editor__form').boundingBox())!;
+    expect(form.y).toBeLessThan(400);
+  });
+
+  test(`the tabs work with the keyboard and keep the changes (${locale})`, async ({ page }) => {
+    await page.addInitScript((value) => localStorage.setItem('demleme.locale', value), locale);
+    await fixture(page, ['recipe.edit'], 'home');
+    await page.goto('/#/recipes/recipe-1');
+    const field = page.getByRole('textbox', { name: text.volume });
+    await field.fill('25');
+
+    const tab = (name: string) => page.getByRole('tab', { name });
+    await tab(text.recipe).focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(tab(text.panel)).toBeFocused();
+    await expect(tab(text.panel)).toHaveAttribute('aria-selected', 'true');
+    await expect(field).toHaveCount(0);
+    const panel = page.getByRole('region', { name: text.panel });
+    await panel.getByRole('textbox', { name: text.value }).fill(text.entry);
+    await panel.getByRole('button', { name: text.preview }).click();
+    await panel.getByRole('button', { name: text.save }).click();
+    await expect(panel.getByRole('status')).toBeVisible();
+
+    await tab(text.panel).focus();
+    await page.keyboard.press('End');
+    await expect(page.locator('.export-action')).toBeVisible();
+    await page.keyboard.press('Home');
+    await expect(field).toHaveValue('25');
+    // The adjustment saved a new version of the draft: the editor asks before it drops a change.
+    await page.getByRole('button', { name: text.reapply }).click();
+    await expect(field).toHaveValue('25');
+    await expect(page).toHaveURL(/#\/recipes\/recipe-1$/);
+  });
+
+  for (const width of [320, 640]) {
+    test(`the tabs reflow at ${width}px (${locale})`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.addInitScript((value) => localStorage.setItem('demleme.locale', value), locale);
+      await fixture(page, ['recipe.edit'], 'home');
+      await page.goto('/#/recipes/recipe-1');
+      for (const name of [text.recipe, text.panel, text.finish]) {
+        await openTab(page, name);
+        await expect(page.getByRole('tab', { name })).toBeInViewport({ ratio: 1 });
+        expect(
+          await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+        ).toBeLessThanOrEqual(0);
+        expect(
+          (
+            await new AxeBuilder({ page })
+              .include('#main-content')
+              .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
+              .analyze()
+          ).violations,
+        ).toEqual([]);
+      }
+    });
+  }
 }

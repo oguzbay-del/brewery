@@ -14,7 +14,7 @@ const mocks = vi.hoisted(() => ({
     permissions: ['recipe.edit'],
   } as Record<string, unknown>,
   access: 'on' as string,
-  readerMounts: 0,
+  readerLoads: 0,
   adjustMounts: 0,
 }));
 
@@ -39,6 +39,18 @@ vi.mock('../../recipes/draft/api', () => ({
   createRecipe: vi.fn(),
   newIdempotencyKey: vi.fn(() => 'key-1'),
 }));
+vi.mock('../../exports/ExportAction', async () => {
+  const React = await import('react');
+  return {
+    ExportAction: (props: { scope: string; scopeId?: string }) =>
+      React.createElement(
+        'section',
+        { 'aria-label': 'export' },
+        `${props.scope}/${props.scopeId}`,
+        React.createElement('input', { 'aria-label': 'export-state' }),
+      ),
+  };
+});
 vi.mock('../../recipes/draft/lines/api', () => ({ searchIngredients: vi.fn() }));
 vi.mock('../../recipes/wizard/api', () => ({ listRecipeWizardOptions: vi.fn() }));
 vi.mock('./api', () => ({
@@ -62,6 +74,7 @@ vi.mock('../../recipes/adjust/TargetAdjustPanel', async () => {
         'div',
         { 'data-testid': 'target-adjust' },
         `${props.workspaceId}/${props.versionId}`,
+        React.createElement('input', { 'aria-label': 'adjust-value' }),
         React.createElement(
           'button',
           { type: 'button', onClick: () => props.onSaved?.() },
@@ -74,11 +87,19 @@ vi.mock('../../recipes/adjust/TargetAdjustPanel', async () => {
 vi.mock('../../recipes/editor/RecipeVersionReader', async () => {
   const React = await import('react');
   return {
-    RecipeVersionReader: () => {
+    RecipeVersionReader: (props: {
+      refreshKey?: number;
+      children: (details: React.ReactNode) => React.ReactNode;
+    }) => {
       React.useEffect(() => {
-        mocks.readerMounts += 1;
-      }, []);
-      return React.createElement('p', { 'data-testid': 'reader' }, 'reader');
+        mocks.readerLoads += 1;
+      }, [props.refreshKey]);
+      return React.createElement(
+        React.Fragment,
+        null,
+        React.createElement('p', { 'data-testid': 'reader' }, 'reader'),
+        props.children(React.createElement('p', null, 'version details')),
+      );
     },
   };
 });
@@ -127,6 +148,10 @@ const draftVersion = {
   equipment_snapshot: { id: 'eq' },
 } as unknown as RecipeVersion;
 
+function openTab(name: string) {
+  fireEvent.click(screen.getByRole('tab', { name }));
+}
+
 function renderRoute() {
   return render(<E02Route workspaceId="ws-1" recipeId="recipe-1" />);
 }
@@ -147,7 +172,7 @@ beforeEach(() => {
     permissions: ['recipe.edit'],
   };
   mocks.access = 'on';
-  mocks.readerMounts = 0;
+  mocks.readerLoads = 0;
   mocks.adjustMounts = 0;
   localStorage.setItem('demleme.locale', 'en');
 });
@@ -190,7 +215,7 @@ describe('E02Route', () => {
       '"3"',
     ]);
     // The reader loads the saved version again.
-    await waitFor(() => expect(mocks.readerMounts).toBe(2));
+    await waitFor(() => expect(mocks.readerLoads).toBe(2));
     // The adjust panel reads the saved version again, so its save does not get 412.
     await waitFor(() => expect(mocks.adjustMounts).toBe(2));
 
@@ -261,11 +286,13 @@ describe('E02Route', () => {
       expect(screen.getByRole('button', { name: draftLabels.save })).toBeDisabled(),
     );
 
+    openTab(text.tabFinish);
     fireEvent.click(screen.getByRole('button', { name: text.publish }));
 
     expect(await screen.findByText(text.published)).toBeInTheDocument();
     expect(publishVersion).toHaveBeenCalledWith('ws-1', 'version-1', '"4"');
     expect(await screen.findByText(text.noDraft)).toBeInTheDocument();
+    expect(screen.queryByText(text.approvalNeedsDraft)).not.toBeInTheDocument();
     const links = screen.getAllByRole('link', { name: translate('ui.start_batch.title', 'en') });
     // The header link lives in RecipeDetailLinks (mocked here); this one is the publish result.
     expect(links).toHaveLength(1);
@@ -314,7 +341,7 @@ describe('E02Route', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'recipe-renamed' }));
 
-    await waitFor(() => expect(mocks.readerMounts).toBe(2));
+    await waitFor(() => expect(mocks.readerLoads).toBe(2));
   });
 
   it('shows the target adjust panel for the draft', async () => {
@@ -351,10 +378,14 @@ describe('E02Route', () => {
     renderRoute();
 
     const panel = await screen.findByTestId('target-adjust');
+    openTab(text.tabAdjust);
     fireEvent.click(within(panel).getByRole('button', { name: 'adjust-saved' }));
 
     await waitFor(() => expect(getVersionWithEtag).toHaveBeenCalledTimes(2));
+    // The panel stays mounted, so the user reads its message.
+    expect(mocks.adjustMounts).toBe(1);
 
+    openTab(text.tabRecipe);
     fireEvent.click(
       await screen.findByRole('button', { name: `${lines.addLine}: ${lines.fermentables}` }),
     );
@@ -370,6 +401,115 @@ describe('E02Route', () => {
     await waitFor(() => expect(updateRecipeDraft).toHaveBeenCalledTimes(1));
     // The new ETag of the reloaded draft, not the stale one of the first load.
     expect(vi.mocked(updateRecipeDraft).mock.calls[0]?.[3]).toBe('"9"');
+  });
+});
+
+describe('E02 tabs', () => {
+  const volume = () => screen.getByRole('textbox', { name: draftLabels.batchVolume });
+
+  beforeEach(() => {
+    vi.mocked(getRecipe).mockResolvedValue(recipe('version-1'));
+    vi.mocked(getVersionWithEtag).mockResolvedValue({ version: draftVersion, etag: '"3"' });
+  });
+
+  it('shows the recipe tab first and moves export and approval to their own tab', async () => {
+    renderRoute();
+    expect(await screen.findByRole('textbox', { name: draftLabels.batchVolume })).toBeVisible();
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
+      text.tabRecipe,
+      text.tabAdjust,
+      text.tabFinish,
+    ]);
+    const panel = screen.getByRole('tabpanel');
+    expect(panel).toHaveTextContent('version details');
+    expect(screen.queryByRole('region', { name: 'export' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: text.publish })).not.toBeInTheDocument();
+
+    openTab(text.tabFinish);
+    expect(screen.getByRole('region', { name: 'export' })).toHaveTextContent('recipe/recipe-1');
+    expect(screen.getByRole('button', { name: text.publish })).toBeEnabled();
+    expect(screen.queryByRole('textbox', { name: draftLabels.batchVolume })).toBeNull();
+  });
+
+  it('has one primary button on the recipe tab and one on the approval tab', async () => {
+    renderRoute();
+    await screen.findByRole('button', { name: draftLabels.save });
+    const primary = () =>
+      screen
+        .getAllByRole('button')
+        .filter((button) => button.dataset.variant === 'primary')
+        .map((button) => button.textContent);
+    expect(primary()).toEqual([draftLabels.save]);
+    openTab(text.tabFinish);
+    expect(primary()).toEqual([text.publish]);
+  });
+
+  it('keeps a change that is not saved, a message and the panel values on a tab change', async () => {
+    vi.mocked(updateRecipeDraft).mockResolvedValue({ body: {}, etag: '"4"' });
+    renderRoute();
+    await screen.findByRole('textbox', { name: draftLabels.batchVolume });
+
+    fireEvent.change(volume(), { target: { value: '23' } });
+    fireEvent.click(screen.getByRole('button', { name: draftLabels.save }));
+    await screen.findByText(draftLabels.saved);
+    openTab(text.tabFinish);
+    fireEvent.change(screen.getByRole('textbox', { name: 'export-state' }), {
+      target: { value: 'link' },
+    });
+    openTab(text.tabRecipe);
+    expect(screen.getByText(draftLabels.saved)).toBeVisible();
+
+    fireEvent.change(volume(), { target: { value: '25' } });
+    openTab(text.tabAdjust);
+    fireEvent.change(screen.getByRole('textbox', { name: 'adjust-value' }), {
+      target: { value: '1.06' },
+    });
+    openTab(text.tabRecipe);
+    expect(volume()).toHaveValue('25');
+    expect(screen.getByRole('button', { name: draftLabels.save })).toBeEnabled();
+    openTab(text.tabAdjust);
+    expect(screen.getByRole('textbox', { name: 'adjust-value' })).toHaveValue('1.06');
+    openTab(text.tabFinish);
+    expect(screen.getByRole('textbox', { name: 'export-state' })).toHaveValue('link');
+  });
+
+  it('keeps a change that is not saved when the adjust panel saves', async () => {
+    vi.mocked(getVersionWithEtag)
+      .mockResolvedValueOnce({ version: draftVersion, etag: '"3"' })
+      .mockResolvedValueOnce({ version: draftVersion, etag: '"9"' });
+    vi.mocked(updateRecipeDraft).mockResolvedValue({ body: {}, etag: '"10"' });
+    renderRoute();
+    await screen.findByRole('textbox', { name: draftLabels.batchVolume });
+
+    fireEvent.change(volume(), { target: { value: '25' } });
+    openTab(text.tabAdjust);
+    fireEvent.click(screen.getByRole('button', { name: 'adjust-saved' }));
+    openTab(text.tabRecipe);
+
+    // The editor asks what to do with the change; it does not drop it.
+    fireEvent.click(await screen.findByRole('button', { name: draftLabels.reapplyChanges }));
+    expect(volume()).toHaveValue('25');
+    fireEvent.click(screen.getByRole('button', { name: draftLabels.save }));
+    await waitFor(() => expect(updateRecipeDraft).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(updateRecipeDraft).mock.calls[0]?.slice(2, 4)).toEqual([
+      { batch_volume_l: 25 },
+      '"9"',
+    ]);
+  });
+});
+
+describe('E02 tabs without a draft', () => {
+  it('explains the adjust and approval tabs and still offers the export', async () => {
+    vi.mocked(getRecipe).mockResolvedValue(recipe(null));
+    renderRoute();
+    const start = await screen.findByRole('button', { name: text.newDraft });
+    expect(start).toHaveAttribute('data-variant', 'primary');
+
+    openTab(text.tabAdjust);
+    expect(screen.getByRole('tabpanel')).toHaveTextContent(text.adjustNeedsDraft);
+    openTab(text.tabFinish);
+    expect(screen.getByRole('tabpanel')).toHaveTextContent(text.approvalNeedsDraft);
+    expect(screen.getByRole('region', { name: 'export' })).toBeInTheDocument();
   });
 });
 

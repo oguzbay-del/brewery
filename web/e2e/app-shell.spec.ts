@@ -114,3 +114,87 @@ test('the drawer and the collapsible sidebar support keyboard navigation and res
   await expect(page.getByRole('main')).toBeFocused();
   await expect(page).toHaveURL(/#\/recipes$/);
 });
+
+const locales = {
+  en: { action: 'New recipe', groups: ['Recipe', 'Brewing', 'Production', 'System'] },
+  tr: { action: 'Yeni tarif', groups: ['Tarif', 'Demleme', 'Üretim', 'Sistem'] },
+} as const;
+
+for (const locale of ['en', 'tr'] as const) {
+  const text = locales[locale];
+
+  for (const mode of ['home', 'business'] as const) {
+    test(`the sidebar shows all groups without a scroll at 1280 x 800 (${mode}, ${locale})`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 1280, height: 800 });
+      await page.addInitScript((value) => localStorage.setItem('demleme.locale', value), locale);
+      await page.route('**/v1/me/session', (route) =>
+        route.fulfill({
+          json: {
+            workspaces: [
+              { id: '12345678-1234-4234-8234-123456789abc', name: 'Deneme Atölyesi', mode },
+            ],
+          },
+        }),
+      );
+      // All modules are on: the sidebar has all its entries.
+      const modules = ['core', 'devices', 'stock', 'production', 'quality', 'cost_reports', 'team'];
+      await page.route('**/v1/meta?*', (route) =>
+        route.fulfill({
+          json: { modules: modules.map((id) => ({ id, enabled: true, read_only: false })) },
+        }),
+      );
+      for (const path of ['/recipes', '/batches']) {
+        await page.goto(`/#${path}`);
+        const nav = page.locator('.app-shell__navigation');
+        await expect(nav.locator('a[aria-current="page"]')).toHaveAttribute('href', `#${path}`);
+        for (const name of text.groups) {
+          await expect(nav.getByRole('button', { name, exact: true })).toBeInViewport({ ratio: 1 });
+        }
+        await expect(nav.locator('a[href="#/settings"]')).toBeInViewport({ ratio: 1 });
+        const box = (await nav.boundingBox())!;
+        expect(box.y).toBeGreaterThanOrEqual(0);
+        expect(box.y + box.height).toBeLessThanOrEqual(800);
+      }
+    });
+  }
+
+  for (const width of [320, 640, 1280]) {
+    test(`the top bar shows the primary action at ${width}px (${locale})`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await page.addInitScript((value) => localStorage.setItem('demleme.locale', value), locale);
+      await page.goto('/#/recipes');
+      const action = page.getByRole('banner').getByRole('link', { name: text.action });
+      await expect(action).toBeInViewport({ ratio: 1 });
+      await expect(page.getByRole('link', { name: text.action, exact: true })).toHaveCount(1);
+      expect((await action.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+      ).toBeLessThanOrEqual(0);
+      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+
+      // The focus follows the rows of the bar, after the skip link.
+      const order: string[] = [];
+      for (let step = 0; step < 6; step += 1) {
+        await page.keyboard.press('Tab');
+        order.push(
+          await page.evaluate(() => {
+            const element = document.activeElement!;
+            const parts = ['skip-link', 'sidebar-toggle', 'brand', 'primary', 'profile', 'actions'];
+            return parts.find((part) => element.closest(`.app-shell__${part}`)) ?? 'other';
+          }),
+        );
+      }
+      expect(order.slice(0, 5)).toEqual(
+        width < 740
+          ? ['skip-link', 'brand', 'profile', 'actions', 'primary']
+          : ['skip-link', 'sidebar-toggle', 'brand', 'primary', 'profile'],
+      );
+
+      await action.click();
+      await expect(page).toHaveURL(/#\/recipes\/new$/);
+      await expect(page.locator('.app-shell__primary')).toBeHidden();
+    });
+  }
+}

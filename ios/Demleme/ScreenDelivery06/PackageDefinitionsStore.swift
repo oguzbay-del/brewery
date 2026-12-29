@@ -309,7 +309,7 @@ struct PackageDefinitionsScreen: View {
         } label: {
             Text(DeliveryText(key: "packages.save", fallback: "Save").localized())
         }
-        .buttonStyle(.borderedProminent)
+        .buttonStyle(.gristoraPrimary)
         .disabled(!canWrite || !draft.canSave || store.isSaving)
         .accessibilityIdentifier("e59.container.save")
     }

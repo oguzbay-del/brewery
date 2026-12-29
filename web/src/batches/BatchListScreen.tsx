@@ -15,7 +15,7 @@ import BatchStageAction from './BatchStageAction';
 import BatchSummary from './BatchSummary';
 import TankPlacement from './TankPlacement';
 import BrewDayHost from './BrewDayHost';
-import { batchText } from './text';
+import { batchSortText, batchText } from './text';
 import './batches.css';
 import { ExportAction } from '../exports/ExportAction';
 import {
@@ -37,6 +37,8 @@ type State =
   | { kind: 'loading' }
   | { kind: 'error' }
   | { kind: 'ready'; items: Batch[]; nextCursor: string | null };
+
+type SortOrder = 'id' | '-id';
 
 export interface BatchListScreenProps {
   workspaceId: string;
@@ -192,10 +194,12 @@ function BatchListForWorkspace({
   // summary does not load again; the stage action uses this newer version.
   const [noteVersion, setNoteVersion] = useState<{ batchId: string; version: number } | null>(null);
   const strings = batchText();
+  const sortText = batchSortText();
   const [state, setState] = useState<State>({ kind: 'loading' });
   const [reload, setReload] = useState(0);
   const [stage, setStage] = useState('');
   const [query, setQuery] = useState('');
+  const [sort, setSort] = useState<SortOrder>('-id');
   const [selected, setSelected] = useState<Batch | null>(null);
   const [selectedView, setSelectedView] = useState<'summary' | 'brew-day'>('summary');
   const [cursor, setCursor] = useState<string | null>(null);
@@ -205,7 +209,13 @@ function BatchListForWorkspace({
     const controller = new AbortController();
     listBatches(
       workspaceId,
-      { stage: stage || undefined, q: query || undefined, ...(cursor ? { cursor } : {}) },
+      {
+        stage: stage || undefined,
+        q: query || undefined,
+        // The server default is `-id` (newest first).
+        ...(sort === 'id' ? { sort } : {}),
+        ...(cursor ? { cursor } : {}),
+      },
       controller.signal,
     ).then(
       (result) => {
@@ -229,7 +239,7 @@ function BatchListForWorkspace({
       },
     );
     return () => controller.abort();
-  }, [workspaceId, reload, stage, query, cursor]);
+  }, [workspaceId, reload, stage, query, sort, cursor]);
 
   function resetPages() {
     setCursor(null);
@@ -319,6 +329,20 @@ function BatchListForWorkspace({
                 {stageLabel[value]}
               </Option>
             ))}
+          </SelectBox>
+        </div>
+        <div className="batches__filter">
+          <Label htmlFor="batch-sort">{sortText.label}</Label>
+          <SelectBox
+            id="batch-sort"
+            value={sort}
+            onChange={(event) => {
+              resetPages();
+              setSort(event.target.value === 'id' ? 'id' : '-id');
+            }}
+          >
+            <Option value="-id">{sortText.newest}</Option>
+            <Option value="id">{sortText.oldest}</Option>
           </SelectBox>
         </div>
       </div>

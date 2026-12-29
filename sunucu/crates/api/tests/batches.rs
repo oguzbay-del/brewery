@@ -2443,6 +2443,41 @@ async fn production_board_groups_by_stage_and_splits_vessels(pool: PgPool) {
 }
 
 #[sqlx::test(migrator = "db::MIGRATOR")]
+async fn production_board_gives_the_last_gravity_and_temperature(pool: PgPool) {
+    let w = world(&pool).await;
+    business(&w).await;
+    let (_, version) = published_recipe(&w, ipa()).await;
+    let measured = batch_uuid(&w, &version).await;
+    let empty = batch_uuid(&w, &version).await;
+    let at = |hours: i64| (Utc::now() + chrono::Duration::hours(hours)).to_rfc3339();
+    tour_measure(&pool, w.ws, measured, "sg", 1.048, &at(-72)).await;
+    tour_measure(&pool, w.ws, measured, "sg", 1.012, &at(-3)).await;
+    tour_measure(&pool, w.ws, measured, "temp_c", 21.0, &at(-48)).await;
+    tour_measure(&pool, w.ws, measured, "temp_c", 19.5, &at(-2)).await;
+    // A newer value of another kind and a value with a future time are not used.
+    tour_measure(&pool, w.ws, measured, "ph", 4.4, &at(-1)).await;
+    tour_measure(&pool, w.ws, measured, "sg", 1.001, &at(2)).await;
+    tour_measure(&pool, w.ws, measured, "temp_c", 5.0, &at(2)).await;
+
+    let r = get(&w, "/production/board").await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    let rows = r.body["columns"][0]["batches"].as_array().unwrap();
+    let row = |id: Uuid| rows.iter().find(|b| b["batch_id"] == json!(id)).unwrap();
+    assert_eq!(row(measured)["last_gravity_sg"], 1.012, "{}", r.body);
+    assert_eq!(row(measured)["last_temperature_c"], 19.5, "{}", r.body);
+    assert_eq!(row(empty)["last_gravity_sg"], Value::Null, "{}", r.body);
+    assert_eq!(row(empty)["last_temperature_c"], Value::Null, "{}", r.body);
+
+    // One kind only: the other value stays empty.
+    tour_measure(&pool, w.ws, empty, "temp_c", 4.0, &at(-1)).await;
+    let r = get(&w, "/production/board").await;
+    let rows = r.body["columns"][0]["batches"].as_array().unwrap();
+    let row = rows.iter().find(|b| b["batch_id"] == json!(empty)).unwrap();
+    assert_eq!(row["last_gravity_sg"], Value::Null, "{}", r.body);
+    assert_eq!(row["last_temperature_c"], 4.0, "{}", r.body);
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
 async fn production_board_filters_by_vessel_and_limits(pool: PgPool) {
     let w = world(&pool).await;
     business(&w).await;

@@ -44,6 +44,17 @@
   font-variant-numeric: tabular-nums;
 }
 
+.production-board__readings {
+  display: flex;
+  flex-wrap: wrap;
+  font-variant-numeric: tabular-nums;
+  gap: var(--space-1) var(--space-3);
+}
+
+.production-board__readings > span {
+  white-space: nowrap;
+}
+
 .production-board button {
   min-height: var(--tap-min);
 }

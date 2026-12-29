@@ -40,7 +40,14 @@ export function Tabs({
         ))}
       </TabList>
       {tabs.map((tab) => (
-        <TabPanel key={tab.id} id={tab.id} className="kit-tab-panel">
+        <TabPanel
+          key={tab.id}
+          id={tab.id}
+          className="kit-tab-panel"
+          // A hidden panel stays mounted, so a tab change keeps its form values and messages.
+          shouldForceMount
+          style={({ isInert }) => (isInert ? { display: 'none' } : {})}
+        >
           {tab.content}
         </TabPanel>
       ))}

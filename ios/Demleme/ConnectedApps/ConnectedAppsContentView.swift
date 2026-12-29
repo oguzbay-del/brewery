@@ -15,7 +15,7 @@ struct ConnectedAppsContentView: View {
                 title: UiText.text("connected_apps.error_title", fallback: "Could not load"),
                 message: failureMessage(requestID: requestID)
             )
-            .padding()
+            .padding(DemlemeMetric.space4)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         case .empty:
             StateView(
@@ -54,14 +54,14 @@ struct ConnectedAppsContentView: View {
 
     @ViewBuilder
     private func row(_ app: ConnectedApp) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: DemlemeMetric.space2) {
             Text(app.clientName)
                 .font(.headline)
             Text(app.workspaceName)
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(DemlemeColor.label2)
             if !app.scopes.isEmpty {
-                HStack(spacing: 6) {
+                HStack(spacing: DemlemeMetric.space2) {
                     ForEach(app.scopes, id: \.self) { scope in
                         scopeChip(scope)
                     }
@@ -70,7 +70,7 @@ struct ConnectedAppsContentView: View {
             HStack {
                 Text(lastUsedText(app))
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(DemlemeColor.label2)
                 Spacer()
                 if store.revokingIDs.contains(app.id) {
                     ProgressView(UiText.text("daily.loading"))
@@ -85,31 +85,20 @@ struct ConnectedAppsContentView: View {
                 }
             }
         }
-        .padding(.vertical, 4)
+        .padding(.vertical, DemlemeMetric.space1)
     }
 
     private func scopeChip(_ scope: String) -> some View {
         Text(scope)
             .font(.caption2)
-            .padding(.horizontal, 8)
-            .padding(.vertical, 3)
-            .background(Color.secondary.opacity(0.15))
-            .clipShape(Capsule())
+            .padding(.horizontal, DemlemeMetric.space2)
+            .padding(.vertical, DemlemeMetric.space1)
+            .foregroundStyle(DemlemeColor.label)
+            .background(DemlemeColor.fill, in: Capsule())
     }
 
     private func errorBox(title: String, message: String) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(title)
-                .font(.headline)
-                .foregroundStyle(.red)
-            Text(message)
-                .font(.callout)
-                .foregroundStyle(.secondary)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding()
-        .background(Color.red.opacity(0.08))
-        .clipShape(RoundedRectangle(cornerRadius: 12))
+        Callout(tone: .error, title: title, message: message)
     }
 
     private func lastUsedText(_ app: ConnectedApp) -> String {

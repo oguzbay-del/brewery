@@ -109,8 +109,7 @@ struct BrewDayView: View {
             Label(BrewDayText.handoff, systemImage: "arrow.right.circle.fill")
                 .frame(maxWidth: .infinity)
         }
-        .buttonStyle(.borderedProminent)
-        .controlSize(.large)
+        .buttonStyle(.gristoraPrimary)
         .accessibilityIdentifier("brew_day.handoff")
     }
 

@@ -99,7 +99,7 @@ struct IPadE15BatchActionsView: View {
         VStack(alignment: .leading, spacing: DemlemeMetric.space2) {
             heading(E15ActionText.stage(stage))
             if let next = IPadE15Stage.next(after: stage) {
-                button("\(E15ActionText.text("next_stage")): \(E15ActionText.stage(next))") {
+                button("\(E15ActionText.text("next_stage")): \(E15ActionText.stage(next))", isMain: true) {
                     await store.move(to: next)
                 }
                 .accessibilityIdentifier("e15.next_stage")
@@ -112,7 +112,7 @@ struct IPadE15BatchActionsView: View {
                     Text(E15ActionText.text("cancel_batch"))
                         .foregroundStyle(store.isSaving ? DemlemeColor.label2 : DemlemeColor.red)
                 }
-                .frame(minHeight: 44)
+                .frame(minHeight: DemlemeMetric.tapMin)
                 .disabled(store.isSaving)
                 .accessibilityIdentifier("e15.cancel")
                 .confirmationDialog(
@@ -183,15 +183,18 @@ struct IPadE15BatchActionsView: View {
         }
     }
 
-    private func button(_ title: String, action: @escaping @MainActor () async -> Void) -> some View {
+    private func button(
+        _ title: String,
+        isMain: Bool = false,
+        action: @escaping @MainActor () async -> Void
+    ) -> some View {
         Button {
             Task { await action() }
         } label: {
             Text(title)
                 .fixedSize(horizontal: false, vertical: true)
-                .frame(minHeight: 44)
         }
-        .buttonStyle(.borderedProminent)
+        .modifier(MainActionStyle(isMain: isMain))
         .disabled(store.isSaving)
     }
 
