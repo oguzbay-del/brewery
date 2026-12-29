@@ -4,6 +4,8 @@
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 #![allow(dead_code)] // each test binary uses a subset
 
+pub mod oauth;
+
 use std::{
     collections::{BTreeSet, HashMap},
     sync::{

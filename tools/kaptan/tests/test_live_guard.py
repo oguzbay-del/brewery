@@ -153,6 +153,12 @@ class LiveClaimTests(unittest.TestCase):
             paths = self.module.pr_reservations([self.pr(11, "codex/unknown")], False)
         self.assertEqual(paths, ["sunucu/crates/worker/tests/export.rs", "web/src/a/b.ts"])
 
+    def test_pr_root_file_does_not_stop_pickup(self):
+        files = [{"filename": "AGENTS.md"}, {"filename": "web/src/a/b.ts"}]
+        with patch.object(self.module, "declared_scope", return_value=None), patch.object(self.module, "pages", return_value=files):
+            paths = self.module.pr_reservations([self.pr(11, "codex/unknown")], False)
+        self.assertEqual(paths, ["web/src/a/b.ts"])
+
     def test_pr_without_scope_rejects_invalid_path(self):
         files = [{"filename": "../etc/passwd"}]
         with patch.object(self.module, "declared_scope", return_value=None), patch.object(self.module, "pages", return_value=files):

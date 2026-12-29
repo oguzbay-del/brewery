@@ -6,6 +6,10 @@ import SwiftUI
 @MainActor
 struct PhoneE19CompactView: View {
     let presentation: PhoneCompactPresentation
+    /// Default: hide the in-view title; the navigation title is the only primary title.
+    static let showsInViewTitleDefault = UpliftTypography.e19ShowsInViewTitle
+    /// False when the caller already sets a navigation title (`PhoneLiveCompactDestination`).
+    var showsInViewTitle = Self.showsInViewTitleDefault
     let onCompleteTask: (PhoneCompactAction) async throws -> Void
 
     @State private var coordinator = PhoneActionCoordinator()
@@ -13,10 +17,13 @@ struct PhoneE19CompactView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: DemlemeMetric.space4) {
-                Text(presentation.title)
-                    .font(.title2.bold())
-                    .accessibilityAddTraits(.isHeader)
-                    .accessibilityIdentifier("phone.\(screenID).title")
+                if showsInViewTitle {
+                    Text(presentation.title)
+                        .font(.title2.bold())
+                        .upliftTitleWrap()
+                        .accessibilityAddTraits(.isHeader)
+                        .accessibilityIdentifier(UpliftTypography.e19InViewTitleAccessibilityID)
+                }
 
                 ForEach(presentation.sections) { section in
                     taskSection(section)
@@ -44,7 +51,7 @@ struct PhoneE19CompactView: View {
                             }
                         }
                     }
-                    .buttonStyle(.gristoraPrimary)
+                    .modifier(MainActionStyle(isMain: action.id == Self.mainActionID(in: completeActions)))
                     .disabled(coordinator.pendingActionID != nil)
                     .accessibilityIdentifier("phone.\(screenID).action.\(action.id)")
                 }
@@ -64,6 +71,11 @@ struct PhoneE19CompactView: View {
 
     private var screenID: String { presentation.screen.rawValue.lowercased() }
 
+    /// A screen has one main action (design system): the first task. The other tasks are secondary.
+    static func mainActionID(in actions: [PhoneCompactAction]) -> String? {
+        actions.first?.id
+    }
+
     private var completeActions: [PhoneCompactAction] {
         presentation.permittedActions.filter { $0.capability == .completeTodayTask }
     }
@@ -71,16 +83,10 @@ struct PhoneE19CompactView: View {
     @ViewBuilder
     private func taskSection(_ section: PhoneCompactSection) -> some View {
         VStack(alignment: .leading, spacing: DemlemeMetric.space3) {
-            Text(section.title)
-                .font(.headline)
-                .accessibilityAddTraits(.isHeader)
+            CompactSectionHeader(title: section.title)
             ForEach(section.fields) { field in
-                LabeledContent(field.label) {
-                    Text(field.value)
-                        .multilineTextAlignment(.trailing)
-                }
-                .font(.subheadline)
-                .accessibilityIdentifier("phone.\(screenID).field.\(field.id)")
+                CompactLabeledValue(label: field.label, value: field.value)
+                    .accessibilityIdentifier("phone.\(screenID).field.\(field.id)")
             }
         }
         .padding(DemlemeMetric.space4)

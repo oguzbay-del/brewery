@@ -251,7 +251,7 @@ struct IPadRecipeEditorView: View {
                     changeNote = ""
                     confirmingPublish = true
                 }
-                .buttonStyle(.gristoraPrimary)
+                .modifier(MainActionStyle(isMain: !(store.canEdit && store.hasChanges)))
                 .accessibilityIdentifier("recipe_editor.publish")
             }
             if store.canStartDraft {
@@ -279,7 +279,7 @@ struct RecipeConflictCallout: View {
                 Button(RecipeEditorText.catalog("recipe_draft.reapply_changes")) {
                     Task { await store.reapplyChanges() }
                 }
-                .buttonStyle(.gristoraPrimary)
+                .buttonStyle(.gristoraSecondary)
                 .accessibilityIdentifier("recipe_editor.reapply")
             }
         }
