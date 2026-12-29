@@ -23,6 +23,21 @@ describe('Tabs', () => {
     expect(screen.getByRole('tabpanel')).toHaveTextContent('Steps body');
   });
 
+  it('keeps the state of a hidden panel', () => {
+    const form = { id: 'form', label: 'Form', content: <input aria-label="Amount" /> };
+    render(<Tabs label="Recipe sections" tabs={[form, ...tabs]} />);
+    const select = (name: string) => fireEvent.click(screen.getByRole('tab', { name }));
+
+    fireEvent.change(screen.getByRole('textbox', { name: 'Amount' }), { target: { value: '4.5' } });
+    select('Steps');
+    expect(screen.getByRole('tabpanel')).toHaveTextContent('Steps body');
+    expect(screen.queryByRole('textbox', { name: 'Amount' })).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Amount')).not.toBeVisible();
+
+    select('Form');
+    expect(screen.getByRole('textbox', { name: 'Amount' })).toHaveValue('4.5');
+  });
+
   it('moves selection with the arrow keys', () => {
     render(<Tabs label="Recipe sections" tabs={tabs} />);
 

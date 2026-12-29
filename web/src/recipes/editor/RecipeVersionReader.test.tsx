@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Recipe, RecipeVersion, RecipeVersionSummary } from './api';
 
@@ -259,6 +259,45 @@ describe('RecipeVersionReader', () => {
     expect(screen.getByText('Unknown usage: unknown_usage')).toBeInTheDocument();
     expect(screen.getByText('Boil')).toBeInTheDocument();
     expect(screen.getByText('Unknown stage: unknown_stage')).toBeInTheDocument();
+  });
+
+  it('places the details in the children and keeps both on a refresh', async () => {
+    let finish!: (value: unknown) => void;
+    api.getRecipeVersion.mockResolvedValueOnce(version()).mockReturnValueOnce(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
+    const screenWith = (refreshKey: number) => (
+      <RecipeVersionReader
+        workspaceId="ws-1"
+        recipeId="recipe-1"
+        labels={labels}
+        refreshKey={refreshKey}
+      >
+        {(details) => (
+          <div data-testid="around">
+            <input aria-label="note" />
+            {details}
+          </div>
+        )}
+      </RecipeVersionReader>
+    );
+    const { rerender } = render(screenWith(0));
+    // The content around the details is there before the version loads, and it keeps its state.
+    fireEvent.change(screen.getByLabelText('note'), { target: { value: 'my text' } });
+    const around = screen.getByTestId('around');
+    expect(await within(around).findByText('Pale Ale malt')).toBeInTheDocument();
+    expect(within(around).queryByRole('heading', { level: 1 })).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: recipe.name })).toBeInTheDocument();
+
+    rerender(screenWith(1));
+    await waitFor(() => expect(api.getRecipeVersion).toHaveBeenCalledTimes(2));
+    expect(within(around).getByText('Pale Ale malt')).toBeInTheDocument();
+    expect(screen.queryByText(labels.loadingVersion)).not.toBeInTheDocument();
+    finish(version({ change_note: 'New note' }));
+    expect(await within(around).findByText('New note')).toBeInTheDocument();
+    expect(screen.getByLabelText('note')).toHaveValue('my text');
   });
 
   it('selects another server version and reports the selection', async () => {
