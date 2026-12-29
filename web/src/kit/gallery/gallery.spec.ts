@@ -17,6 +17,10 @@ for (const theme of themes) {
     await page.getByRole('option', { name: themeLabels[theme] }).click();
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
     await expect(page.locator('[data-case]')).toHaveCount(5);
+    const icons = page.getByRole('region', { name: 'İkonlar / Icons' });
+    await expect(icons.getByRole('listitem')).toHaveCount(72);
+    await expect(icons.getByRole('img', { name: 'Tank, 20 px' })).toBeVisible();
+    await expect(icons.getByRole('button', { name: 'Tarif ara / Search recipes' })).toBeVisible();
     const typography = page.locator('[data-gallery="typography"]');
     await expect(typography.locator('[data-style]')).toHaveCount(6);
     await expect(typography.getByRole('gridcell', { name: '1,050' })).toBeVisible();

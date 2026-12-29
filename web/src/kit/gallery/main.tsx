@@ -11,6 +11,8 @@ import {
   Dialog,
   FieldGroup,
   FormField,
+  Icon,
+  ICON_NAMES,
   Menu,
   NumberField,
   Popover,
@@ -27,8 +29,8 @@ import {
   Tooltip,
 } from '../index';
 import type { CalloutTone, Selection, StateViewProps, StatusTone } from '../index';
-import { PageHeader } from '../PageHeader/PageHeader';
 import { TextLink } from '../Elements/Elements';
+import { PageHeader } from '../PageHeader/PageHeader';
 import { galleryText as text } from './catalog';
 import { formatGravity, formatNumber, withUnit } from '../../i18n/numbers';
 import '../../styles/tokens.css';
@@ -217,6 +219,32 @@ function Gallery() {
           selectRowLabel={(row) => `${text.tableSelectRow}${row.name}`}
         />
       </section>
+      <section className="kit-gallery-controls" aria-labelledby="kit-gallery-icons-title">
+        <h2 id="kit-gallery-icons-title">{text.iconsTitle}</h2>
+        <div className="kit-gallery-control-row">
+          <Icon name="tank" size={16} label={text.iconSizes[0]} />
+          <Icon name="tank" size={20} label={text.iconSizes[1]} />
+          <Icon name="tank" size={24} label={text.iconSizes[2]} />
+          <Button variant="secondary" iconOnly aria-label={text.iconOnlyButton}>
+            <Icon name="search" />
+          </Button>
+        </div>
+        <ul className="kit-gallery-icons">
+          {ICON_NAMES.map((name) => (
+            <li key={name}>
+              <Icon name={name} size={24} />
+              <Icon name={name} size={16} />
+              <span>{name}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+      <section aria-label={text.calloutTonesTitle}>
+        <h2>{text.calloutTonesTitle}</h2>
+        {text.calloutTones.map((item) => (
+          <Callout key={item.tone} tone={item.tone} title={item.title} />
+        ))}
+      </section>
       <section
         className="kit-gallery-controls"
         data-gallery="typography"
@@ -263,12 +291,6 @@ function Gallery() {
           ]}
           rows={[...text.numbersRows]}
         />
-      </section>
-      <section aria-label={text.calloutTonesTitle}>
-        <h2>{text.calloutTonesTitle}</h2>
-        {text.calloutTones.map((item) => (
-          <Callout key={item.tone} tone={item.tone} title={item.title} />
-        ))}
       </section>
       <div className="kit-gallery-grid">
         {text.cases.map((item) => {
