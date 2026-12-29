@@ -23,6 +23,7 @@ struct IPadE32CalendarView: View {
         .padding()
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .task { await store.load() }
+        .task(id: store.selectedRecipeID) { await store.loadRecipeVersionsIfNeeded() }
     }
 
     private var planBar: some View {
@@ -34,17 +35,10 @@ struct IPadE32CalendarView: View {
 
     @ViewBuilder
     private var planControls: some View {
-        TextField(
-            IPadText.state("recipe_version_id"),
-            text: Binding(
-                get: { store.recipeVersionID },
-                set: { store.setRecipeVersionID($0) }
-            )
-        )
-        .textFieldStyle(.roundedBorder)
-        .autocorrectionDisabled()
-        .textInputAutocapitalization(.never)
-        .frame(maxWidth: 360)
+        recipePicker
+        if store.selectedVersions.count > 1 {
+            versionPicker
+        }
         DatePicker(
             selection: Binding(
                 get: { store.targetDate },
@@ -61,6 +55,43 @@ struct IPadE32CalendarView: View {
         }
         .buttonStyle(.borderedProminent)
         .disabled(!store.canPlan)
+    }
+
+    private var recipePicker: some View {
+        Picker(IPadCalendarCopy.recipe(), selection: recipeSelection) {
+            Text(IPadCalendarCopy.choose()).tag("")
+            ForEach(store.recipeOptions) { option in
+                Text(option.name).tag(option.id)
+            }
+        }
+        .pickerStyle(.menu)
+        .frame(maxWidth: 360)
+        .accessibilityIdentifier("e32.recipe_version.\(store.recipeVersionID)")
+    }
+
+    private var versionPicker: some View {
+        Picker(IPadCalendarCopy.version(), selection: versionSelection) {
+            ForEach(store.selectedVersions) { version in
+                Text(version.label).tag(version.id)
+            }
+        }
+        .pickerStyle(.menu)
+        .frame(maxWidth: 240)
+        .accessibilityIdentifier("e32.recipe_version_choice.\(store.recipeVersionID)")
+    }
+
+    private var recipeSelection: Binding<String> {
+        Binding(
+            get: { store.selectedRecipeID },
+            set: { store.setSelectedRecipeID($0) }
+        )
+    }
+
+    private var versionSelection: Binding<String> {
+        Binding(
+            get: { store.recipeVersionID },
+            set: { store.setRecipeVersionID($0) }
+        )
     }
 
     @ViewBuilder
@@ -106,25 +137,27 @@ struct IPadE32CalendarView: View {
     }
 
     private func recordView(_ record: IPadScreenRecord) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: DemlemeMetric.space2) {
             Text(record.title)
                 .font(.body.weight(.medium))
+                .foregroundStyle(DemlemeColor.label)
+                .fixedSize(horizontal: false, vertical: true)
             if let summary = record.summary {
                 Text(summary)
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(DemlemeColor.label2)
             }
             ForEach(Array(record.fields.enumerated()), id: \.offset) { _, field in
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Text(field.label)
-                        .foregroundStyle(.secondary)
-                    Text(field.value)
-                }
-                .font(.footnote)
+                SummaryRow(label: field.label, value: field.value)
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(12)
-        .background(.quaternary, in: RoundedRectangle(cornerRadius: 12))
+        .padding(DemlemeMetric.space3)
+        .frame(maxWidth: .infinity, alignment: .topLeading)
+        .background(
+            DemlemeColor.card,
+            in: RoundedRectangle(cornerRadius: DemlemeMetric.radiusMd, style: .continuous)
+        )
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("e32.record.\(record.id)")
     }
 }

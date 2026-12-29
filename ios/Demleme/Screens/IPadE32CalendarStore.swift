@@ -15,8 +15,10 @@ final class IPadE32CalendarStore {
     private(set) var phase: IPadCalendarPhase = .idle
     private(set) var targetDate: Date = Date()
     private(set) var visibleMonth: Date = Date()
-    /// NOTE: Replace this text input with a recipe version picker.
+    /// UUID sent to `calendar_plan`. Tests may set it with `setRecipeVersionID`.
     private(set) var recipeVersionID: String = ""
+    private(set) var selectedRecipeID: String = ""
+    private(set) var recipeOptions: [IPadCalendarRecipeOption] = []
 
     @ObservationIgnored private let service: any IPadE32CalendarService
     @ObservationIgnored private var generation = 0
@@ -40,6 +42,28 @@ final class IPadE32CalendarStore {
 
     func setRecipeVersionID(_ value: String) {
         recipeVersionID = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let match = recipeOptions.first(where: { option in
+            option.versions.contains(where: { $0.id == recipeVersionID })
+        }) {
+            selectedRecipeID = match.id
+        }
+    }
+
+    func setSelectedRecipeID(_ id: String) {
+        selectedRecipeID = id
+        if let preferred = selectedRecipe?.preferredVersionID {
+            recipeVersionID = preferred
+        } else if selectedRecipe?.versions.isEmpty != false {
+            recipeVersionID = ""
+        }
+    }
+
+    var selectedRecipe: IPadCalendarRecipeOption? {
+        recipeOptions.first(where: { $0.id == selectedRecipeID })
+    }
+
+    var selectedVersions: [IPadCalendarRecipeVersion] {
+        selectedRecipe?.versions ?? []
     }
 
     func setVisibleMonth(_ date: Date) {
@@ -52,12 +76,39 @@ final class IPadE32CalendarStore {
         phase = .loading
         do {
             let snapshot = try await service.loadCalendar(range: Self.monthRange(visibleMonth))
+            let options = await recipeList()
             try Task.checkCancellation()
             guard current == generation else { return }
+            recipeOptions = options
+            syncPickerFromVersionID()
             phase = .ready(snapshot)
         } catch {
             guard current == generation else { return }
             apply(error)
+        }
+    }
+
+    /// Loads versions with `recipe_get` when the list row has none.
+    func loadRecipeVersionsIfNeeded() async {
+        guard let index = recipeOptions.firstIndex(where: { $0.id == selectedRecipeID }) else { return }
+        guard recipeOptions[index].versions.isEmpty else { return }
+        do {
+            let versions = try await service.loadRecipeVersions(recipeID: selectedRecipeID)
+            try Task.checkCancellation()
+            var options = recipeOptions
+            options[index] = IPadCalendarRecipeOption(
+                id: options[index].id,
+                name: options[index].name,
+                versions: versions
+            )
+            recipeOptions = options
+            if let preferred = versions.first?.id {
+                recipeVersionID = preferred
+            }
+        } catch is CancellationError {
+            return
+        } catch {
+            return
         }
     }
 
@@ -77,6 +128,19 @@ final class IPadE32CalendarStore {
         } catch {
             guard current == generation else { return }
             apply(error)
+        }
+    }
+
+    private func recipeList() async -> [IPadCalendarRecipeOption] {
+        (try? await service.loadRecipes()) ?? []
+    }
+
+    private func syncPickerFromVersionID() {
+        guard !recipeVersionID.isEmpty else { return }
+        if let match = recipeOptions.first(where: { option in
+            option.versions.contains(where: { $0.id == recipeVersionID })
+        }) {
+            selectedRecipeID = match.id
         }
     }
 

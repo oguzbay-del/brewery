@@ -15,9 +15,92 @@ struct IPadCalendarPlanRequest: Equatable, Sendable {
     var readyDate: String
 }
 
+/// One version a calendar plan can send. The id is the UUID; the label is the name.
+struct IPadCalendarRecipeVersion: Identifiable, Equatable, Sendable {
+    let id: String
+    let label: String
+}
+
+/// One recipe the user can pick. The store still sends `recipe_version_id`.
+struct IPadCalendarRecipeOption: Identifiable, Equatable, Sendable {
+    let id: String
+    let name: String
+    let versions: [IPadCalendarRecipeVersion]
+
+    var preferredVersionID: String? { versions.first?.id }
+}
+
+/// Reads recipe_list / recipe_get rows into picker options. No calculation.
+enum IPadCalendarRecipeParser {
+    static func options(
+        from items: [[String: Any]],
+        locale: KatalogLocale = .device
+    ) -> [IPadCalendarRecipeOption] {
+        items.compactMap { item in
+            guard let id = item["id"] as? String else { return nil }
+            let name = item["name"] as? String ?? id
+            return IPadCalendarRecipeOption(
+                id: id,
+                name: name,
+                versions: versions(from: item, locale: locale)
+            )
+        }
+    }
+
+    static func versions(
+        from object: [String: Any],
+        locale: KatalogLocale = .device
+    ) -> [IPadCalendarRecipeVersion] {
+        var result: [IPadCalendarRecipeVersion] = []
+        if let id = stringID(object["approved_version_id"]) {
+            result.append(IPadCalendarRecipeVersion(id: id, label: IPadCalendarCopy.approved(locale)))
+        }
+        if let id = stringID(object["draft_version_id"]), !result.contains(where: { $0.id == id }) {
+            result.append(IPadCalendarRecipeVersion(id: id, label: IPadCalendarCopy.draft(locale)))
+        }
+        return result
+    }
+
+    private static func stringID(_ value: Any?) -> String? {
+        guard let text = value as? String else { return nil }
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? nil : trimmed
+    }
+}
+
+/// TR/EN labels for the calendar recipe picker. Local fallbacks; the catalog is not edited.
+enum IPadCalendarCopy {
+    static func recipe(_ locale: KatalogLocale = .device) -> String {
+        locale == .tr ? "Tarif" : "Recipe"
+    }
+
+    static func version(_ locale: KatalogLocale = .device) -> String {
+        locale == .tr ? "Sürüm" : "Version"
+    }
+
+    static func approved(_ locale: KatalogLocale = .device) -> String {
+        locale == .tr ? "Yayımlanan" : "Approved"
+    }
+
+    static func draft(_ locale: KatalogLocale = .device) -> String {
+        locale == .tr ? "Taslak" : "Draft"
+    }
+
+    static func choose(_ locale: KatalogLocale = .device) -> String {
+        locale == .tr ? "Tarif seç" : "Choose a recipe"
+    }
+}
+
 protocol IPadE32CalendarService: Sendable {
     func loadCalendar(range: IPadCalendarRange) async throws -> IPadScreenSnapshot
     func plan(_ request: IPadCalendarPlanRequest) async throws -> IPadScreenSnapshot
+    func loadRecipes() async throws -> [IPadCalendarRecipeOption]
+    func loadRecipeVersions(recipeID: String) async throws -> [IPadCalendarRecipeVersion]
+}
+
+extension IPadE32CalendarService {
+    func loadRecipes() async throws -> [IPadCalendarRecipeOption] { [] }
+    func loadRecipeVersions(recipeID: String) async throws -> [IPadCalendarRecipeVersion] { [] }
 }
 
 enum IPadE32CalendarServiceError: Error, Equatable, Sendable {
@@ -74,6 +157,40 @@ struct LiveIPadE32CalendarService: IPadE32CalendarService {
         }
         let title = "Plan"
         return IPadScreenSnapshot(sections: try decodeSections(data, title: title))
+    }
+
+    func loadRecipes() async throws -> [IPadCalendarRecipeOption] {
+        let workspaceID = try await requireWorkspace()
+        let data = try await capture {
+            var query = Operations.recipe_list.Input.Query()
+            query.limit = 50
+            let output = try await api.client.recipe_list(
+                .init(path: .init(workspace_id: workspaceID), query: query)
+            )
+            guard case .ok = output else { throw APIError.unexpected(status: 0) }
+        }
+        let object = try JSONSerialization.jsonObject(with: data)
+        guard let page = object as? [String: Any],
+              let items = page["items"] as? [[String: Any]]
+        else {
+            throw IPadE32CalendarServiceError.unreadableResponse
+        }
+        return IPadCalendarRecipeParser.options(from: items)
+    }
+
+    func loadRecipeVersions(recipeID: String) async throws -> [IPadCalendarRecipeVersion] {
+        let workspaceID = try await requireWorkspace()
+        let data = try await capture {
+            let output = try await api.client.recipe_get(
+                .init(path: .init(workspace_id: workspaceID, id: recipeID))
+            )
+            guard case .ok = output else { throw APIError.unexpected(status: 0) }
+        }
+        let object = try JSONSerialization.jsonObject(with: data)
+        guard let page = object as? [String: Any] else {
+            throw IPadE32CalendarServiceError.unreadableResponse
+        }
+        return IPadCalendarRecipeParser.versions(from: page)
     }
 }
 
