@@ -82,6 +82,10 @@ struct OperatorView: View {
         let empty = DeliveryText(key: "operator.empty", fallback: "No production board")
         let failure = DeliveryText(key: "operator.failure", fallback: "Could not load the production board")
 
+        func emptyTank(_ locale: KatalogLocale = .device) -> String {
+            OperatorISA101.emptyCopy(locale: locale)
+        }
+
         /// E09 (`pane-pr`) shows the same board with its own title.
         static var productionBoard: Copy {
             var copy = Copy()
@@ -198,7 +202,11 @@ struct OperatorView: View {
                 spacing: DemlemeMetric.space3
             ) {
                 ForEach(model.tanks) { tank in
-                    OperatorTankCard(tank: tank, priorityLabel: copy.priorityLabel.localized())
+                    OperatorTankCard(
+                        tank: tank,
+                        priorityLabel: copy.priorityLabel.localized(),
+                        emptyLabel: copy.emptyTank()
+                    )
                 }
             }
         }
@@ -269,6 +277,7 @@ struct LiveOperatorBoardScreen: View {
 private struct OperatorTankCard: View {
     let tank: OperatorTank
     let priorityLabel: String
+    let emptyLabel: String
 
     var body: some View {
         VStack(alignment: .leading, spacing: DemlemeMetric.space3) {
@@ -277,20 +286,30 @@ private struct OperatorTankCard: View {
                     if !tank.vessel.isEmpty {
                         Text(tank.vessel)
                             .font(tank.batch.isEmpty ? .headline : .caption.weight(.semibold))
+                            .foregroundStyle(DemlemeColor.hpInk2)
                     }
                     if !tank.batch.isEmpty {
-                        Text(tank.batch).font(.headline)
+                        Text(tank.batch)
+                            .font(.headline)
+                            .foregroundStyle(DemlemeColor.hpInk)
                     }
                     if !tank.stage.isEmpty {
-                        Text(tank.stage).font(.subheadline)
+                        Text(tank.stage)
+                            .font(.subheadline)
+                            .foregroundStyle(DemlemeColor.hpInk2)
                     }
                 }
                 Spacer(minLength: 0)
                 if let priority = tank.alertPriority {
-                    AlarmMark(
-                        priority: priority,
-                        accessibilityText: "\(priorityLabel) \(AlarmMark.clamped(priority))"
-                    )
+                    VStack(alignment: .trailing, spacing: DemlemeMetric.space1) {
+                        AlarmMark(
+                            priority: priority,
+                            accessibilityText: "\(priorityLabel) \(AlarmMark.clamped(priority))"
+                        )
+                        Text(OperatorISA101.deviationWord(priority: priority))
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(StatusBadge.color(for: StatusBadge.tone(forPriority: priority)))
+                    }
                 }
             }
             if let readingAt = tank.staleReadingAt {
@@ -300,27 +319,91 @@ private struct OperatorTankCard: View {
                     Image(systemName: "timer")
                 }
                 .font(.caption)
-                .foregroundStyle(DemlemeColor.label2)
+                .foregroundStyle(DemlemeColor.hpInk2)
                 .accessibilityIdentifier("e55.tank.\(tank.id).stale")
             }
-            if !tank.values.isEmpty {
-                DeliveryFieldGrid(fields: tank.values)
+            if OperatorISA101.tankHasData(tank) {
+                ForEach(tank.values) { field in
+                    OperatorReading(field: field)
+                }
+                if let task = tank.task {
+                    Text(task)
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(taskInk)
+                        .padding(DemlemeMetric.space2)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            } else {
+                Text(emptyLabel)
+                    .font(.subheadline)
+                    .foregroundStyle(DemlemeColor.hpInk2)
+                    .accessibilityIdentifier("e55.tank.\(tank.id).empty")
             }
-            if let task = tank.task {
-                Text(task)
-                    .font(.footnote.weight(.semibold))
-                    .padding(DemlemeMetric.space2)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(DemlemeColor.hpBand)
-            }
+            Spacer(minLength: 0)
         }
         .padding(DemlemeMetric.space4)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(DemlemeColor.hpTile)
-        .foregroundStyle(DemlemeColor.hpInk)
         .clipShape(RoundedRectangle(cornerRadius: DemlemeMetric.radiusLg, style: .continuous))
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("e55.tank.\(tank.id)")
+    }
+
+    private var taskInk: Color {
+        tank.alertPriority == nil ? DemlemeColor.hpInk2 : DemlemeColor.hpInk
+    }
+}
+
+/// A reading on the operator board. A range scale needs the normal range from the server.
+/// The board does not get it, so no band is drawn (an invented band reads as "in range").
+private struct OperatorReading: View {
+    let field: DeliveryLabelValue
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: DemlemeMetric.space1) {
+            Text(field.label.localized())
+                .font(.caption)
+                .foregroundStyle(DemlemeColor.hpInk2)
+            HStack(alignment: .firstTextBaseline, spacing: 0) {
+                Text(field.value)
+                    .font(.body.monospacedDigit().weight(.medium))
+                    .foregroundStyle(DemlemeColor.hpInk)
+                    .fixedSize(horizontal: false, vertical: true)
+                if let unit = field.unit, !unit.isEmpty {
+                    Text(SummaryCard.unitSeparator + unit)
+                        .font(.footnote)
+                        .foregroundStyle(DemlemeColor.hpInk2)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// Presentation rules for the ISA-101 operator board. No calculation.
+enum OperatorISA101 {
+    /// Task text never uses the normal-range band as a fill.
+    static let taskFillIsBand = false
+
+    static func emptyCopy(locale: KatalogLocale = .device) -> String {
+        IPadText.state("empty", locale: locale)
+    }
+
+    static func tankHasData(_ tank: OperatorTank) -> Bool {
+        !tank.batch.isEmpty
+            || !tank.stage.isEmpty
+            || !tank.values.isEmpty
+            || tank.task != nil
+            || tank.staleReadingAt != nil
+    }
+
+    static func deviationWord(priority: Int, locale: KatalogLocale = .device) -> String {
+        switch AlarmMark.clamped(priority) {
+        case 1: locale == .tr ? "Alarm" : "Alarm"
+        case 2: locale == .tr ? "Uyarı" : "Warning"
+        default: locale == .tr ? "Dikkat" : "Caution"
+        }
     }
 }
 
@@ -361,6 +444,14 @@ private struct OperatorTankCard: View {
                         ],
                         task: "Temperature above target",
                         alertPriority: 1
+                    ),
+                    OperatorTank(
+                        id: "fv5",
+                        vessel: "Fermenter 4",
+                        batch: "",
+                        stage: "",
+                        values: [],
+                        task: nil
                     ),
                 ]
             ),
