@@ -2424,6 +2424,12 @@ pub struct BoardBatch {
     /// `stale_measurement` rule of the tank tour). The card then shows "data is old" with the
     /// time of `last_reading_at`, without an alarm colour.
     pub reading_stale: bool,
+    /// Last specific gravity of the batch (unit `SG`), as stored. `null` when the batch has no
+    /// gravity measurement.
+    pub last_gravity_sg: Option<f64>,
+    /// Last temperature of the batch in °C, as stored. `null` when the batch has no temperature
+    /// measurement.
+    pub last_temperature_c: Option<f64>,
 }
 
 /// A stage column of the production board.
@@ -2461,6 +2467,8 @@ struct BoardRow {
     next_step: Option<String>,
     due_at: Option<DateTime<Utc>>,
     last_reading_at: Option<DateTime<Utc>>,
+    last_gravity_sg: Option<f64>,
+    last_temperature_c: Option<f64>,
 }
 
 /// Filter of the production board.
@@ -2824,7 +2832,8 @@ pub async fn yeast_harvest_list(
             "batch_id": "0192f1c07a3b7000800000000000000c", "recipe_name": "Pale Ale",
             "vessel": {"id": "0192f1c07a3b7000800000000000000e", "name": "FV-1"}, "day": 3,
             "next_step": "Dry hop", "due_at": "2026-11-30T09:00:00Z",
-            "last_reading_at": "2026-11-29T08:20:00Z", "reading_stale": true}]}],
+            "last_reading_at": "2026-11-29T08:20:00Z", "reading_stale": true,
+            "last_gravity_sg": 1.02, "last_temperature_c": 19.5}]}],
             "unassigned_vessels": []})))
 )]
 pub async fn production_board_get(
@@ -2882,7 +2891,15 @@ pub async fn production_board_get(
                 step.next_step, step.due_at,
                 (SELECT max(m.measured_at) FROM measurements m
                  WHERE m.workspace_id = $1 AND m.batch_id = p.id
-                   AND m.measured_at <= now()) AS last_reading_at
+                   AND m.measured_at <= now()) AS last_reading_at,
+                (SELECT m.value FROM measurements m
+                 WHERE m.workspace_id = $1 AND m.batch_id = p.id AND m.kind = 'sg'
+                   AND m.measured_at <= now()
+                 ORDER BY m.measured_at DESC, m.id DESC LIMIT 1) AS last_gravity_sg,
+                (SELECT m.value FROM measurements m
+                 WHERE m.workspace_id = $1 AND m.batch_id = p.id AND m.kind = 'temp_c'
+                   AND m.measured_at <= now()
+                 ORDER BY m.measured_at DESC, m.id DESC LIMIT 1) AS last_temperature_c
          FROM picked p
          LEFT JOIN vessel_occupancies o
            ON o.workspace_id = $1 AND o.batch_id = p.id AND o.status = 'actual'
@@ -2940,6 +2957,8 @@ pub async fn production_board_get(
             due_at: row.due_at,
             last_reading_at: row.last_reading_at,
             reading_stale: row.last_reading_at.is_some_and(|at| now - at > stale_after),
+            last_gravity_sg: row.last_gravity_sg,
+            last_temperature_c: row.last_temperature_c,
         };
         match columns.last_mut() {
             Some(column) if column.stage == row.stage => column.batches.push(batch),
