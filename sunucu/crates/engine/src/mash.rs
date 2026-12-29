@@ -1312,6 +1312,9 @@ pub struct VolumeChainInput {
     pub rate_flag: bool,
     /// Fermenter loss, L.
     pub fermenter_loss_l: f64,
+    /// Pre-boil volume set by the recipe, L. It replaces the calculated one (spec 05 §5.2);
+    /// the volumes after it follow (§5.3-§5.6).
+    pub preboil_override_l: Option<f64>,
 }
 
 /// Volume chain from boil-off to bottle (spec §5.11), litres.
@@ -1329,14 +1332,17 @@ pub fn volume_chain(p: &VolumeChainInput) -> VolumeChain {
         boil_time_min,
         rate_flag,
         fermenter_loss_l: fermenter_loss,
+        preboil_override_l,
     } = *p;
     let bo = tot_boil_off(boil_off, boil_time_min, rate_flag);
-    let pre = equip_boil_vol(&EquipBoilVolInput {
-        batch_l: batch,
-        topup_l: topup_ferm,
-        trub_l: trub,
-        cool_pct,
-        boil_off_total_l: bo,
+    let pre = preboil_override_l.unwrap_or_else(|| {
+        equip_boil_vol(&EquipBoilVolInput {
+            batch_l: batch,
+            topup_l: topup_ferm,
+            trub_l: trub,
+            cool_pct,
+            boil_off_total_l: bo,
+        })
     });
     let post = post_boil_vol(pre, bo);
     let cool = cool_loss(cool_pct, post);
