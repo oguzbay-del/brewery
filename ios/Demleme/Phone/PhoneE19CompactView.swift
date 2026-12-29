@@ -55,6 +55,12 @@ struct PhoneE19CompactView: View {
                     }
                     .modifier(MainActionStyle(isMain: action.id == Self.mainActionID(in: completeActions)))
                     .disabled(coordinator.pendingActionID != nil)
+                    .accessibilityLabel(action.title)
+                    .accessibilityHint(
+                        KatalogLocale.device == .tr
+                            ? "Bu görevi tamamlandı olarak işaretler."
+                            : "Marks this task complete."
+                    )
                     .accessibilityIdentifier("phone.\(screenID).action.\(action.id)")
                 }
 
@@ -88,6 +94,8 @@ struct PhoneE19CompactView: View {
             CompactSectionHeader(title: section.title)
             ForEach(section.fields) { field in
                 CompactLabeledValue(label: field.label, value: field.value)
+                    .accessibilityElement(children: .combine)
+                    .accessibilityLabel("\(field.label): \(field.value)")
                     .accessibilityIdentifier("phone.\(screenID).field.\(field.id)")
             }
         }
