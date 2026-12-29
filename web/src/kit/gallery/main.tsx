@@ -211,6 +211,12 @@ function Gallery() {
           selectRowLabel={(row) => `${text.tableSelectRow}${row.name}`}
         />
       </section>
+      <section aria-label={text.calloutTonesTitle}>
+        <h2>{text.calloutTonesTitle}</h2>
+        {text.calloutTones.map((item) => (
+          <Callout key={item.tone} tone={item.tone} title={item.title} />
+        ))}
+      </section>
       <div className="kit-gallery-grid">
         {text.cases.map((item) => {
           const tone: CalloutTone = item.id === 'error' ? 'error' : 'info';
