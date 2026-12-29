@@ -1173,7 +1173,7 @@ pub fn mash_ra_slope_checked(model: MashModel, t_l_per_kg: f64, w_kg: f64) -> Re
 }
 
 /// Molar mass factor and solution density (kg/L) of a liquid mash acid at strength `p`
-/// (fraction, not percent), as [`misc_acid_ra`] uses them (spec §5.4a): lactic `0.09009`,
+/// (fraction, not percent), as [`misc_acid_ra`] and [`sparge_acid_ml`] use them (spec §5.4a): lactic `0.09009`,
 /// `1 + 0.237 p`; phosphoric `0.098`, `1 + 0.49 p + 0.365 p²`. `None` for the other codes.
 fn liquid_acid_mw_density(acid: Acid, p: f64) -> Option<(f64, f64)> {
     match acid {
@@ -1293,11 +1293,10 @@ pub fn acid_malt_ra(p: &AcidMaltRaInput) -> Result<f64> {
 #[must_use]
 pub fn sparge_acid_ml(mol_l: f64, v_l: f64, conc_pct: f64, acid: Acid) -> f64 {
     let c = f64::max(conc_pct, 1.0) / 100.0;
-    let ml = match acid {
-        Acid::Lactic => 0.09009 / c / (1.0 + 0.237 * c) * mol_l * v_l * 1000.0,
-        Acid::Phosphoric => 0.098 / c / (1.0 + 0.49 * c + 0.365 * c * c) * mol_l * v_l * 1000.0,
-        _ => return 0.0,
+    let Some((mw, rho)) = liquid_acid_mw_density(acid, c) else {
+        return 0.0;
     };
+    let ml = mw / c / rho * mol_l * v_l * 1000.0;
     if ml > 0.0 { ml } else { 0.0 }
 }
 

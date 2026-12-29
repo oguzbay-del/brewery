@@ -86,11 +86,11 @@ fn map_chain(v: &mash::VolumeChain) -> Result<VolumeChainResponse, Status> {
 
 /// The volume chain of a recipe water plan (spec 05 §5.1-§5.7). A pre-boil volume set by the
 /// recipe replaces the calculated one (§5.2: the user value when the equipment does not calculate
-/// it); the volumes after it follow (§5.3-§5.6).
+/// it).
 fn water_chain(r: &RecipeWaterRequest) -> Result<mash::VolumeChain, Status> {
     let boil_time_min = non_negative("boil_time_min", r.boil_time_min)?;
     let cool_pct = non_negative("cool_pct", r.cool_pct)?;
-    let mut chain = mash::volume_chain(&VolumeChainInput {
+    Ok(mash::volume_chain(&VolumeChainInput {
         batch_l: non_negative("batch_l", r.batch_l)?,
         topup_ferm_l: non_negative("topup_fermenter_l", r.topup_fermenter_l)?,
         trub_l: non_negative("trub_l", r.trub_l)?,
@@ -99,18 +99,21 @@ fn water_chain(r: &RecipeWaterRequest) -> Result<mash::VolumeChain, Status> {
         boil_time_min,
         rate_flag: true,
         fermenter_loss_l: non_negative("fermenter_loss_l", r.fermenter_loss_l)?,
-    });
-    if let Some(pre) = r.preboil_l {
-        let pre = non_negative("preboil_l", pre)?;
-        let post = mash::post_boil_vol(pre, chain.boil_off_l);
-        let cool = mash::cool_loss(cool_pct, post);
-        chain.preboil_l = pre;
-        chain.postboil_l = post;
-        chain.cool_loss_l = cool;
-        chain.cold_wort_l = post - cool;
-        chain.evap_pct = mash::evap_rate(chain.boil_off_l, pre, boil_time_min);
-    }
-    Ok(chain)
+        preboil_override_l: r
+            .preboil_l
+            .map(|v| non_negative("preboil_l", v))
+            .transpose()?,
+    }))
+}
+
+/// Total mash water of the recalculated steps, L (spec 05 §2).
+fn total_mash_water(steps: &[StepInput], results: &[mash::StepResult]) -> f64 {
+    let water: Vec<(StepKind, f64, f64)> = steps
+        .iter()
+        .zip(results)
+        .map(|(s, x)| (s.kind, x.infusion_l, x.tun_addition_l))
+        .collect();
+    mash::mash_tot_water(&water)
 }
 
 /// Main mash thickness of the recalculated steps (spec 05 §2.8): every step holds the mash
@@ -217,12 +220,7 @@ fn recipe_water(r: &RecipeWaterRequest) -> Result<RecipeWaterResponse, Status> {
             boil_c,
         })
     };
-    let water: Vec<(StepKind, f64, f64)> = steps
-        .iter()
-        .zip(&results)
-        .map(|(s, x)| (s.kind, x.infusion_l, x.tun_addition_l))
-        .collect();
-    let mash_water = mash::mash_tot_water(&water);
+    let mash_water = total_mash_water(&steps, &results);
     let (absorb, sparge_absorb) = water_absorption(r, w_mash, w_sparge)?;
     let sparge = mash::sparge_vol(&SpargeVolInput {
         v_preboil_l: preboil,
@@ -274,6 +272,7 @@ impl MashService for MashHandler {
             boil_time_min: non_negative("boil_time_min", r.boil_time_min)?,
             rate_flag: r.boil_off_is_rate,
             fermenter_loss_l: non_negative("fermenter_loss_l", r.fermenter_loss_l)?,
+            preboil_override_l: None,
         });
         Ok(Response::new(map_chain(&v)?))
     }
@@ -369,12 +368,7 @@ impl MashService for MashHandler {
                 boil_c,
             })
         };
-        let water: Vec<(StepKind, f64, f64)> = steps
-            .iter()
-            .zip(&results)
-            .map(|(s, x)| (s.kind, x.infusion_l, x.tun_addition_l))
-            .collect();
-        let mash_water_l = out("mash_water_l", mash::mash_tot_water(&water))?;
+        let mash_water_l = out("mash_water_l", total_mash_water(&steps, &results))?;
         let steps = results
             .iter()
             .map(map_step_result)
@@ -1352,6 +1346,20 @@ mod tests {
         close(r.biab_volume_l, 0.0);
         close(r.sparge_l, 29.0 + 5.007_242_671_211_598 - 22.0);
         close(r.total_water_l, 22.0 + r.sparge_l);
+    }
+
+    #[test]
+    fn water_chain_follows_a_recipe_preboil_volume() {
+        let r = water_chain(&RecipeWaterRequest {
+            preboil_l: Some(30.0),
+            ..water_req()
+        })
+        .unwrap();
+        close(r.preboil_l, 30.0);
+        close(r.postboil_l, 26.0);
+        close(r.cool_loss_l, 1.04);
+        close(r.cold_wort_l, 24.96);
+        close(r.evap_pct, 4.0 * 100.0 / 30.0);
     }
 
     // main_mash_thickness 05.json #1 (66 C with 15 L, 72 C with 4 L, 5 kg: 3.0000496...),

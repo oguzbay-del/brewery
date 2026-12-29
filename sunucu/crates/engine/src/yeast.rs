@@ -95,13 +95,24 @@ pub fn two_stage_tool(need_billion: f64, avail_billion: f64, stir: bool) -> Resu
     if avail_billion > need_billion {
         return Ok(StarterStages::NONE);
     }
+    two_stage_core(need_billion, avail_billion, stir, None)
+}
+
+/// Common part of [`two_stage_tool`] and [`two_stage_recipe`]: two equal growth steps,
+/// optionally capped. The callers check the boundary (`>` or `>=`) before this.
+fn two_stage_core(
+    need_billion: f64,
+    avail_billion: f64,
+    stir: bool,
+    growth_cap: Option<f64>,
+) -> Result<StarterStages> {
     let mut r = need_billion / avail_billion;
     let mut s = 1.0;
     if stir {
         s = 1.0 + STIR / 100.0;
         r /= s * s;
     }
-    let g = r.sqrt();
+    let g = growth_cap.map_or_else(|| r.sqrt(), |cap| r.sqrt().min(cap));
     let v1 = avail_billion / innoc_rate(g)?;
     let v2 = avail_billion * g * s / innoc_rate(g)?;
     Ok(StarterStages {
@@ -826,19 +837,7 @@ pub fn two_stage_recipe(
     if avail_billion >= need_billion {
         return Ok(StarterStages::NONE);
     }
-    let mut r = need_billion / avail_billion;
-    let mut s = 1.0;
-    if stir {
-        s = 1.0 + STIR / 100.0;
-        r /= s * s;
-    }
-    let g = r.sqrt().min(growth_cap);
-    let v1 = avail_billion / innoc_rate(g)?;
-    let v2 = avail_billion * g * s / innoc_rate(g)?;
-    Ok(StarterStages {
-        stage1_l: v1,
-        stage2_l: v2,
-    })
+    two_stage_core(need_billion, avail_billion, stir, Some(growth_cap))
 }
 
 // --- §1.12 packs ---
