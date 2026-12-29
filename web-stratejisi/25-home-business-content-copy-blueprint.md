@@ -152,6 +152,6 @@ Kabul koşulları:
 2. WP-10 evidence register'a her teknik açıklama ve FAQ yanıtı için kanıt sahibi/kanıt türü ekle.
 3. Marketing-site değişiklikleri kullanıcı onayıyla ayrı PR'larda yapılır; ürün uygulaması kapsam dışıdır.
 4. İçerik onayı sonrası Home ve Business metinlerini ayrı PR'da uygula; calculator, fiyat, CTA veya görsel kapsamını bu PR'a ekleme.
-5. Vercel Preview ve gerçek tarayıcı QA'yı ayrı launch gate olarak tut.
+5. Cloudflare Pages önizlemesi ve gerçek tarayıcı QA'yı ayrı launch gate olarak tut.
 
-**Bu WP editoryal kaynak dokümandır. Marketing-site uygulaması PR #43 ile başlatılmıştır; Vercel Preview ve görsel QA hâlâ bekleyen yayın kapılarıdır.**
+**Bu WP editoryal kaynak dokümandır. Marketing-site uygulaması PR #43 ile başlatılmıştır; Cloudflare Pages önizlemesi ve görsel QA hâlâ bekleyen yayın kapılarıdır.**

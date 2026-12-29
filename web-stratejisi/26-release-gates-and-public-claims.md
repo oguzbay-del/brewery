@@ -9,7 +9,7 @@
 |---|---|---|
 | Product truth | Every feature statement maps to an approved product-plan item and carries the correct maturity label | Ongoing; roadmap language is intentionally explicit |
 | Commercial path | Confirmed product/app URL, sign-in or registration flow, pricing, trial, limits and billing | Blocked on owner decisions |
-| Hosting and domain | Commercially appropriate hosting plan, confirmed production domain, HTTPS and canonical origin | Not ready; Vercel Hobby must not be used for commercial public operation |
+| Hosting and domain | Cloudflare Pages hosting, confirmed production domain, HTTPS and canonical origin | Hosting target is Cloudflare Pages; public launch still needs owner approval |
 | Search and social | Unique title/description, canonical URL, valid Open Graph/Twitter metadata, raster social image and final-domain validation | Partial; 1200×630 PNG is reproducibly generated, validated and visually checked at full and small-preview sizes; final-domain metadata and platform validation remain open |
 | Privacy and measurement | Approved analytics provider, consent requirements, event taxonomy and privacy copy | Blocked on owner decisions |
 | Accessibility | Automated checks plus human keyboard, screen-reader, focus, zoom and reflow review | Automated checks exist; human review remains open |
