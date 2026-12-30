@@ -25,3 +25,37 @@ For more information about this error, try `rustc --explain E0616`.
 error: could not compile `api` (lib) due to 3 previous errors
 error: could not compile `api` (lib test) due to 3 previous errors
 
+--- panel-3 deepseek turn 0
+['web/support.html: this path is not writable', 'web/vite.config.ts: this path is not writable']
+nly specify known properties, and 'id' does not exist in type 'SegmentedControlOption'.
+src/support/App.tsx(32,33): error TS7006: Parameter 'key' implicitly has an 'any' type.
+src/support/RequestScreen.test.tsx(75,15): error TS2339: Property 'ApiError' does not exist on type 'typeof import("/repo/web/src/support/api")'.
+src/support/RequestScreen.tsx(166,17): error TS2322: Type '{ children: string; tone: StatusTone; }' is not assignable to type 'IntrinsicAttributes & StatusBadgeProps'.
+  Property 'children' does not exist on type 'IntrinsicAttributes & StatusBadgeProps'.
+src/support/RequestScreen.tsx(179,12): error TS2322: Type '{ children: string; tone: "neutral"; }' is not assignable to type 'IntrinsicAttributes & StatusBadgeProps'.
+  Property 'children' does not exist on type 'IntrinsicAttributes & StatusBadgeProps'.
+src/support/RequestScreen.tsx(203,12): error TS2741: Property 'title' is missing in type '{ children: string; tone: "info"; }' but required in type 'CalloutProps'.
+src/support/RequestScreen.tsx(277,18): error TS2322: Type '{ children: string; tone: StatusTone; }' is not assignable to type 'IntrinsicAttributes & StatusBadgeProps'.
+  Property 'children' does not exist on type 'IntrinsicAttributes & StatusBadgeProps'.
+src/support/RequestScreen.tsx(330,12): error TS2741: Property 'title' is missing in type '{ children: string; tone: "info"; }' but required in type 'CalloutProps'.
+src/support/RequestScreen.tsx(353,21): error TS2741: Property 'title' is missing in type '{ children: string; tone: "success"; }' but required in type 'CalloutProps'.
+src/support/SummaryScreen.test.tsx(29,15): error TS2339: Property 'ApiError' does not exist on type 'typeof import("/repo/web/src/support/api")'.
+src/support/SummaryScreen.tsx(88,12): error TS2741: Property 'title' is missing in type '{ children: string[]; tone: "info"; }' but required in type 'CalloutProps'.
+src/support/catalog.test.ts(2,10): error TS2305: Module '"./catalog"' has no exported member 'catalogKeys'.
+
+--- blend-api deepseek turn 1
+['sunucu/crates/api/src/tools.rs: this path is not writable']
+error[E0599]: no method named `raw` found for reference `&tools::Reader<'_>` in the current scope
+  --> crates/api/src/tools_blend.rs:52:22
+   |
+51 |                   source: c
+   |  _________________________-
+52 | |                     .raw()
+   | |                     -^^^ method not found in `&tools::Reader<'_>`
+   | |_____________________|
+   |
+
+For more information about this error, try `rustc --explain E0599`.
+error: could not compile `api` (lib test) due to 1 previous error
+error: could not compile `api` (lib) due to 1 previous error
+
