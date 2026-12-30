@@ -1,0 +1,106 @@
+---
+// Shared page shell for every public route.
+//
+// It owns the <head> metadata block, the skip link, the shared header, <main> and the footer,
+// so each page no longer repeats the same head markup.
+//
+// Pages keep their own CSS imports. That keeps the cascade order of every page unchanged.
+// Home pages place the header inside the hero section, so they render the header themselves
+// with headerPlacement="custom".
+
+import FontPreload from "../components/FontPreload.astro";
+import SiteHeader from "../components/SiteHeader.astro";
+import SiteFooter from "../components/SiteFooter.astro";
+import { ogLocales, socialCardAlt, socialCardFiles } from "../data/headMetadata";
+import type { SiteLanguage } from "../data/languageAlternates";
+import type { ComponentProps } from "astro/types";
+
+/** The `current` navigation key, taken from SiteHeader so the two types cannot drift apart. */
+type HeaderCurrent = NonNullable<ComponentProps<typeof SiteHeader>["current"]>;
+
+/** Browser chrome colour. The value matches the --page token. */
+const themeColor = "#F7F6F3";
+
+export type BaseLayoutProps = {
+  /** Page title, also the og:title and twitter:title when no override is given. */
+  title: string;
+  /** Meta description, also the og:description when no override is given. */
+  description: string;
+  /** Canonical URL of this page. The middleware adds hreflang links after it. */
+  canonicalUrl: string;
+  language?: SiteLanguage;
+  ogTitle?: string;
+  ogDescription?: string;
+  ogType?: string;
+  /** JSON-LD objects for this page. Each one becomes one script tag. */
+  structuredData?: readonly unknown[];
+  /** Extra class for <main id="main-content">. */
+  mainClass?: string;
+  skipLinkText?: string;
+  /** "custom" means the page renders SiteHeader inside its own layout. */
+  headerPlacement?: "top" | "custom";
+  headerHome?: boolean;
+  headerCurrent?: HeaderCurrent;
+  footerBackText?: string;
+  footerBackHref?: string;
+};
+
+const {
+  title,
+  description,
+  canonicalUrl,
+  language = "en",
+  ogTitle = title,
+  ogDescription = description,
+  ogType = "website",
+  structuredData = [],
+  mainClass,
+  skipLinkText = "Skip to main content",
+  headerPlacement = "top",
+  headerHome = false,
+  headerCurrent,
+  footerBackText,
+  footerBackHref,
+} = Astro.props;
+
+const base = import.meta.env.BASE_URL;
+const allowIndexing = new URL(import.meta.env.SITE).hostname === "gristora.com";
+const socialImageUrl = new URL(`${base}${socialCardFiles[language as SiteLanguage]}`, import.meta.env.SITE).href;
+---
+<!doctype html>
+<html lang={language}>
+  <head>
+    <meta charset="UTF-8" />
+    <FontPreload />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content={themeColor} />
+    <meta name="robots" content={allowIndexing ? "index, follow" : "noindex, nofollow"} />
+    <link rel="canonical" href={canonicalUrl} />
+    <link rel="icon" type="image/svg+xml" href={`${base}favicon.svg`} />
+    <meta name="description" content={description} />
+    <title>{title}</title>
+    <meta property="og:type" content={ogType} />
+    <meta property="og:site_name" content="GRISTORA" />
+    <meta property="og:title" content={ogTitle} />
+    <meta property="og:description" content={ogDescription} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:locale" content={ogLocales[language as SiteLanguage]} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={ogTitle} />
+    <meta name="twitter:description" content={ogDescription} />
+    <meta property="og:image" content={socialImageUrl} />
+    <meta property="og:image:alt" content={socialCardAlt[language as SiteLanguage]} />
+    <meta name="twitter:image" content={socialImageUrl} />
+    <meta name="twitter:image:alt" content={socialCardAlt[language as SiteLanguage]} />
+    {structuredData.map((item: unknown) => <script type="application/ld+json" set:html={JSON.stringify(item)} />)}
+    <slot name="head" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">{skipLinkText}</a>
+    {headerPlacement === "top" && <SiteHeader home={headerHome} current={headerCurrent} lang={language} />}
+    <main id="main-content" class={mainClass}>
+      <slot />
+    </main>
+    <SiteFooter lang={language} backText={footerBackText} backHref={footerBackHref} />
+  </body>
+</html>

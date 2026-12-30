@@ -1,8 +1,6 @@
 ---
 import PagePhoto from "../components/PagePhoto.astro";
-import FontPreload from "../components/FontPreload.astro";
-import SiteHeader from "../components/SiteHeader.astro";
-import SiteFooter from "../components/SiteFooter.astro";
+import BaseLayout from "../layouts/BaseLayout.astro";
 import "../styles/global.css";
 import "../styles/pricing.css";
 import "../styles/stitch-layout.css";
@@ -10,7 +8,6 @@ import Breadcrumbs from "../components/Breadcrumbs.astro";
 import { buildBreadcrumbList } from "../data/breadcrumbs";
 
 const base = import.meta.env.BASE_URL;
-const allowIndexing = new URL(import.meta.env.SITE).hostname === "gristora.com";
 const canonicalUrl = new URL(`${base}get-started/`, import.meta.env.SITE).href;
 const description = "Preview a proposed GRISTORA Homebrewer or Professional Brewery plan configuration. No account, trial, payment or request is created.";
 const structuredData = {
@@ -25,37 +22,13 @@ const structuredData = {
 const breadcrumbItems = [{ name: "Home", url: new URL(base, import.meta.env.SITE).href }, { name: "Plans & pricing", url: new URL(`${base}pricing/`, import.meta.env.SITE).href }, { name: "Configure plan", url: canonicalUrl }];
 const breadcrumbData = buildBreadcrumbList(breadcrumbItems);
 ---
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <FontPreload />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#F7F6F3" />
-    <meta name="robots" content={allowIndexing ? "index, follow" : "noindex, nofollow"} />
-    <link rel="canonical" href={canonicalUrl} />
-    <link rel="icon" type="image/svg+xml" href={`${base}favicon.svg`} />
-    <meta name="description" content={description} />
-    <title>Preview Your Plan | GRISTORA</title>
-    <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="GRISTORA" />
-    <meta property="og:title" content="Preview Your Plan | GRISTORA" />
-    <meta property="og:description" content={description} />
-    <meta property="og:url" content={canonicalUrl} />
-    <meta property="og:image" content={new URL(`${base}social-card.png`, import.meta.env.SITE).href} />
-    <meta property="og:image:alt" content="GRISTORA — Brewing Intelligence" />
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Preview Your Plan | GRISTORA" />
-    <meta name="twitter:description" content={description} />
-    <meta name="twitter:image" content={new URL(`${base}social-card.png`, import.meta.env.SITE).href} />
-    <meta name="twitter:image:alt" content="GRISTORA — Brewing Intelligence" />
-    <script type="application/ld+json" set:html={JSON.stringify(structuredData)} />
-    <script type="application/ld+json" set:html={JSON.stringify(breadcrumbData)} />
-  </head>
-  <body>
-    <a class="skip-link" href="#main-content">Skip to main content</a>
-    <SiteHeader />
-    <main id="main-content" class="wizard-page start-page shell">
+<BaseLayout
+  title="Preview Your Plan | GRISTORA"
+  description={description}
+  canonicalUrl={canonicalUrl}
+  mainClass="wizard-page start-page shell"
+  structuredData={[structuredData, breadcrumbData]}
+>
       <Breadcrumbs items={breadcrumbItems} />
       <section class="wizard-intro">
         <p class="eyebrow"><span class="eyebrow-line"></span> YOUR GRISTORA PLAN</p>
@@ -137,84 +110,82 @@ const breadcrumbData = buildBreadcrumbList(breadcrumbItems);
           <a href={`${base}compare/`}>Compare functions <span aria-hidden="true">→</span></a>
         </aside>
       </section>
-    </main>
-    <SiteFooter />
-    <script>
-      // @ts-nocheck
-      const form = document.querySelector("#plan-wizard");
-      if (form) {
-        let step = 1;
-        const searchAudience = new URLSearchParams(window.location.search).get("audience");
-        const state = { audience: searchAudience === "business" ? "business" : searchAudience === "home" ? "home" : "", seats: "5", term: "monthly" };
-        const discounts = { monthly: "0%", annual: "15%", "two-year": "25%", "three-year": "35%" };
-        const termNames = { monthly: "Monthly", annual: "Annual", "two-year": "2 years", "three-year": "3 years" };
-        const byId = (id) => {
-          const element = document.getElementById(id);
-          if (!element) throw new Error("Missing wizard element: " + id);
-          return element;
-        };
-        const update = () => {
-          form.querySelectorAll("[data-step]").forEach((panel) => { panel.hidden = Number(panel.dataset.step) !== step; });
-          document.querySelectorAll("[data-progress]").forEach((item) => {
-            const n = Number(item.dataset.progress);
-            item.classList.toggle("is-current", n === step);
-            item.classList.toggle("is-complete", n < step);
-            if (n === step) item.setAttribute("aria-current", "step"); else item.removeAttribute("aria-current");
-          });
-          byId("wizard-back").disabled = step === 1;
-          byId("home-seat").hidden = state.audience !== "home";
-          byId("business-seats").hidden = state.audience !== "business";
-          byId("contact-tier").hidden = state.seats !== "20+";
-          byId("custom-billing").hidden = state.seats !== "20+";
-          form.querySelector(".billing-options").hidden = state.seats === "20+";
-          byId("seat-description").textContent = state.audience === "home" ? "The Home plan is designed for one individual brewer." : "Choose the number of people who need a seat.";
-          byId("trial-note").textContent = state.audience === "home" ? "Planned Home trial: three months. Not active in this preview." : "Planned Professional Brewery trial: one month. Not active in this preview.";
-          byId("summary-audience").textContent = state.audience ? (state.audience === "home" ? "Homebrewer" : "Professional Brewery") : "Choose a path";
-          byId("summary-seats").textContent = state.audience === "home" ? "1 user" : state.audience === "business" ? (state.seats === "20+" ? "20+ · custom quote" : state.seats + " users") : "—";
-          byId("summary-term").textContent = state.seats === "20+" ? "Custom quote" : termNames[state.term];
-          byId("summary-discount").textContent = state.seats === "20+" ? "—" : discounts[state.term];
-          byId("summary-trial").textContent = state.audience === "home" ? "3 months" : state.audience === "business" ? "1 month" : "Choose a path";
-          byId("review-audience").textContent = state.audience === "home" ? "Homebrewer" : "Professional Brewery";
-          byId("review-seats").textContent = state.audience === "home" ? "1 user" : (state.seats === "20+" ? "20+ users · custom quote" : state.seats + " users");
-          byId("review-term").textContent = state.seats === "20+" ? "Custom quote" : termNames[state.term];
-          byId("review-discount").textContent = state.seats === "20+" ? "To be agreed" : discounts[state.term];
-          byId("review-trial").textContent = state.audience === "home" ? "3 months" : "1 month";
-          byId("wizard-next").disabled = step === 4 || (step === 1 && !state.audience);
-          const nextIsSummary = step === 3 || (step === 2 && state.seats === "20+");
-          byId("wizard-next").hidden = step === 4;
-          byId("wizard-next").textContent = nextIsSummary ? "View plan summary" : "Continue";
-          if (!(step === 4 && state.seats === "20+")) byId("wizard-feedback").textContent = "";
-        };
-        form.querySelectorAll('input[name="audience"]').forEach((input) => input.addEventListener("change", () => {
-          state.audience = input.value;
-          state.seats = "5";
-          form.querySelector('input[name="seats"][value="5"]').checked = true;
-          update();
-        }));
-        form.querySelectorAll('input[name="seats"]').forEach((input) => input.addEventListener("change", () => { state.seats = input.value; update(); }));
-        form.querySelectorAll('input[name="term"]').forEach((input) => input.addEventListener("change", () => { state.term = input.value; update(); }));
-        byId("wizard-next").addEventListener("click", () => {
-          if (step < 4) {
-            step = step === 2 && state.seats === "20+" ? 4 : step + 1;
-            update();
-            if (step === 4 && state.seats === "20+") byId("wizard-feedback").textContent = "This is custom-quote guidance only. No contact request has been sent.";
-            const heading = document.querySelector(".wizard-step:not([hidden]) h2");
-            if (heading) heading.focus();
-          }
-        });
-        byId("wizard-back").addEventListener("click", () => {
-          if (step > 1) {
-            step = step === 4 && state.seats === "20+" ? 2 : step - 1;
-            update();
-            document.querySelector(".wizard-step:not([hidden]) h2")?.focus();
-          }
-        });
-        if (state.audience) {
-          const selected = form.querySelector('input[name="audience"][value="' + state.audience + '"]');
-          if (selected) selected.checked = true;
-        }
+</BaseLayout>
+
+<script>
+  // @ts-nocheck
+  const form = document.querySelector("#plan-wizard");
+  if (form) {
+    let step = 1;
+    const searchAudience = new URLSearchParams(window.location.search).get("audience");
+    const state = { audience: searchAudience === "business" ? "business" : searchAudience === "home" ? "home" : "", seats: "5", term: "monthly" };
+    const discounts = { monthly: "0%", annual: "15%", "two-year": "25%", "three-year": "35%" };
+    const termNames = { monthly: "Monthly", annual: "Annual", "two-year": "2 years", "three-year": "3 years" };
+    const byId = (id) => {
+      const element = document.getElementById(id);
+      if (!element) throw new Error("Missing wizard element: " + id);
+      return element;
+    };
+    const update = () => {
+      form.querySelectorAll("[data-step]").forEach((panel) => { panel.hidden = Number(panel.dataset.step) !== step; });
+      document.querySelectorAll("[data-progress]").forEach((item) => {
+        const n = Number(item.dataset.progress);
+        item.classList.toggle("is-current", n === step);
+        item.classList.toggle("is-complete", n < step);
+        if (n === step) item.setAttribute("aria-current", "step"); else item.removeAttribute("aria-current");
+      });
+      byId("wizard-back").disabled = step === 1;
+      byId("home-seat").hidden = state.audience !== "home";
+      byId("business-seats").hidden = state.audience !== "business";
+      byId("contact-tier").hidden = state.seats !== "20+";
+      byId("custom-billing").hidden = state.seats !== "20+";
+      form.querySelector(".billing-options").hidden = state.seats === "20+";
+      byId("seat-description").textContent = state.audience === "home" ? "The Home plan is designed for one individual brewer." : "Choose the number of people who need a seat.";
+      byId("trial-note").textContent = state.audience === "home" ? "Planned Home trial: three months. Not active in this preview." : "Planned Professional Brewery trial: one month. Not active in this preview.";
+      byId("summary-audience").textContent = state.audience ? (state.audience === "home" ? "Homebrewer" : "Professional Brewery") : "Choose a path";
+      byId("summary-seats").textContent = state.audience === "home" ? "1 user" : state.audience === "business" ? (state.seats === "20+" ? "20+ · custom quote" : state.seats + " users") : "—";
+      byId("summary-term").textContent = state.seats === "20+" ? "Custom quote" : termNames[state.term];
+      byId("summary-discount").textContent = state.seats === "20+" ? "—" : discounts[state.term];
+      byId("summary-trial").textContent = state.audience === "home" ? "3 months" : state.audience === "business" ? "1 month" : "Choose a path";
+      byId("review-audience").textContent = state.audience === "home" ? "Homebrewer" : "Professional Brewery";
+      byId("review-seats").textContent = state.audience === "home" ? "1 user" : (state.seats === "20+" ? "20+ users · custom quote" : state.seats + " users");
+      byId("review-term").textContent = state.seats === "20+" ? "Custom quote" : termNames[state.term];
+      byId("review-discount").textContent = state.seats === "20+" ? "To be agreed" : discounts[state.term];
+      byId("review-trial").textContent = state.audience === "home" ? "3 months" : "1 month";
+      byId("wizard-next").disabled = step === 4 || (step === 1 && !state.audience);
+      const nextIsSummary = step === 3 || (step === 2 && state.seats === "20+");
+      byId("wizard-next").hidden = step === 4;
+      byId("wizard-next").textContent = nextIsSummary ? "View plan summary" : "Continue";
+      if (!(step === 4 && state.seats === "20+")) byId("wizard-feedback").textContent = "";
+    };
+    form.querySelectorAll('input[name="audience"]').forEach((input) => input.addEventListener("change", () => {
+      state.audience = input.value;
+      state.seats = "5";
+      form.querySelector('input[name="seats"][value="5"]').checked = true;
+      update();
+    }));
+    form.querySelectorAll('input[name="seats"]').forEach((input) => input.addEventListener("change", () => { state.seats = input.value; update(); }));
+    form.querySelectorAll('input[name="term"]').forEach((input) => input.addEventListener("change", () => { state.term = input.value; update(); }));
+    byId("wizard-next").addEventListener("click", () => {
+      if (step < 4) {
+        step = step === 2 && state.seats === "20+" ? 4 : step + 1;
         update();
+        if (step === 4 && state.seats === "20+") byId("wizard-feedback").textContent = "This is custom-quote guidance only. No contact request has been sent.";
+        const heading = document.querySelector(".wizard-step:not([hidden]) h2");
+        if (heading) heading.focus();
       }
-    </script>
-  </body>
-</html>
+    });
+    byId("wizard-back").addEventListener("click", () => {
+      if (step > 1) {
+        step = step === 4 && state.seats === "20+" ? 2 : step - 1;
+        update();
+        document.querySelector(".wizard-step:not([hidden]) h2")?.focus();
+      }
+    });
+    if (state.audience) {
+      const selected = form.querySelector('input[name="audience"][value="' + state.audience + '"]');
+      if (selected) selected.checked = true;
+    }
+    update();
+  }
+</script>

@@ -1,8 +1,6 @@
 ---
 import PagePhoto from "../../components/PagePhoto.astro";
-import FontPreload from "../../components/FontPreload.astro";
-import SiteHeader from "../../components/SiteHeader.astro";
-import SiteFooter from "../../components/SiteFooter.astro";
+import BaseLayout from "../../layouts/BaseLayout.astro";
 import "../../styles/global.css";
 import "../../styles/pricing.css";
 import "../../styles/stitch-layout.css";
@@ -10,9 +8,8 @@ import Breadcrumbs from "../../components/Breadcrumbs.astro";
 import { buildBreadcrumbList } from "../../data/breadcrumbs";
 
 const base = import.meta.env.BASE_URL;
-const allowIndexing = new URL(import.meta.env.SITE).hostname === "gristora.com";
 const canonicalUrl = new URL(`${base}tr/pricing/`, import.meta.env.SITE).href;
-const description = "Ev biracıları ve profesyonel ekipler için planlanan GRISTORA seçeneklerini ve ödeme dönemlerini karşılaştırın.";
+const description = "Ev biracıları ve profesyonel bira üreticileri için GRISTORA planlarını keşfedin, önerilen faturalama koşullarını karşılaştırın ve bir planı önizleyin.";
 const structuredData = {
   "@context": "https://schema.org",
   "@type": "WebPage",
@@ -25,43 +22,21 @@ const structuredData = {
 const breadcrumbItems = [{ name: "Ana sayfa", url: new URL(`${base}tr/`, import.meta.env.SITE).href }, { name: "Planlar ve fiyatlandırma", url: canonicalUrl }];
 const breadcrumbData = buildBreadcrumbList(breadcrumbItems);
 ---
-<!doctype html>
-<html lang="tr">
-  <head>
-    <meta charset="UTF-8" />
-    <FontPreload />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#F7F6F3" />
-    <meta name="robots" content={allowIndexing ? "index, follow" : "noindex, nofollow"} />
-    <link rel="canonical" href={canonicalUrl} />
-    <link rel="icon" type="image/svg+xml" href={`${base}favicon.svg`} />
-    <meta name="description" content={description} />
-    <title>Planlar ve Fiyatlandırma | GRISTORA</title>
-    <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="GRISTORA" />
-    <meta property="og:title" content="Planlar ve Fiyatlandırma | GRISTORA" />
-    <meta property="og:description" content={description} />
-    <meta property="og:url" content={canonicalUrl} />
-    <meta property="og:locale" content="tr_TR" />
-    <meta property="og:image" content={new URL(`${base}social-card.png`, import.meta.env.SITE).href} />
-    <meta property="og:image:alt" content="GRISTORA — Brewing Intelligence" />
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Planlar ve Fiyatlandırma | GRISTORA" />
-    <meta name="twitter:description" content={description} />
-    <meta name="twitter:image" content={new URL(`${base}social-card.png`, import.meta.env.SITE).href} />
-    <meta name="twitter:image:alt" content="GRISTORA — Brewing Intelligence" />
-    <script type="application/ld+json" set:html={JSON.stringify(structuredData)} />
-    <script type="application/ld+json" set:html={JSON.stringify(breadcrumbData)} />
-  </head>
-  <body>
-    <a class="skip-link" href="#main-content">Ana içeriğe geç</a>
-    <SiteHeader current="pricing" lang="tr" />
-    <main id="main-content" class="pricing-page">
+<BaseLayout
+  language="tr"
+  title="Planlar ve Fiyatlandırma | GRISTORA"
+  description={description}
+  canonicalUrl={canonicalUrl}
+  mainClass="pricing-page"
+  headerCurrent="pricing"
+  skipLinkText="Ana içeriğe geç"
+  structuredData={[structuredData, breadcrumbData]}
+>
       <section class="pricing-hero shell">
         <Breadcrumbs lang="tr" items={breadcrumbItems} />
-        <p class="eyebrow"><span class="eyebrow-line"></span> BİRA YAPMA ŞEKLİNİZE UYGUN PLANLAR</p>
-        <h1>Size uygun <em>çalışma alanını</em> seçin.</h1>
-        <p class="pricing-lede">Bireysel biracı için odaklı bir plan. Profesyonel üretim için bir ekip planı. Çalışmanıza uyan yolu seçerek başlayın.</p>
+        <p class="eyebrow"><span class="eyebrow-line"></span> NASIL BIRA YAPTIĞINIZ TEMASINDA PLANLAR</p>
+        <h1>Size uygun <em>bira çalışma alanını</em> seçin.</h1>
+        <p class="pricing-lede">Bireysel bir biracı için odaklı bir plan. Profesyonel üretim için bir ekip planı. İşinize uygun yolu seçerek başlayın.</p>
       </section>
       <div class="page-photo-band"><PagePhoto name="pricing-hero" lang="tr" eager /></div>
 
@@ -70,21 +45,21 @@ const breadcrumbData = buildBreadcrumbList(breadcrumbItems);
           <article class="plan-card plan-home">
             <p class="eyebrow">01 · EV BİRACILARI</p>
             <h2>Bir biracı. <em>Bir plan.</em></h2>
-            <p class="plan-description">Reçeteler, bira hesaplamaları, demleme günü kayıtları ve her partiden öğrenmek için kişisel bir çalışma alanı.</p>
+            <p class="plan-description">Reçeteler, bira hesaplamaları, demleme günü kayıtları ve her partiden öğrenme için kişisel bir çalışma alanı.</p>
             <div class="plan-seat"><strong>1</strong><span>kullanıcı dahil</span></div>
-            <ul><li>Tek kişilik hesap</li><li>Ev biracıları ürün yolu</li><li>Planlanan 3 aylık deneme · önizlemede etkin değil</li><li>Aylık, yıllık veya çok yıllı ödeme seçenekleri</li></ul>
-            <p class="pricing-pending">Fiyatlar henüz açıklanmadı.</p>
+            <ul><li>Bir bireysel hesap</li><li>Ev biracılığı ürün yolu</li><li>Planlanan 3 aylık deneme · önizlemede aktif değil</li><li>Aylık veya çok yıllık faturalama seçenekleri</li></ul>
+            <p class="pricing-pending">Parasal fiyatlandırma ticari onaydan sonra açıklanacaktır.</p>
             <a class="button button-primary" href={`${base}tr/get-started/?audience=home`}>Ev planını keşfedin <span aria-hidden="true">→</span></a>
-            <a class="text-link" href={`${base}tr/homebrewers/`}>Ev biracısı yolunu keşfedin</a>
+            <a class="text-link" href={`${base}tr/homebrewers/`}>Ev biracıları yolunu keşfedin</a>
           </article>
           <article class="plan-card plan-business">
             <p class="eyebrow">02 · PROFESYONEL BİRA ÜRETİCİLERİ</p>
-            <h2>Tüm ekip için <em>geliştirildi.</em></h2>
-            <p class="plan-description">Reçete standartları, üretim bağlamı ve parti kayıtları etrafında kurulmuş, paylaşılan profesyonel bir çalışma alanı.</p>
-            <div class="plan-seat"><strong>5+</strong><span>kullanıcı · ekip kapasitesi beşer kişilik gruplarla artar</span></div>
-            <ul><li>5, 10, 15 veya 20 kişilik ekipler</li><li>Profesyonel bira üreticisi ürün yolu</li><li>Planlanan 1 aylık deneme · önizlemede etkin değil</li><li>20 kişiyi aşan ekipler için koşullar ayrıca belirlenir</li></ul>
-            <p class="pricing-pending">Fiyatlar henüz açıklanmadı.</p>
-            <a class="button button-primary" href={`${base}tr/get-started/?audience=business`}>Bira üreticisi planını keşfedin <span aria-hidden="true">→</span></a>
+            <h2>Tüm ekip için <em>tasarlandı.</em></h2>
+            <p class="plan-description">Reçete standartları, üretim bağlamı ve parti kayıtları etrafında şekillenen paylaşımlı profesyonel bir çalışma alanı.</p>
+            <div class="plan-seat"><strong>5+</strong><span>kullanıcı · beşerli gruplar halinde ekleyin</span></div>
+            <ul><li>5, 10, 15 veya 20 adlı kullanıcı</li><li>Profesyonel bira üreticisi ürün yolu</li><li>Planlanan 1 aylık deneme · önizlemede aktif değil</li><li>20+ kullanıcı: özel teklif rehberliği</li></ul>
+            <p class="pricing-pending">Parasal fiyatlandırma ticari onaydan sonra açıklanacaktır.</p>
+            <a class="button button-primary" href={`${base}tr/get-started/?audience=business`}>Üretici planını keşfedin <span aria-hidden="true">→</span></a>
             <a class="text-link" href={`${base}tr/breweries/`}>Bira üreticisi yolunu keşfedin</a>
           </article>
         </div>
@@ -93,31 +68,28 @@ const breadcrumbData = buildBreadcrumbList(breadcrumbItems);
       <section class="billing-section section-pad">
         <div class="shell">
           <div class="section-heading">
-            <p class="eyebrow"><span class="eyebrow-line"></span> TAAHHÜDÜNÜZÜ SEÇİN</p>
-            <h2>Daha uzun taahhüt. <em>Planlanan indirim.</em></h2>
-            <p>Planlanan indirimler, aylık referans fiyata göre gösterilir. Nihai ticari koşullar henüz onaylanmamıştır.</p>
+            <p class="eyebrow"><span class="eyebrow-line"></span> TAHHÜT SEÇİMİNİZİ YAPIN</p>
+            <h2>Daha fazla taahhüt. <em>Önerilen tasarruflar.</em></h2>
+            <p>Önerilen indirimler aylık referans orana göre gösterilmiştir. Nihai ticari koşullar henüz onaylanmamıştır.</p>
           </div>
           <div class="billing-grid">
-            <article><span>Aylık</span><strong>%0</strong><small>Planlanan indirim · Ay ay ödeyin</small></article>
-            <article><span>Yıllık</span><strong>%15</strong><small>Planlanan indirim · Bir yıllık taahhüt</small></article>
-            <article><span>2 yıl</span><strong>%25</strong><small>Planlanan indirim · İki yıllık taahhüt</small></article>
-            <article><span>3 yıl</span><strong>%35</strong><small>Planlanan indirim · Üç yıllık taahhüt</small></article>
+            <article><span>Aylık</span><strong>0%</strong><small>Önerilen indirim · Aydan aya ödeme</small></article>
+            <article><span>Yıllık</span><strong>15%</strong><small>Önerilen indirim · Bir yıllık taahhüt</small></article>
+            <article><span>2 yıl</span><strong>25%</strong><small>Önerilen indirim · İki yıllık taahhüt</small></article>
+            <article><span>3 yıl</span><strong>35%</strong><small>Önerilen indirim · Üç yıllık taahhüt</small></article>
           </div>
-          <p class="pricing-footnote">Para birimi, vergi/KDV ve çok yıllı ödeme koşulları lansmanda netleşecektir. Bu önizlemede bağlı bir ödeme sayfası yoktur.</p>
+          <p class="pricing-footnote">Para birimi, vergi/KDV ve çok yıllık ödeme koşulları lansman kararlarıdır. Bu önizlemede bir ödeme bağlantısı yoktur.</p>
         </div>
       </section>
 
       <section class="pricing-compare section-pad">
         <div class="shell compare-callout">
-          <div><p class="eyebrow"><span class="eyebrow-line"></span> SEÇMEDEN ÖNCE</p><h2>İki <em>yolu</em> karşılaştırın.</h2><p>Hangi iş akışlarının ev biracılarına ait olduğunu ve hangilerinin profesyonel ekipler için tasarlandığını görün.</p></div>
+          <div><p class="eyebrow"><span class="eyebrow-line"></span> SEÇİMDEDEN ÖNCE</p><h2>İki <em>bira yolunu</em> karşılaştırın.</h2><p>Hangi iş akışlarının ev biracılarına, hangilerinin profesyonel ekipler için tasarlandığını görün.</p></div>
           <div class="compare-actions"><a class="button button-primary" href={`${base}tr/compare/`}>Özellik karşılaştırmasını görün <span aria-hidden="true">→</span></a><a class="text-link" href={`${base}tr/features/`}>Tüm özellik ayrıntılarına göz atın</a></div>
         </div>
       </section>
 
       <section class="pricing-cta section-pad">
-        <div class="shell pricing-cta-inner"><p class="eyebrow"><span class="eyebrow-line"></span> SIRADAKİ ADIMINIZ</p><h2>Ekibinize uygun <em>planı oluşturun.</em></h2><p>Üretim türünüzü, kullanıcı sayısını ve ödeme dönemini seçip plan özetinizi inceleyin.</p><a class="button button-primary" href={`${base}tr/get-started/`}>Planımı oluştur <span aria-hidden="true">→</span></a></div>
+        <div class="shell pricing-cta-inner"><p class="eyebrow"><span class="eyebrow-line"></span> BİR SONRAKİ ADIMINIZ</p><h2>Planınızı <em>tek tek seçimlerle</em> oluşturun.</h2><p>Rehberli planlayıcı, kitle, ekip boyutu ve faturalama süresini seçmenize yardımcı olur.</p><a class="button button-primary" href={`${base}tr/get-started/`}>Planımı oluştur <span aria-hidden="true">→</span></a></div>
       </section>
-    </main>
-    <SiteFooter lang="tr" backText="Yolları karşılaştırın" backHref={`${base}tr/compare/`} />
-  </body>
-</html>
+</BaseLayout>

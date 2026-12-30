@@ -1,9 +1,7 @@
 ---
 import ProductTour from "../../components/ProductTour.astro";
 import PagePhoto from "../../components/PagePhoto.astro";
-import FontPreload from "../../components/FontPreload.astro";
-import SiteHeader from "../../components/SiteHeader.astro";
-import SiteFooter from "../../components/SiteFooter.astro";
+import BaseLayout from "../../layouts/BaseLayout.astro";
 import "../../styles/global.css";
 import Breadcrumbs from "../../components/Breadcrumbs.astro";
 import { buildBreadcrumbList } from "../../data/breadcrumbs";
@@ -12,7 +10,6 @@ import "../../styles/learning-pages.css";
 import "../../styles/stitch-layout.css";
 
 const base = import.meta.env.BASE_URL;
-const allowIndexing = new URL(import.meta.env.SITE).hostname === "gristora.com";
 const canonicalUrl = new URL(`${base}tr/how-it-works/`, import.meta.env.SITE).href;
 const structuredData = {
   "@context": "https://schema.org",
@@ -26,38 +23,17 @@ const structuredData = {
 const breadcrumbItems = [{ name: "Ana sayfa", url: new URL(`${base}tr/`, import.meta.env.SITE).href }, { name: "Nasıl çalışır", url: canonicalUrl }];
 const breadcrumbData = buildBreadcrumbList(breadcrumbItems);
 ---
-<!doctype html>
-<html lang="tr">
-  <head>
-    <meta charset="UTF-8" />
-    <FontPreload />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#F7F6F3" />
-    <meta name="robots" content={allowIndexing ? "index, follow" : "noindex, nofollow"} />
-    <link rel="canonical" href={canonicalUrl} />
-    <link rel="icon" type="image/svg+xml" href={`${base}favicon.svg`} />
-    <meta name="description" content="GRISTORA'nın planlanan profesyonel bira üreticisi iş akışını ve evde bira yapımı için ayrı planlanan yolunu keşfedin." />
-    <title>Profesyonel Bira Üreticisi İş Akışları ve Evde Bira Yapımı | GRISTORA</title>
-    <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="GRISTORA" />
-    <meta property="og:title" content="Profesyonel Bira Üreticisi İş Akışları ve Evde Bira Yapımı | GRISTORA" />
-    <meta property="og:description" content="Önce planlanan profesyonel bira üreticisi iş akışları, ardından ayrı bir planlanan evde bira yapımı yolu." />
-    <meta property="og:url" content={canonicalUrl} />
-    <meta property="og:locale" content="tr_TR" />
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Profesyonel Bira Üreticisi İş Akışları ve Evde Bira Yapımı | GRISTORA" />
-    <meta name="twitter:description" content="Önce profesyonel bira üreticisi iş akışları, ardından ayrı bir evde bira yapımı yolu." />
-    <meta property="og:image" content={new URL(`${base}social-card.png`, import.meta.env.SITE).href} />
-    <meta property="og:image:alt" content="GRISTORA — Brewing Intelligence" />
-    <meta name="twitter:image" content={new URL(`${base}social-card.png`, import.meta.env.SITE).href} />
-    <meta name="twitter:image:alt" content="GRISTORA — Brewing Intelligence" />
-    <script type="application/ld+json" set:html={JSON.stringify(structuredData)} />
-    <script type="application/ld+json" set:html={JSON.stringify(breadcrumbData)} />
-  </head>
-  <body>
-    <a class="skip-link" href="#main-content">Ana içeriğe geç</a>
-    <SiteHeader current="how-it-works" lang="tr" />
-    <main id="main-content" class="how-page">
+<BaseLayout
+  language="tr"
+  title="Profesyonel Bira Üreticisi İş Akışları ve Evde Bira Yapımı | GRISTORA"
+  description="GRISTORA'nın planlanan profesyonel bira üreticisi iş akışını ve evde bira yapımı için ayrı planlanan yolunu keşfedin."
+  ogDescription="Önce planlanan profesyonel bira üreticisi iş akışları, ardından ayrı bir planlanan evde bira yapımı yolu."
+  canonicalUrl={canonicalUrl}
+  mainClass="how-page"
+  headerCurrent="how-it-works"
+  skipLinkText="Ana içeriğe geç"
+  structuredData={[structuredData, breadcrumbData]}
+>
       <Breadcrumbs lang="tr" items={breadcrumbItems} />
       <section class="shell explain-page-hero">
         <p class="eyebrow"><span class="eyebrow-line"></span> İKİ KİTLE · İKİ İŞ AKIŞI</p>
@@ -91,7 +67,4 @@ const breadcrumbData = buildBreadcrumbList(breadcrumbItems);
           </div>
         </div>
       </section>
-    </main>
-    <SiteFooter lang="tr" />
-  </body>
-</html>
+</BaseLayout>

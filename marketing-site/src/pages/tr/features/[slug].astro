@@ -1,8 +1,6 @@
 ---
 import FeatureDetail from "../../../components/FeatureDetail.astro";
-import FontPreload from "../../../components/FontPreload.astro";
-import SiteHeader from "../../../components/SiteHeader.astro";
-import SiteFooter from "../../../components/SiteFooter.astro";
+import BaseLayout from "../../../layouts/BaseLayout.astro";
 import "../../../styles/global.css";
 import Breadcrumbs from "../../../components/Breadcrumbs.astro";
 import { buildBreadcrumbList } from "../../../data/breadcrumbs";
@@ -19,7 +17,6 @@ export function getStaticPaths() {
 
 const { feature } = Astro.props;
 const base = import.meta.env.BASE_URL;
-const allowIndexing = new URL(import.meta.env.SITE).hostname === "gristora.com";
 const canonicalUrl = new URL(`${base}tr/features/${feature.slug}/`, import.meta.env.SITE).href;
 const description = feature.summary;
 const structuredData = {
@@ -34,40 +31,18 @@ const structuredData = {
 const breadcrumbItems = [{ name: "Ana sayfa", url: new URL(`${base}tr/`, import.meta.env.SITE).href }, { name: "Ürün", url: new URL(`${base}tr/features/`, import.meta.env.SITE).href }, { name: feature.title, url: canonicalUrl }];
 const breadcrumbData = buildBreadcrumbList(breadcrumbItems);
 ---
-<!doctype html>
-<html lang="tr">
-  <head>
-    <meta charset="UTF-8" />
-    <FontPreload />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#F7F6F3" />
-    <meta name="robots" content={allowIndexing ? "index, follow" : "noindex, nofollow"} />
-    <link rel="canonical" href={canonicalUrl} />
-    <link rel="icon" type="image/svg+xml" href={`${base}favicon.svg`} />
-    <meta name="description" content={description} />
-    <title>{feature.title} — GRISTORA</title>
-    <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="GRISTORA" />
-    <meta property="og:title" content={`${feature.title} — GRISTORA`} />
-    <meta property="og:description" content={description} />
-    <meta property="og:url" content={canonicalUrl} />
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content={`${feature.title} — GRISTORA`} />
-    <meta name="twitter:description" content={description} />
-    <meta property="og:image" content={new URL(`${base}social-card.png`, import.meta.env.SITE).href} />
-    <meta property="og:image:alt" content="GRISTORA — Brewing Intelligence" />
-    <meta name="twitter:image" content={new URL(`${base}social-card.png`, import.meta.env.SITE).href} />
-    <meta name="twitter:image:alt" content="GRISTORA — Brewing Intelligence" />
-    <script type="application/ld+json" set:html={JSON.stringify(structuredData)} />
-    <script type="application/ld+json" set:html={JSON.stringify(breadcrumbData)} />
-  </head>
-  <body>
-    <a class="skip-link" href="#main-content">Ana içeriğe geç</a>
-    <SiteHeader current="product" lang="tr" />
-    <main id="main-content" class="feature-detail-page">
-      <Breadcrumbs lang="tr" items={breadcrumbItems} />
-      <FeatureDetail feature={feature} features={featuresTr} lang="tr" />
-    </main>
-    <SiteFooter lang="tr" backText="Tüm özellikler ↑" backHref={`${base}tr/features/`} />
-  </body>
-</html>
+<BaseLayout
+  language="tr"
+  title={`${feature.title} — GRISTORA`}
+  description={description}
+  canonicalUrl={canonicalUrl}
+  mainClass="feature-detail-page"
+  headerCurrent="product"
+  skipLinkText="Ana içeriğe geç"
+  structuredData={[structuredData, breadcrumbData]}
+  footerBackText="Tüm özellikler ↑"
+  footerBackHref={`${base}tr/features/`}
+>
+  <Breadcrumbs lang="tr" items={breadcrumbItems} />
+  <FeatureDetail feature={feature} features={featuresTr} lang="tr" />
+</BaseLayout>
