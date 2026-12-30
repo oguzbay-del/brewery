@@ -638,3 +638,208 @@ For more information about an error, try `rustc --explain E0277`.
 error: could not compile `api` (lib) due to 3 previous errors
 error: could not compile `api` (lib test) due to 3 previous errors
 
+--- r-authz deepseek turn 3
+[]
+ect {"code": String("internal"), "request_id": String("01a2c91b413b70e28a8014fb0573ab72"), "status": Number(500), "title": String("Internal error"), "type": String("/errors/internal")}
+  left: 500
+ right: 201
+
+---- the_member_list_shows_names_of_its_own_workspace_only stdout ----
+
+thread 'the_member_list_shows_names_of_its_own_workspace_only' (3324) panicked at crates/api/tests/authz.rs:274:5:
+assertion `left == right` failed: Object {"code": String("internal"), "request_id": String("01a2c91b471d741d9ed572e38f495ff0"), "status": Number(500), "title": String("Internal error"), "type": String("/errors/internal")}
+  left: 500
+ right: 201
+
+
+failures:
+    a_change_to_home_hides_the_business_records_and_a_change_back_shows_them
+    a_home_workspace_becomes_a_business_workspace_with_the_preset_roles
+    a_mode_change_does_not_move_the_end_of_the_trial
+    a_mode_change_needs_the_permission_the_second_step_and_the_version
+    a_scoped_assignment_only_holds_inside_its_scope
+    a_workspace_invitation_waits_while_the_workspace_is_in_home_mode
+    access_changes_need_a_fresh_second_step
+    an_invitation_works_once_for_seven_days_and_can_be_revoked
+    every_cell_of_the_matrix_holds_for_every_preset_role
+    home_owner_cannot_share_a_recipe_as_editor_or_viewer
+    home_workspaces_cannot_list_team_roles
+    invitation_mail_reaches_mailpit
+    invitation_preview_shows_status_to_the_token_holder
+    missing_permission_is_403_and_foreign_workspace_records_are_404
+    remaining_access_actions_need_step_up
+    roles_can_be_created_copied_edited_and_deleted_and_changes_apply_at_once
+    session_lists_sorted_permissions_for_each_workspace
+    support_grant_and_full_export_need_a_fresh_second_step
+    the_last_administrator_cannot_be_removed_and_nobody_locks_themselves_out
+    the_member_list_shows_names_of_its_own_workspace_only
+
+test result: FAILED. 0 passed; 20 failed; 0 ignored; 0 measured; 0 filtered out; finished in 37.73s
+
+error: test failed, to rerun pass `-p api --test authz`
+
+--- s6-api kaptan turn 3
+[]
+error: this argument is passed by value, but not consumed in the function body
+   --> crates/api/src/finished_goods.rs:120:16
+    |
+120 | fn page(items: Vec<Value>, next_cursor: Option<String>) -> Value {
+    |                ^^^^^^^^^^ help: consider changing the type to: `&[Value]`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#needless_pass_by_value
+    = note: `-D clippy::needless-pass-by-value` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(clippy::needless_pass_by_value)]`
+
+error: this argument is passed by value, but not consumed in the function body
+   --> crates/api/src/finished_goods.rs:120:41
+    |
+120 | fn page(items: Vec<Value>, next_cursor: Option<String>) -> Value {
+    |                                         ^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#needless_pass_by_value
+help: consider taking a reference instead
+    |
+120 | fn page(items: Vec<Value>, next_cursor: Option<&String>) -> Value {
+    |                                                +
+
+error: this function has too many lines (101/100)
+   --> crates/api/src/finished_goods.rs:688:1
+    |
+688 | / async fn create_movement(
+689 | |     State(state): State<AppState>,
+690 | |     ctx: RequestContext,
+691 | |     Path((ws, lot_id)): Path<(Uuid, Uuid)>,
+692 | |     Json(body): Json<MovementBody>,
+693 | | ) -> ApiResult<(StatusCode, Json<Value>)> {
+    | |_________________________________________^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#too_many_lines
+    = note: `-D clippy::too-many-lines` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(clippy::too_many_lines)]`
+
+error: could not compile `api` (lib) due to 3 previous errors
+error: could not compile `api` (lib test) due to 3 previous errors
+
+--- r-authz kaptan turn 4
+[]
+with_the_preset_roles stdout ----
+
+thread 'a_home_workspace_becomes_a_business_workspace_with_the_preset_roles' (3288) panicked at crates/api/tests/authz.rs:1892:9:
+assertion `left == right` failed: saha
+  left: 0
+ right: 1
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- an_invitation_works_once_for_seven_days_and_can_be_revoked stdout ----
+
+thread 'an_invitation_works_once_for_seven_days_and_can_be_revoked' (3301) panicked at crates/api/tests/authz.rs:1176:5:
+assertion `left == right` failed
+  left: 12
+ right: 5
+
+---- every_cell_of_the_matrix_holds_for_every_preset_role stdout ----
+
+thread 'every_cell_of_the_matrix_holds_for_every_preset_role' (3303) panicked at crates/api/tests/authz.rs:417:13:
+assertion `left == right` failed: brewmaster x container.status
+  left: false
+ right: true
+
+---- roles_can_be_created_copied_edited_and_deleted_and_changes_apply_at_once stdout ----
+
+thread 'roles_can_be_created_copied_edited_and_deleted_and_changes_apply_at_once' (3317) panicked at crates/api/tests/authz.rs:782:5:
+assertion `left == right` failed
+  left: Array [String("batch.record"), String("checklists.manage"), String("checklists.view"), String("container.manage"), String("container.status"), String("field.view"), String("packaging.manage"), String("packaging.view"), String("planning.view"), String("purchasing.request"), String("quality.record"), String("recipe.view")]
+ right: Array [String("batch.record"), String("container.status"), String("field.view"), String("quality.record"), String("recipe.view")]
+
+
+failures:
+    a_home_workspace_becomes_a_business_workspace_with_the_preset_roles
+    an_invitation_works_once_for_seven_days_and_can_be_revoked
+    every_cell_of_the_matrix_holds_for_every_preset_role
+    roles_can_be_created_copied_edited_and_deleted_and_changes_apply_at_once
+
+test result: FAILED. 16 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 41.48s
+
+error: test failed, to rerun pass `-p api --test authz`
+
+--- s6-api deepseek turn 3
+[]
+^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#needless_pass_by_value
+help: consider taking a reference instead
+    |
+383 | fn page(items: Vec<Value>, next_cursor: Option<&String>) -> Value {
+    |                                                +
+
+error: this function has too many lines (121/100)
+   --> crates/api/src/finished_goods.rs:809:1
+    |
+809 | / pub async fn entry_run_line_route(
+810 | |     State(state): State<AppState>,
+811 | |     ctx: RequestContext,
+812 | |     Path(ws): Path<Uuid>,
+813 | |     Json(body): Json<EntryFromRunLine>,
+814 | | ) -> ApiResult<(StatusCode, Json<Value>)> {
+    | |_________________________________________^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#too_many_lines
+    = note: `-D clippy::too-many-lines` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(clippy::too_many_lines)]`
+
+error: type does not implement `std::fmt::Debug`; consider adding `#[derive(Debug)]` or a manual implementation
+   --> crates/api/src/finished_goods.rs:173:1
+    |
+173 | / pub struct BlockBody {
+174 | |     /// Why the lot is blocked.
+175 | |     pub reason: Option<String>,
+176 | | }
+    | |_^
+    |
+    = note: `-D missing-debug-implementations` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(missing_debug_implementations)]`
+
+error: type does not implement `std::fmt::Debug`; consider adding `#[derive(Debug)]` or a manual implementation
+   --> crates/api/src/finished_goods.rs:180:1
+    |
+180 | / pub struct UnblockBody {
+181 | |     /// Why the block is lifted.
+182 | |     pub note: Option<String>,
+183 | |     /// Status after the block: `sellable` or back to `quarantine`.
+184 | |     pub status: Option<String>,
+185 | | }
+    | |_^
+
+error: could not compile `api` (lib) due to 6 previous errors
+error: could not compile `api` (lib test) due to 6 previous errors
+
+--- k-api deepseek turn 3
+[]
+error: this argument is passed by value, but not consumed in the function body
+   --> crates/api/src/checklists.rs:475:16
+    |
+475 | fn page(items: Vec<Value>, next_cursor: Option<&str>) -> Value {
+    |                ^^^^^^^^^^ help: consider changing the type to: `&[Value]`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#needless_pass_by_value
+    = note: `-D clippy::needless-pass-by-value` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(clippy::needless_pass_by_value)]`
+
+error: adding items after statements is confusing, since items exist from the start of the scope
+    --> crates/api/src/checklists.rs:1750:5
+     |
+1750 | /     const STEP_SQL: &str = "INSERT INTO checklist_run_steps (id, workspace_id, run_id, template_step_id, position, \
+1751 | |          kind, prompt, required, min_value, max_value, options, created_by, updated_by) \
+1752 | |          SELECT $2, $1, $3, s.id, s.position, s.kind, s.prompt, s.required, s.min_value, \
+1753 | |                 s.max_value, s.options, $4, $4 \
+1754 | |          FROM checklist_template_steps s \
+1755 | |          WHERE s.workspace_id = $1 AND s.template_id = $5 AND s.deleted_at IS NULL";
+     | |____________________________________________________________________________________^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#items_after_statements
+     = note: `-D clippy::items-after-statements` implied by `-D warnings`
+     = help: to override `-D warnings` add `#[allow(clippy::items_after_statements)]`
+
+error: could not compile `api` (lib) due to 2 previous errors
+error: could not compile `api` (lib test) due to 2 previous errors
+
