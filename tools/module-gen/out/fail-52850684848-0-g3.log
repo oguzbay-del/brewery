@@ -1108,3 +1108,67 @@ For more information about this error, try `rustc --explain E0308`.
 error: could not compile `api` (lib) due to 1 previous error
 error: could not compile `api` (lib test) due to 1 previous error
 
+--- s6-api kaptan turn 5
+[]
+{ severity: Error, code: "23502", message: "null value in column \"package_type_id\" of relation \"finished_products\" violates not-null constraint", detail: Some("Failing row contains (01a2c929-9b15-77e3-992c-89da05de6ef3, 01a2c929-9a77-7160-b798-32c97c8fab7b, WHEAT BEER, Wheat Beer, null, null, null, null, null, null, t, null, 2026-12-30 22:54:36.82214+00, 2026-12-30 22:54:36.82214+00, null, 1, null, null, null, null)."), hint: None, position: None, where: None, schema: Some("public"), table: Some("finished_products"), column: Some("package_type_id"), data_type: None, constraint: None, file: Some("execMain.c"), line: Some(2038), routine: Some("ExecConstraints") })
+
+---- no_double_entry_for_packaging_run_line stdout ----
+
+thread 'no_double_entry_for_packaging_run_line' (3504) panicked at crates/api/tests/finished_goods.rs:58:6:
+called `Result::unwrap()` on an `Err` value: Database(PgDatabaseError { severity: Error, code: "23502", message: "null value in column \"package_type_id\" of relation \"finished_products\" violates not-null constraint", detail: Some("Failing row contains (01a2c929-9cce-74f6-a92a-7877ed6b890d, 01a2c929-9c34-75d7-991b-9ce69ab532f0, LAGER 33CL, Lager 33cl, null, null, null, null, null, null, t, null, 2026-12-30 22:54:37.263638+00, 2026-12-30 22:54:37.263638+00, null, 1, null, null, null, null)."), hint: None, position: None, where: None, schema: Some("public"), table: Some("finished_products"), column: Some("package_type_id"), data_type: None, constraint: None, file: Some("execMain.c"), line: Some(2038), routine: Some("ExecConstraints") })
+
+
+failures:
+    blind_count_creates_adjustment_movement
+    blocked_lot_not_available_for_movement
+    fefo_order_by_expires_on
+    fefo_with_no_sellable_lots_returns_empty
+    no_double_entry_for_packaging_run_line
+    trace_lot_shows_movements
+
+test result: FAILED. 1 passed; 6 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.72s
+
+error: test failed, to rerun pass `-p api --test finished_goods`
+
+--- r-authz kaptan turn 6
+[]
+with_the_preset_roles stdout ----
+
+thread 'a_home_workspace_becomes_a_business_workspace_with_the_preset_roles' (3292) panicked at crates/api/tests/authz.rs:1892:9:
+assertion `left == right` failed: saha
+  left: 0
+ right: 1
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- an_invitation_works_once_for_seven_days_and_can_be_revoked stdout ----
+
+thread 'an_invitation_works_once_for_seven_days_and_can_be_revoked' (3305) panicked at crates/api/tests/authz.rs:1176:5:
+assertion `left == right` failed
+  left: 12
+ right: 5
+
+---- every_cell_of_the_matrix_holds_for_every_preset_role stdout ----
+
+thread 'every_cell_of_the_matrix_holds_for_every_preset_role' (3307) panicked at crates/api/tests/authz.rs:417:13:
+assertion `left == right` failed: brewmaster x container.status
+  left: false
+ right: true
+
+---- roles_can_be_created_copied_edited_and_deleted_and_changes_apply_at_once stdout ----
+
+thread 'roles_can_be_created_copied_edited_and_deleted_and_changes_apply_at_once' (3321) panicked at crates/api/tests/authz.rs:782:5:
+assertion `left == right` failed
+  left: Array [String("batch.record"), String("checklists.manage"), String("checklists.view"), String("container.manage"), String("container.status"), String("field.view"), String("packaging.manage"), String("packaging.view"), String("planning.view"), String("purchasing.request"), String("quality.record"), String("recipe.view")]
+ right: Array [String("batch.record"), String("container.status"), String("field.view"), String("quality.record"), String("recipe.view")]
+
+
+failures:
+    a_home_workspace_becomes_a_business_workspace_with_the_preset_roles
+    an_invitation_works_once_for_seven_days_and_can_be_revoked
+    every_cell_of_the_matrix_holds_for_every_preset_role
+    roles_can_be_created_copied_edited_and_deleted_and_changes_apply_at_once
+
+test result: FAILED. 16 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 40.20s
+
+error: test failed, to rerun pass `-p api --test authz`
+
