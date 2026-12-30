@@ -1,30 +1,4 @@
-(), file), 'utf8');
-[7m  [0m [91m                                               ~~~~~~~[0m
-[96msrc/pages/early-access.astro[0m:[93m3[0m:[93m18[0m - [91merror[0m[90m ts(2307): [0mCannot find module 'node:path' or its corresponding type declarations.
-
-[7m3[0m import path from 'node:path';
-[7m [0m [91m                 ~~~~~~~~~~~[0m
-[96msrc/pages/early-access.astro[0m:[93m2[0m:[93m16[0m - [91merror[0m[90m ts(2307): [0mCannot find module 'node:fs' or its corresponding type declarations.
-
-[7m2[0m import fs from 'node:fs';
-[7m [0m [91m               ~~~~~~~~~[0m
-
-Result (145 files): 
-- 3 errors
-- 0 warnings
-- 0 hints
-
-
---- WP-12 candidate 0 turn 7
-[]
-index.html: indexing policy matches production vs preview host
-FAIL: tr/technical-principles/methods/mash-volumes/index.html: Open Graph image has descriptive alt text in the page language
-FAIL: tr/technical-principles/methods/mash-volumes/index.html: Twitter image has descriptive alt text in the page language
-FAIL: tr/technical-principles/methods/mash-volumes/index.html: Open Graph image is the social card of the page language
-FAIL: tr/technical-principles/methods/water-mash-ph/index.html: indexing policy matches production vs preview host
-FAIL: tr/technical-principles/methods/water-mash-ph/index.html: Open Graph image has descriptive alt text in the page language
-FAIL: tr/technical-principles/methods/water-mash-ph/index.html: Twitter image has descriptive alt text in the page language
-FAIL: tr/technical-principles/methods/water-mash-ph/index.html: Open Graph image is the social card of the page language
+sh-ph/index.html: Open Graph image is the social card of the page language
 FAIL: tr/technical-principles/methods/yeast-carbonation/index.html: indexing policy matches production vs preview host
 FAIL: tr/technical-principles/methods/yeast-carbonation/index.html: Open Graph image has descriptive alt text in the page language
 FAIL: tr/technical-principles/methods/yeast-carbonation/index.html: Twitter image has descriptive alt text in the page language
@@ -3639,6 +3613,37 @@ ok 111 - reports an invalid first sitemap URL: mailto:hello@example.com
 15:22:02 [build] ✓ Completed in 881ms.
 15:22:02 [build] 92 page(s) built in 936ms
 15:22:02 [build] Complete!
+Static site validation: 25146 checks passed, 1 failures.
+FAIL: product directory copy establishes Business-first hierarchy and separate Homebrewers path
+
+--- WP-15 candidate 9 turn 2
+[]
+/index.html (+2ms) 
+15:23:27   ├─ /tr/how-it-works/homebrewers/index.html (+2ms) 
+15:23:27   ├─ /tr/how-it-works/index.html (+2ms) 
+15:23:27   ├─ /tr/legal/index.html (+2ms) 
+15:23:27   ├─ /tr/modules/index.html (+6ms) 
+15:23:27   ├─ /tr/pricing/index.html (+3ms) 
+15:23:27   ├─ /tr/privacy/index.html (+2ms) 
+15:23:27   ├─ /tr/product/recipes-and-process/index.html (+2ms) 
+15:23:27   ├─ /tr/product/brewing-and-fermentation/index.html (+2ms) 
+15:23:27   ├─ /tr/product/brewery-operations/index.html (+2ms) 
+15:23:27   ├─ /tr/product/platform-and-data/index.html (+2ms) 
+15:23:27   ├─ /tr/styleguide/index.html (+5ms) 
+15:23:27   ├─ /tr/technical-principles/methods/gravity-alcohol-colour/index.html (+2ms) 
+15:23:27   ├─ /tr/technical-principles/methods/hops-bitterness/index.html (+1ms) 
+15:23:27   ├─ /tr/technical-principles/methods/water-mash-ph/index.html (+1ms) 
+15:23:27   ├─ /tr/technical-principles/methods/yeast-carbonation/index.html (+1ms) 
+15:23:27   ├─ /tr/technical-principles/methods/mash-volumes/index.html (+1ms) 
+15:23:27   ├─ /tr/technical-principles/index.html (+3ms) 
+15:23:27   ├─ /tr/terms/index.html (+2ms) 
+15:23:27   ├─ /tr/index.html (+4ms) 
+15:23:27   ├─ /index.html (+3ms) 
+15:23:27 ✓ Completed in 267ms.
+
+15:23:27 [build] ✓ Completed in 930ms.
+15:23:27 [build] 92 page(s) built in 987ms
+15:23:27 [build] Complete!
 Static site validation: 25146 checks passed, 1 failures.
 FAIL: product directory copy establishes Business-first hierarchy and separate Homebrewers path
 
