@@ -1,1 +1,1 @@
-{"kaptan": {"calls": 4, "prompt_tokens": 258607, "completion_tokens": 85218, "r429": 0}, "deepseek": {"calls": 3, "prompt_cache_hit_tokens": 52992, "prompt_cache_miss_tokens": 103034, "completion_tokens": 27287}, "deepseek_usd": 0.064}
+{"kaptan": {"calls": 7, "prompt_tokens": 547792, "completion_tokens": 109074, "r429": 0}, "deepseek": {"calls": 20, "prompt_cache_hit_tokens": 952576, "prompt_cache_miss_tokens": 198718, "completion_tokens": 58903}, "deepseek_usd": 0.136}
