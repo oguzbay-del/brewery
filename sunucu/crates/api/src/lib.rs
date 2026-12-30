@@ -48,6 +48,7 @@ pub mod support;
 pub mod support_access;
 pub mod tank_plan;
 pub mod tools;
+pub mod trade_master;
 pub mod trash;
 
 use std::sync::Arc;

@@ -35,9 +35,9 @@ export function WarehousesScreen({ workspaceId, canView }: WarehousesScreenProps
       { key: 'code', label: texts.warehouses.code, value: item.code },
       { key: 'name', label: texts.warehouses.name, value: item.name },
       {
-        key: 'kind',
-        label: texts.warehouses.kind,
-        value: texts.warehouses.kinds[item.kind] ?? item.kind,
+        key: 'address',
+        label: texts.warehouses.address,
+        value: item.address ?? texts.state.noValue,
       },
       {
         key: 'default',

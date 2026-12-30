@@ -74,6 +74,7 @@ const BrewDayRoute = lazy(() => import('../batches/BrewDayRoute'));
 const E06Route = lazy(() =>
   import('../batches/fermentation/E06Route').then((m) => ({ default: m.E06Route })),
 );
+const TradeSettingsRoute = lazy(() => import('../trade/settings/TradeSettingsRoute'));
 const InventoryRoute = lazy(() => import('../inventory/InventoryRoute'));
 const ConnectedAppsRoute = lazy(() => import('../connected/ConnectedAppsRoute'));
 const TankPlanScreen = lazy(() =>
@@ -277,6 +278,8 @@ export function ScreenRouteContent({ match }: { match: ScreenRouteMatch }) {
       return <AlertRulesScreen workspaceId={workspaceId} />;
     case 'E29':
       return <EquipmentScreen workspaceId={workspaceId} />;
+    case 'TRADE':
+      return <TradeSettingsRoute />;
     case 'E30':
       return <DevicesScreen workspaceId={workspaceId} />;
     case 'E31':

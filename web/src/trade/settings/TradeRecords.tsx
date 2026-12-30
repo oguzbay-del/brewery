@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Button } from '../../kit';
+import { Button, StateView } from '../../kit';
 import type { TradeSettingsStateText } from './texts';
 import type { TradeLoadState } from './useTradeCollection';
 
@@ -13,8 +13,7 @@ export interface TradeDeniedProps {
 export function TradeDenied({ label, texts }: TradeDeniedProps) {
   return (
     <div className="trade-settings__state" role="region" aria-label={label}>
-      <p className="trade-settings__state-title">{texts.deniedTitle}</p>
-      <p className="trade-settings__state-body">{texts.deniedBody}</p>
+      <StateView kind="empty" title={texts.deniedTitle} description={texts.deniedBody} />
     </div>
   );
 }
@@ -42,18 +41,19 @@ export function TradeRecords({
   if (state.status === 'loading') {
     return (
       <div className="trade-settings__state" role="region" aria-label={label}>
-        <p className="trade-settings__state-body" role="status">
-          {texts.loading}
-        </p>
+        <StateView kind="loading" title={texts.loading} />
       </div>
     );
   }
   if (state.status === 'error') {
     return (
       <div className="trade-settings__state" role="region" aria-label={label}>
-        <p className="trade-settings__state-title">{texts.errorTitle}</p>
-        <p className="trade-settings__state-body">{texts.errorBody}</p>
-        <Button onClick={onRetry}>{texts.retry}</Button>
+        <StateView
+          kind="error"
+          title={texts.errorTitle}
+          description={texts.errorBody}
+          action={<Button onClick={onRetry}>{texts.retry}</Button>}
+        />
       </div>
     );
   }
@@ -62,10 +62,7 @@ export function TradeRecords({
       {hasRecords ? (
         children
       ) : (
-        <>
-          <p className="trade-settings__state-title">{texts.emptyTitle}</p>
-          <p className="trade-settings__state-body">{texts.emptyBody}</p>
-        </>
+        <StateView kind="empty" title={texts.emptyTitle} description={texts.emptyBody} />
       )}
     </div>
   );

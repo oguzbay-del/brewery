@@ -1,7 +1,9 @@
 import { useState } from 'react';
-import { Button } from '../../kit';
+import { SegmentedControl } from '../../kit';
+import { PageHeader } from '../../kit/PageHeader/PageHeader';
 import { FinishedProductsScreen } from './FinishedProductsScreen';
 import { PurchaseItemsScreen } from './PurchaseItemsScreen';
+import { TradeDenied } from './TradeRecords';
 import { WarehousesScreen } from './WarehousesScreen';
 import { useTradeSettingsText } from './texts';
 import './tradeSettings.css';
@@ -11,52 +13,43 @@ export type TradeSettingsList = 'purchaseItems' | 'warehouses' | 'finishedProduc
 
 export interface TradeSettingsScreenProps {
   workspaceId: string;
-  /** `purchasing.view`. */
+  /** `purchasing.view`. It opens the purchase item and warehouse lists. */
   canViewPurchase: boolean;
-  /** `cost.view`, which the purchase cost column needs. */
-  canSeeCost: boolean;
-  /** `sales.view`. */
+  /** `sales.view`. It opens the finished product list. */
   canViewSales: boolean;
 }
 
-/** The three lists of the trade settings, with one list active at a time. */
+/** The trade settings: the lists that the member may read, with one list active at a time. */
 export function TradeSettingsScreen({
   workspaceId,
   canViewPurchase,
-  canSeeCost,
   canViewSales,
 }: TradeSettingsScreenProps) {
   const texts = useTradeSettingsText();
-  const [active, setActive] = useState<TradeSettingsList>('purchaseItems');
+  const [choice, setChoice] = useState<TradeSettingsList>('purchaseItems');
 
-  const lists: { id: TradeSettingsList; label: string }[] = [
-    { id: 'purchaseItems', label: texts.tabs.purchaseItems },
-    { id: 'warehouses', label: texts.tabs.warehouses },
-    { id: 'finishedProducts', label: texts.tabs.finishedProducts },
+  const visible: TradeSettingsList[] = [
+    ...(canViewPurchase ? (['purchaseItems', 'warehouses'] as const) : []),
+    ...(canViewSales ? (['finishedProducts'] as const) : []),
   ];
+  const active = visible.includes(choice) ? choice : visible[0];
 
   return (
     <div className="trade-settings-page">
-      <p className="trade-settings__intro">{texts.intro}</p>
-      <div className="trade-settings__tabs" role="group" aria-label={texts.title}>
-        {lists.map((list) => (
-          <Button key={list.id} onClick={() => setActive(list.id)}>
-            {list.label}
-          </Button>
-        ))}
-      </div>
-      {active === 'purchaseItems' && (
-        <PurchaseItemsScreen
-          workspaceId={workspaceId}
-          canView={canViewPurchase}
-          canSeeCost={canSeeCost}
+      <PageHeader title={texts.title} description={texts.intro} />
+      {active === undefined && <TradeDenied label={texts.title} texts={texts.state} />}
+      {visible.length > 1 && active !== undefined && (
+        <SegmentedControl
+          label={texts.title}
+          options={visible.map((id) => ({ value: id, label: texts.tabs[id] }))}
+          value={active}
+          onChange={(value) => setChoice(value as TradeSettingsList)}
         />
       )}
-      {active === 'warehouses' && (
-        <WarehousesScreen workspaceId={workspaceId} canView={canViewPurchase} />
-      )}
+      {active === 'purchaseItems' && <PurchaseItemsScreen workspaceId={workspaceId} canView />}
+      {active === 'warehouses' && <WarehousesScreen workspaceId={workspaceId} canView />}
       {active === 'finishedProducts' && (
-        <FinishedProductsScreen workspaceId={workspaceId} canView={canViewSales} />
+        <FinishedProductsScreen workspaceId={workspaceId} canView />
       )}
     </div>
   );

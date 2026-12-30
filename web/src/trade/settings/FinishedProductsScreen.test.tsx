@@ -13,8 +13,15 @@ const PRODUCT = {
   id: 'fp-1',
   sku: 'MML-033',
   name: 'Session ale 33 cl',
-  unit: 'bottle',
+  recipe_id: null,
+  package_type_id: 'pt-1',
   package_type: 'bottle-33',
+  shelf_life_days: null,
+  barcode: null,
+  deposit_amount: null,
+  deposit_currency: null,
+  notes: null,
+  version: 1,
   is_active: true,
 };
 
@@ -54,18 +61,6 @@ describe('FinishedProductsScreen', () => {
     expect(screen.getByText('bottle-33')).toBeInTheDocument();
   });
 
-  it('FinishedProductsScreen fills a missing package type with the empty value', async () => {
-    vi.mocked(listFinishedProducts).mockResolvedValue({
-      items: [{ ...PRODUCT, package_type: null }],
-      next_cursor: null,
-    });
-
-    renderScreen();
-
-    expect(await screen.findByText('MML-033')).toBeInTheDocument();
-    expect(screen.getByText('—')).toBeInTheDocument();
-  });
-
   it('FinishedProductsScreen shows the empty view when the list has no record', async () => {
     vi.mocked(listFinishedProducts).mockResolvedValue({ items: [], next_cursor: null });
 
@@ -96,7 +91,8 @@ describe('FinishedProductsScreen', () => {
           id: 'fp-2',
           sku: 'MML-050',
           name: 'Porter 50 cl',
-          unit: 'bottle',
+          ...{ recipe_id: null, package_type_id: 'pt-2', shelf_life_days: null, barcode: null },
+          ...{ deposit_amount: null, deposit_currency: null, notes: null, version: 1 },
           package_type: 'bottle-50',
           is_active: false,
         },

@@ -89,6 +89,10 @@ pub enum AuditEvent {
     LabelIssue,
     /// A package type was created.
     PackageTypeCreate,
+    /// A master data record was created (trade cards).
+    RecordCreate,
+    /// A master data record was changed or deactivated (trade cards).
+    RecordUpdate,
     /// Data export was requested.
     DataExport,
     /// Account deletion was requested or carried out.
@@ -109,7 +113,7 @@ pub enum AuditEvent {
 
 impl AuditEvent {
     /// Every event kind.
-    pub const ALL: [Self; 39] = [
+    pub const ALL: [Self; 41] = [
         Self::RoleCreate,
         Self::RoleUpdate,
         Self::RoleDelete,
@@ -141,6 +145,8 @@ impl AuditEvent {
         Self::ContainerFill,
         Self::LabelIssue,
         Self::PackageTypeCreate,
+        Self::RecordCreate,
+        Self::RecordUpdate,
         Self::DataExport,
         Self::AccountDelete,
         Self::OauthGrant,
@@ -186,6 +192,8 @@ impl AuditEvent {
             Self::ContainerFill => "container.fill",
             Self::LabelIssue => "label.issue",
             Self::PackageTypeCreate => "package_type.create",
+            Self::RecordCreate => "record.create",
+            Self::RecordUpdate => "record.update",
             Self::DataExport => "data.export",
             Self::AccountDelete => "account.delete",
             Self::OauthGrant => "oauth.grant",

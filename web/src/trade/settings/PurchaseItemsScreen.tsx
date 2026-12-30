@@ -10,16 +10,10 @@ export interface PurchaseItemsScreenProps {
   workspaceId: string;
   /** `purchasing.view`. Without it the screen shows the permission state. */
   canView: boolean;
-  /** `cost.view`. Without it the cost value stays out of the records. */
-  canSeeCost: boolean;
 }
 
 /** The purchase item list of the trade settings. */
-export function PurchaseItemsScreen({
-  workspaceId,
-  canView,
-  canSeeCost,
-}: PurchaseItemsScreenProps) {
+export function PurchaseItemsScreen({ workspaceId, canView }: PurchaseItemsScreenProps) {
   const texts = useTradeSettingsText();
   const locale = useTradeSettingsLocale();
   const [query, setQuery] = useState('');
@@ -43,15 +37,11 @@ export function PurchaseItemsScreen({
       { key: 'code', label: texts.purchaseItems.code, value: item.code },
       { key: 'name', label: texts.purchaseItems.name, value: item.name },
       { key: 'unit', label: texts.purchaseItems.unit, value: item.unit },
-      ...(canSeeCost
-        ? [
-            {
-              key: 'cost',
-              label: texts.purchaseItems.cost,
-              value: formatDecimal(locale, item.unit_cost, texts.state.noValue),
-            },
-          ]
-        : []),
+      {
+        key: 'minStock',
+        label: texts.purchaseItems.minStock,
+        value: formatDecimal(locale, String(item.min_stock), texts.state.noValue),
+      },
       {
         key: 'status',
         label: texts.purchaseItems.status,
@@ -78,9 +68,6 @@ export function PurchaseItemsScreen({
       >
         <TradeRecordList records={recordRows} />
       </TradeRecords>
-      {!canSeeCost && records.length > 0 && (
-        <p className="trade-settings__note">{texts.state.costHidden}</p>
-      )}
     </div>
   );
 }

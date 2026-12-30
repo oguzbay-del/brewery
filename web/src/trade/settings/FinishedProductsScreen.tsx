@@ -37,7 +37,6 @@ export function FinishedProductsScreen({ workspaceId, canView }: FinishedProduct
     fields: [
       { key: 'sku', label: texts.finishedProducts.sku, value: item.sku },
       { key: 'name', label: texts.finishedProducts.name, value: item.name },
-      { key: 'unit', label: texts.finishedProducts.unit, value: item.unit },
       {
         key: 'package',
         label: texts.finishedProducts.packageType,

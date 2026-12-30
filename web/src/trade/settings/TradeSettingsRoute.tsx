@@ -1,49 +1,25 @@
+import { useNavigationProfile } from '../../shell/NavigationProfile';
+import { WorkspaceStatus } from '../../workspace/WorkspaceGate';
 import { useWorkspace } from '../../workspace/useWorkspace';
-import { TradeDenied } from './TradeRecords';
 import { TradeSettingsScreen } from './TradeSettingsScreen';
-import { useTradeSettingsText } from './texts';
-
-export interface TradeSettingsRouteProps {
-  /** `purchasing.view`. The route layer reads it from the member permissions. */
-  canViewPurchase?: boolean;
-  /** `cost.view`. */
-  canSeeCost?: boolean;
-  /** `sales.view`. */
-  canViewSales?: boolean;
-}
 
 /**
  * The trade settings in Business mode. It reads the workspace first, so it sends no request
- * before the workspace is ready.
+ * before the workspace is ready. Unknown permissions hide nothing; the server still checks them.
  */
-export function TradeSettingsRoute({
-  canViewPurchase = false,
-  canSeeCost = false,
-  canViewSales = false,
-}: TradeSettingsRouteProps) {
+export function TradeSettingsRoute() {
   const workspace = useWorkspace();
-  const texts = useTradeSettingsText();
+  const { permissions } = useNavigationProfile();
 
-  if (workspace.status === 'loading') {
-    return (
-      <div className="trade-settings__state" role="region" aria-label={texts.title}>
-        <p className="trade-settings__state-body" role="status">
-          {texts.state.loading}
-        </p>
-      </div>
-    );
-  }
+  if (workspace.status !== 'ready') return <WorkspaceStatus />;
 
-  if (workspace.status !== 'ready') {
-    return <TradeDenied label={texts.title} texts={texts.state} />;
-  }
+  const can = (code: string) => permissions === null || permissions.includes(code);
 
   return (
     <TradeSettingsScreen
       workspaceId={workspace.workspaceId}
-      canViewPurchase={canViewPurchase}
-      canSeeCost={canSeeCost}
-      canViewSales={canViewSales}
+      canViewPurchase={can('purchasing.view')}
+      canViewSales={can('sales.view')}
     />
   );
 }

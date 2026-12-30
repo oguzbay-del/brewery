@@ -184,3 +184,16 @@ describe('current navigation entry', () => {
     expect(parentRouteOf('E32')).toBeNull();
   });
 });
+
+describe('trade settings reach', () => {
+  const entry = SETTINGS_ENTRIES.find((e) => e.kind === 'screen' && e.key === 'TRADE');
+  const gate = entry?.kind === 'screen' ? entry : {};
+  const profile = (mode: 'home' | 'business', permissions: string[]) => ({ mode, permissions });
+
+  it('is in the settings list for a trade permission in Business mode only', () => {
+    expect(entry).toBeDefined();
+    expect(navGateAllows(gate, profile('business', ['sales.view']))).toBe(true);
+    expect(navGateAllows(gate, profile('business', ['recipe.edit']))).toBe(false);
+    expect(navGateAllows(gate, profile('home', ['purchasing.view']))).toBe(false);
+  });
+});

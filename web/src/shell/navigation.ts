@@ -66,7 +66,9 @@ export type ScreenRouteId =
   | 'E59'
   | 'E61'
   | 'E62'
-  | 'E63';
+  | 'E63'
+  // Trade settings. The screen matrix has no E key for it yet.
+  | 'TRADE';
 
 export interface ScreenRoute {
   key: ScreenRouteId;
@@ -109,6 +111,7 @@ export const SCREEN_ROUTES: readonly ScreenRoute[] = [
   { key: 'E28', pattern: '/settings/alert-rules', moduleId: null },
   { key: 'E29', pattern: '/settings/equipment', moduleId: 'core' },
   { key: 'E30', pattern: '/settings/devices', moduleId: null },
+  { key: 'TRADE', pattern: '/settings/trade', moduleId: 'production' },
   { key: 'E59', pattern: '/settings/package-types', moduleId: 'production' },
   { key: 'E35', pattern: '/settings/subscription', moduleId: null },
   { key: 'E32', pattern: '/calendar', moduleId: 'core' },
@@ -150,6 +153,8 @@ export type WorkspaceMode = 'home' | 'business';
 export interface NavGate {
   mode?: WorkspaceMode;
   permission?: string;
+  /** At least one of these codes. */
+  anyPermission?: readonly string[];
 }
 
 export type NavEntry =
@@ -241,6 +246,10 @@ export const SETTINGS_ENTRIES: readonly NavEntry[] = [
   screen('E57', 'ui.nav.settings_notifications'),
   screen('E28', 'ui.nav.settings_alert_rules'),
   screen('E30', 'ui.nav.settings_devices'),
+  screen('TRADE', 'ui.nav.settings_trade', {
+    mode: 'business',
+    anyPermission: ['purchasing.view', 'sales.view'],
+  }),
   screen('E08', 'ui.connected_apps.title'),
   screen('E63', 'ui.help.title'),
 ];
@@ -300,8 +309,8 @@ export function navGateAllows(
   profile: { mode: WorkspaceMode | null; permissions: readonly string[] | null },
 ): boolean {
   if (gate.mode && profile.mode !== null && profile.mode !== gate.mode) return false;
-  if (gate.permission && profile.permissions !== null) {
-    return profile.permissions.includes(gate.permission);
-  }
-  return true;
+  const granted = profile.permissions;
+  if (granted === null) return true;
+  if (gate.permission && !granted.includes(gate.permission)) return false;
+  return !gate.anyPermission || gate.anyPermission.some((code) => granted.includes(code));
 }

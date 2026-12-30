@@ -966,6 +966,8 @@ const VISIBLE_ACTIONS: &[&str] = &[
     "container.fill",
     "label.issue",
     "package_type.create",
+    "record.create",
+    "record.update",
 ];
 
 /// One eligible audit row. Only projected columns are read; no secret-bearing column.

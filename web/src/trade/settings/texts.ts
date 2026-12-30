@@ -18,8 +18,6 @@ export interface TradeSettingsStateText {
   emptyBody: string;
   deniedTitle: string;
   deniedBody: string;
-  /** Shown under a list that the user may read but whose cost value stays out. */
-  costHidden: string;
   /** Shown in place of a value that the server did not send. */
   noValue: string;
   yes: string;
@@ -46,7 +44,7 @@ export interface TradeSettingsText {
     code: string;
     name: string;
     unit: string;
-    cost: string;
+    minStock: string;
     status: string;
     active: string;
     inactive: string;
@@ -54,18 +52,15 @@ export interface TradeSettingsText {
   warehouses: {
     code: string;
     name: string;
-    kind: string;
+    address: string;
     defaultWarehouse: string;
     status: string;
     active: string;
     inactive: string;
-    /** Label of a warehouse kind code. An unknown code is shown as it came from the server. */
-    kinds: Record<string, string>;
   };
   finishedProducts: {
     sku: string;
     name: string;
-    unit: string;
     packageType: string;
     status: string;
     active: string;
@@ -96,7 +91,6 @@ const TURKISH: TradeSettingsText = {
     emptyBody: 'Bu listede gösterilecek kayıt yok.',
     deniedTitle: 'Bu bölüm açık değil',
     deniedBody: 'Bu listeyi görmek için ticaret yetkisi gerekir.',
-    costHidden: 'Fiyatı görmek için maliyet yetkisi gerekir.',
     noValue: '—',
     yes: 'Evet',
     no: 'Hayır',
@@ -105,7 +99,7 @@ const TURKISH: TradeSettingsText = {
     code: 'Kod',
     name: 'Ad',
     unit: 'Birim',
-    cost: 'Birim maliyet',
+    minStock: 'Asgari stok',
     status: 'Durum',
     active: 'Etkin',
     inactive: 'Pasif',
@@ -113,22 +107,15 @@ const TURKISH: TradeSettingsText = {
   warehouses: {
     code: 'Kod',
     name: 'Ad',
-    kind: 'Tür',
+    address: 'Adres',
     defaultWarehouse: 'Varsayılan',
     status: 'Durum',
     active: 'Etkin',
     inactive: 'Pasif',
-    kinds: {
-      raw: 'Hammadde',
-      finished: 'Mamul',
-      byproduct: 'Yan ürün',
-      waste: 'Atık',
-    },
   },
   finishedProducts: {
     sku: 'Stok kodu',
     name: 'Ad',
-    unit: 'Birim',
     packageType: 'Paket türü',
     status: 'Durum',
     active: 'Etkin',
@@ -159,7 +146,6 @@ const ENGLISH: TradeSettingsText = {
     emptyBody: 'This list has no record to show.',
     deniedTitle: 'This section is closed',
     deniedBody: 'A trade permission is needed to read this list.',
-    costHidden: 'A cost permission is needed to see the price.',
     noValue: '—',
     yes: 'Yes',
     no: 'No',
@@ -168,7 +154,7 @@ const ENGLISH: TradeSettingsText = {
     code: 'Code',
     name: 'Name',
     unit: 'Unit',
-    cost: 'Unit cost',
+    minStock: 'Minimum stock',
     status: 'Status',
     active: 'Active',
     inactive: 'Inactive',
@@ -176,22 +162,15 @@ const ENGLISH: TradeSettingsText = {
   warehouses: {
     code: 'Code',
     name: 'Name',
-    kind: 'Kind',
+    address: 'Address',
     defaultWarehouse: 'Default',
     status: 'Status',
     active: 'Active',
     inactive: 'Inactive',
-    kinds: {
-      raw: 'Raw material',
-      finished: 'Finished',
-      byproduct: 'By-product',
-      waste: 'Waste',
-    },
   },
   finishedProducts: {
     sku: 'Stock code',
     name: 'Name',
-    unit: 'Unit',
     packageType: 'Package type',
     status: 'Status',
     active: 'Active',

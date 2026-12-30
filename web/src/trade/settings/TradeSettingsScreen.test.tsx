@@ -11,18 +11,13 @@ vi.mock('./tradeSettingsApi', () => ({
 
 function renderScreen(canViewSales = true) {
   return render(
-    <TradeSettingsScreen
-      workspaceId="ws-1"
-      canViewPurchase
-      canSeeCost
-      canViewSales={canViewSales}
-    />,
+    <TradeSettingsScreen workspaceId="ws-1" canViewPurchase canViewSales={canViewSales} />,
   );
 }
 
 function openList(label: string) {
   act(() => {
-    screen.getByRole('button', { name: label }).click();
+    screen.getByRole('radio', { name: label }).click();
   });
 }
 
@@ -78,18 +73,16 @@ describe('TradeSettingsScreen', () => {
 
     renderScreen();
 
-    expect(screen.getByRole('button', { name: 'Satın alma kalemleri' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Depolar' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Mamul kartları' })).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Satın alma kalemleri' })).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Depolar' })).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Mamul kartları' })).toBeInTheDocument();
   });
 
-  it('TradeSettingsScreen shows the permission view of one closed list', async () => {
+  it('TradeSettingsScreen leaves out a list without its permission', async () => {
     renderScreen(false);
 
-    openList('Finished products');
-
-    expect(await screen.findByRole('region', { name: 'Finished products' })).toBeInTheDocument();
-    expect(screen.getByText('This section is closed')).toBeInTheDocument();
+    expect(await screen.findByRole('radio', { name: 'Warehouses' })).toBeInTheDocument();
+    expect(screen.queryByRole('radio', { name: 'Finished products' })).not.toBeInTheDocument();
     expect(listFinishedProducts).not.toHaveBeenCalled();
   });
 });

@@ -13,7 +13,9 @@ const WAREHOUSE = {
   id: 'wh-1',
   code: 'DEPO-1',
   name: 'Main store',
-  kind: 'raw',
+  address: null,
+  notes: null,
+  version: 1,
   is_default: true,
   is_active: true,
 };
@@ -44,27 +46,14 @@ describe('WarehousesScreen', () => {
     expect(listWarehouses).toHaveBeenCalledWith('ws-1', expect.any(AbortSignal));
   });
 
-  it('WarehousesScreen writes the warehouse kind in the locale of the user', async () => {
+  it('WarehousesScreen shows the values of a record', async () => {
     vi.mocked(listWarehouses).mockResolvedValue({ items: [WAREHOUSE], next_cursor: null });
 
     renderScreen();
 
     expect(await screen.findByText('DEPO-1')).toBeInTheDocument();
-    expect(screen.getByText('Raw material')).toBeInTheDocument();
     expect(screen.getByText('Yes')).toBeInTheDocument();
     expect(screen.getByText('Active')).toBeInTheDocument();
-  });
-
-  it('WarehousesScreen shows a kind code that the text module does not know', async () => {
-    vi.mocked(listWarehouses).mockResolvedValue({
-      items: [{ ...WAREHOUSE, kind: 'quarantine', is_default: false }],
-      next_cursor: null,
-    });
-
-    renderScreen();
-
-    expect(await screen.findByText('quarantine')).toBeInTheDocument();
-    expect(screen.getByText('No')).toBeInTheDocument();
   });
 
   it('WarehousesScreen shows the empty view when the list has no record', async () => {
@@ -96,7 +85,9 @@ describe('WarehousesScreen', () => {
           id: 'wh-2',
           code: 'DEPO-2',
           name: 'Cold room',
-          kind: 'finished',
+          address: 'Dock 2',
+          notes: null,
+          version: 1,
           is_default: false,
           is_active: false,
         },
@@ -125,13 +116,13 @@ describe('WarehousesScreen', () => {
   it('WarehousesScreen writes Turkish text in the Turkish locale', async () => {
     window.localStorage.setItem('demleme.locale', 'tr');
     vi.mocked(listWarehouses).mockResolvedValue({
-      items: [{ ...WAREHOUSE, kind: 'finished', is_default: false }],
+      items: [{ ...WAREHOUSE, is_default: false }],
       next_cursor: null,
     });
 
     renderScreen();
 
-    expect(await screen.findByText('Mamul')).toBeInTheDocument();
+    expect(await screen.findByText('Varsayılan')).toBeInTheDocument();
     expect(screen.getByText('Hayır')).toBeInTheDocument();
   });
 });

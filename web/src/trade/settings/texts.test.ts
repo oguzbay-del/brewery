@@ -52,12 +52,6 @@ describe('trade settings text', () => {
     }
   });
 
-  it('the warehouse kinds of both languages cover the same codes', () => {
-    expect(Object.keys(TRADE_SETTINGS_TEXT.tr.warehouses.kinds).sort()).toEqual(
-      Object.keys(TRADE_SETTINGS_TEXT.en.warehouses.kinds).sort(),
-    );
-  });
-
   it('the search placeholder is one text per list in both languages', () => {
     for (const locale of ['tr', 'en'] as const) {
       const search = tradeSettingsText(locale).search;

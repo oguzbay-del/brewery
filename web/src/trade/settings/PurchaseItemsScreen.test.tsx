@@ -14,15 +14,15 @@ const ITEM = {
   code: 'HAM-1',
   name: 'Base malt',
   unit: 'kg',
-  unit_cost: '12.5',
-  currency: 'TRY',
+  category: null,
+  min_stock: 12.5,
+  notes: null,
+  version: 1,
   is_active: true,
 };
 
-function renderScreen(canView = true, canSeeCost = true) {
-  return render(
-    <PurchaseItemsScreen workspaceId="ws-1" canView={canView} canSeeCost={canSeeCost} />,
-  );
+function renderScreen(canView = true) {
+  return render(<PurchaseItemsScreen workspaceId="ws-1" canView={canView} />);
 }
 
 beforeEach(() => {
@@ -47,7 +47,7 @@ describe('PurchaseItemsScreen', () => {
     expect(listPurchaseItems).toHaveBeenCalledWith('ws-1', expect.any(AbortSignal));
   });
 
-  it('PurchaseItemsScreen shows the purchase cost when the user may see cost', async () => {
+  it('PurchaseItemsScreen shows the values of a record', async () => {
     vi.mocked(listPurchaseItems).mockResolvedValue({ items: [ITEM], next_cursor: null });
 
     renderScreen();
@@ -55,29 +55,6 @@ describe('PurchaseItemsScreen', () => {
     expect(await screen.findByText('HAM-1')).toBeInTheDocument();
     expect(screen.getByText('Base malt')).toBeInTheDocument();
     expect(screen.getByText('12.5')).toBeInTheDocument();
-  });
-
-  it('PurchaseItemsScreen keeps the cost value out without cost.view', async () => {
-    vi.mocked(listPurchaseItems).mockResolvedValue({ items: [ITEM], next_cursor: null });
-
-    renderScreen(true, false);
-
-    expect(await screen.findByText('HAM-1')).toBeInTheDocument();
-    expect(screen.queryByText('Unit cost')).not.toBeInTheDocument();
-    expect(screen.queryByText('12.5')).not.toBeInTheDocument();
-    expect(screen.getByText('A cost permission is needed to see the price.')).toBeInTheDocument();
-  });
-
-  it('PurchaseItemsScreen fills a missing cost with the empty value', async () => {
-    vi.mocked(listPurchaseItems).mockResolvedValue({
-      items: [{ ...ITEM, unit_cost: null }],
-      next_cursor: null,
-    });
-
-    renderScreen();
-
-    expect(await screen.findByText('HAM-1')).toBeInTheDocument();
-    expect(screen.getAllByText('—')).toHaveLength(1);
   });
 
   it('PurchaseItemsScreen shows the empty view when the list has no record', async () => {
@@ -121,7 +98,7 @@ describe('PurchaseItemsScreen', () => {
     renderScreen();
 
     expect(await screen.findByText('Pasif')).toBeInTheDocument();
-    expect(screen.getByText('Birim maliyet')).toBeInTheDocument();
+    expect(screen.getByText('Asgari stok')).toBeInTheDocument();
   });
 
   it('PurchaseItemsScreen keeps the records that the search text matches', async () => {
