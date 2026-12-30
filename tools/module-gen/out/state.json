@@ -9,7 +9,7 @@
   "p-db": "pass",
   "r-authz": 0,
   "r-review": 0,
-  "s1-api": "pass",
+  "s1-api": 0,
   "s1-authz": "pass",
   "s1-db": "pass",
   "s2-api": 0,
@@ -24,8 +24,8 @@
   "s7-db": "pass",
   "s8-db": "pass",
   "s9-db": "pass",
-  "w1": "pass",
-  "w1-review": "pass",
+  "w1": 0,
+  "w1-review": 0,
   "x-db": "pass"
  },
  "round": 0

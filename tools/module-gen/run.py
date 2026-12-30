@@ -84,7 +84,19 @@ Facts of this repository (they caused most failed builds):
 - Test helper support::send returns Reply { status, headers, body: serde_json::Value }. It has no
   Display; print reply.body.
 - A new table needs secure_workspace_table and composite foreign keys that start with workspace_id,
-  or the catalog tests fail."""
+  or the catalog tests fail.
+
+Rules of every API module. Copy sunucu/crates/api/src/devices.rs, which is correct:
+- Routes are full paths: const WS: &str = "/v1/workspaces/{ws}"; format!("{WS}/name"), wrapped with
+  crate::authenticated (and crate::idempotent or idempotent_if_keyed for creates).
+- Each handler has #[utoipa::path(...)], takes State(state) and ctx: RequestContext, calls
+  ctx.require(Permission) first.
+- All database work runs in one transaction: let mut tx = ctx.begin(&state.db).await?; ... 
+  tx.commit().await?. Never state.db.begin() and never query the pool directly: row security
+  depends on ctx.begin.
+- Audit rows only with db::append_audit (hash chain). Never INSERT INTO audit_log.
+- The module exports pub const MODULE and is listed in modules.rs and lib.rs.
+- No stubs: unreachable!, todo! and unimplemented! are refused."""
 
 
 def sh(args, cwd=ROOT, check=False, **kw):
@@ -193,6 +205,20 @@ def gate(task, tree, files):
         if (test and removed > 15) or (removed > 40 and removed > 0.15 * total):
             problems.append(f"{path}: you removed {removed} of {total} lines. Keep the existing code "
                             "and tests; change it with EDIT blocks.")
+    for path, text in files.items():
+        if re.fullmatch(r"sunucu/crates/api/src/\w+\.rs", path) and not path.endswith(("/lib.rs", "/modules.rs", "/authz.rs")):
+            whole = (tree / path).read_text()
+            for bad in ("unreachable!(", "todo!(", "unimplemented!(", "INSERT INTO audit_log", "state.db.begin()"):
+                if bad in whole and not (tree / path).parent.name == "mcp":
+                    problems.append(f"{path}: {bad} is not allowed")
+            if "pub const MODULE" in whole:
+                for need in (".begin(&state.db)", "db::append_audit", "#[utoipa::path", "/v1/workspaces/{ws}"):
+                    if need not in whole:
+                        problems.append(f"{path}: an API module must use {need}, as devices.rs does")
+    for path in re.findall(r"sunucu/crates/api/src/\w+\.rs", prompt):
+        if not review and "API module" in prompt and (tree / path).is_file() \
+                and "pub const MODULE" not in (tree / path).read_text():
+            problems.append(f"{path}: it must define pub const MODULE with its routes")
     if review:
         return problems
     for path in re.findall(r"sunucu/migrations/\d{4}_\w+\.sql|sunucu/crates/api/(?:src|tests)/\w+\.rs", prompt):

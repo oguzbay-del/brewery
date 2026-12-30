@@ -9,15 +9,14 @@
   "prompt": "Extend sunucu/crates/api/src/authz.rs to the permission matrix in tools/module-gen/spec/roles.md: permissions for packaging, planning, service, complaints and checklists, and the preset roles sales, field sales, driver, purchasing and technical service. When the database CHECK on role_permissions needs the new codes, write the migration sunucu/migrations/0310_yetkiler_v2.sql. Add tests: driver, warehouse and operator cannot read cost or purchase prices. The permission code is already written. Keep every existing test in sunucu/crates/api/tests/authz.rs and update or add only what the new roles need, until the whole file passes.",
   "context": [
    "tools/module-gen/spec/roles.md",
-   "belgeler/modul-satin-alma-satis-dagitim.md",
    "sunucu/CLAUDE.md",
-   "sunucu/crates/api/src/events.rs",
    "sunucu/crates/api/src/modules.rs",
    "sunucu/crates/api/src/lib.rs",
-   "sunucu/crates/api/tests/containers.rs",
    "sunucu/crates/api/src/authz.rs",
    "sunucu/migrations/0295_ticaret_temel.sql",
-   "sunucu/crates/db/CLAUDE.md"
+   "sunucu/crates/db/CLAUDE.md",
+   "sunucu/crates/api/src/devices.rs",
+   "sunucu/crates/api/tests/devices.rs"
   ]
  },
  {
@@ -30,13 +29,12 @@
   "prompt": "Review the role and permission changes against the matrix in tools/module-gen/spec/roles.md. Fix every wrong grant and add tests.",
   "context": [
    "tools/module-gen/spec/roles.md",
-   "belgeler/modul-satin-alma-satis-dagitim.md",
    "sunucu/CLAUDE.md",
-   "sunucu/crates/api/src/events.rs",
    "sunucu/crates/api/src/modules.rs",
    "sunucu/crates/api/src/lib.rs",
-   "sunucu/crates/api/tests/containers.rs",
-   "sunucu/crates/api/src/authz.rs"
+   "sunucu/crates/api/src/authz.rs",
+   "sunucu/crates/api/src/devices.rs",
+   "sunucu/crates/api/tests/devices.rs"
   ]
  },
  {
@@ -66,9 +64,7 @@
   ],
   "prompt": "Add the 8 new permissions of the plan to sunucu/crates/api/src/authz.rs (Permission enum, ALL, codes, settings groups) and the new preset roles. Keep existing presets and tests valid; give the administrator all. Add a data migration step in 0295 only if existing workspaces need the admin permissions.",
   "context": [
-   "belgeler/modul-satin-alma-satis-dagitim.md",
    "sunucu/CLAUDE.md",
-   "sunucu/crates/api/src/events.rs",
    "sunucu/crates/api/src/modules.rs",
    "sunucu/crates/api/src/lib.rs",
    "sunucu/crates/db/CLAUDE.md",
@@ -76,7 +72,9 @@
    "sunucu/crates/db/tests/catalog.rs",
    "sunucu/crates/api/src/authz.rs",
    "sunucu/crates/api/tests/authz.rs",
-   "sunucu/migrations/0295_ticaret_temel.sql"
+   "sunucu/migrations/0295_ticaret_temel.sql",
+   "sunucu/crates/api/src/devices.rs",
+   "sunucu/crates/api/tests/devices.rs"
   ]
  },
  {
@@ -86,39 +84,16 @@
   "deps": [
    "s1-authz"
   ],
-  "prompt": "Write the API module sunucu/crates/api/src/trade_master.rs: CRUD (deactivate, never delete) for purchase items, warehouses and finished product cards, unit conversion (1 pallet = 40 sacks = 1000 kg). Register it (MODULE in modules.rs, one `pub mod` line in lib.rs). Use runtime sqlx queries (sqlx::query, not the query! macros), permission checks, audit rows, pagination and idempotency like the other modules. Write sqlx tests in sunucu/crates/api/tests/trade_master.rs: create, list, deactivate, conversion, permission 403, other workspace 404.",
+  "prompt": "Write the API module sunucu/crates/api/src/trade_master.rs: items with unit conversions, warehouses and product cards of migration 0295 (create, list with keyset paging, patch, deactivate; nothing is deleted). Register it (MODULE in modules.rs, one `pub mod` line in lib.rs). Write sqlx tests in sunucu/crates/api/tests/trade_master.rs: create and list, unit conversion, permissions, workspace isolation.",
   "context": [
-   "belgeler/modul-satin-alma-satis-dagitim.md",
    "sunucu/CLAUDE.md",
-   "sunucu/crates/api/src/events.rs",
    "sunucu/crates/api/src/modules.rs",
    "sunucu/crates/api/src/lib.rs",
-   "sunucu/crates/api/tests/containers.rs",
-   "sunucu/crates/api/tests/domain/mod.rs",
-   "sunucu/migrations/0295_ticaret_temel.sql",
-   "sunucu/crates/api/src/authz.rs"
-  ]
- },
- {
-  "id": "s1-tests",
-  "stage": 1,
-  "kind": "server",
-  "deps": [
-   "s1-api"
-  ],
-  "prompt": "The module sunucu/crates/api/src/trade_master.rs has no tests. Write sqlx tests in sunucu/crates/api/tests/trade_master.rs: items, unit conversion, warehouses, products, permissions and workspace isolation. Fix real defects that the tests find.",
-  "context": [
-   "belgeler/modul-satin-alma-satis-dagitim.md",
-   "sunucu/CLAUDE.md",
-   "sunucu/crates/api/src/events.rs",
-   "sunucu/crates/api/src/modules.rs",
-   "sunucu/crates/api/src/lib.rs",
-   "sunucu/crates/api/tests/containers.rs",
    "sunucu/crates/api/tests/domain/mod.rs",
    "sunucu/migrations/0295_ticaret_temel.sql",
    "sunucu/crates/api/src/authz.rs",
-   "sunucu/crates/api/src/trade_master.rs",
-   "sunucu/crates/api/tests/containers.rs"
+   "sunucu/crates/api/src/devices.rs",
+   "sunucu/crates/api/tests/devices.rs"
   ]
  },
  {
@@ -153,17 +128,15 @@
   ],
   "prompt": "Write the API module sunucu/crates/api/src/suppliers.rs: supplier CRUD, price history and comparison, expiring documents list. Register it (MODULE in modules.rs, one `pub mod` line in lib.rs). Use runtime sqlx queries (sqlx::query, not the query! macros), permission checks, audit rows, pagination and idempotency like the other modules. Write sqlx tests in sunucu/crates/api/tests/suppliers.rs: duplicate tax number rejected, price history order, cost.view hides prices. The v2 scope in tools/module-gen/spec/s2.md wins over older plan text (no invoice matching, no credit limit).",
   "context": [
-   "belgeler/modul-satin-alma-satis-dagitim.md",
    "tools/module-gen/spec/s2.md",
    "sunucu/CLAUDE.md",
-   "sunucu/crates/api/src/events.rs",
    "sunucu/crates/api/src/modules.rs",
    "sunucu/crates/api/src/lib.rs",
-   "sunucu/crates/api/tests/containers.rs",
    "sunucu/crates/api/tests/domain/mod.rs",
    "sunucu/migrations/0296_tedarikci.sql",
    "sunucu/crates/api/src/authz.rs",
-   "sunucu/crates/api/src/trade_master.rs"
+   "sunucu/crates/api/src/devices.rs",
+   "sunucu/crates/api/tests/devices.rs"
   ]
  },
  {
@@ -175,16 +148,16 @@
   ],
   "prompt": "Review the suppliers module and its migration as a strict reviewer: authorization, workspace isolation, races, money rounding, state machine holes, missing acceptance tests of stage 2. Fix every real problem and add the missing tests. The v2 scope in tools/module-gen/spec/s2.md wins over older plan text (no invoice matching, no credit limit).",
   "context": [
-   "belgeler/modul-satin-alma-satis-dagitim.md",
    "tools/module-gen/spec/s2.md",
    "sunucu/CLAUDE.md",
-   "sunucu/crates/api/src/events.rs",
    "sunucu/crates/api/src/modules.rs",
    "sunucu/crates/api/src/lib.rs",
    "sunucu/migrations/0296_tedarikci.sql",
    "sunucu/crates/api/src/suppliers.rs",
    "sunucu/crates/api/tests/suppliers.rs",
-   "sunucu/crates/api/src/authz.rs"
+   "sunucu/crates/api/src/authz.rs",
+   "sunucu/crates/api/src/devices.rs",
+   "sunucu/crates/api/tests/devices.rs"
   ]
  },
  {
@@ -219,17 +192,15 @@
   ],
   "prompt": "Write the API module sunucu/crates/api/src/purchase_orders.rs: requests, request to order, order state machine (draft, waiting, approved, sent, confirmed, partial, completed, closed, rejected, cancelled), approval matrix, SA-YYYY-NNNNN numbers, suggestion list from stock and minimum level. Register it (MODULE in modules.rs, one `pub mod` line in lib.rs). Use runtime sqlx queries (sqlx::query, not the query! macros), permission checks, audit rows, pagination and idempotency like the other modules. Write sqlx tests in sunucu/crates/api/tests/purchase_orders.rs: approval limits, nobody approves the own order, revision after approval, accepted line cannot shrink below received. The v2 scope in tools/module-gen/spec/s3.md wins over older plan text (no invoice matching, no credit limit).",
   "context": [
-   "belgeler/modul-satin-alma-satis-dagitim.md",
    "tools/module-gen/spec/s3.md",
    "sunucu/CLAUDE.md",
-   "sunucu/crates/api/src/events.rs",
    "sunucu/crates/api/src/modules.rs",
    "sunucu/crates/api/src/lib.rs",
-   "sunucu/crates/api/tests/containers.rs",
    "sunucu/crates/api/tests/domain/mod.rs",
    "sunucu/migrations/0297_satin_alma_siparisi.sql",
    "sunucu/crates/api/src/authz.rs",
-   "sunucu/crates/api/src/trade_master.rs"
+   "sunucu/crates/api/src/devices.rs",
+   "sunucu/crates/api/tests/devices.rs"
   ]
  },
  {
@@ -241,16 +212,16 @@
   ],
   "prompt": "Review the purchase_orders module and its migration as a strict reviewer: authorization, workspace isolation, races, money rounding, state machine holes, missing acceptance tests of stage 3. Fix every real problem and add the missing tests. The v2 scope in tools/module-gen/spec/s3.md wins over older plan text (no invoice matching, no credit limit).",
   "context": [
-   "belgeler/modul-satin-alma-satis-dagitim.md",
    "tools/module-gen/spec/s3.md",
    "sunucu/CLAUDE.md",
-   "sunucu/crates/api/src/events.rs",
    "sunucu/crates/api/src/modules.rs",
    "sunucu/crates/api/src/lib.rs",
    "sunucu/migrations/0297_satin_alma_siparisi.sql",
    "sunucu/crates/api/src/purchase_orders.rs",
    "sunucu/crates/api/tests/purchase_orders.rs",
-   "sunucu/crates/api/src/authz.rs"
+   "sunucu/crates/api/src/authz.rs",
+   "sunucu/crates/api/src/devices.rs",
+   "sunucu/crates/api/tests/devices.rs"
   ]
  },
  {
@@ -285,17 +256,15 @@
   ],
   "prompt": "Write the API module sunucu/crates/api/src/receiving.rs: open order list, receipt (idempotent by receiptId), reversal, 5 percent over-delivery tolerance, stock lot and movement for ingredient items. Register it (MODULE in modules.rs, one `pub mod` line in lib.rs). Use runtime sqlx queries (sqlx::query, not the query! macros), permission checks, audit rows, pagination and idempotency like the other modules. Write sqlx tests in sunucu/crates/api/tests/receiving.rs: the five acceptance tests of the plan. The v2 scope in tools/module-gen/spec/s4.md wins over older plan text (no invoice matching, no credit limit).",
   "context": [
-   "belgeler/modul-satin-alma-satis-dagitim.md",
    "tools/module-gen/spec/s4.md",
    "sunucu/CLAUDE.md",
-   "sunucu/crates/api/src/events.rs",
    "sunucu/crates/api/src/modules.rs",
    "sunucu/crates/api/src/lib.rs",
-   "sunucu/crates/api/tests/containers.rs",
    "sunucu/crates/api/tests/domain/mod.rs",
    "sunucu/migrations/0298_mal_kabul_baglantisi.sql",
    "sunucu/crates/api/src/authz.rs",
-   "sunucu/crates/api/src/trade_master.rs"
+   "sunucu/crates/api/src/devices.rs",
+   "sunucu/crates/api/tests/devices.rs"
   ]
  },
  {
@@ -307,16 +276,16 @@
   ],
   "prompt": "Review the receiving module and its migration as a strict reviewer: authorization, workspace isolation, races, money rounding, state machine holes, missing acceptance tests of stage 4. Fix every real problem and add the missing tests. The v2 scope in tools/module-gen/spec/s4.md wins over older plan text (no invoice matching, no credit limit).",
   "context": [
-   "belgeler/modul-satin-alma-satis-dagitim.md",
    "tools/module-gen/spec/s4.md",
    "sunucu/CLAUDE.md",
-   "sunucu/crates/api/src/events.rs",
    "sunucu/crates/api/src/modules.rs",
    "sunucu/crates/api/src/lib.rs",
    "sunucu/migrations/0298_mal_kabul_baglantisi.sql",
    "sunucu/crates/api/src/receiving.rs",
    "sunucu/crates/api/tests/receiving.rs",
-   "sunucu/crates/api/src/authz.rs"
+   "sunucu/crates/api/src/authz.rs",
+   "sunucu/crates/api/src/devices.rs",
+   "sunucu/crates/api/tests/devices.rs"
   ]
  },
  {
@@ -351,17 +320,15 @@
   ],
   "prompt": "Write the API module sunucu/crates/api/src/customers.rs: customer CRUD, delivery points, price resolution by customer or type and date, discount limit. Register it (MODULE in modules.rs, one `pub mod` line in lib.rs). Use runtime sqlx queries (sqlx::query, not the query! macros), permission checks, audit rows, pagination and idempotency like the other modules. Write sqlx tests in sunucu/crates/api/tests/customers.rs: price tiers, expired licence flag, tax number unique. The v2 scope in tools/module-gen/spec/s5.md wins over older plan text (no invoice matching, no credit limit).",
   "context": [
-   "belgeler/modul-satin-alma-satis-dagitim.md",
    "tools/module-gen/spec/s5.md",
    "sunucu/CLAUDE.md",
-   "sunucu/crates/api/src/events.rs",
    "sunucu/crates/api/src/modules.rs",
    "sunucu/crates/api/src/lib.rs",
-   "sunucu/crates/api/tests/containers.rs",
    "sunucu/crates/api/tests/domain/mod.rs",
    "sunucu/migrations/0299_musteri.sql",
    "sunucu/crates/api/src/authz.rs",
-   "sunucu/crates/api/src/trade_master.rs"
+   "sunucu/crates/api/src/devices.rs",
+   "sunucu/crates/api/tests/devices.rs"
   ]
  },
  {
@@ -373,16 +340,16 @@
   ],
   "prompt": "Review the customers module and its migration as a strict reviewer: authorization, workspace isolation, races, money rounding, state machine holes, missing acceptance tests of stage 5. Fix every real problem and add the missing tests. The v2 scope in tools/module-gen/spec/s5.md wins over older plan text (no invoice matching, no credit limit).",
   "context": [
-   "belgeler/modul-satin-alma-satis-dagitim.md",
    "tools/module-gen/spec/s5.md",
    "sunucu/CLAUDE.md",
-   "sunucu/crates/api/src/events.rs",
    "sunucu/crates/api/src/modules.rs",
    "sunucu/crates/api/src/lib.rs",
    "sunucu/migrations/0299_musteri.sql",
    "sunucu/crates/api/src/customers.rs",
    "sunucu/crates/api/tests/customers.rs",
-   "sunucu/crates/api/src/authz.rs"
+   "sunucu/crates/api/src/authz.rs",
+   "sunucu/crates/api/src/devices.rs",
+   "sunucu/crates/api/tests/devices.rs"
   ]
  },
  {
@@ -417,17 +384,15 @@
   ],
   "prompt": "Write the API module sunucu/crates/api/src/finished_goods.rs: stock by product, lot and location, entry from a packaging run or by hand, FEFO suggestion, block a lot, trace a lot to customers, blind count. Register it (MODULE in modules.rs, one `pub mod` line in lib.rs). Use runtime sqlx queries (sqlx::query, not the query! macros), permission checks, audit rows, pagination and idempotency like the other modules. Write sqlx tests in sunucu/crates/api/tests/finished_goods.rs: blocked lot not available, FEFO order, no double entry for one packaging run line. The v2 scope in tools/module-gen/spec/s6.md wins over older plan text (no invoice matching, no credit limit).",
   "context": [
-   "belgeler/modul-satin-alma-satis-dagitim.md",
    "tools/module-gen/spec/s6.md",
    "sunucu/CLAUDE.md",
-   "sunucu/crates/api/src/events.rs",
    "sunucu/crates/api/src/modules.rs",
    "sunucu/crates/api/src/lib.rs",
-   "sunucu/crates/api/tests/containers.rs",
    "sunucu/crates/api/tests/domain/mod.rs",
    "sunucu/migrations/0300_mamul_stok.sql",
    "sunucu/crates/api/src/authz.rs",
-   "sunucu/crates/api/src/trade_master.rs"
+   "sunucu/crates/api/src/devices.rs",
+   "sunucu/crates/api/tests/devices.rs"
   ]
  },
  {
@@ -439,16 +404,16 @@
   ],
   "prompt": "Review the finished_goods module and its migration as a strict reviewer: authorization, workspace isolation, races, money rounding, state machine holes, missing acceptance tests of stage 6. Fix every real problem and add the missing tests. The v2 scope in tools/module-gen/spec/s6.md wins over older plan text (no invoice matching, no credit limit).",
   "context": [
-   "belgeler/modul-satin-alma-satis-dagitim.md",
    "tools/module-gen/spec/s6.md",
    "sunucu/CLAUDE.md",
-   "sunucu/crates/api/src/events.rs",
    "sunucu/crates/api/src/modules.rs",
    "sunucu/crates/api/src/lib.rs",
    "sunucu/migrations/0300_mamul_stok.sql",
    "sunucu/crates/api/src/finished_goods.rs",
    "sunucu/crates/api/tests/finished_goods.rs",
-   "sunucu/crates/api/src/authz.rs"
+   "sunucu/crates/api/src/authz.rs",
+   "sunucu/crates/api/src/devices.rs",
+   "sunucu/crates/api/tests/devices.rs"
   ]
  },
  {
@@ -485,17 +450,15 @@
   ],
   "prompt": "Write the API module sunucu/crates/api/src/sales_orders.rs: order state machine, the six approval checks of the plan, reservation on approval and release on cancel, weekly standing order, SS-YYYY-NNNNN. Register it (MODULE in modules.rs, one `pub mod` line in lib.rs). Use runtime sqlx queries (sqlx::query, not the query! macros), permission checks, audit rows, pagination and idempotency like the other modules. Write sqlx tests in sunucu/crates/api/tests/sales_orders.rs: last unit cannot go to two orders (concurrent test), credit limit, cancel releases stock. The v2 scope in tools/module-gen/spec/s7.md wins over older plan text (no invoice matching, no credit limit).",
   "context": [
-   "belgeler/modul-satin-alma-satis-dagitim.md",
    "tools/module-gen/spec/s7.md",
    "sunucu/CLAUDE.md",
-   "sunucu/crates/api/src/events.rs",
    "sunucu/crates/api/src/modules.rs",
    "sunucu/crates/api/src/lib.rs",
-   "sunucu/crates/api/tests/containers.rs",
    "sunucu/crates/api/tests/domain/mod.rs",
    "sunucu/migrations/0301_satis_siparisi.sql",
    "sunucu/crates/api/src/authz.rs",
-   "sunucu/crates/api/src/trade_master.rs"
+   "sunucu/crates/api/src/devices.rs",
+   "sunucu/crates/api/tests/devices.rs"
   ]
  },
  {
@@ -507,16 +470,16 @@
   ],
   "prompt": "Review the sales_orders module and its migration as a strict reviewer: authorization, workspace isolation, races, money rounding, state machine holes, missing acceptance tests of stage 7. Fix every real problem and add the missing tests. The v2 scope in tools/module-gen/spec/s7.md wins over older plan text (no invoice matching, no credit limit).",
   "context": [
-   "belgeler/modul-satin-alma-satis-dagitim.md",
    "tools/module-gen/spec/s7.md",
    "sunucu/CLAUDE.md",
-   "sunucu/crates/api/src/events.rs",
    "sunucu/crates/api/src/modules.rs",
    "sunucu/crates/api/src/lib.rs",
    "sunucu/migrations/0301_satis_siparisi.sql",
    "sunucu/crates/api/src/sales_orders.rs",
    "sunucu/crates/api/tests/sales_orders.rs",
-   "sunucu/crates/api/src/authz.rs"
+   "sunucu/crates/api/src/authz.rs",
+   "sunucu/crates/api/src/devices.rs",
+   "sunucu/crates/api/tests/devices.rs"
   ]
  },
  {
@@ -551,17 +514,15 @@
   ],
   "prompt": "Write the API module sunucu/crates/api/src/shipments.rs: planning, capacity warning, loading must finish before departure, delivery and partial delivery with reason, end of trip reconciliation, SVK-YYYY-NNNNN. Register it (MODULE in modules.rs, one `pub mod` line in lib.rs). Use runtime sqlx queries (sqlx::query, not the query! macros), permission checks, audit rows, pagination and idempotency like the other modules. Write sqlx tests in sunucu/crates/api/tests/shipments.rs: loaded = delivered + returned, blocked lot rejected at loading. The v2 scope in tools/module-gen/spec/s8.md wins over older plan text (no invoice matching, no credit limit).",
   "context": [
-   "belgeler/modul-satin-alma-satis-dagitim.md",
    "tools/module-gen/spec/s8.md",
    "sunucu/CLAUDE.md",
-   "sunucu/crates/api/src/events.rs",
    "sunucu/crates/api/src/modules.rs",
    "sunucu/crates/api/src/lib.rs",
-   "sunucu/crates/api/tests/containers.rs",
    "sunucu/crates/api/tests/domain/mod.rs",
    "sunucu/migrations/0302_sevkiyat.sql",
    "sunucu/crates/api/src/authz.rs",
-   "sunucu/crates/api/src/trade_master.rs"
+   "sunucu/crates/api/src/devices.rs",
+   "sunucu/crates/api/tests/devices.rs"
   ]
  },
  {
@@ -573,16 +534,16 @@
   ],
   "prompt": "Review the shipments module and its migration as a strict reviewer: authorization, workspace isolation, races, money rounding, state machine holes, missing acceptance tests of stage 8. Fix every real problem and add the missing tests. The v2 scope in tools/module-gen/spec/s8.md wins over older plan text (no invoice matching, no credit limit).",
   "context": [
-   "belgeler/modul-satin-alma-satis-dagitim.md",
    "tools/module-gen/spec/s8.md",
    "sunucu/CLAUDE.md",
-   "sunucu/crates/api/src/events.rs",
    "sunucu/crates/api/src/modules.rs",
    "sunucu/crates/api/src/lib.rs",
    "sunucu/migrations/0302_sevkiyat.sql",
    "sunucu/crates/api/src/shipments.rs",
    "sunucu/crates/api/tests/shipments.rs",
-   "sunucu/crates/api/src/authz.rs"
+   "sunucu/crates/api/src/authz.rs",
+   "sunucu/crates/api/src/devices.rs",
+   "sunucu/crates/api/tests/devices.rs"
   ]
  },
  {
@@ -617,17 +578,15 @@
   ],
   "prompt": "Write the API module sunucu/crates/api/src/keg_tracking.rs: send with delivery, collect empties, customer balance, aging 30/60/90, loss approval, unexpected container goes to review list. Register it (MODULE in modules.rs, one `pub mod` line in lib.rs). Use runtime sqlx queries (sqlx::query, not the query! macros), permission checks, audit rows, pagination and idempotency like the other modules. Write sqlx tests in sunucu/crates/api/tests/keg_tracking.rs: deposit debit on delivery and credit on return. The v2 scope in tools/module-gen/spec/s9.md wins over older plan text (no invoice matching, no credit limit).",
   "context": [
-   "belgeler/modul-satin-alma-satis-dagitim.md",
    "tools/module-gen/spec/s9.md",
    "sunucu/CLAUDE.md",
-   "sunucu/crates/api/src/events.rs",
    "sunucu/crates/api/src/modules.rs",
    "sunucu/crates/api/src/lib.rs",
-   "sunucu/crates/api/tests/containers.rs",
    "sunucu/crates/api/tests/domain/mod.rs",
    "sunucu/migrations/0303_fici_musteri.sql",
    "sunucu/crates/api/src/authz.rs",
-   "sunucu/crates/api/src/trade_master.rs"
+   "sunucu/crates/api/src/devices.rs",
+   "sunucu/crates/api/tests/devices.rs"
   ]
  },
  {
@@ -639,16 +598,16 @@
   ],
   "prompt": "Review the keg_tracking module and its migration as a strict reviewer: authorization, workspace isolation, races, money rounding, state machine holes, missing acceptance tests of stage 9. Fix every real problem and add the missing tests. The v2 scope in tools/module-gen/spec/s9.md wins over older plan text (no invoice matching, no credit limit).",
   "context": [
-   "belgeler/modul-satin-alma-satis-dagitim.md",
    "tools/module-gen/spec/s9.md",
    "sunucu/CLAUDE.md",
-   "sunucu/crates/api/src/events.rs",
    "sunucu/crates/api/src/modules.rs",
    "sunucu/crates/api/src/lib.rs",
    "sunucu/migrations/0303_fici_musteri.sql",
    "sunucu/crates/api/src/keg_tracking.rs",
    "sunucu/crates/api/tests/keg_tracking.rs",
-   "sunucu/crates/api/src/authz.rs"
+   "sunucu/crates/api/src/authz.rs",
+   "sunucu/crates/api/src/devices.rs",
+   "sunucu/crates/api/tests/devices.rs"
   ]
  },
  {
@@ -675,7 +634,8 @@
   "stage": 1,
   "kind": "web",
   "deps": [
-   "w1"
+   "w1",
+   "s1-api"
   ],
   "prompt": "Review the screens in web/src/trade/settings/: accessibility, states, TR/EN, permission handling, responsive layout, tests. Fix every real problem.",
   "context": [
@@ -1043,16 +1003,14 @@
   "prompt": "Write the API module sunucu/crates/api/src/trade_reports.rs: CSV export of received purchase lines, deliveries, returns and deposit movements with column mapping, period and customer filter, marking and correction rows; sales and delivery reports. Register it (MODULE in modules.rs, one `pub mod` line in lib.rs). Use runtime sqlx queries (sqlx::query, not the query! macros), permission checks, audit rows, pagination and idempotency like the other modules. Write sqlx tests in sunucu/crates/api/tests/trade_reports.rs: exported record corrected later gives a correction row.",
   "context": [
    "tools/module-gen/spec/s10.md",
-   "belgeler/modul-satin-alma-satis-dagitim.md",
    "sunucu/CLAUDE.md",
-   "sunucu/crates/api/src/events.rs",
    "sunucu/crates/api/src/modules.rs",
    "sunucu/crates/api/src/lib.rs",
-   "sunucu/crates/api/tests/containers.rs",
    "sunucu/crates/api/tests/domain/mod.rs",
    "sunucu/crates/api/src/authz.rs",
-   "sunucu/crates/api/src/trade_master.rs",
-   "sunucu/migrations/0304_muhasebe_aktarim.sql"
+   "sunucu/migrations/0304_muhasebe_aktarim.sql",
+   "sunucu/crates/api/src/devices.rs",
+   "sunucu/crates/api/tests/devices.rs"
   ]
  },
  {
@@ -1065,17 +1023,15 @@
   "prompt": "Review the export and report module: authorization, CSV injection, money rounding, double export. Fix every real problem.",
   "context": [
    "tools/module-gen/spec/s10.md",
-   "belgeler/modul-satin-alma-satis-dagitim.md",
    "sunucu/CLAUDE.md",
-   "sunucu/crates/api/src/events.rs",
    "sunucu/crates/api/src/modules.rs",
    "sunucu/crates/api/src/lib.rs",
-   "sunucu/crates/api/tests/containers.rs",
    "sunucu/crates/api/tests/domain/mod.rs",
    "sunucu/crates/api/src/authz.rs",
-   "sunucu/crates/api/src/trade_master.rs",
    "sunucu/crates/api/src/trade_reports.rs",
-   "sunucu/crates/api/tests/trade_reports.rs"
+   "sunucu/crates/api/tests/trade_reports.rs",
+   "sunucu/crates/api/src/devices.rs",
+   "sunucu/crates/api/tests/devices.rs"
   ]
  },
  {
@@ -1136,16 +1092,14 @@
   "prompt": "Write the API module sunucu/crates/api/src/trade_v2.rs: supplier contracts and call-offs, customer sales block with reason, delivery windows, purchase approval limit settings (below the limit automatic, above it the administrator, never the own order). Register it (MODULE in modules.rs, one `pub mod` line in lib.rs). Use runtime sqlx queries (sqlx::query, not the query! macros), permission checks, audit rows, pagination and idempotency like the other modules. Write sqlx tests in sunucu/crates/api/tests/trade_v2.rs: call-off never exceeds the contract total, blocked customer needs a reason, own order cannot be approved.",
   "context": [
    "tools/module-gen/spec/d.md",
-   "belgeler/modul-satin-alma-satis-dagitim.md",
    "sunucu/CLAUDE.md",
-   "sunucu/crates/api/src/events.rs",
    "sunucu/crates/api/src/modules.rs",
    "sunucu/crates/api/src/lib.rs",
-   "sunucu/crates/api/tests/containers.rs",
    "sunucu/crates/api/tests/domain/mod.rs",
    "sunucu/crates/api/src/authz.rs",
-   "sunucu/crates/api/src/trade_master.rs",
-   "sunucu/migrations/0311_satin_satis_v2.sql"
+   "sunucu/migrations/0311_satin_satis_v2.sql",
+   "sunucu/crates/api/src/devices.rs",
+   "sunucu/crates/api/tests/devices.rs"
   ]
  },
  {
@@ -1158,18 +1112,16 @@
   "prompt": "Review sunucu/crates/api/src/trade_v2.rs and sunucu/migrations/0311_satin_satis_v2.sql as a strict reviewer: authorization, workspace isolation, races, state machine holes, missing acceptance tests in tools/module-gen/spec/d.md. Fix every real problem and add the missing tests.",
   "context": [
    "tools/module-gen/spec/d.md",
-   "belgeler/modul-satin-alma-satis-dagitim.md",
    "sunucu/CLAUDE.md",
-   "sunucu/crates/api/src/events.rs",
    "sunucu/crates/api/src/modules.rs",
    "sunucu/crates/api/src/lib.rs",
-   "sunucu/crates/api/tests/containers.rs",
    "sunucu/crates/api/tests/domain/mod.rs",
    "sunucu/crates/api/src/authz.rs",
-   "sunucu/crates/api/src/trade_master.rs",
    "sunucu/migrations/0311_satin_satis_v2.sql",
    "sunucu/crates/api/src/trade_v2.rs",
-   "sunucu/crates/api/tests/trade_v2.rs"
+   "sunucu/crates/api/tests/trade_v2.rs",
+   "sunucu/crates/api/src/devices.rs",
+   "sunucu/crates/api/tests/devices.rs"
   ]
  },
  {
@@ -1205,16 +1157,14 @@
   "prompt": "Write the API module sunucu/crates/api/src/keg_card.rs: keg card, state changes by events only, no filling of dirty, maintenance or lost kegs, customer reconciliation report, bulk import with opening balance. Register it (MODULE in modules.rs, one `pub mod` line in lib.rs). Use runtime sqlx queries (sqlx::query, not the query! macros), permission checks, audit rows, pagination and idempotency like the other modules. Write sqlx tests in sunucu/crates/api/tests/keg_card.rs: filling a lost keg is rejected.",
   "context": [
    "tools/module-gen/spec/s9.md",
-   "belgeler/modul-satin-alma-satis-dagitim.md",
    "sunucu/CLAUDE.md",
-   "sunucu/crates/api/src/events.rs",
    "sunucu/crates/api/src/modules.rs",
    "sunucu/crates/api/src/lib.rs",
-   "sunucu/crates/api/tests/containers.rs",
    "sunucu/crates/api/tests/domain/mod.rs",
    "sunucu/crates/api/src/authz.rs",
-   "sunucu/crates/api/src/trade_master.rs",
-   "sunucu/migrations/0312_fici_karti.sql"
+   "sunucu/migrations/0312_fici_karti.sql",
+   "sunucu/crates/api/src/devices.rs",
+   "sunucu/crates/api/tests/devices.rs"
   ]
  },
  {
@@ -1227,18 +1177,16 @@
   "prompt": "Review sunucu/crates/api/src/keg_card.rs and sunucu/migrations/0312_fici_karti.sql as a strict reviewer: authorization, workspace isolation, races, state machine holes, missing acceptance tests in tools/module-gen/spec/s9.md. Fix every real problem and add the missing tests.",
   "context": [
    "tools/module-gen/spec/s9.md",
-   "belgeler/modul-satin-alma-satis-dagitim.md",
    "sunucu/CLAUDE.md",
-   "sunucu/crates/api/src/events.rs",
    "sunucu/crates/api/src/modules.rs",
    "sunucu/crates/api/src/lib.rs",
-   "sunucu/crates/api/tests/containers.rs",
    "sunucu/crates/api/tests/domain/mod.rs",
    "sunucu/crates/api/src/authz.rs",
-   "sunucu/crates/api/src/trade_master.rs",
    "sunucu/migrations/0312_fici_karti.sql",
    "sunucu/crates/api/src/keg_card.rs",
-   "sunucu/crates/api/tests/keg_card.rs"
+   "sunucu/crates/api/tests/keg_card.rs",
+   "sunucu/crates/api/src/devices.rs",
+   "sunucu/crates/api/tests/devices.rs"
   ]
  },
  {
@@ -1275,16 +1223,14 @@
   "prompt": "Write the API module sunucu/crates/api/src/packaging_orders.rs: product catalog, packaging work orders, fill from the existing packaging record into a finished lot (no second filling screen), reverse entry for a wrong fill, volume reconciliation with the tank. Register it (MODULE in modules.rs, one `pub mod` line in lib.rs). Use runtime sqlx queries (sqlx::query, not the query! macros), permission checks, audit rows, pagination and idempotency like the other modules. Write sqlx tests in sunucu/crates/api/tests/packaging_orders.rs: a fill makes one lot, a wrong fill is reversed and not deleted.",
   "context": [
    "tools/module-gen/spec/p.md",
-   "belgeler/modul-satin-alma-satis-dagitim.md",
    "sunucu/CLAUDE.md",
-   "sunucu/crates/api/src/events.rs",
    "sunucu/crates/api/src/modules.rs",
    "sunucu/crates/api/src/lib.rs",
-   "sunucu/crates/api/tests/containers.rs",
    "sunucu/crates/api/tests/domain/mod.rs",
    "sunucu/crates/api/src/authz.rs",
-   "sunucu/crates/api/src/trade_master.rs",
-   "sunucu/migrations/0305_paketleme.sql"
+   "sunucu/migrations/0305_paketleme.sql",
+   "sunucu/crates/api/src/devices.rs",
+   "sunucu/crates/api/tests/devices.rs"
   ]
  },
  {
@@ -1297,18 +1243,16 @@
   "prompt": "Review sunucu/crates/api/src/packaging_orders.rs and sunucu/migrations/0305_paketleme.sql as a strict reviewer: authorization, workspace isolation, races, state machine holes, missing acceptance tests in tools/module-gen/spec/p.md. Fix every real problem and add the missing tests.",
   "context": [
    "tools/module-gen/spec/p.md",
-   "belgeler/modul-satin-alma-satis-dagitim.md",
    "sunucu/CLAUDE.md",
-   "sunucu/crates/api/src/events.rs",
    "sunucu/crates/api/src/modules.rs",
    "sunucu/crates/api/src/lib.rs",
-   "sunucu/crates/api/tests/containers.rs",
    "sunucu/crates/api/tests/domain/mod.rs",
    "sunucu/crates/api/src/authz.rs",
-   "sunucu/crates/api/src/trade_master.rs",
    "sunucu/migrations/0305_paketleme.sql",
    "sunucu/crates/api/src/packaging_orders.rs",
-   "sunucu/crates/api/tests/packaging_orders.rs"
+   "sunucu/crates/api/tests/packaging_orders.rs",
+   "sunucu/crates/api/src/devices.rs",
+   "sunucu/crates/api/tests/devices.rs"
   ]
  },
  {
@@ -1386,16 +1330,14 @@
   "prompt": "Write the API module sunucu/crates/api/src/complaints.rs: complaint flow, link to a deviation record, warning for repeated complaints on one lot, return entry and decision. Register it (MODULE in modules.rs, one `pub mod` line in lib.rs). Use runtime sqlx queries (sqlx::query, not the query! macros), permission checks, audit rows, pagination and idempotency like the other modules. Write sqlx tests in sunucu/crates/api/tests/complaints.rs: a returned product cannot be sold before the decision.",
   "context": [
    "tools/module-gen/spec/c.md",
-   "belgeler/modul-satin-alma-satis-dagitim.md",
    "sunucu/CLAUDE.md",
-   "sunucu/crates/api/src/events.rs",
    "sunucu/crates/api/src/modules.rs",
    "sunucu/crates/api/src/lib.rs",
-   "sunucu/crates/api/tests/containers.rs",
    "sunucu/crates/api/tests/domain/mod.rs",
    "sunucu/crates/api/src/authz.rs",
-   "sunucu/crates/api/src/trade_master.rs",
-   "sunucu/migrations/0306_sikayet_iade.sql"
+   "sunucu/migrations/0306_sikayet_iade.sql",
+   "sunucu/crates/api/src/devices.rs",
+   "sunucu/crates/api/tests/devices.rs"
   ]
  },
  {
@@ -1408,18 +1350,16 @@
   "prompt": "Review sunucu/crates/api/src/complaints.rs and sunucu/migrations/0306_sikayet_iade.sql as a strict reviewer: authorization, workspace isolation, races, state machine holes, missing acceptance tests in tools/module-gen/spec/c.md. Fix every real problem and add the missing tests.",
   "context": [
    "tools/module-gen/spec/c.md",
-   "belgeler/modul-satin-alma-satis-dagitim.md",
    "sunucu/CLAUDE.md",
-   "sunucu/crates/api/src/events.rs",
    "sunucu/crates/api/src/modules.rs",
    "sunucu/crates/api/src/lib.rs",
-   "sunucu/crates/api/tests/containers.rs",
    "sunucu/crates/api/tests/domain/mod.rs",
    "sunucu/crates/api/src/authz.rs",
-   "sunucu/crates/api/src/trade_master.rs",
    "sunucu/migrations/0306_sikayet_iade.sql",
    "sunucu/crates/api/src/complaints.rs",
-   "sunucu/crates/api/tests/complaints.rs"
+   "sunucu/crates/api/tests/complaints.rs",
+   "sunucu/crates/api/src/devices.rs",
+   "sunucu/crates/api/tests/devices.rs"
   ]
  },
  {
@@ -1498,16 +1438,14 @@
   "prompt": "Write the API module sunucu/crates/api/src/planning.rs: available-to-promise per week, earliest delivery date (never invented when data is missing), brew suggestion that creates only a draft batch, orders affected by a late fermentation. Register it (MODULE in modules.rs, one `pub mod` line in lib.rs). Use runtime sqlx queries (sqlx::query, not the query! macros), permission checks, audit rows, pagination and idempotency like the other modules. Write sqlx tests in sunucu/crates/api/tests/planning.rs: missing data returns not computable, accepting a suggestion makes a draft batch.",
   "context": [
    "tools/module-gen/spec/n.md",
-   "belgeler/modul-satin-alma-satis-dagitim.md",
    "sunucu/CLAUDE.md",
-   "sunucu/crates/api/src/events.rs",
    "sunucu/crates/api/src/modules.rs",
    "sunucu/crates/api/src/lib.rs",
-   "sunucu/crates/api/tests/containers.rs",
    "sunucu/crates/api/tests/domain/mod.rs",
    "sunucu/crates/api/src/authz.rs",
-   "sunucu/crates/api/src/trade_master.rs",
-   "sunucu/migrations/0307_planlama.sql"
+   "sunucu/migrations/0307_planlama.sql",
+   "sunucu/crates/api/src/devices.rs",
+   "sunucu/crates/api/tests/devices.rs"
   ]
  },
  {
@@ -1520,18 +1458,16 @@
   "prompt": "Review sunucu/crates/api/src/planning.rs and sunucu/migrations/0307_planlama.sql as a strict reviewer: authorization, workspace isolation, races, state machine holes, missing acceptance tests in tools/module-gen/spec/n.md. Fix every real problem and add the missing tests.",
   "context": [
    "tools/module-gen/spec/n.md",
-   "belgeler/modul-satin-alma-satis-dagitim.md",
    "sunucu/CLAUDE.md",
-   "sunucu/crates/api/src/events.rs",
    "sunucu/crates/api/src/modules.rs",
    "sunucu/crates/api/src/lib.rs",
-   "sunucu/crates/api/tests/containers.rs",
    "sunucu/crates/api/tests/domain/mod.rs",
    "sunucu/crates/api/src/authz.rs",
-   "sunucu/crates/api/src/trade_master.rs",
    "sunucu/migrations/0307_planlama.sql",
    "sunucu/crates/api/src/planning.rs",
-   "sunucu/crates/api/tests/planning.rs"
+   "sunucu/crates/api/tests/planning.rs",
+   "sunucu/crates/api/src/devices.rs",
+   "sunucu/crates/api/tests/devices.rs"
   ]
  },
  {
@@ -1607,16 +1543,14 @@
   "prompt": "Write the API module sunucu/crates/api/src/equipment_service.rs: equipment inventory, assignment and return, cleaning plan with overdue list, ticket flow and visit records. Register it (MODULE in modules.rs, one `pub mod` line in lib.rs). Use runtime sqlx queries (sqlx::query, not the query! macros), permission checks, audit rows, pagination and idempotency like the other modules. Write sqlx tests in sunucu/crates/api/tests/equipment_service.rs: overdue cleaning appears, ticket flow rejects skipped states.",
   "context": [
    "tools/module-gen/spec/e.md",
-   "belgeler/modul-satin-alma-satis-dagitim.md",
    "sunucu/CLAUDE.md",
-   "sunucu/crates/api/src/events.rs",
    "sunucu/crates/api/src/modules.rs",
    "sunucu/crates/api/src/lib.rs",
-   "sunucu/crates/api/tests/containers.rs",
    "sunucu/crates/api/tests/domain/mod.rs",
    "sunucu/crates/api/src/authz.rs",
-   "sunucu/crates/api/src/trade_master.rs",
-   "sunucu/migrations/0308_musteri_ekipmani.sql"
+   "sunucu/migrations/0308_musteri_ekipmani.sql",
+   "sunucu/crates/api/src/devices.rs",
+   "sunucu/crates/api/tests/devices.rs"
   ]
  },
  {
@@ -1629,18 +1563,16 @@
   "prompt": "Review sunucu/crates/api/src/equipment_service.rs and sunucu/migrations/0308_musteri_ekipmani.sql as a strict reviewer: authorization, workspace isolation, races, state machine holes, missing acceptance tests in tools/module-gen/spec/e.md. Fix every real problem and add the missing tests.",
   "context": [
    "tools/module-gen/spec/e.md",
-   "belgeler/modul-satin-alma-satis-dagitim.md",
    "sunucu/CLAUDE.md",
-   "sunucu/crates/api/src/events.rs",
    "sunucu/crates/api/src/modules.rs",
    "sunucu/crates/api/src/lib.rs",
-   "sunucu/crates/api/tests/containers.rs",
    "sunucu/crates/api/tests/domain/mod.rs",
    "sunucu/crates/api/src/authz.rs",
-   "sunucu/crates/api/src/trade_master.rs",
    "sunucu/migrations/0308_musteri_ekipmani.sql",
    "sunucu/crates/api/src/equipment_service.rs",
-   "sunucu/crates/api/tests/equipment_service.rs"
+   "sunucu/crates/api/tests/equipment_service.rs",
+   "sunucu/crates/api/src/devices.rs",
+   "sunucu/crates/api/tests/devices.rs"
   ]
  },
  {
@@ -1715,16 +1647,14 @@
   "prompt": "Write the API module sunucu/crates/api/src/checklists.rs: instruction versions, templates, runs from time or event triggers shown as tasks, mandatory steps, out-of-limit value suggests a deviation. Register it (MODULE in modules.rs, one `pub mod` line in lib.rs). Use runtime sqlx queries (sqlx::query, not the query! macros), permission checks, audit rows, pagination and idempotency like the other modules. Write sqlx tests in sunucu/crates/api/tests/checklists.rs: a run with an empty mandatory step cannot be completed, a completed run cannot change.",
   "context": [
    "tools/module-gen/spec/k.md",
-   "belgeler/modul-satin-alma-satis-dagitim.md",
    "sunucu/CLAUDE.md",
-   "sunucu/crates/api/src/events.rs",
    "sunucu/crates/api/src/modules.rs",
    "sunucu/crates/api/src/lib.rs",
-   "sunucu/crates/api/tests/containers.rs",
    "sunucu/crates/api/tests/domain/mod.rs",
    "sunucu/crates/api/src/authz.rs",
-   "sunucu/crates/api/src/trade_master.rs",
-   "sunucu/migrations/0309_kontrol_listeleri.sql"
+   "sunucu/migrations/0309_kontrol_listeleri.sql",
+   "sunucu/crates/api/src/devices.rs",
+   "sunucu/crates/api/tests/devices.rs"
   ]
  },
  {
@@ -1737,18 +1667,16 @@
   "prompt": "Review sunucu/crates/api/src/checklists.rs and sunucu/migrations/0309_kontrol_listeleri.sql as a strict reviewer: authorization, workspace isolation, races, state machine holes, missing acceptance tests in tools/module-gen/spec/k.md. Fix every real problem and add the missing tests.",
   "context": [
    "tools/module-gen/spec/k.md",
-   "belgeler/modul-satin-alma-satis-dagitim.md",
    "sunucu/CLAUDE.md",
-   "sunucu/crates/api/src/events.rs",
    "sunucu/crates/api/src/modules.rs",
    "sunucu/crates/api/src/lib.rs",
-   "sunucu/crates/api/tests/containers.rs",
    "sunucu/crates/api/tests/domain/mod.rs",
    "sunucu/crates/api/src/authz.rs",
-   "sunucu/crates/api/src/trade_master.rs",
    "sunucu/migrations/0309_kontrol_listeleri.sql",
    "sunucu/crates/api/src/checklists.rs",
-   "sunucu/crates/api/tests/checklists.rs"
+   "sunucu/crates/api/tests/checklists.rs",
+   "sunucu/crates/api/src/devices.rs",
+   "sunucu/crates/api/tests/devices.rs"
   ]
  },
  {
@@ -1802,15 +1730,14 @@
   "prompt": "Extend the MCP tools in sunucu/crates/api/src/mcp/tools.rs: read customers, orders, shipments, finished stock, keg balance, suppliers and purchase orders; add drafts of sales order, purchase request and purchase order. The agent never approves, sends, moves stock or deletes, and never exceeds the user's rights; contact data is closed by default. Scope: tools/module-gen/spec/a.md. Add tests that approval is rejected.",
   "context": [
    "tools/module-gen/spec/a.md",
-   "belgeler/modul-satin-alma-satis-dagitim.md",
    "sunucu/CLAUDE.md",
-   "sunucu/crates/api/src/events.rs",
    "sunucu/crates/api/src/modules.rs",
    "sunucu/crates/api/src/lib.rs",
-   "sunucu/crates/api/tests/containers.rs",
    "sunucu/crates/api/src/mcp/mod.rs",
    "sunucu/crates/api/src/mcp/tools.rs",
-   "sunucu/crates/api/src/mcp/dispatch.rs"
+   "sunucu/crates/api/src/mcp/dispatch.rs",
+   "sunucu/crates/api/src/devices.rs",
+   "sunucu/crates/api/tests/devices.rs"
   ]
  },
  {
@@ -1823,14 +1750,13 @@
   "prompt": "Review the new MCP tools for permission bypass, data leaks and prompt injection through record texts. Fix every real problem and add tests.",
   "context": [
    "tools/module-gen/spec/a.md",
-   "belgeler/modul-satin-alma-satis-dagitim.md",
    "sunucu/CLAUDE.md",
-   "sunucu/crates/api/src/events.rs",
    "sunucu/crates/api/src/modules.rs",
    "sunucu/crates/api/src/lib.rs",
-   "sunucu/crates/api/tests/containers.rs",
    "sunucu/crates/api/src/mcp/tools.rs",
-   "sunucu/crates/api/src/mcp/dispatch.rs"
+   "sunucu/crates/api/src/mcp/dispatch.rs",
+   "sunucu/crates/api/src/devices.rs",
+   "sunucu/crates/api/tests/devices.rs"
   ]
  }
 ]
