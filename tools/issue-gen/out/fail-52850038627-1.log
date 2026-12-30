@@ -581,3 +581,163 @@ For more information about this error, try `rustc --explain E0425`.
 error: could not compile `api` (lib) due to 2 previous errors
 error: could not compile `api` (lib test) due to 2 previous errors
 
+--- yeast-api deepseek turn 2
+[]
+
+running 174 tests
+....................................................................................... 87/174
+....................................................................................... 174/174
+
+test result: ok. 174 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.26s
+
+
+running 6 tests
+mead_nutrients_success --- FAILED
+... 4/6
+wine_stabilizers_invalid_input --- FAILED
+.
+failures:
+
+---- mead_nutrients_success stdout ----
+
+thread 'mead_nutrients_success' (3391) panicked at crates/api/tests/tools_yeast.rs:29:5:
+assertion `left == right` failed: {"code":"validation_failed","errors":[{"code":"unknown_field","field":"/honey_pct"}],"request_id":"01a2c90d70a477ee9fc14b9d2440137e","status":422,"title":"Validation failed","type":"/errors/validation_failed"}
+  left: 422
+ right: 200
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- wine_stabilizers_invalid_input stdout ----
+
+thread 'wine_stabilizers_invalid_input' (3396) panicked at crates/api/tests/tools_yeast.rs:136:5:
+assertion `left == right` failed: {"engine_version":"0.1.4","kmeta_g":0.9894756846529295,"recommended_so2_ppm":5043015229.676244,"sorbate_g":6.274086243506025,"source":"engine"}
+  left: 200
+ right: 422
+
+
+failures:
+    mead_nutrients_success
+    wine_stabilizers_invalid_input
+
+test result: FAILED. 4 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.17s
+
+error: test failed, to rerun pass `-p api --test tools_yeast`
+
+--- mash-api deepseek turn 2
+[]
+........................................ 174/174
+
+test result: ok. 174 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.27s
+
+mash_schedule --- FAILED
+. 4/8
+sparge_plan_rejects_bad_input --- FAILED
+total_water --- FAILED
+. 7/8
+total_water_rejects_bad_input --- FAILED
+
+failures:
+
+---- mash_schedule_rejects_bad_input stdout ----
+
+thread 'mash_schedule_rejects_bad_input' (1480) panicked at crates/api/tests/tools_mash.rs:105:5:
+assertion `left == right` failed
+  left: String("validation_failed")
+ right: "calculation_failed"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- decoction_volume_rejects_bad_input stdout ----
+
+thread 'decoction_volume_rejects_bad_input' (1478) panicked at crates/api/tests/tools_mash.rs:148:5:
+assertion `left == right` failed
+  left: String("validation_failed")
+ right: "calculation_failed"
+
+---- mash_schedule stdout ----
+
+thread 'mash_schedule' (1479) panicked at crates/api/tests/tools_mash.rs:88:5:
+assertion failed: steps[1]["above_boiling"].as_bool().unwrap()
+
+---- sparge_plan_rejects_bad_input stdout ----
+
+thread 'sparge_plan_rejects_bad_input' (1486) panicked at crates/api/tests/tools_mash.rs:64:5:
+assertion `left == right` failed
+  left: String("validation_failed")
+ right: "calculation_failed"
+
+---- total_water stdout ----
+
+thread 'total_water' (1489) panicked at crates/api/tests/tools_mash.rs:168:5:
+38
+
+---- total_water_rejects_bad_input stdout ----
+
+thread 'total_water_rejects_bad_input' (1491) panicked at crates/api/tests/tools_mash.rs:200:5:
+assertion `left == right` failed
+  left: String("validation_failed")
+ right: "calculation_failed"
+
+
+failures:
+    decoction_volume_rejects_bad_input
+    mash_schedule
+    mash_schedule_rejects_bad_input
+    sparge_plan_rejects_bad_input
+    total_water
+    total_water_rejects_bad_input
+
+test result: FAILED. 2 passed; 6 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.73s
+
+error: test failed, to rerun pass `-p api --test tools_mash`
+
+--- cost-api deepseek turn 2
+[]
+error[E0432]: unresolved import `crate::error::ErrorCode::ErrorCode`
+   --> crates/api/src/tools_cost.rs:417:28
+    |
+417 |         CalculationFailed, ErrorCode, Forbidden, Internal, MalformedRequest, NotFound,
+    |                            ^^^^^^^^^ no `ErrorCode` in `error::ErrorCode`
+    |
+    = help: consider importing this enum through its public re-export instead:
+            crate::ErrorCode
+
+error: unused import: `library::workspace`
+  --> crates/api/src/tools_cost.rs:18:5
+   |
+18 |     library::workspace,
+   |     ^^^^^^^^^^^^^^^^^^
+   |
+   = note: `-D unused-imports` implied by `-D warnings`
+   = help: to override `-D warnings` add `#[allow(unused_imports)]`
+
+error[E0599]: no associated function or constant named `openapi` found for struct `tools_cost::ApiDoc` in the current scope
+   --> crates/api/src/tools_cost.rs:456:25
+    |
+450 | pub(crate) struct ApiDoc;
+    | ------------------------ associated function or constant `openapi` not found for this struct
+...
+456 |     openapi: || ApiDoc::openapi(),
+    |                         ^^^^^^^ associated function or constant not found in `tools_cost::ApiDoc`
+    |
+    = help: items from traits can only be used if the trait is in scope
+help: trait `OpenApi` which provides `openapi` is implemented but not in scope; perhaps you want to import it
+    |
+ 10 + use utoipa::OpenApi;
+    |
+
+Some errors have detailed explanations: E0432, E0599.
+For more information about an error, try `rustc --explain E0432`.
+error: could not compile `api` (lib) due to 3 previous errors
+error: could not compile `api` (lib test) due to 3 previous errors
+
+--- sensor-api deepseek turn 3
+[]
+error[E0308]: mismatched types
+  --> crates/api/src/modules.rs:60:5
+   |
+60 |     crate::tools_sensor::MODULE,
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^ expected `Module`, found `&str`
+
+For more information about this error, try `rustc --explain E0308`.
+error: could not compile `api` (lib) due to 1 previous error
+error: could not compile `api` (lib test) due to 1 previous error
+
