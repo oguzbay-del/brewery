@@ -987,3 +987,137 @@ test result: FAILED. 0 passed; 13 failed; 0 ignored; 0 measured; 0 filtered out;
 
 error: test failed, to rerun pass `-p api --test customers`
 
+--- s5-api deepseek turn 5
+[]
+nts_default_and_unique_code stdout ----
+
+thread 'delivery_points_default_and_unique_code' (3502) panicked at crates/api/tests/customers.rs:239:5:
+assertion `left == right` failed: {"code":"internal","request_id":"01a2c92610337415bf4b9b2f14d044a9","status":500,"title":"Internal error","type":"/errors/internal"}
+  left: 500
+ right: 201
+
+---- customer_crud_validation_and_tax_number_uniqueness stdout ----
+
+thread 'customer_crud_validation_and_tax_number_uniqueness' (3501) panicked at crates/api/tests/customers.rs:96:5:
+assertion `left == right` failed: {"code":"internal","request_id":"01a2c92611127065b4e712ac9f1258f1","status":500,"title":"Internal error","type":"/errors/internal"}
+  left: 500
+ right: 201
+
+---- tier_selection_uses_the_largest_min_quantity_not_above_the_request stdout ----
+
+thread 'tier_selection_uses_the_largest_min_quantity_not_above_the_request' (3509) panicked at crates/api/tests/customers.rs:521:5:
+assertion `left == right` failed: {"code":"internal","request_id":"01a2c926263973859cc4755b327f059d","status":500,"title":"Internal error","type":"/errors/internal"}
+  left: 500
+ right: 201
+
+---- visitors_and_currency_and_module_gate_and_idempotency stdout ----
+
+thread 'visitors_and_currency_and_module_gate_and_idempotency' (3511) panicked at crates/api/tests/customers.rs:587:5:
+assertion `left == right` failed: {"code":"internal","request_id":"01a2c92626d77252b821991042cc13cf","status":500,"title":"Internal error","type":"/errors/internal"}
+  left: 500
+ right: 201
+
+
+failures:
+    customer_crud_validation_and_tax_number_uniqueness
+    delivery_points_default_and_unique_code
+    expired_licence_flags_the_customer
+    price_resolution_walks_customer_then_type_then_general
+    tier_selection_uses_the_largest_min_quantity_not_above_the_request
+    visitors_and_currency_and_module_gate_and_idempotency
+
+test result: FAILED. 0 passed; 6 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.32s
+
+error: test failed, to rerun pass `-p api --test customers`
+
+--- s5-api kaptan turn 2
+[]
+/customers.rs:1726:17
+     |
+1726 | #[derive(Debug, utoipa::OpenApi)]
+     |                 ^^^^^^^^^^^^^^^ not found in this scope
+     |
+     = note: this error originates in the derive macro `utoipa::OpenApi` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0425]: cannot find type `__path_update_price_list` in this scope
+    --> crates/api/src/customers.rs:1726:17
+     |
+1726 | #[derive(Debug, utoipa::OpenApi)]
+     |                 ^^^^^^^^^^^^^^^ not found in this scope
+     |
+     = note: this error originates in the derive macro `utoipa::OpenApi` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0425]: cannot find type `__path_list_price_list_items` in this scope
+    --> crates/api/src/customers.rs:1726:17
+     |
+1726 | #[derive(Debug, utoipa::OpenApi)]
+     |                 ^^^^^^^^^^^^^^^ not found in this scope
+     |
+     = note: this error originates in the derive macro `utoipa::OpenApi` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0425]: cannot find type `__path_set_price_list_tiers` in this scope
+    --> crates/api/src/customers.rs:1726:17
+     |
+1726 | #[derive(Debug, utoipa::OpenApi)]
+     |                 ^^^^^^^^^^^^^^^ not found in this scope
+     |
+     = note: this error originates in the derive macro `utoipa::OpenApi` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0425]: cannot find type `__path_resolve_price` in this scope
+    --> crates/api/src/customers.rs:1726:17
+     |
+1726 | #[derive(Debug, utoipa::OpenApi)]
+     |                 ^^^^^^^^^^^^^^^ not found in this scope
+     |
+     = note: this error originates in the derive macro `utoipa::OpenApi` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0425]: cannot find type `__path_get_discount_limits` in this scope
+    --> crates/api/src/customers.rs:1726:17
+     |
+1726 | #[derive(Debug, utoipa::OpenApi)]
+     |                 ^^^^^^^^^^^^^^^ not found in this scope
+     |
+
+--- s5-api deepseek turn 6
+[]
+d_validation_and_tax_number_uniqueness stdout ----
+
+thread 'customer_crud_validation_and_tax_number_uniqueness' (3496) panicked at crates/api/tests/customers.rs:96:5:
+assertion `left == right` failed: {"code":"internal","request_id":"01a2c92836db747db48d014658013cba","status":500,"title":"Internal error","type":"/errors/internal"}
+  left: 500
+ right: 201
+
+---- delivery_points_default_and_unique_code stdout ----
+
+thread 'delivery_points_default_and_unique_code' (3497) panicked at crates/api/tests/customers.rs:239:5:
+assertion `left == right` failed: {"code":"internal","request_id":"01a2c928375a73b2b5404221c5ab0218","status":500,"title":"Internal error","type":"/errors/internal"}
+  left: 500
+ right: 201
+
+---- visitors_and_currency_and_module_gate_and_idempotency stdout ----
+
+thread 'visitors_and_currency_and_module_gate_and_idempotency' (3506) panicked at crates/api/tests/customers.rs:587:5:
+assertion `left == right` failed: {"code":"internal","request_id":"01a2c9284d6a7036a0ad7704976b69c3","status":500,"title":"Internal error","type":"/errors/internal"}
+  left: 500
+ right: 201
+
+---- tier_selection_uses_the_largest_min_quantity_not_above_the_request stdout ----
+
+thread 'tier_selection_uses_the_largest_min_quantity_not_above_the_request' (3504) panicked at crates/api/tests/customers.rs:521:5:
+assertion `left == right` failed: {"code":"internal","request_id":"01a2c9284dc8705cabbff0c72df7fbf3","status":500,"title":"Internal error","type":"/errors/internal"}
+  left: 500
+ right: 201
+
+
+failures:
+    customer_crud_validation_and_tax_number_uniqueness
+    delivery_points_default_and_unique_code
+    expired_licence_flags_the_customer
+    price_resolution_walks_customer_then_type_then_general
+    tier_selection_uses_the_largest_min_quantity_not_above_the_request
+    visitors_and_currency_and_module_gate_and_idempotency
+
+test result: FAILED. 0 passed; 6 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.83s
+
+error: test failed, to rerun pass `-p api --test customers`
+
