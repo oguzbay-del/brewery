@@ -1,4 +1,14 @@
 ---
+/**
+ * Feature detail page, Turkish.
+ *
+ * This file is a thin shell and it mirrors src/pages/features/[slug].astro.
+ * It builds the head metadata and the breadcrumb, then gives the whole body to
+ * FeatureDetail.astro. All page styling lives in src/styles/feature-detail.css,
+ * and it loads last, so EN and TR share one set of DS v2 rules.
+ *
+ * Claims come from src/data/features.tr.ts only. No new claim is added here.
+ */
 import FeatureDetail from "../../../components/FeatureDetail.astro";
 import BaseLayout from "../../../layouts/BaseLayout.astro";
 import "../../../styles/global.css";
@@ -17,8 +27,32 @@ export function getStaticPaths() {
 
 const { feature } = Astro.props;
 const base = import.meta.env.BASE_URL;
+const siteUrl = new URL(`${base}tr/`, import.meta.env.SITE).href;
 const canonicalUrl = new URL(`${base}tr/features/${feature.slug}/`, import.meta.env.SITE).href;
-const description = feature.summary;
+
+/*
+ * Same shape as the English description, and the same trim rule, so EN and TR
+ * stay in parity. Search results and social cards show a short description, and
+ * the site validator keeps a meta description at 220 characters or fewer. The
+ * planned-state prefix stays. A long summary is cut at the end of a word only.
+ * No word is edited and no new claim is added. Short summaries come back
+ * unchanged.
+ */
+const DESCRIPTION_MAX = 200;
+
+function buildDescription(prefix: string, summary: string): string {
+  const text = `${prefix} ${summary}`.trim();
+  if (text.length <= DESCRIPTION_MAX) {
+    return text;
+  }
+  const head = text.slice(0, DESCRIPTION_MAX);
+  const lastSpace = head.lastIndexOf(" ");
+  const clipped = (lastSpace > 0 ? head.slice(0, lastSpace) : head).trimEnd();
+  return `${clipped.replace(/[.,;:–—-]+$/, "")}…`;
+}
+
+const description = buildDescription("Planlanan ürün yönü:", feature.summary);
+
 const structuredData = {
   "@context": "https://schema.org",
   "@type": "WebPage",
@@ -26,11 +60,17 @@ const structuredData = {
   description,
   url: canonicalUrl,
   inLanguage: "tr",
-  isPartOf: { "@type": "WebSite", name: "GRISTORA", url: new URL(`${base}tr/`, import.meta.env.SITE).href },
+  isPartOf: { "@type": "WebSite", name: "GRISTORA", url: siteUrl },
 };
-const breadcrumbItems = [{ name: "Ana sayfa", url: new URL(`${base}tr/`, import.meta.env.SITE).href }, { name: "Ürün", url: new URL(`${base}tr/features/`, import.meta.env.SITE).href }, { name: feature.title, url: canonicalUrl }];
+
+const breadcrumbItems = [
+  { name: "Ana sayfa", url: siteUrl },
+  { name: "Ürün", url: new URL(`${base}tr/features/`, import.meta.env.SITE).href },
+  { name: feature.title, url: canonicalUrl },
+];
 const breadcrumbData = buildBreadcrumbList(breadcrumbItems);
 ---
+
 <BaseLayout
   language="tr"
   title={`${feature.title} — GRISTORA`}

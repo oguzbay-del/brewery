@@ -1,4 +1,16 @@
 ---
+/**
+ * Feature detail page, English.
+ *
+ * This file is a thin shell. It builds the head metadata and the breadcrumb,
+ * then gives the whole body to FeatureDetail.astro. All page styling lives in
+ * src/styles/feature-detail.css, so the English and Turkish pages cannot drift
+ * apart in look. The style sheets load in one fixed order and
+ * feature-detail.css loads last, so the DS v2 page rules win every shared name.
+ *
+ * The page carries no copy of its own beyond the title and the description.
+ * Claims come from src/data/features.ts only.
+ */
 import FeatureDetail from "../../components/FeatureDetail.astro";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import "../../styles/global.css";
@@ -17,8 +29,32 @@ export function getStaticPaths() {
 
 const { feature } = Astro.props;
 const base = import.meta.env.BASE_URL;
+const siteUrl = new URL(base, import.meta.env.SITE).href;
 const canonicalUrl = new URL(`${base}features/${feature.slug}/`, import.meta.env.SITE).href;
-const description = `Planned product direction: ${feature.summary}`;
+
+/*
+ * Search results and social cards show a short description, and the site
+ * validator keeps a meta description at 220 characters or fewer. One long
+ * summary can pass that limit. This function keeps the planned-state prefix and
+ * cuts the rest at the end of a word. It drops nothing else: no word is edited
+ * and no new claim is added. Short summaries come back unchanged.
+ */
+const DESCRIPTION_MAX = 200;
+
+function buildDescription(prefix: string, summary: string): string {
+  const text = `${prefix} ${summary}`.trim();
+  if (text.length <= DESCRIPTION_MAX) {
+    return text;
+  }
+  const head = text.slice(0, DESCRIPTION_MAX);
+  const lastSpace = head.lastIndexOf(" ");
+  const clipped = (lastSpace > 0 ? head.slice(0, lastSpace) : head).trimEnd();
+  return `${clipped.replace(/[.,;:–—-]+$/, "")}…`;
+}
+
+/* The prefix keeps the planned state of the page in the search result. */
+const description = buildDescription("Planned product direction:", feature.summary);
+
 const structuredData = {
   "@context": "https://schema.org",
   "@type": "WebPage",
@@ -26,11 +62,17 @@ const structuredData = {
   description,
   url: canonicalUrl,
   inLanguage: "en",
-  isPartOf: { "@type": "WebSite", name: "GRISTORA", url: new URL(base, import.meta.env.SITE).href },
+  isPartOf: { "@type": "WebSite", name: "GRISTORA", url: siteUrl },
 };
-const breadcrumbItems = [{ name: "Home", url: new URL(base, import.meta.env.SITE).href }, { name: "Product", url: new URL(`${base}features/`, import.meta.env.SITE).href }, { name: feature.title, url: canonicalUrl }];
+
+const breadcrumbItems = [
+  { name: "Home", url: siteUrl },
+  { name: "Product", url: new URL(`${base}features/`, import.meta.env.SITE).href },
+  { name: feature.title, url: canonicalUrl },
+];
 const breadcrumbData = buildBreadcrumbList(breadcrumbItems);
 ---
+
 <BaseLayout
   title={`${feature.title} — GRISTORA`}
   description={description}

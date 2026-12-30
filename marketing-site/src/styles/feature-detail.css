@@ -5,15 +5,16 @@
  * - Colour, type, space, shape, shadow and motion come from tokens only.
  *   This file holds no hex value and no rgb value.
  * - A card on the page uses one light recipe: a 1px --stone-2 border plus --shadow-1.
- *   A card on a tinted band uses a background change only. Heavy border and heavy
- *   shadow are never used together.
+ *   A tinted panel uses a background change only. Heavy border and heavy shadow
+ *   are never used together (DS v2 section 4).
  * - Numbers appear only on the three connection steps. That list is a real order.
- *   Capability cards carry no number.
+ *   Capability cards carry no number (DS v2 section 6).
  * - Every block works with JavaScript off. The one disclosure is native <details>.
+ * - The page keeps one vertical beat: two blocks in a row share one section gap.
  */
 
 /* ==========================================================================
-   1. Page shell
+   1. Page shell and rhythm
    ========================================================================== */
 
 .fd-wrap {
@@ -24,6 +25,17 @@
 
 .fd-section {
   padding-block: var(--section-y);
+}
+
+/*
+ * Two blocks in a row share one rhythm gap. Without this rule every join carries
+ * two full section gaps, so the page reads as loose bands instead of one beat.
+ * The first block of a run keeps its top gap, and the last block keeps its bottom
+ * gap, so the page still opens and closes with the full section rhythm.
+ */
+.fd-section + .fd-section,
+.fd-hero + .fd-section {
+  padding-block-start: 0;
 }
 
 .fd-hero {
@@ -50,7 +62,7 @@
   font-family: var(--font-body);
   font-size: var(--fs-eyebrow);
   font-weight: 650;
-  line-height: 1.4;
+  line-height: var(--lh-eyebrow);
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--amber-text);
@@ -69,9 +81,9 @@
 
 .fd-lead {
   margin: 0;
-  max-inline-size: 56ch;
+  max-inline-size: var(--measure-lead);
   font-size: var(--fs-lead);
-  line-height: 1.6;
+  line-height: var(--lh-lead);
   color: var(--forest-800);
   text-wrap: pretty;
 }
@@ -80,7 +92,13 @@
   display: grid;
   gap: var(--stack-xs);
   margin-block-end: var(--stack-m);
-  max-inline-size: 68ch;
+  max-inline-size: var(--measure-body);
+}
+
+/* A lead line below a section title needs more air than the eyebrow needs. */
+.fd-head > .fd-example-label,
+.fd-head > .fd-scope-lead {
+  margin-block-start: var(--stack-s);
 }
 
 .fd-head h2,
@@ -96,6 +114,23 @@
   text-wrap: balance;
 }
 
+/*
+ * Turkish titles carry long words. A title must wrap instead of widening the
+ * page, and it must never break into one word per line.
+ */
+.fd-title,
+.fd-head h2,
+.fd-limits-panel h2,
+.fd-next-module h2,
+.fd-next-feature h2,
+.fd-cap h3,
+.fd-step h3,
+.fd-mode h3,
+.fd-scope-group h3,
+.fd-limits-panel li h3 {
+  overflow-wrap: break-word;
+}
+
 /* ==========================================================================
    3. Hero copy
    ========================================================================== */
@@ -106,26 +141,30 @@
   align-content: start;
 }
 
+/*
+ * The producer question is the reading core of the page. It sits on a forest
+ * tint, so it carries meaning by surface alone and does not compete with the
+ * elevated product screen beside it (DS v2 section 4, rule 1).
+ */
 .fd-question {
   display: grid;
-  gap: var(--stack-xs);
+  gap: var(--stack-s);
   margin: 0;
-  padding: var(--stack-s) var(--stack-m);
-  max-inline-size: 56ch;
+  padding: var(--stack-m);
+  max-inline-size: var(--measure-lead);
   font-size: var(--fs-lead);
-  line-height: 1.6;
+  line-height: var(--lh-lead);
   color: var(--forest-900);
   text-wrap: pretty;
-  background: var(--white);
-  border: 1px solid var(--stone-2);
+  background: var(--forest-100);
   border-radius: var(--radius-card);
-  box-shadow: var(--shadow-1);
 }
 
 .fd-question-label {
   font-family: var(--font-body);
   font-size: var(--fs-eyebrow);
   font-weight: 650;
+  line-height: var(--lh-eyebrow);
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--slate-600);
@@ -140,6 +179,11 @@
   list-style: none;
 }
 
+/*
+ * One shape, two states. A tinted pill is information (the audiences).
+ * A white pill with a boundary and a light shadow is a link (the modules).
+ * State is never carried by colour alone.
+ */
 .fd-tag {
   display: inline-flex;
   align-items: center;
@@ -149,22 +193,29 @@
   font-size: var(--fs-small);
   line-height: 1.5;
   color: var(--forest-900);
-  background: var(--white);
-  border: 1px solid var(--stone-2);
+  background: var(--forest-100);
+  border: 1px solid transparent;
   border-radius: var(--radius-pill);
   text-decoration: none;
+}
+
+a.fd-tag-link {
+  background: var(--white);
+  border-color: var(--stone-2);
+  box-shadow: var(--shadow-1);
   transition:
     background-color var(--dur-1) var(--ease-out),
-    border-color var(--dur-1) var(--ease-out);
+    border-color var(--dur-1) var(--ease-out),
+    box-shadow var(--dur-1) var(--ease-out);
 }
 
 a.fd-tag-link:hover {
-  background: var(--forest-100);
-  border-color: var(--forest-100);
+  background: var(--stone-1);
+  border-color: var(--stone-3);
 }
 
 /* ==========================================================================
-   4. Product screen (DS v2 section 2.8)
+   4. Product screen (DS v2 section 8)
    ========================================================================== */
 
 .fd-hero-visual {
@@ -218,7 +269,7 @@ a.fd-tag-link:hover {
   padding-inline: 0.5rem;
   font-size: var(--fs-eyebrow);
   font-weight: 650;
-  line-height: 1.5;
+  line-height: var(--lh-eyebrow);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   border-radius: var(--radius-pill);
@@ -267,18 +318,32 @@ a.fd-tag-link:hover {
   max-inline-size: none;
 }
 
-.fd-screen-crop.fd-wide::-webkit-scrollbar {
+.fd-screen-crop.fd-wide::-webkit-scrollbar,
+.fd-chat-table::-webkit-scrollbar {
   block-size: 6px;
 }
 
-.fd-screen-crop.fd-wide::-webkit-scrollbar-thumb {
+.fd-screen-crop.fd-wide::-webkit-scrollbar-thumb,
+.fd-chat-table::-webkit-scrollbar-thumb {
   background: var(--stone-3);
   border-radius: var(--radius-pill);
 }
 
+/*
+ * Firefox reads these two properties instead of the ::-webkit-scrollbar rules.
+ * Both paths show a thin bar in the same token colour, so the scroll region is
+ * visible without adding weight to the frame.
+ */
+.fd-screen-crop.fd-wide,
+.fd-chat-table {
+  scrollbar-width: thin;
+  scrollbar-color: var(--stone-3) transparent;
+}
+
+/* The caption sits outside the frame: title, one sentence, one small link. */
 .fd-screen-caption {
   display: grid;
-  gap: 6px;
+  gap: var(--stack-xs);
   font-size: var(--fs-small);
   line-height: 1.5;
 }
@@ -291,44 +356,81 @@ a.fd-tag-link:hover {
 
 .fd-screen-caption p {
   margin: 0;
-  max-inline-size: 68ch;
+  max-inline-size: var(--measure-body);
   color: var(--slate-600);
   text-wrap: pretty;
 }
 
+/*
+ * A link in running text keeps an underline at rest. Colour alone must not carry
+ * the meaning "link", so the boundary is there before the pointer arrives and
+ * only the colour answers the pointer.
+ *
+ * The line takes the colour of the link text. A light hairline token sits very
+ * close to the page colour, so it disappears under the letters and cannot carry
+ * this cue on its own. The link colour is readable on every surface this page
+ * uses, and it follows the text into a forced colour theme.
+ */
 .fd-screen-open {
   justify-self: start;
   display: inline-flex;
   align-items: center;
   gap: 0.375rem;
   font-size: var(--fs-small);
-  font-weight: 600;
+  font-weight: 650;
   color: var(--amber-text);
-  text-decoration: none;
-  text-underline-offset: 0.2em;
+  text-decoration: underline;
+  text-decoration-color: currentColor;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
   transition: color var(--dur-1) var(--ease-out);
 }
 
 .fd-screen-open:hover {
   color: var(--forest-900);
-  text-decoration: underline;
 }
 
 .fd-more-screens {
   margin: 0;
+  max-inline-size: var(--measure-body);
   font-size: var(--fs-small);
   line-height: 1.6;
   color: var(--slate-600);
+  text-wrap: pretty;
 }
 
 .fd-more-screens a {
   color: var(--forest-900);
   font-weight: 600;
-  text-underline-offset: 0.2em;
 }
 
 /* ==========================================================================
-   5. Capability cards (no numbers: a capability list has no order)
+   5. In-page links: one readable treatment
+   ========================================================================== */
+
+/*
+ * The same rule as the screen link. The underline takes the colour of the link
+ * text, so the cue stays visible before the pointer arrives, on a white card, on
+ * a tinted panel, and in a forced colour theme.
+ */
+.fd-more-screens a,
+.fd-paths a,
+.fd-all-link {
+  text-decoration: underline;
+  text-decoration-color: currentColor;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
+  transition: color var(--dur-1) var(--ease-out);
+}
+
+.fd-more-screens a:hover,
+.fd-paths a:hover,
+.fd-all-link:hover {
+  color: var(--amber-text);
+}
+
+/* ==========================================================================
+   6. Capability cards (no numbers: a capability list has no order)
    ========================================================================== */
 
 .fd-cap-grid {
@@ -338,15 +440,22 @@ a.fd-tag-link:hover {
   padding: 0;
   list-style: none;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
-  align-items: start;
+  /* Cards in one row share one height, so the row edge stays straight. The
+     content inside each card still starts at the top. */
+  align-items: stretch;
 }
 
+/*
+ * Steps and controls sit in tighter cards than a capability card, so they take a
+ * smaller minimum. auto-fit still applies: a short list keeps wide cards, and a
+ * long list wraps into more rows instead of one narrow column.
+ */
 .fd-cap-grid-3 {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
 }
 
 .fd-cap-grid-4 {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12.5rem), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
 }
 
 .fd-cap {
@@ -388,22 +497,24 @@ a.fd-tag-link:hover {
 .fd-next-module > p:not(.fd-kicker),
 .fd-next-feature > p:not(.fd-kicker) {
   margin: 0;
-  max-inline-size: 68ch;
+  max-inline-size: var(--measure-body);
   font-size: var(--fs-body);
-  line-height: 1.6;
+  line-height: var(--lh-body);
   color: var(--slate-600);
   text-wrap: pretty;
 }
 
 /* ==========================================================================
-   6. AI agent blocks: example, limits, steps, controls
+   7. AI agent blocks: example, limits, steps, controls
    ========================================================================== */
 
 .fd-example-label {
   margin: 0;
+  max-inline-size: var(--measure-body);
   font-size: var(--fs-small);
   line-height: 1.5;
   color: var(--slate-600);
+  text-wrap: pretty;
 }
 
 .fd-chat {
@@ -414,7 +525,7 @@ a.fd-tag-link:hover {
 .fd-chat-ask,
 .fd-chat-answer {
   display: grid;
-  gap: var(--stack-xs);
+  gap: var(--stack-s);
   align-content: start;
   padding: var(--stack-m);
   border-radius: var(--radius-card);
@@ -435,7 +546,7 @@ a.fd-tag-link:hover {
   margin: 0;
   font-size: var(--fs-eyebrow);
   font-weight: 650;
-  line-height: 1.4;
+  line-height: var(--lh-eyebrow);
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--slate-600);
@@ -443,8 +554,9 @@ a.fd-tag-link:hover {
 
 .fd-chat-ask > p:not(.fd-chat-who) {
   margin: 0;
+  max-inline-size: var(--measure-lead);
   font-size: var(--fs-lead);
-  line-height: 1.6;
+  line-height: var(--lh-lead);
   color: var(--forest-900);
   text-wrap: pretty;
 }
@@ -452,9 +564,9 @@ a.fd-tag-link:hover {
 /* The reading line is a full paragraph, so it carries the whole body recipe. */
 .fd-chat-reading {
   margin: 0;
-  max-inline-size: 68ch;
+  max-inline-size: var(--measure-body);
   font-size: var(--fs-body);
-  line-height: 1.6;
+  line-height: var(--lh-body);
   font-weight: 600;
   color: var(--forest-900);
   text-wrap: pretty;
@@ -469,7 +581,7 @@ a.fd-tag-link:hover {
 
 .fd-chat-table table {
   inline-size: 100%;
-  min-inline-size: 28rem;
+  min-inline-size: 26rem;
   border-collapse: collapse;
   font-size: var(--fs-small);
   line-height: 1.5;
@@ -562,9 +674,9 @@ a.fd-tag-link:hover {
 
 .fd-limits-panel li p {
   margin: 0;
-  max-inline-size: 68ch;
+  max-inline-size: var(--measure-body);
   font-size: var(--fs-body);
-  line-height: 1.6;
+  line-height: var(--lh-body);
   color: var(--stone-1);
   text-wrap: pretty;
 }
@@ -584,7 +696,7 @@ a.fd-tag-link:hover {
 .fd-step-index {
   font-size: var(--fs-eyebrow);
   font-weight: 650;
-  line-height: 1.4;
+  line-height: var(--lh-eyebrow);
   letter-spacing: 0.14em;
   color: var(--amber-text);
   font-variant-numeric: tabular-nums;
@@ -592,26 +704,28 @@ a.fd-tag-link:hover {
 
 .fd-paths {
   margin: var(--stack-m) 0 0;
+  max-inline-size: var(--measure-body);
   font-size: var(--fs-body);
-  line-height: 1.6;
+  line-height: var(--lh-body);
   color: var(--slate-600);
+  text-wrap: pretty;
 }
 
 .fd-paths a {
   color: var(--forest-900);
   font-weight: 600;
-  text-underline-offset: 0.2em;
 }
 
 /* ==========================================================================
-   7. Business and Home modes
+   8. Business and Home modes
    ========================================================================== */
 
 .fd-mode-grid {
   display: grid;
   gap: var(--stack-s);
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
-  align-items: start;
+  /* Business and Home are two equal voices, so the two cards get one height. */
+  align-items: stretch;
 }
 
 .fd-mode {
@@ -629,7 +743,7 @@ a.fd-tag-link:hover {
   margin: 0;
   font-size: var(--fs-eyebrow);
   font-weight: 650;
-  line-height: 1.4;
+  line-height: var(--lh-eyebrow);
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
@@ -645,7 +759,7 @@ a.fd-tag-link:hover {
 .fd-note {
   margin: var(--stack-s) 0 0;
   padding: var(--stack-s);
-  max-inline-size: 68ch;
+  max-inline-size: var(--measure-body);
   font-size: var(--fs-small);
   line-height: 1.6;
   color: var(--forest-900);
@@ -656,14 +770,14 @@ a.fd-tag-link:hover {
 }
 
 /* ==========================================================================
-   8. Full planned scope: one native disclosure
+   9. Full planned scope: one native disclosure
    ========================================================================== */
 
 .fd-scope-lead {
   margin: 0;
-  max-inline-size: 56ch;
+  max-inline-size: var(--measure-lead);
   font-size: var(--fs-body);
-  line-height: 1.6;
+  line-height: var(--lh-body);
   color: var(--slate-600);
   text-wrap: pretty;
 }
@@ -752,7 +866,7 @@ a.fd-tag-link:hover {
   gap: var(--stack-s);
   padding: var(--stack-l);
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
-  align-items: start;
+  align-items: stretch;
 }
 
 /* Groups sit on the page tint, so they use a background change only. */
@@ -767,7 +881,7 @@ a.fd-tag-link:hover {
 
 .fd-scope-group p {
   margin: 0;
-  max-inline-size: 68ch;
+  max-inline-size: var(--measure-body);
   font-size: var(--fs-small);
   line-height: 1.6;
   color: var(--slate-600);
@@ -776,7 +890,7 @@ a.fd-tag-link:hover {
 
 .fd-scope-group ul {
   margin: 0;
-  padding-inline-start: 1.1rem;
+  padding-inline-start: 1.25rem;
   display: grid;
   gap: 6px;
   font-size: var(--fs-small);
@@ -790,7 +904,7 @@ a.fd-tag-link:hover {
 }
 
 /* ==========================================================================
-   9. Related module and next feature
+   10. Related module and next feature
    ========================================================================== */
 
 .fd-next-grid {
@@ -861,23 +975,34 @@ a.fd-tag-link:hover {
   margin-block-start: var(--stack-xs);
 }
 
+/*
+ * The next feature title is long, so the shared button keeps its pill shape and
+ * its height, but wraps its label instead of pushing past the card edge.
+ */
+.fd-next-actions .button {
+  inline-size: auto;
+  max-inline-size: 100%;
+  gap: var(--stack-xs);
+  padding-inline: var(--stack-m);
+  padding-block: 10px;
+  font-family: var(--font-body);
+  font-size: var(--fs-small);
+  font-weight: 650;
+  letter-spacing: normal;
+  line-height: 1.3;
+  text-align: start;
+  white-space: normal;
+}
+
 .fd-all-link {
   font-size: var(--fs-body);
-  font-weight: 600;
+  font-weight: 650;
   color: var(--forest-900);
-  text-underline-offset: 0.2em;
 }
 
 /* ==========================================================================
-   10. Layout steps
+   11. Layout steps
    ========================================================================== */
-
-@media (min-width: 48rem) {
-  .fd-chat {
-    grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
-    align-items: start;
-  }
-}
 
 @media (min-width: 62rem) {
   .fd-hero {
@@ -892,25 +1017,128 @@ a.fd-tag-link:hover {
     gap: var(--stack-l);
   }
 
+  /*
+   * The example splits into two columns only where the answer card is wide
+   * enough to hold its table. Below that the two cards stack and the table
+   * keeps its own scroll region.
+   */
+  .fd-chat {
+    grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
+    align-items: start;
+  }
+
   .fd-next-grid {
     grid-template-columns: minmax(0, 7fr) minmax(0, 8fr);
     align-items: stretch;
   }
 }
 
+/* Narrow screens: comfortable gutters, 44px targets, no wasted panel padding. */
+@media (max-width: 40rem) {
+  .fd-tag {
+    min-block-size: 2.75rem;
+    padding-inline: var(--stack-s);
+  }
+
+  .fd-module-links a {
+    min-block-size: 2.75rem;
+  }
+
+  .fd-scope-details > summary {
+    padding: var(--stack-m);
+  }
+
+  .fd-scope-body {
+    padding: var(--stack-m);
+  }
+
+  .fd-next-module,
+  .fd-next-feature {
+    padding: var(--stack-m);
+  }
+
+  .fd-next-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .fd-next-actions .fd-all-link {
+    padding-block: var(--stack-xs);
+  }
+
+  /*
+   * A wide capture keeps its readable text size and scrolls sideways. On a phone
+   * the scroll distance drops, so the reader does not have to drag far to finish
+   * one line. The region still scrolls; the image is never squeezed.
+   */
+  .fd-screen-crop.fd-wide img {
+    min-inline-size: 32rem;
+  }
+
+  /*
+   * A 390px screen has no room for wide panel padding. The panel radius drops
+   * one step, the screen frame keeps a thin edge, and every card gives its
+   * width back to the text.
+   */
+  .fd-hero {
+    gap: var(--stack-m);
+  }
+
+  .fd-question,
+  .fd-cap,
+  .fd-step,
+  .fd-mode,
+  .fd-chat-ask,
+  .fd-chat-answer,
+  .fd-limits-panel li {
+    padding: var(--stack-s);
+  }
+
+  .fd-limits-panel {
+    padding: var(--stack-m);
+    border-radius: var(--radius-card);
+  }
+
+  .fd-scope-details {
+    border-radius: var(--radius-card);
+  }
+
+  .fd-screen-frame {
+    padding: 8px;
+  }
+
+  .fd-screen-bar,
+  .fd-screen-hint,
+  .fd-screen-caption {
+    padding-inline: 2px;
+  }
+}
+
 /* ==========================================================================
-   11. Focus, motion and forced colours
+   12. Focus, motion and forced colours
    ========================================================================== */
 
+/*
+ * Focus follows the site token, so a keyboard user sees the same ring on every
+ * page. The ring stays visible on a tinted panel and on a card.
+ */
 .fd-hero :focus-visible,
 .fd-section :focus-visible {
-  outline: 2px solid var(--forest-900);
+  outline: 3px solid var(--focus-ring);
   outline-offset: 3px;
-  border-radius: var(--radius-sm);
 }
 
 .fd-limits-panel :focus-visible {
-  outline-color: var(--amber-500);
+  outline-color: var(--focus-ring-on-dark);
+}
+
+/*
+ * The summary sits inside a rounded panel. A ring drawn outside the element
+ * would be cut by the panel edge, so this ring is drawn just inside it.
+ */
+.fd-scope-details > summary:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: -3px;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -919,6 +1147,43 @@ a.fd-tag-link:hover {
     animation: none !important;
     transition: none !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/*
+ * High contrast request. The layout stays the same; only the two soft values
+ * change: light borders become firm borders, and the quiet grey text becomes
+ * the main text colour. No new token is introduced here.
+ */
+@media (prefers-contrast: more) {
+  .fd-cap,
+  .fd-step,
+  .fd-mode,
+  .fd-chat-answer,
+  .fd-next-feature,
+  .fd-scope-details,
+  .fd-screen-frame,
+  .fd-chat-table,
+  .fd-chat-table th,
+  .fd-chat-table td {
+    border-color: var(--stone-3);
+  }
+
+  .fd-lead,
+  .fd-cap p,
+  .fd-step p,
+  .fd-mode > p:not(.fd-mode-for),
+  .fd-scope-lead,
+  .fd-scope-group p,
+  .fd-example-label,
+  .fd-more-screens,
+  .fd-screen-caption p,
+  .fd-screen-hint,
+  .fd-paths,
+  .fd-chat-table caption,
+  .fd-chat-table td,
+  .fd-chat-answer > p:not(.fd-chat-who) {
+    color: var(--forest-900);
   }
 }
 
@@ -972,6 +1237,7 @@ a.fd-tag-link:hover {
   .fd-chat-table th,
   .fd-chat-table td {
     border: 1px solid CanvasText;
+    box-shadow: none;
   }
 
   .fd-screen-crop {
@@ -991,5 +1257,35 @@ a.fd-tag-link:hover {
   .fd-mode-for,
   .fd-chat-who {
     color: CanvasText;
+  }
+
+  .fd-more-screens a,
+  .fd-paths a,
+  .fd-all-link,
+  .fd-module-links a,
+  .fd-screen-open {
+    text-decoration-color: CanvasText;
+  }
+
+  .fd-scope-group li::marker {
+    color: CanvasText;
+  }
+
+  /*
+   * The plus and minus signs are drawn with a background, so they need an
+   * explicit system colour. Otherwise a forced colour theme can hide them and
+   * the reader loses the open and closed state of the scope list.
+   */
+  .fd-scope-toggle::before,
+  .fd-scope-toggle::after {
+    background: CanvasText;
+  }
+
+  .fd-scope-details > summary:focus-visible {
+    outline-color: CanvasText;
+  }
+
+  .fd-limits-panel :focus-visible {
+    outline-color: CanvasText;
   }
 }
