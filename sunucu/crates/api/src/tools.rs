@@ -38,7 +38,7 @@ use crate::{
 // --- reading the JSON body -----------------------------------------------------------------
 
 /// Reads fields of a JSON object and collects field errors (one pass reports all of them).
-struct Reader<'a> {
+pub(crate) struct Reader<'a> {
     value: &'a Value,
     path: String,
     issues: &'a RefCell<Vec<FieldIssue>>,
@@ -48,7 +48,7 @@ struct Reader<'a> {
 const MAX_LINES: usize = 50;
 
 impl<'a> Reader<'a> {
-    fn root(value: &'a Value, issues: &'a RefCell<Vec<FieldIssue>>) -> Self {
+    pub(crate) fn root(value: &'a Value, issues: &'a RefCell<Vec<FieldIssue>>) -> Self {
         if !value.is_object() {
             issues
                 .borrow_mut()
@@ -61,22 +61,22 @@ impl<'a> Reader<'a> {
         }
     }
 
-    fn at(&self, key: &str) -> String {
+    pub(crate) fn at(&self, key: &str) -> String {
         format!("{}/{key}", self.path)
     }
 
-    fn fail(&self, key: &str, code: &str) {
+    pub(crate) fn fail(&self, key: &str, code: &str) {
         self.issues
             .borrow_mut()
             .push(FieldIssue::new(self.at(key), code));
     }
 
-    fn missing(&self, key: &str) -> bool {
+    pub(crate) fn missing(&self, key: &str) -> bool {
         self.value.get(key).is_none_or(Value::is_null)
     }
 
     /// Optional number. `limit` is a `common::catalog` field key.
-    fn opt(&self, key: &str, limit: Option<&str>) -> Option<f64> {
+    pub(crate) fn opt(&self, key: &str, limit: Option<&str>) -> Option<f64> {
         let raw = self.value.get(key).filter(|v| !v.is_null())?;
         let Some(n) = raw.as_f64() else {
             self.fail(key, "invalid_type");
@@ -95,7 +95,7 @@ impl<'a> Reader<'a> {
     }
 
     /// Required number (a missing one is the error `required`; the value is then 0).
-    fn num(&self, key: &str, limit: Option<&str>) -> f64 {
+    pub(crate) fn num(&self, key: &str, limit: Option<&str>) -> f64 {
         if self.missing(key) {
             self.fail(key, "required");
             return 0.0;
@@ -103,7 +103,7 @@ impl<'a> Reader<'a> {
         self.opt(key, limit).unwrap_or(0.0)
     }
 
-    fn flag(&self, key: &str) -> bool {
+    pub(crate) fn flag(&self, key: &str) -> bool {
         match self.value.get(key) {
             None | Some(Value::Null) => false,
             Some(Value::Bool(b)) => *b,
@@ -115,7 +115,7 @@ impl<'a> Reader<'a> {
     }
 
     /// An enum value by its lower-case name. `parse` maps the name to the proto number.
-    fn choice(&self, key: &str, parse: fn(&str) -> Option<i32>, required: bool) -> i32 {
+    pub(crate) fn choice(&self, key: &str, parse: fn(&str) -> Option<i32>, required: bool) -> i32 {
         match self.value.get(key) {
             None | Some(Value::Null) => {
                 if required {
@@ -135,7 +135,7 @@ impl<'a> Reader<'a> {
     }
 
     /// A child object. A missing required one gives one error.
-    fn object(&self, key: &str, required: bool) -> Option<Reader<'a>> {
+    pub(crate) fn object(&self, key: &str, required: bool) -> Option<Reader<'a>> {
         match self.value.get(key) {
             Some(v) if v.is_object() => Some(Reader {
                 value: v,
@@ -155,7 +155,7 @@ impl<'a> Reader<'a> {
         }
     }
 
-    fn list(&self, key: &str) -> Vec<Reader<'a>> {
+    pub(crate) fn list(&self, key: &str) -> Vec<Reader<'a>> {
         match self.value.get(key) {
             None | Some(Value::Null) => Vec::new(),
             Some(Value::Array(items)) if items.len() <= MAX_LINES => items
@@ -185,7 +185,7 @@ impl<'a> Reader<'a> {
 }
 
 /// Parses a body with `build`; any collected field error becomes `422 validation_failed`.
-fn read<T>(body: &Value, build: impl FnOnce(&Reader<'_>) -> T) -> ApiResult<T> {
+pub(crate) fn read<T>(body: &Value, build: impl FnOnce(&Reader<'_>) -> T) -> ApiResult<T> {
     let issues = RefCell::new(Vec::new());
     let out = build(&Reader::root(body, &issues));
     let issues = issues.into_inner();
@@ -209,6 +209,8 @@ macro_rules! parse_enum {
         }
     };
 }
+#[allow(unused_imports)] // used by the tools_* modules
+pub(crate) use parse_enum;
 
 /// Lower-case name of a proto enum value (`null` for an unknown number).
 macro_rules! enum_name {
@@ -219,12 +221,14 @@ macro_rules! enum_name {
             .map_or(Value::Null, |s| json!(s.to_ascii_lowercase()))
     };
 }
+#[allow(unused_imports)] // used by the tools_* modules
+pub(crate) use enum_name;
 
 // --- running a tool --------------------------------------------------------------------------
 
 /// Calls the engine through the cache and builds the answer. `out` maps the engine response to
 /// the JSON fields; the stamp (`engine_version`, `source`) is added here.
-async fn run<Req, Resp, F, Fut>(
+pub(crate) async fn run<Req, Resp, F, Fut>(
     state: &AppState,
     ctx: &RequestContext,
     kind: &str,
@@ -261,21 +265,22 @@ where
     Ok(Json(body))
 }
 
-const SG: Option<&str> = Some("measurement.sg");
-const OG: Option<&str> = Some("measurement.og_sg");
-const FG: Option<&str> = Some("measurement.fg_sg");
-const TEMP: Option<&str> = Some("measurement.temp_c");
-const VOL: Option<&str> = Some("tool.volume_l");
-const MASS: Option<&str> = Some("tool.mass_kg");
-const STEP: Option<&str> = Some("mash.step_temp_c");
-const CO2: Option<&str> = Some("target.co2_vol");
-const PH: Option<&str> = Some("measurement.ph");
-const TARGET_PH: Option<&str> = Some("target.mash_ph");
-const THICK: Option<&str> = Some("mash.thickness_l_per_kg");
+pub(crate) const SG: Option<&str> = Some("measurement.sg");
+pub(crate) const OG: Option<&str> = Some("measurement.og_sg");
+pub(crate) const FG: Option<&str> = Some("measurement.fg_sg");
+pub(crate) const TEMP: Option<&str> = Some("measurement.temp_c");
+pub(crate) const VOL: Option<&str> = Some("tool.volume_l");
+pub(crate) const MASS: Option<&str> = Some("tool.mass_kg");
+pub(crate) const STEP: Option<&str> = Some("mash.step_temp_c");
+pub(crate) const CO2: Option<&str> = Some("target.co2_vol");
+pub(crate) const PH: Option<&str> = Some("measurement.ph");
+pub(crate) const TARGET_PH: Option<&str> = Some("target.mash_ph");
+pub(crate) const THICK: Option<&str> = Some("mash.thickness_l_per_kg");
 
 // --- gravity tools -----------------------------------------------------------------------------
 
-const GRAVITY_UNIT: fn(&str) -> Option<i32> = parse_enum!(proto::GravityUnit, "GRAVITY_UNIT_");
+pub(crate) const GRAVITY_UNIT: fn(&str) -> Option<i32> =
+    parse_enum!(proto::GravityUnit, "GRAVITY_UNIT_");
 
 /// Converts a gravity reading between SG, degrees Plato and degrees Brix.
 #[utoipa::path(
@@ -646,7 +651,7 @@ pub async fn tool_keg_priming(
 
 // --- mash temperatures -------------------------------------------------------------------------
 
-fn tun(r: &Reader<'_>) -> Option<proto::MashTun> {
+pub(crate) fn tun(r: &Reader<'_>) -> Option<proto::MashTun> {
     r.object("tun", false).map(|t| proto::MashTun {
         mass_kg: t.num("mass_kg", MASS),
         specific_heat_cal: t.num("specific_heat_cal", None),
@@ -791,7 +796,7 @@ fn ph_model(r: &Reader<'_>) -> i32 {
 const RECIPE_KIND: fn(&str) -> Option<i32> = parse_enum!(proto::RecipeKind, "RECIPE_KIND_");
 const WATER_SALT: fn(&str) -> Option<i32> = parse_enum!(proto::WaterSalt, "WATER_SALT_");
 
-fn ions(r: &Reader<'_>) -> proto::IonProfile {
+pub(crate) fn ions(r: &Reader<'_>) -> proto::IonProfile {
     proto::IonProfile {
         calcium_ppm: r.num("calcium_ppm", Some("water.calcium_ppm")),
         magnesium_ppm: r.num("magnesium_ppm", Some("water.magnesium_ppm")),
@@ -802,11 +807,11 @@ fn ions(r: &Reader<'_>) -> proto::IonProfile {
     }
 }
 
-fn ions_of(r: &Reader<'_>, key: &str) -> Option<proto::IonProfile> {
+pub(crate) fn ions_of(r: &Reader<'_>, key: &str) -> Option<proto::IonProfile> {
     r.object(key, true).map(|o| ions(&o))
 }
 
-fn ions_json(p: Option<&proto::IonProfile>) -> Value {
+pub(crate) fn ions_json(p: Option<&proto::IonProfile>) -> Value {
     p.map_or(Value::Null, |p| {
         json!({
             "calcium_ppm": p.calcium_ppm, "magnesium_ppm": p.magnesium_ppm,
@@ -816,7 +821,7 @@ fn ions_json(p: Option<&proto::IonProfile>) -> Value {
     })
 }
 
-fn source_waters(r: &Reader<'_>) -> Vec<proto::SourceWater> {
+pub(crate) fn source_waters(r: &Reader<'_>) -> Vec<proto::SourceWater> {
     r.list("waters")
         .iter()
         .map(|w| proto::SourceWater {
@@ -827,7 +832,7 @@ fn source_waters(r: &Reader<'_>) -> Vec<proto::SourceWater> {
         .collect()
 }
 
-fn volumes(r: &Reader<'_>) -> Option<proto::WaterVolumes> {
+pub(crate) fn volumes(r: &Reader<'_>) -> Option<proto::WaterVolumes> {
     r.object("volumes", true).map(|v| proto::WaterVolumes {
         mash_water_l: v.opt("mash_water_l", VOL).unwrap_or(0.0),
         sparge_l: v.opt("sparge_l", VOL).unwrap_or(0.0),
@@ -843,7 +848,7 @@ fn volumes(r: &Reader<'_>) -> Option<proto::WaterVolumes> {
     })
 }
 
-fn grains(r: &Reader<'_>) -> Vec<proto::MashGrain> {
+pub(crate) fn grains(r: &Reader<'_>) -> Vec<proto::MashGrain> {
     r.list("grains")
         .iter()
         .map(|g| proto::MashGrain {
@@ -860,7 +865,7 @@ fn grains(r: &Reader<'_>) -> Vec<proto::MashGrain> {
         .collect()
 }
 
-fn stats_json(s: &proto::ProfileStats) -> Value {
+pub(crate) fn stats_json(s: &proto::ProfileStats) -> Value {
     json!({
         "alkalinity_ppm": s.alkalinity_ppm, "hardness_ppm": s.hardness_ppm,
         "residual_alkalinity_ppm": s.residual_alkalinity_ppm,
@@ -871,7 +876,7 @@ fn stats_json(s: &proto::ProfileStats) -> Value {
     })
 }
 
-fn salts_json(list: &[proto::SaltAmount]) -> Vec<Value> {
+pub(crate) fn salts_json(list: &[proto::SaltAmount]) -> Vec<Value> {
     list.iter()
         .map(|s| {
             json!({
@@ -1532,7 +1537,7 @@ pub struct YeastStarterPlan {
     pub warnings: Vec<String>,
 }
 
-mod spec {
+pub(crate) mod spec {
     use crate::error::ErrorCode::{
         self, CalculationFailed, Forbidden, Internal, MalformedRequest, NotFound, PayloadTooLarge,
         RateLimited, Unauthenticated, Unavailable, UnsupportedMediaType, UpgradeRequired,
@@ -1540,7 +1545,7 @@ mod spec {
     };
     use crate::openapi::{OperationSpec, file_op};
 
-    const CALC: &[ErrorCode] = &[
+    pub(crate) const CALC: &[ErrorCode] = &[
         MalformedRequest,
         Unauthenticated,
         Forbidden,
