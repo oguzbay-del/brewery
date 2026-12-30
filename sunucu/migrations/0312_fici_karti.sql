@@ -10,14 +10,12 @@
 SET LOCAL ROLE app_owner;
 
 -- 1. Kart alanlari -------------------------------------------------------------------------
--- seri_number: uretici seri numarasi, calisma alaninda benzersiz (silinmisler hariç).
+-- Seri numarasi mevcut `container.serial_number` alanidir (0250; calisma alaninda benzersiz).
 -- volume_liters: nominal hacim, litre.
 -- connection_type: baglanti tipi (sankey, u_hook, spear, pin_lock, other).
 -- ownership: sahibin kim oldugu: kendi,ficimiz (own), kiralik (leased), musterinin (customer).
 -- purchased_on: alim tarihi (UTC gun).
 ALTER TABLE container
-    ADD COLUMN IF NOT EXISTS serial_number   text
-        CHECK (char_length(btrim(serial_number)) BETWEEN 1 AND 64),
     ADD COLUMN IF NOT EXISTS volume_liters   numeric(19,4) CHECK (volume_liters > 0),
     ADD COLUMN IF NOT EXISTS connection_type text
         CHECK (connection_type IN ('sankey', 'u_hook', 'spear', 'pin_lock', 'other')),
@@ -25,115 +23,56 @@ ALTER TABLE container
         CHECK (ownership IN ('own', 'leased', 'customer')),
     ADD COLUMN IF NOT EXISTS purchased_on    date;
 
-CREATE UNIQUE INDEX IF NOT EXISTS container_serial_number_idx
-    ON container (workspace_id, lower(btrim(serial_number)))
-    WHERE serial_number IS NOT NULL AND deleted_at IS NULL;
 CREATE INDEX IF NOT EXISTS container_ownership_idx
     ON container (workspace_id, ownership) WHERE deleted_at IS NULL;
 
 -- 2. Durum listesi --------------------------------------------------------------------------
--- Durum akisi: bos kirli > temiz > dolu > sevkeye ayrildi > arac > musteri > iade yolunda
--- > bos kirli. Yan durumlar: bakimda, kayip, hurda. Mevcut durum degerleri korunur;
--- eksik olanlar eklenir. Kisinin adi ve icerigi degistirmeden yeniden kurulur: once
--- veride bulunan degerler, sonra kisinin eski sabitleri, sonra yeni durumlar alinir.
-DO $$
-DECLARE
-    state_column text;
-    v            text;
-    names        text[];
-    conname      text;
-    rec          record;
-    combined     text[] := ARRAY[]::text[];
-    value_list   text;
-    rebuilt      integer := 0;
-    spec_states  text[] := ARRAY[
-        'empty_dirty',    -- bos kirli
-        'clean',          -- temiz
-        'full',           -- dolu
-        'allocated',      -- sevkeye ayrildi
-        'on_vehicle',     -- arac
-        'with_customer',  -- musteri
-        'return_transit', -- iade yolunda
-        'maintenance',    -- bakimda
-        'lost',           -- kayip
-        'scrapped'        -- hurda
-    ];
+-- Durum akisi: bos kirli > temiz > dolu > sevke ayrildi > aracta > musteride > iade yolunda
+-- > bos kirli. Yan durumlar: bakimda, kayip, hurda. 0250'deki degerler korunur ve ayni durum
+-- ikinci bir adla eklenmez:
+--   dirty = bos kirli, clean = temiz, filled = dolu, maintenance = bakimda, retired = hurda,
+--   out = disarida (musteri takibi olmayan cikis).
+-- Eksik durumlar eklenir: allocated (sevke ayrildi), on_vehicle (aracta), with_customer
+-- (musteride), return_transit (iade yolunda), lost (kayip). Olay gecmisi ayni listeyi tasir.
+-- Liste sabittir: veriye bakilarak kurulmaz, her veritabaninda ayni sonucu verir.
+ALTER TABLE container
+    DROP CONSTRAINT container_status_check,
+    ADD CONSTRAINT container_status_check CHECK (status IN (
+        'clean', 'filled', 'out', 'dirty', 'maintenance', 'retired',
+        'allocated', 'on_vehicle', 'with_customer', 'return_transit', 'lost'));
+ALTER TABLE container_event
+    DROP CONSTRAINT container_event_old_status_check,
+    DROP CONSTRAINT container_event_new_status_check,
+    ADD CONSTRAINT container_event_old_status_check CHECK (old_status IN (
+        'clean', 'filled', 'out', 'dirty', 'maintenance', 'retired',
+        'allocated', 'on_vehicle', 'with_customer', 'return_transit', 'lost')),
+    ADD CONSTRAINT container_event_new_status_check CHECK (new_status IN (
+        'clean', 'filled', 'out', 'dirty', 'maintenance', 'retired',
+        'allocated', 'on_vehicle', 'with_customer', 'return_transit', 'lost'));
+
+-- Dolum korumasi (0250) yeni durumlari da kapsar. `allocated` ve `on_vehicle` serbesttir:
+-- ayirma iptali ve teslim edilmeden donen dolu fici yeniden `filled` olur.
+CREATE OR REPLACE FUNCTION container_fill_guard() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
 BEGIN
-    SELECT c INTO state_column
-      FROM unnest(ARRAY['status', 'state', 'current_state']) AS c
-     WHERE EXISTS (SELECT 1
-                     FROM pg_attribute a
-                    WHERE a.attrelid = 'container'::regclass
-                      AND a.attname = c
-                      AND NOT a.attisdropped)
-     LIMIT 1;
-
-    IF state_column IS NULL THEN
-        ALTER TABLE container ADD COLUMN status text NOT NULL DEFAULT 'empty_dirty';
-        state_column := 'status';
-    END IF;
-
-    -- Veride bulunan degerler listede kalir: kisit mevcut satirlari kirmaz.
-    FOR v IN EXECUTE format('SELECT DISTINCT %I FROM container WHERE %I IS NOT NULL',
-                             state_column, state_column)
-        LOOP
-            IF NOT (v = ANY(combined)) THEN
-                combined := combined || v;
-            END IF;
-        END LOOP;
-
-    FOREACH v IN ARRAY spec_states LOOP
-        IF NOT (v = ANY(combined)) THEN
-            combined := combined || v;
+    IF NEW.status = 'filled' THEN
+        IF TG_OP = 'INSERT' THEN
+            RAISE EXCEPTION 'a new container cannot start filled'
+                USING ERRCODE = 'integrity_constraint_violation';
+        ELSIF OLD.status IN ('dirty', 'maintenance', 'retired', 'with_customer',
+                             'return_transit', 'lost') THEN
+            RAISE EXCEPTION 'a % container cannot be filled', OLD.status
+                USING ERRCODE = 'integrity_constraint_violation';
         END IF;
-    END LOOP;
-
-    -- Durum kisinini bulan sabitler (kumesel bicim, = ANY ve IN bicimi).
-    SELECT array_agg(c.conname ORDER BY c.conname) INTO names
-      FROM pg_constraint c
-     WHERE c.conrelid = 'container'::regclass
-       AND c.contype = 'c'
-       AND (pg_get_constraintdef(c.oid) ~* ('\y' || state_column || '\M::[a-z_ ]+ *= *ANY')
-            OR pg_get_constraintdef(c.oid) ~* ('\y' || state_column || '\M += *ANY')
-            OR pg_get_constraintdef(c.oid) ~* ('\y' || state_column || '\M +IN *\('));
-
-    SELECT string_agg(quote_literal(x), ', ' ORDER BY ord) INTO value_list
-      FROM unnest(combined) WITH ORDINALITY AS t(x, ord);
-
-    FOREACH conname IN ARRAY coalesce(names, ARRAY[]::text[]) LOOP
-        EXECUTE format('ALTER TABLE container DROP CONSTRAINT %I', conname);
-        EXECUTE format(
-            'ALTER TABLE container ADD CONSTRAINT %I CHECK (%I IS NULL OR %I::text = ANY (ARRAY[%s]))',
-            conname, state_column, state_column, value_list);
-        rebuilt := rebuilt + 1;
-    END LOOP;
-
-    IF rebuilt = 0 THEN
-        EXECUTE format(
-            'ALTER TABLE container ADD CONSTRAINT container_state_check
-                 CHECK (%I IS NULL OR %I::text = ANY (ARRAY[%s]))',
-            state_column, state_column, value_list);
     END IF;
-
-    -- Durum sutununu anan ama yeniden kurulmayan sabitler bildirilir (sessiz kayip olmasin).
-    FOR rec IN
-        SELECT c.conname
-          FROM pg_constraint c
-         WHERE c.conrelid = 'container'::regclass
-           AND c.contype = 'c'
-           AND pg_get_constraintdef(c.oid) ~* ('\y' || state_column || '\M')
-           AND NOT (c.conname = ANY (coalesce(names, ARRAY[]::text[])))
-    LOOP
-        RAISE NOTICE 'container check not rebuilt: %', rec.conname;
-    END LOOP;
-
-    RAISE NOTICE 'container.% allows % states', state_column, coalesce(array_length(combined, 1), 0);
+    RETURN NEW;
 END
 $$;
 
 -- 3. Yikama gecmisi (append only) -----------------------------------------------------------
 -- Yikama kaydi yalnisi eklenir, silinmez ve degistirilmez; duzeltme yeni kaydir.
--- `cip_record_id` mevcut CIP kaydini gosterir (bkz. bolum 5).
+-- `cip_record_id` mevcut CIP kaydini (`cip_run`, 0264) gosterir.
 CREATE TABLE container_wash_records (
     id               uuid PRIMARY KEY,
     workspace_id     uuid NOT NULL REFERENCES workspaces (id) ON DELETE CASCADE,
@@ -151,7 +90,9 @@ CREATE TABLE container_wash_records (
     created_by       uuid REFERENCES users (id),
     UNIQUE (workspace_id, id),
     FOREIGN KEY (workspace_id, container_id) REFERENCES container (workspace_id, id)
-        ON DELETE CASCADE
+        ON DELETE CASCADE,
+    FOREIGN KEY (workspace_id, cip_record_id) REFERENCES cip_run (workspace_id, id)
+        ON DELETE SET NULL (cip_record_id)
 );
 CREATE INDEX container_wash_records_container_idx
     ON container_wash_records (workspace_id, container_id, washed_at);
@@ -188,7 +129,7 @@ CREATE TABLE container_maintenance_records (
         ON DELETE CASCADE,
     CHECK ((cost IS NULL) = (cost_currency IS NULL)),
     CHECK (closed_at IS NULL OR closed_at >= opened_at),
-    CHECK (status NOT IN ('closed', 'cancelled') OR closed_at IS NOT NULL)
+    CHECK ((status IN ('closed', 'cancelled')) = (closed_at IS NOT NULL))
 );
 CREATE UNIQUE INDEX container_maintenance_records_open_idx
     ON container_maintenance_records (workspace_id, container_id)
@@ -196,49 +137,7 @@ CREATE UNIQUE INDEX container_maintenance_records_open_idx
 CREATE INDEX container_maintenance_records_opened_idx
     ON container_maintenance_records (workspace_id, opened_at) WHERE deleted_at IS NULL;
 
--- 5. Yikama kaydinin CIP baglantisi ---------------------------------------------------------
--- CIP kaydi tablosu baska bir gocde tanimlidir. Bu veritabaninda bulunur ve
--- (workspace_id, id) anahtarini tasirsa bag veritabaninda denetlenir; bulunmazsa
--- bagi sunucu dogrular ve bu sutun bos birakilir.
-DO $$
-DECLARE
-    candidate text;
-    rel       oid;
-BEGIN
-    FOREACH candidate IN ARRAY ARRAY['cip_records', 'cip_runs', 'cleaning_records', 'cleaning_runs']
-        LOOP
-            rel := to_regclass('public.' || candidate);
-            IF rel IS NULL THEN
-                CONTINUE;
-            END IF;
-            IF NOT EXISTS (SELECT 1 FROM pg_attribute a
-                            WHERE a.attrelid = rel AND a.attname = 'workspace_id'
-                              AND NOT a.attisdropped)
-               OR NOT EXISTS (SELECT 1 FROM pg_attribute a
-                               WHERE a.attrelid = rel AND a.attname = 'id'
-                                 AND NOT a.attisdropped)
-               OR NOT EXISTS (SELECT 1 FROM pg_constraint k
-                               WHERE k.conrelid = rel AND k.contype = 'u'
-                                 AND (SELECT count(*) FROM pg_attribute a
-                                       WHERE a.attrelid = k.conrelid
-                                         AND a.attnum = ANY (k.conkey)
-                                         AND a.attname IN ('workspace_id', 'id')) = 2)
-            THEN
-                CONTINUE;
-            END IF;
-            EXECUTE format(
-                'ALTER TABLE container_wash_records
-                 ADD CONSTRAINT container_wash_records_cip_record_fk
-                 FOREIGN KEY (workspace_id, cip_record_id)
-                 REFERENCES %I (workspace_id, id)
-                 ON DELETE SET NULL (cip_record_id)', candidate);
-            RETURN;
-        END LOOP;
-    RAISE NOTICE 'CIP record table not found; container_wash_records.cip_record_id is checked by the API';
-END
-$$;
-
--- 6. Kayip ve hasar: yonetici onayi ---------------------------------------------------------
+-- 5. Kayip ve hasar: yonetici onayi ---------------------------------------------------------
 -- Kayip kaydi (0303) yalnisi onay alanlariyla genisler. Karar (onay veya red) verildiyse
 -- karar vereni ve zamanini tasimak zorunludur. Kaydi bildiren kisi kendi kaydini
 -- onaylayamaz; bu kural veritabani kitiyle de korunur.
@@ -253,8 +152,9 @@ ALTER TABLE container_loss_records
     ADD CONSTRAINT container_loss_records_approval_status_check
         CHECK (approval_status IN ('pending', 'approved', 'rejected')),
     ADD CONSTRAINT container_loss_records_decision_check
-        CHECK (approval_status = 'pending'
-               OR (approved_by IS NOT NULL AND approved_at IS NOT NULL)),
+        CHECK (CASE WHEN approval_status = 'pending'
+                    THEN approved_by IS NULL AND approved_at IS NULL
+                    ELSE approved_by IS NOT NULL AND approved_at IS NOT NULL END),
     ADD CONSTRAINT container_loss_records_approver_check
         CHECK (approved_by IS NULL OR created_by IS NULL OR approved_by <> created_by),
     ADD CONSTRAINT container_loss_records_approval_time_check
@@ -264,7 +164,7 @@ CREATE INDEX IF NOT EXISTS container_loss_records_pending_idx
     ON container_loss_records (workspace_id, lost_at)
     WHERE approval_status = 'pending' AND deleted_at IS NULL;
 
--- 7. Olay gecmisinde yeni baglantilar -------------------------------------------------------
+-- 6. Olay gecmisinde yeni baglantilar -------------------------------------------------------
 -- Olay satiri yeni tabloya kopyalanmaz; `container_event` satiri ilgili yikama veya
 -- bakim kaydina baglanir. Kayit silinirse bag bosaltilir (NO ACTION birakilmaz).
 ALTER TABLE container_event
@@ -281,7 +181,36 @@ ALTER TABLE container_event
         REFERENCES container_maintenance_records (workspace_id, id)
         ON DELETE SET NULL (container_maintenance_record_id);
 
--- 8. RLS ve haklar --------------------------------------------------------------------------
+-- `container_event` yalniz eklenir (0250); izinli tek degisiklik yabanci anahtarin bosaltmasidir.
+-- 0303 ve bu gocun baglantilari listede olmazsa bagli kayit silinemez ve calisma alani silme
+-- (`purge_workspace`) hata verir.
+CREATE OR REPLACE FUNCTION container_event_reject_change() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+DECLARE
+    links constant text[] := ARRAY[
+        'container_id', 'scan_code_id', 'last_fill_line_id', 'last_lot_id', 'customer_id',
+        'customer_container_position_id', 'container_loss_record_id',
+        'customer_deposit_ledger_id', 'container_wash_record_id',
+        'container_maintenance_record_id'];
+BEGIN
+    IF TG_OP = 'UPDATE' AND pg_trigger_depth() > 1
+       AND (to_jsonb(NEW) - links) = (to_jsonb(OLD) - links)
+       AND NOT EXISTS (
+           SELECT 1 FROM unnest(links) AS l (name)
+           WHERE to_jsonb(NEW) ->> l.name IS NOT NULL
+             AND to_jsonb(NEW) ->> l.name IS DISTINCT FROM to_jsonb(OLD) ->> l.name) THEN
+        RETURN NEW;
+    END IF;
+    IF TG_OP = 'DELETE' AND pg_trigger_depth() > 1 THEN
+        RETURN OLD;
+    END IF;
+    RAISE EXCEPTION 'container_event is append-only (% rejected)', TG_OP
+        USING ERRCODE = 'integrity_constraint_violation';
+END
+$$;
+
+-- 7. RLS ve haklar --------------------------------------------------------------------------
 -- Bakim kaydi calisma alani tablosudur (secme, ekleme, guncelleme politikasi).
 SELECT secure_workspace_table('container_maintenance_records');
 -- Yikama kaydi append-only defterdir: secme ve ekleme disinda hak yoktur.
