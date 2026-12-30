@@ -903,3 +903,87 @@ error: strict comparison of `f32` or `f64`
 
 error: could not compile `api` (test "customers") due to 2 previous errors
 
+--- s5-api deepseek turn 4
+['sunucu/crates/api/src/customers.rs: SEARCH found 0 times:     .bind(body.sales_rep_id)\n    .bind(&notes)\n    .bind(actor)\n    .execute(&mut *tx)\n    .await\n    .map_err(|e| {\n        if let sqlx::Error::Database(db) = &e\n            && db.code().as_deref() =', 'sunucu/crates/api/src/customers.rs: SEARCH found 2 times:     tx.commit().await?;\n    let sql = format!(\n        "SELECT {CUSTOMER_COLUMNS} FROM customers WHERE workspace_id = $1 AND id = $2"\n    );\n    let row = sqlx::query(sqlx::AssertSqlSafe(sql.as_str())', 'sunucu/crates/api/src/customers.rs: SEARCH found 0 times:     tx.commit().await?;\n    let sql = format!(\n        "SELECT {POINT_COLUMNS} FROM customer_delivery_points \\\n         WHERE workspace_id = $1 AND id = $2"\n    );\n    let row = sqlx::query(sqlx::Asse', 'sunucu/crates/api/src/customers.rs: SEARCH found 0 times:     tx.commit().await?;\n    let sql = format!(\n        "SELECT {POINT_COLUMNS} FROM customer_delivery_points \\\n         WHERE workspace_id = $1 AND id = $2"\n    );\n    let row = sqlx::query(sqlx::Asse']
+iqueness stdout ----
+
+thread 'customer_crud_validation_and_tax_number_uniqueness' (3496) panicked at crates/api/tests/customers.rs:96:5:
+assertion `left == right` failed: {"code":"internal","request_id":"01a2c920ce8972da8249f235d250266f","status":500,"title":"Internal error","type":"/errors/internal"}
+  left: 500
+ right: 201
+
+---- price_resolution_walks_customer_then_type_then_general stdout ----
+
+thread 'price_resolution_walks_customer_then_type_then_general' (3499) panicked at crates/api/tests/customers.rs:344:5:
+assertion `left == right` failed: {"code":"internal","request_id":"01a2c920cee2712d8cbcdbf5e100051f","status":500,"title":"Internal error","type":"/errors/internal"}
+  left: 500
+ right: 201
+
+---- tier_selection_uses_the_largest_min_quantity_not_above_the_request stdout ----
+
+thread 'tier_selection_uses_the_largest_min_quantity_not_above_the_request' (3504) panicked at crates/api/tests/customers.rs:521:5:
+assertion `left == right` failed: {"code":"internal","request_id":"01a2c920e4ca74d099bcc2fd927ed3f3","status":500,"title":"Internal error","type":"/errors/internal"}
+  left: 500
+ right: 201
+
+---- visitors_and_currency_and_module_gate_and_idempotency stdout ----
+
+thread 'visitors_and_currency_and_module_gate_and_idempotency' (3506) panicked at crates/api/tests/customers.rs:587:5:
+assertion `left == right` failed: {"code":"internal","request_id":"01a2c920e53570deb8e91c884c7f86a5","status":500,"title":"Internal error","type":"/errors/internal"}
+  left: 500
+ right: 201
+
+
+failures:
+    customer_crud_validation_and_tax_number_uniqueness
+    delivery_points_default_and_unique_code
+    expired_licence_flags_the_customer
+    price_resolution_walks_customer_then_type_then_general
+    tier_selection_uses_the_largest_min_quantity_not_above_the_request
+    visitors_and_currency_and_module_gate_and_idempotency
+
+test result: FAILED. 0 passed; 6 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.61s
+
+error: test failed, to rerun pass `-p api --test customers`
+
+--- s5-api kaptan turn 8
+[]
+ it.
+
+---- price_resolution_customer_vs_type stdout ----
+
+thread 'price_resolution_customer_vs_type' (3521) panicked at crates/api/tests/customers.rs:52:6:
+called `Result::unwrap()` on an `Err` value: Database(PgDatabaseError { severity: Error, code: "23502", message: "null value in column \"package_type_id\" of relation \"finished_products\" violates not-null constraint", detail: Some("Failing row contains (01a2c923-89f3-770b-aefc-1f1838e7b9c3, 01a2c923-891d-75db-b3b5-20aad5f58467, PROD-2, Product 2, null, null, null, null, null, null, t, null, 2026-12-30 22:47:59.220372+00, 2026-12-30 22:47:59.220372+00, null, 1, null, null, null, null)."), hint: None, position: None, where: None, schema: Some("public"), table: Some("finished_products"), column: Some("package_type_id"), data_type: None, constraint: None, file: Some("execMain.c"), line: Some(2038), routine: Some("ExecConstraints") })
+
+---- price_list_validation stdout ----
+
+thread 'price_list_validation' (3519) panicked at crates/api/tests/customers.rs:637:5:
+assertion `left == right` failed
+  left: 404
+ right: 422
+
+---- visits_crud stdout ----
+
+thread 'visits_crud' (3525) panicked at crates/api/tests/customers.rs:58:8:
+Cannot start a runtime from within a runtime. This happens because a function (like `block_on`) attempted to block the current thread while the thread is being used to drive asynchronous tasks. If you are in an async function, use `.await` on the future instead of blocking on it.
+
+
+failures:
+    customer_crud_and_list
+    customer_validation
+    delivery_points_crud
+    discount_limit_check
+    idempotent_replay
+    licence_crud_and_expired_flag
+    licence_validation
+    permissions_enforced
+    price_list_tiers_and_resolution
+    price_list_validation
+    price_resolution_customer_vs_type
+    tax_number_unique_code_unique
+    visits_crud
+
+test result: FAILED. 0 passed; 13 failed; 0 ignored; 0 measured; 0 filtered out; finished in 23.07s
+
+error: test failed, to rerun pass `-p api --test customers`
+
