@@ -24,7 +24,7 @@ ROOT = Path(__file__).resolve().parents[2]
 HERE = Path(__file__).resolve().parent
 WORK = Path(os.environ.get("RUNNER_TEMP", "/tmp")) / "kaptan-batch"
 OUT = WORK / "new"
-MAX_TOKENS = 8192
+MAX_TOKENS = 16000
 
 
 def read(path, limit=None):
@@ -142,6 +142,48 @@ AREAS = (
     ("site", "marketing-site/src", (".astro", ".css", ".ts"), 24),
     ("sunucu", "sunucu/crates", (".rs",), 45),
 )
+
+
+LENSES = {
+    "erisilebilirlik": "Yalnız erişilebilirlik: VoiceOver/ekran okuyucu adları, odak sırası, "
+                       "klavye, kontrast, dokunma hedefi, dinamik yazı boyutu, hareket azaltma.",
+    "ux": "Yalnız kullanıcı deneyimi: boş/yükleniyor/hata/izin durumları, geri alma, onay, "
+          "metin açıklığı (TR/EN), demleme günü ıslak elle kullanım.",
+    "performans": "Yalnız performans ve güvenilirlik: gereksiz yeniden çizim/istek, sızıntı, "
+                  "yarış durumu, iptal edilmeyen iş, büyük liste.",
+    "test": "Yalnız test boşluğu: bu dosya için en değerli eksik testleri, adımları ve beklenen "
+            "sonucu ile listele.",
+}
+
+
+def lens_jobs(reviews):
+    jobs = []
+    for offset, (key, brief) in enumerate(LENSES.items()):
+        for job in reviews:
+            jobs.append({**job, "id": job["id"].replace("inceleme/", f"inceleme-{key}/", 1),
+                         "prio": 70 + offset * 2 + (1 if job["area"] == "sunucu" else 0),
+                         "system": job["system"] + "\nBU TURDA " + brief})
+    return jobs
+
+
+EXTRA_VARIANTS = {
+    "d": "Farklı bilgi mimarisi önerisi: aynı kapsam, yeni yerleşim; en sık eylem en üstte.",
+    "e": "Veri görselleştirme ağırlıklı: satır içi SVG grafik, zaman çizelgesi, göstergeler.",
+    "f": "Sade ve sessiz: tek sütun, kademeli açılım, yeni kullanıcıya uygun.",
+}
+
+
+def extra_design_jobs():
+    concept = read("arayuz/demleme-arayuz-konsepti.html")
+    tokens = read("web/src/styles/tokens.css", 9000)
+    return [design_job(screen, platform, key, brief, 68, concept, tokens)
+            for screen in screens() for platform in PLATFORMS
+            for key, brief in EXTRA_VARIANTS.items()]
+
+
+JUDGE_SYSTEM = """Sen ürün tasarımı jürisisin. Aynı ekranın üç taslağını (A, B, C) karşılaştır.
+Türkçe, kısa Markdown: kazanan ve tek cümle neden; her taslaktan alınacak en iyi fikir;
+uygulamaya geçmeden düzeltilecek en fazla 5 nokta."""
 
 
 def review_jobs():
@@ -315,6 +357,8 @@ class Batch:
         self.pending = 0
         self.stop_reason = ""
         self.gate = Gate(config.get("start", 8), config["workers"])
+        self.done = []
+        self.finals = {}
 
     def add(self, job):
         self.queue.put((job["prio"], next(self.order), job))
@@ -419,6 +463,19 @@ class Batch:
             self.totals["ok" if complete else "bad"] += 1
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(text, encoding="utf-8")
+        if complete:
+            with self.lock:
+                self.done.append(job["id"])
+        match = re.fullmatch(r"(tasarim/\w+/E\d\d)-([abc])-v2", job["id"])
+        if complete and match:
+            with self.lock:
+                group = self.finals.setdefault(match[1], {})
+                group[match[2].upper()] = text[:30000]
+                ready = dict(group) if len(group) == 3 else None
+            if ready:
+                self.add({"id": match[1].replace("tasarim/", "juri/"), "ext": "md", "prio": 50,
+                          "system": JUDGE_SYSTEM, "user": "\n\n".join(
+                              f"TASLAK {k}:\n{v}" for k, v in sorted(ready.items()))})
         if complete and job.get("refine") and self.config.get("refine", True):
             self.add({"id": job["id"] + "-v2", "ext": "html", "prio": job["prio"] + 30,
                       "system": REFINE_SYSTEM, "user": job["user"][:9000] + "\n\nTASLAK:\n" + text})
@@ -435,6 +492,7 @@ class Batch:
             usage.write_text(json.dumps({"totals": self.totals, "stop": self.stop_reason,
                                          "final": final, "calls": self.usage_log}))
             self.usage_log = []
+            done, self.done = self.done, []
             archive = WORK / f"{stamp}.tar.gz"
             with tarfile.open(archive, "w:gz") as tar:
                 for path in [*files, usage]:
@@ -445,6 +503,10 @@ class Batch:
         subprocess.run(["openssl", "cms", "-encrypt", "-binary", "-aes256", "-outform", "DER",
                         "-in", str(archive), "-out", str(target), str(HERE / "cert.pem")], check=True)
         archive.unlink()
+        # Job ids only (no content), so that the next shard skips finished work.
+        (target.parent / f"done-{stamp}.txt").write_text("\n".join(done) + "\n")
+        if self.stop_reason.startswith(("http", "quota")):
+            (target.parent / "STOP").write_text(self.stop_reason[:40] + "\n")
         print("flush", stamp, "slots", self.gate.limit, json.dumps(self.totals), flush=True)
         if self.config.get("push", True):
             self.push(stamp)
@@ -475,7 +537,11 @@ def main():
     batch = Batch(config)
     if not batch.key:
         sys.exit("KAPTAN_API_KEY is not set.")
-    jobs = design_jobs() + review_jobs() + marketing_jobs()
+    if (HERE / "out" / "STOP").exists():
+        print("stopped earlier: key or quota", flush=True)
+        return
+    reviews = review_jobs()
+    jobs = design_jobs() + reviews + marketing_jobs() + extra_design_jobs() + lens_jobs(reviews)
     if config["phase"] == "pilot":
         jobs = pilot_jobs(jobs)
         try:
@@ -489,8 +555,7 @@ def main():
         print(len(jobs), "jobs", sum(len(j["system"]) + len(j["user"]) for j in jobs), "chars")
         return
     skip = set(config.get("skip") or [])
-    done = HERE / "done.txt"
-    if done.exists():
+    for done in (HERE / "out").glob("done-*.txt"):
         skip |= set(done.read_text().split())
     for job in jobs:
         if job["id"] not in skip:

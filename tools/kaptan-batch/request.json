@@ -1,1 +1,1 @@
-{"phase":"pilot","minutes":15,"workers":2,"start":2,"refine":false,"extra_html":{"chat_template_kwargs":{"enable_thinking":false}}}
+{"phase":"full","minutes":340,"workers":40,"start":8,"refine":true,"extra_html":{"max_tokens":24000},"extra_md":{}}

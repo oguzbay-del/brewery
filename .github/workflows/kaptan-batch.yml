@@ -17,6 +17,12 @@ concurrency:
 
 jobs:
   batch:
+    # Sequential shards: one runner has a 6 hour limit. Each shard skips finished jobs.
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        shard: [1, 2, 3, 4]
     runs-on: ubuntu-latest
     timeout-minutes: 355
     steps:
