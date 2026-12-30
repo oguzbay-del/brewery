@@ -1285,3 +1285,165 @@ x7fb9ed7337d5 - <rustc_hir_typeck[38cc56ea197c7e5c]::fn_ctxt::FnCtxt>::check_exp
   43:     0x7fb9ed6af6b3 - rustc_interface[5fbed0baa56756ee]::passes::analysis
   44:     0x7fb9ee52abf5 - rustc_query_impl[638dd5a7204c6e14]::execution::try_execute_query::<rustc_middle[25780c505e10ac51]::query::caches::SingleCache<rustc_middle[25780c505e10ac51]::query::erase::ErasedData<[u8; 0usize]>>, true>
 
+--- s5-api kaptan turn 5
+[]
+^^^^^^^^ required by this bound in `Row::try_get`
+help: consider further restricting type parameter `T` with trait `Type`
+    |
+309 | fn col<T: for<'a> sqlx::Decode<'a, Postgres> + sqlx::Type<sqlx::Postgres>>(row: &PgRow, name: &str) -> ApiResult<T> {
+    |                                              ++++++++++++++++++++++++++++
+
+error[E0277]: the trait bound `T: sqlx::Type<sqlx::Postgres>` is not satisfied
+   --> crates/api/src/customers.rs:314:19
+    |
+314 |     row.try_get::<Option<T>, _>(name).map_err(internal)
+    |         -------   ^^^^^^^^^ the trait `sqlx::Type<sqlx::Postgres>` is not implemented for `T`
+    |         |
+    |         required by a bound introduced by this call
+    |
+    = note: required for `std::option::Option<T>` to implement `sqlx::Type<sqlx::Postgres>`
+note: required by a bound in `sqlx::Row::try_get`
+   --> /cargo/registry/src/index.crates.io-1949cf8c6b5b557f/sqlx-core-0.9.0/src/row.rs:115:41
+    |
+112 |     fn try_get<'r, T, I>(&'r self, index: I) -> Result<T, Error>
+    |        ------- required by a bound in this associated function
+...
+115 |         T: Decode<'r, Self::Database> + Type<Self::Database>,
+    |                                         ^^^^^^^^^^^^^^^^^^^^ required by this bound in `Row::try_get`
+help: consider further restricting type parameter `T` with trait `Type`
+    |
+313 | fn opt<T: for<'a> sqlx::Decode<'a, Postgres> + sqlx::Type<sqlx::Postgres>>(row: &PgRow, name: &str) -> ApiResult<Option<T>> {
+    |                                              ++++++++++++++++++++++++++++
+
+error[E0631]: type mismatch in function arguments
+   --> crates/api/src/customers.rs:314:47
+    |
+300 | fn internal(error: &dyn std::fmt::Display) -> ApiError {
+    | ------------------------------------------------------ found signature defined here
+...
+314 |     row.try_get::<Option<T>, _>(name).map_err(internal)
+    |                                       ------- ^^^^^^^^ expected due to this
+    |                                       |
+
+--- s5-api kaptan turn 6
+[]
+|
+1827 |             permission: Some(Permission::SalesView),
+     |                         ---- ^^^^^^^^^^^^^^^^^^^^^ expected `&str`, found `Permission`
+     |                         |
+     |                         arguments to this enum variant are incorrect
+     |
+help: the type constructed contains `authz::Permission` due to the type of the argument passed
+    --> crates/api/src/customers.rs:1827:25
+     |
+1827 |             permission: Some(Permission::SalesView),
+     |                         ^^^^^---------------------^
+     |                              |
+     |                              this argument influences the type of `Some`
+note: tuple variant defined here
+    --> /rustc/2d8144b7880597b6e6d3dfd63a9a9efae3f533d3/library/core/src/option.rs:605:4
+
+error[E0308]: mismatched types
+    --> crates/api/src/customers.rs:1834:30
+     |
+1834 |             permission: Some(Permission::SalesManage),
+     |                         ---- ^^^^^^^^^^^^^^^^^^^^^^^ expected `&str`, found `Permission`
+     |                         |
+     |                         arguments to this enum variant are incorrect
+     |
+help: the type constructed contains `authz::Permission` due to the type of the argument passed
+    --> crates/api/src/customers.rs:1834:25
+     |
+1834 |             permission: Some(Permission::SalesManage),
+     |                         ^^^^^-----------------------^
+     |                              |
+     |                              this argument influences the type of `Some`
+note: tuple variant defined here
+    --> /rustc/2d8144b7880597b6e6d3dfd63a9a9efae3f533d3/library/core/src/option.rs:605:4
+
+error[E0308]: mismatched types
+    --> crates/api/src/customers.rs:1841:30
+     |
+1841 |             permission: Some(Permission::SalesManage),
+     |                         ---- ^^^^^^^^^^^^^^^^^^^^^^^ expected `&str`, found `Permission`
+     |                         |
+     |                         arguments to this enum variant are incorrect
+     |
+
+--- s5-api deepseek turn 0
+['sunucu/crates/api/src/modules.rs: SEARCH found 0 times:     crate::tank_plan::MODULE,\n    crate::mcp::MODULE,\n];']
+error[E0433]: cannot find `customers` in `crate`
+  --> crates/api/src/modules.rs:53:12
+   |
+53 |     crate::customers::MODULE,
+   |            ^^^^^^^^^ could not find `customers` in the crate root
+
+error[E0433]: cannot find `customers` in `crate`
+  --> crates/api/src/modules.rs:68:12
+   |
+68 |     crate::customers::MODULE,
+   |            ^^^^^^^^^ could not find `customers` in the crate root
+
+For more information about this error, try `rustc --explain E0433`.
+error: could not compile `api` (lib) due to 2 previous errors
+error: could not compile `api` (lib test) due to 2 previous errors
+
+--- s5-api kaptan turn 7
+[]
+less_concat
+
+error: unneeded use of `concat!` macro
+   --> crates/api/src/customers.rs:118:28
+    |
+118 |   const PL_BY_ID_SQL: &str = concat!(
+    |  ____________________________^
+119 | |     "SELECT pl.id, pl.workspace_id, pl.customer_id, pl.code, pl.name, pl.currency, pl.valid_from, \
+120 | |      pl.valid_until, pl.active, pl.notes, pl.created_at, pl.updated_at, pl.version, \
+121 | |      c.name AS customer_name \
+...   |
+124 | |      WHERE pl.workspace_id = $1 AND pl.id = $2"
+125 | | );
+    | |_^ help: replace with: `"SELECT pl.id, pl.workspace_id, pl.customer_id, pl.code, pl.name, pl.currency, pl.valid_from, pl.valid_until, pl.active, pl.notes, pl.created_at, pl.updated_at, pl.version, c.name AS customer_name FROM price_lists pl LEFT JOIN customers c ON c.workspace_id = pl.workspace_id AND c.id = pl.customer_id WHERE pl.workspace_id = $1 AND pl.id = $2"`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#useless_concat
+
+error: unneeded use of `concat!` macro
+   --> crates/api/src/customers.rs:127:28
+    |
+127 |   const PLI_LIST_SQL: &str = concat!(
+    |  ____________________________^
+128 | |     "SELECT id, workspace_id, price_list_id, product_id, min_quantity::float8 AS min_quantity, \
+129 | |      unit_price::float8 AS unit_price, notes, created_at, updated_at, version \
+130 | |      FROM price_list_items \
+131 | |      WHERE workspace_id = $1 AND price_list_id = $2 AND deleted_at IS NULL \
+132 | |      ORDER BY product_id, min_quantity ASC"
+133 | | );
+    | |_^ help: replace with: `"SELECT id, workspace_id, price_list_id, product_id, min_quantity::float8 AS min_quantity, unit_price::float8 AS unit_price, notes, created_at, updated_at, version FROM price_list_items WHERE workspace_id = $1 AND price_list_id = $2 AND deleted_at IS NULL ORDER BY product_id, min_quantity ASC"`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#useless_concat
+
+
+--- s5-api deepseek turn 1
+['sunucu/crates/api/src/modules.rs: SEARCH found 0 times:     crate::tank_plan::MODULE,\n    crate::mcp::MODULE,\n    crate::customers::MODULE,\n    crate::customers::MODULE,\n];', 'sunucu/crates/api/src/modules.rs: SEARCH found 0 times:     ("tank_plan", "production"),\n    ("mcp", "core"),\n    ("customers", "core"),\n    ("customers", "core"),\n];', 'sunucu/crates/api/src/lib.rs: SEARCH found 0 times: pub mod context;\npub mod dashboard_views;']
+error: expected item, found `==`
+    --> /repo/sunucu/crates/api/src/customers.rs:1847:1
+     |
+1847 | === EDIT: sunucu/crates/api/src/lib.rs
+     | ^^ expected item
+     |
+     = note: for a full list of items that can appear in modules, see <https://doc.rust-lang.org/reference/items.html>
+
+Error writing files: failed to resolve mod `customers`: cannot parse /repo/sunucu/crates/api/src/customers.rs
+
+--- s5-api deepseek turn 2
+['sunucu/crates/api/src/modules.rs: SEARCH found 0 times:     ("api_gaps", "core"),\n    ("tank_plan", "production"),\n    ("mcp", "core"),\n];', 'sunucu/crates/api/src/lib.rs: SEARCH found 0 times: pub mod context;\npub mod dashboard_views;', 'sunucu/crates/api/src/customers.rs: SEARCH found 0 times:     let body: UpdateCustomer = serde_json::from_value(patch).map_err(|e| {\n        ApiError::validation(vec![FieldIssue::new("body", "invalid_shape")\n            .with_params(json!({"detail": e.to_str']
+error: expected item, found `==`
+    --> /repo/sunucu/crates/api/src/customers.rs:1843:1
+     |
+1843 | === EDIT: sunucu/crates/api/src/lib.rs
+     | ^^ expected item
+     |
+     = note: for a full list of items that can appear in modules, see <https://doc.rust-lang.org/reference/items.html>
+
+Error writing files: failed to resolve mod `customers`: cannot parse /repo/sunucu/crates/api/src/customers.rs
+
