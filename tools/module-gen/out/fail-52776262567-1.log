@@ -866,3 +866,103 @@ web/src/trade/settings/tradeSettings.css:62: raw color
 web/src/trade/settings/tradeSettings.css:75: raw color
 5 CSS policy finding(s)
 
+--- w1 kaptan turn 5
+[]
+ permission
+[31m[1mTestingLibraryElementError[22m: Unable to find an element with the text: Trade settings. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+[36m<body>[31m
+  [36m<div />[31m
+[36m</body>[31m
+
+Ignored nodes: comments, script, style
+[36m<body>[31m
+  [36m<div />[31m
+[36m</body>[31m[39m
+[90m [2m❯[22m waitForWrapper node_modules/@testing-library/dom/dist/wait-for.js:[2m163:27[22m[39m
+[90m [2m❯[22m node_modules/@testing-library/dom/dist/query-helpers.js:[2m86:33[22m[39m
+[36m [2m❯[22m src/trade/settings/tradeSettingsRoutes.test.tsx:[2m98:25[22m[39m
+    [90m 96|[39m     [34mrenderEntry[39m([])[33m;[39m
+    [90m 97|[39m
+    [90m 98|[39m     expect(await screen.findByText(tradeSettingsText('en').title)).toB…
+    [90m   |[39m                         [31m^[39m
+    [90m 99|[39m     expect(screen.getByText('This section is closed')).toBeInTheDocume…
+    [90m100|[39m     [34mexpect[39m(listPurchaseItems)[33m.[39mnot[33m.[39m[34mtoHaveBeenCalled[39m()[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/4]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m4 failed[39m[22m[2m | [22m[1m[32m9 passed[39m[22m[90m (13)[39m
+[2m      Tests [22m [1m[31m4 failed[39m[22m[2m | [22m[1m[32m72 passed[39m[22m[90m (76)[39m
+[2m   Start at [22m 19:29:53
+[2m   Duration [22m 8.77s[2m (environment 34%, tests 26%, import 23%, setup 10%, transform 6%, worker 1%)[22m
+
+[2mEnvironment [22m [33mjsdom was created 13 times[39m[2m · 7.84s total, 34% of tracked time[22m
+[2m            [22m [2mcreate it once per worker with [22m[33mpool: 'vmThreads'[39m[2m (keeps per-file isolation) or [22m[33misolate: false[39m[2m (shares it across files)[22m
+[2m            [22m [2mlearn more: https://vitest.dev/guide/improving-performance#test-environments[22m
+
+
+--- s2-api kaptan turn 9
+[]
+37 |     .fetch_optional(&mut conn)
+     |      -------------- ^^^^^^^^^ the trait `sqlx::Executor<'_>` is not implemented for `&mut sqlx::Transaction<'_, sqlx::Postgres>`
+     |      |
+     |      required by a bound introduced by this call
+     |
+help: the following other types implement trait `sqlx::Executor<'c>`
+    --> /cargo/registry/src/index.crates.io-1949cf8c6b5b557f/sqlx-postgres-0.9.0/src/connection/executor.rs:379:1
+     |
+ 379 |   impl<'c> Executor<'c> for &'c mut PgConnection {
+     |   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `&'c mut sqlx::PgConnection` implements `sqlx::Executor<'c>`
+     |
+    ::: /cargo/registry/src/index.crates.io-1949cf8c6b5b557f/sqlx-postgres-0.9.0/src/listener.rs:392:1
+     |
+ 392 |   impl<'c> Executor<'c> for &'c mut PgListener {
+     |   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `&'c mut sqlx::sqlx_postgres::PgListener` implements `sqlx::Executor<'c>`
+     |
+    ::: /cargo/registry/src/index.crates.io-1949cf8c6b5b557f/sqlx-core-0.9.0/src/pool/executor.rs:12:1
+     |
+  12 | / impl<'p, DB: Database> Executor<'p> for &'_ Pool<DB>
+  13 | | where
+  14 | |     for<'c> &'c mut DB::Connection: Executor<'c, Database = DB>,
+     | |________________________________________________________________^ `&sqlx::Pool<DB>` implements `sqlx::Executor<'p>`
+note: required by a bound in `sqlx::query::Query::<'q, DB, A>::fetch_optional`
+    --> /cargo/registry/src/index.crates.io-1949cf8c6b5b557f/sqlx-core-0.9.0/src/query.rs:295:12
+     |
+ 291 |     pub async fn fetch_optional<'e, 'c: 'e, E>(self, executor: E) -> Result<Option<DB::Row>, Error>
+     |                  -------------- required by a bound in this associated function
+...
+ 295 |         E: Executor<'c, Database = DB>,
+     |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^ required by this bound in `Query::<'q, DB, A>::fetch_optional`
+
+error[E0277]: the trait bound `&mut sqlx::Transaction<'_, sqlx::Postgres>: sqlx::Executor<'_>` is not satisfied
+    --> crates/api/src/suppliers.rs:992:15
+
+--- w1 kaptan turn 6
+[]
+835:11[22m[39m
+[90m [2m❯[22m commitPassiveMountOnFiber node_modules/react-dom/cjs/react-dom-client.development.js:[2m16906:13[22m[39m
+[90m [2m❯[22m recursivelyTraversePassiveMountEffects node_modules/react-dom/cjs/react-dom-client.development.js:[2m16851:13[22m[39m
+[90m [2m❯[22m commitPassiveMountOnFiber node_modules/react-dom/cjs/react-dom-client.development.js:[2m17183:11[22m[39m
+[90m [2m❯[22m recursivelyTraversePassiveMountEffects node_modules/react-dom/cjs/react-dom-client.development.js:[2m16851:13[22m[39m
+[90m [2m❯[22m commitPassiveMountOnFiber node_modules/react-dom/cjs/react-dom-client.development.js:[2m16898:11[22m[39m
+
+[31mThis error originated in "[1msrc/trade/settings/tradeSettingsRoutes.test.tsx[22m" test file. It doesn't mean the error was thrown inside the file itself, but while it was running.[39m
+[31mThe last test to run before this error was "[1mthe entry builds the screen with the three list buttons[22m". This means either:
+- the error was thrown while Vitest was running this test, or
+- the error was thrown after the test completed, and this was the most recent test at that point.[39m
+[31m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[39m
+
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[2m | [22m[1m[32m12 passed[39m[22m[90m (13)[39m
+[2m      Tests [22m [1m[31m1 failed[39m[22m[2m | [22m[1m[32m77 passed[39m[22m[90m (78)[39m
+[2m     Errors [22m [1m[31m1 error[39m[22m
+[2m   Start at [22m 19:31:30
+[2m   Duration [22m 10.43s[2m (environment 38%, import 24%, tests 22%, setup 12%, transform 4%)[22m
+
+[2mEnvironment [22m [33mjsdom was created 13 times[39m[2m · 10.44s total, 38% of tracked time[22m
+[2m            [22m [2mcreate it once per worker with [22m[33mpool: 'vmThreads'[39m[2m (keeps per-file isolation) or [22m[33misolate: false[39m[2m (shares it across files)[22m
+[2m            [22m [2mlearn more: https://vitest.dev/guide/improving-performance#test-environments[22m
+
+
