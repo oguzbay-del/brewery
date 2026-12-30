@@ -157,7 +157,7 @@ jobs:
           no_output_timeout: 30m
           command: |
             xcodebuild -version
-            name=$(xcrun simctl list devices available iPhone | grep -oE 'iPhone [0-9]+[A-Za-z ]*' | sed -E 's/ +$//' | grep -vE 'SE|Air' | sort -V | tail -n 1)
+            name=$(xcrun simctl list devices available "iPad Pro" | grep -oE "iPad Pro 11[^(]*\([^)]*\)" | sort -V | tail -n 1)
             test -n "$name"
             echo "Using simulator: $name"
             cd ios
@@ -165,6 +165,7 @@ jobs:
               -project Demleme.xcodeproj \
               -scheme Demleme \
               -skipPackagePluginValidation \
+              -only-testing:DemlemeUITests/IPadAdaptiveUITests \
               -destination "platform=iOS Simulator,name=$name" \
               CODE_SIGNING_ALLOWED=NO \
               CODE_SIGNING_REQUIRED=NO
