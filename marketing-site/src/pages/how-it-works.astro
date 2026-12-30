@@ -1,19 +1,28 @@
 ---
 /**
- * How it works — the chooser page (WP-20).
+ * How it works — the chooser page (WP-20, polished for DS v2).
  *
- * The two workflows moved to /how-it-works/breweries/ and /how-it-works/homebrewers/.
+ * The two workflows live on /how-it-works/breweries/ and /how-it-works/homebrewers/.
  * This page keeps the introduction, the two path cards and the side-by-side comparison,
  * so a visitor picks a path before reading a full story.
  *
  * The card ids stay "business-workflow" and "home-workflow": older links that pointed at
  * the two sections of this page keep working, because a fragment can land on a card.
+ *
+ * Layout notes (DS v2):
+ * - One H1, then one H2 per block, then the H3 card titles. No level is skipped.
+ * - Every section carries one rhythm class, so the page keeps one vertical rhythm.
+ * - The `main` element also holds `how-chooser`, which scopes the page CSS to this page.
+ *   The story pages share the same stylesheet and keep their current layout.
+ * - Development caveats stay in the one status bar (owner decision D-03).
  */
 import BaseLayout from "../layouts/BaseLayout.astro";
 import Breadcrumbs from "../components/Breadcrumbs.astro";
 import PagePhoto from "../components/PagePhoto.astro";
-import StatusBar from "../components/ui/StatusBar.astro";
+import Callout from "../components/ui/Callout.astro";
+import Eyebrow from "../components/ui/Eyebrow.astro";
 import SectionHeader from "../components/ui/SectionHeader.astro";
+import StatusBar from "../components/ui/StatusBar.astro";
 import { buildBreadcrumbList } from "../data/breadcrumbs";
 import { stripStepIndex } from "../data/scrollStory";
 import { businessTour, homeTour, tourText } from "../data/productTour";
@@ -45,21 +54,24 @@ const stepCount = (count: number) => `${count} ${count === 1 ? "step" : "steps"}
   description="Explore GRISTORA's planned professional brewery workflow and separate planned homebrewing journey."
   ogDescription="Planned professional brewery workflows first, with a separate planned homebrewing path."
   canonicalUrl={canonicalUrl}
-  mainClass="how-page"
+  mainClass="how-page how-chooser"
   headerCurrent="how-it-works"
   structuredData={[structuredData, breadcrumbData]}
 >
   <Breadcrumbs items={breadcrumbItems} />
   <StatusBar lang="en" />
+
   <section class="shell explain-page-hero">
-    <p class="eyebrow"><span class="eyebrow-line"></span> PLANNED WORKFLOWS · TWO AUDIENCES</p>
+    <Eyebrow text="PLANNED WORKFLOWS · TWO AUDIENCES" line />
     <h1>Different brewing days. <em>Clearer information.</em></h1>
-    <p>Follow one batch from the plan to the batch record. Each step shows the decision the brewer makes and the screen behind it. Professional brewery teams come first, and Homebrewers have a separate path of their own.</p>
+    <p class="how-chooser__lead">Follow one batch from the plan to the batch record. Each step shows the decision the brewer makes and the screen behind it. Professional brewery teams come first, and Homebrewers have a separate path of their own.</p>
   </section>
+
   <div class="page-photo-band"><PagePhoto name="how-it-works-hero" lang="en" eager /></div>
 
-  <section class="shell section-pad how-paths" id="choose-a-path">
+  <section class="shell section how-paths" id="choose-a-path" aria-labelledby="choose-a-path-title">
     <SectionHeader
+      id="choose-a-path-title"
       eyebrow="CHOOSE A PATH"
       heading="Two ways to follow one batch."
       emphasis="one batch."
@@ -81,20 +93,18 @@ const stepCount = (count: number) => `${count} ${count === 1 ? "step" : "steps"}
         <span class="how-path-card__cta">Follow the steps <span aria-hidden="true">→</span></span>
       </a>
     </div>
-    <div class="how-path-scope">
-      <strong>{tourText.en.business.scopeTitle}</strong>
-      <p>{tourText.en.business.scope}</p>
-    </div>
+    <Callout variant="scope" title={tourText.en.business.scopeTitle} body={tourText.en.business.scope} />
   </section>
 
-  <section class="audience-comparison-section section-pad" id="audience-comparison">
+  <section class="section audience-comparison-section" id="audience-comparison">
     <div class="shell">
-      <div class="section-heading">
-        <p class="eyebrow"><span class="eyebrow-line"></span> BUSINESS AND HOME · SIDE BY SIDE</p>
-        <h2>One product. Two <em>distinct workflows.</em></h2>
-        <p>This comparison explains the different information needs and records.</p>
-      </div>
-      <p class="comparison-scroll-hint">On narrow screens, swipe or scroll horizontally to compare both columns.</p>
+      <SectionHeader
+        eyebrow="BUSINESS AND HOME · SIDE BY SIDE"
+        heading="One product. Two distinct workflows."
+        emphasis="distinct workflows."
+        lead="This comparison explains the different information needs and records."
+      />
+      <p class="comparison-scroll-hint">Scroll sideways to compare both columns.</p>
       <div class="role-table-wrap" role="region" aria-label="Scrollable comparison of Professional Breweries and Homebrewers workflows" tabindex="0">
         <table class="role-table audience-comparison-table">
           <thead>

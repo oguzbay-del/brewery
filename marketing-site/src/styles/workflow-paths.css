@@ -340,3 +340,79 @@
   .gr-story__chip { border: 1px solid CanvasText; }
   .gr-story__crop--wide:focus-visible { outline: 3px solid CanvasText; }
 }
+
+/* ---------------------------------------------------------------- Chooser page
+
+   /how-it-works/ holds the introduction, the two path cards and the comparison table.
+   Every rule below is scoped to `.how-chooser`, which the page adds to <main> next to
+   `.how-page`. The two story pages load this same file, so their layout does not change.
+   Tokens only (DS v2 sections 2, 3 and 4). */
+
+/* Hero. DS v2 section 3: one rhythm token per section, so the page sets no padding of its own.
+   The block keeps the narrow measure and stays on the inline start edge of the container, so the
+   H1 lines up with the section headers and the table below it at every width. */
+.how-chooser .explain-page-hero {
+  max-width: var(--container-narrow);
+  margin-inline: 0 auto;
+  padding-block: var(--section-y-tight);
+}
+/* A fragment can land on these sections too, so they clear the sticky header like the cards. */
+.how-chooser .how-paths,
+.how-chooser .audience-comparison-section { scroll-margin-top: var(--anchor-offset, clamp(72px, 12vh, 140px)); }
+.how-chooser .explain-page-hero h1 {
+  max-width: 22ch;
+  margin-bottom: var(--stack-m);
+  font-size: var(--fs-h1);
+  text-wrap: balance;
+}
+/* DS v2 section 2, rule 6: <em> keeps the heading colour. It never takes a forced tone. */
+.how-chooser .explain-page-hero h1 em { color: inherit; }
+.how-chooser .explain-page-hero .how-chooser__lead {
+  max-width: var(--measure-lead);
+  margin-bottom: 0;
+  color: var(--slate-600);
+  font-size: var(--fs-lead);
+  line-height: var(--lh-lead);
+  text-wrap: pretty;
+}
+
+/* One vertical flow per section. The gap comes from the grid, not from block margins. */
+.how-chooser .how-paths { display: grid; gap: var(--stack-l); }
+.how-chooser .how-paths > .gr-section-head { margin-block: 0; }
+
+/* The card is one link. The trailing arrow moves on hover and on keyboard focus. */
+.how-chooser .how-path-card__cta { gap: var(--stack-xs); }
+.how-chooser .how-path-card__cta > span {
+  display: inline-block;
+  transition: transform var(--dur-1) var(--ease-out);
+}
+.how-chooser .how-path-card:hover .how-path-card__cta > span,
+.how-chooser .how-path-card:focus-visible .how-path-card__cta > span { transform: translateX(3px); }
+
+/* Comparison block: one grid, one gap, no stray margin from the older heading block. */
+.how-chooser .audience-comparison-section .shell { display: grid; gap: var(--stack-m); }
+.how-chooser .audience-comparison-section .gr-section-head { margin-block: 0; }
+.how-chooser .comparison-scroll-hint { margin: 0; }
+.how-chooser .role-table-wrap { margin: 0; }
+/* The scroll region takes focus, so it needs a visible ring of its own. */
+.how-chooser .role-table-wrap:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 3px; }
+
+@media (max-width: 620px) {
+  .how-chooser .how-paths { gap: var(--stack-m); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .how-chooser .how-path-card__cta > span { transition: none; }
+  .how-chooser .how-path-card:hover .how-path-card__cta > span,
+  .how-chooser .how-path-card:focus-visible .how-path-card__cta > span { transform: none; }
+}
+
+/* The note only helps while the table can scroll. On a wide screen the three columns fit, so the
+   note is removed instead of asking for a scroll that cannot happen. */
+@media (min-width: 1024px) {
+  .how-chooser .comparison-scroll-hint { display: none; }
+}
+
+@media (forced-colors: active) {
+  .how-chooser .role-table-wrap:focus-visible { outline: 3px solid CanvasText; }
+}

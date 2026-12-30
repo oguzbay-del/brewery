@@ -1,13 +1,20 @@
 ---
 /**
- * Nasıl çalışır — yol seçme sayfası (WP-20).
+ * Nasıl çalışır — yol seçme sayfası (WP-20, DS v2 için parlatıldı).
  *
- * İki iş akışı /tr/how-it-works/breweries/ ve /tr/how-it-works/homebrewers/ sayfalarına taşındı.
+ * İki iş akışı /tr/how-it-works/breweries/ ve /tr/how-it-works/homebrewers/ sayfalarında.
  * Bu sayfa giriş metnini, iki yol kartını ve yan yana karşılaştırmayı tutar. Bir ziyaretçi,
  * tam öyküyü okumadan önce bir yol seçer.
  *
  * Kart id'leri "business-workflow" ve "home-workflow" olarak kalır: bu sayfadaki iki bölüme
  * işaret eden eski bağlantılar çalışmaya devam eder.
+ *
+ * Yerleşim notları (DS v2):
+ * - Sayfada bir H1, her blokta bir H2, kartlarda H3 var. Hiçbir seviye atlanmadı.
+ * - Her bölüm tek bir ritim sınıfı alır; böylece sayfa tek bir dikey ritmi korur.
+ * - `main` öğesi ayrıca `how-chooser` sınıfını taşır. Bu, sayfa CSS'ini yalnızca bu sayfaya
+ *   bağlar. Aynı stil dosyasını paylaşan öykü sayfaları mevcut yerleşimini korur.
+ * - Geliştirme notları tek durum çubuğunda kalır (sahip kararı D-03).
  *
  * Öykü metni src/data/productTour.ts içinden okunur. Bu sayfa yeni bir iddia eklemez.
  * Terimler TR-GLOSSARY.md dosyasına uygundur.
@@ -15,8 +22,10 @@
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import Breadcrumbs from "../../components/Breadcrumbs.astro";
 import PagePhoto from "../../components/PagePhoto.astro";
-import StatusBar from "../../components/ui/StatusBar.astro";
+import Callout from "../../components/ui/Callout.astro";
+import Eyebrow from "../../components/ui/Eyebrow.astro";
 import SectionHeader from "../../components/ui/SectionHeader.astro";
+import StatusBar from "../../components/ui/StatusBar.astro";
 import { buildBreadcrumbList } from "../../data/breadcrumbs";
 import { stripStepIndex } from "../../data/scrollStory";
 import { businessTour, homeTour, tourText } from "../../data/productTour";
@@ -37,7 +46,7 @@ const structuredData = {
   "@context": "https://schema.org",
   "@type": "WebPage",
   name: "GRISTORA nasıl çalışır",
-  description: "Planlanan ürün yönü, profesyonel bira üreticisi iş akışlarını birincil ticari yol olarak ele alır; evde bira yapımı için ayrı bir yol tanımlar.",
+  description: "Planlanan ürün yönü profesyonel bira üreticisi iş akışlarını önceler; evde bira yapımı için ayrı bir planlanan yol tanımlar.",
   url: canonicalUrl,
   inLanguage: "tr",
   isPartOf: { "@type": "WebSite", name: "GRISTORA", url: localeHome },
@@ -57,22 +66,25 @@ const stepCount = (count: number) => `${count} adım`;
   description="GRISTORA'nın planlanan profesyonel bira üreticisi iş akışını ve evde bira yapımı için ayrı planlanan yolunu keşfedin."
   ogDescription="Önce planlanan profesyonel bira üreticisi iş akışları, ardından ayrı bir planlanan evde bira yapımı yolu."
   canonicalUrl={canonicalUrl}
-  mainClass="how-page"
+  mainClass="how-page how-chooser"
   headerCurrent="how-it-works"
   skipLinkText="Ana içeriğe geç"
   structuredData={[structuredData, breadcrumbData]}
 >
   <Breadcrumbs lang="tr" items={breadcrumbItems} />
   <StatusBar lang="tr" />
+
   <section class="shell explain-page-hero">
-    <p class="eyebrow"><span class="eyebrow-line"></span> PLANLANAN İŞ AKIŞLARI · İKİ KİTLE</p>
+    <Eyebrow text="PLANLANAN İŞ AKIŞLARI · İKİ KİTLE" line />
     <h1>Farklı demleme günleri. <em>Daha net bilgi.</em></h1>
-    <p>Bir partiyi plandan parti kaydına kadar izleyin. Her adım, biracının verdiği kararı ve bu kararın arkasındaki ekranı gösterir. Önce profesyonel bira üreticisi ekipleri gelir; ev biracılarının ayrı bir yolu vardır.</p>
+    <p class="how-chooser__lead">Bir partiyi plandan parti kaydına kadar izleyin. Her adım, biracının verdiği kararı ve bu kararın arkasındaki ekranı gösterir. Önce profesyonel bira üreticisi ekipleri gelir; ev biracılarının ayrı bir yolu vardır.</p>
   </section>
+
   <div class="page-photo-band"><PagePhoto name="how-it-works-hero" lang="tr" eager /></div>
 
-  <section class="shell section-pad how-paths" id="choose-a-path">
+  <section class="shell section how-paths" id="choose-a-path" aria-labelledby="choose-a-path-title">
     <SectionHeader
+      id="choose-a-path-title"
       eyebrow="BİR YOL SEÇİN"
       heading="Bir partiyi iki şekilde izleyin."
       emphasis="iki şekilde"
@@ -94,20 +106,18 @@ const stepCount = (count: number) => `${count} adım`;
         <span class="how-path-card__cta">Adımları izleyin <span aria-hidden="true">→</span></span>
       </a>
     </div>
-    <div class="how-path-scope">
-      <strong>{tourText.tr.business.scopeTitle}</strong>
-      <p>{tourText.tr.business.scope}</p>
-    </div>
+    <Callout variant="scope" title={tourText.tr.business.scopeTitle} body={tourText.tr.business.scope} />
   </section>
 
-  <section class="audience-comparison-section section-pad" id="audience-comparison">
+  <section class="section audience-comparison-section" id="audience-comparison">
     <div class="shell">
-      <div class="section-heading">
-        <p class="eyebrow"><span class="eyebrow-line"></span> İŞLETME VE EV · YAN YANA</p>
-        <h2>Tek ürün. İki ayrı <em>iş akışı.</em></h2>
-        <p>Bu karşılaştırma, farklı bilgi ihtiyaçlarını ve kayıtları açıklar.</p>
-      </div>
-      <p class="comparison-scroll-hint">Dar ekranlarda iki sütunu karşılaştırmak için yatay olarak kaydırın.</p>
+      <SectionHeader
+        eyebrow="İŞLETME VE EV · YAN YANA"
+        heading="Tek ürün. İki ayrı iş akışı."
+        emphasis="iş akışı."
+        lead="Bu karşılaştırma, farklı bilgi ihtiyaçlarını ve kayıtları açıklar."
+      />
+      <p class="comparison-scroll-hint">İki sütunu karşılaştırmak için yatay kaydırın.</p>
       <div class="role-table-wrap" role="region" aria-label="Profesyonel bira üreticisi ve ev biracısı iş akışlarının kaydırılabilir karşılaştırması" tabindex="0">
         <table class="role-table audience-comparison-table">
           <thead>
