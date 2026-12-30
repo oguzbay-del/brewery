@@ -91,18 +91,64 @@
   .stack-l { display: flex; flex-direction: column; gap: var(--stack-l); }
   .stack-xl { display: flex; flex-direction: column; gap: var(--stack-xl); }
 
-  /* Scroll reveal (DS v2 section 2.5). The js-reveal class is added by script only,
-     so content stays visible when JavaScript is off. */
-  .js-reveal {
-    opacity: 0;
-    transform: translateY(var(--reveal-distance));
-    transition: opacity var(--dur-3) var(--ease-out), transform var(--dur-3) var(--ease-out);
-  }
-  .js-reveal.is-visible { opacity: 1; transform: none; }
 }
 
+/* Scroll reveal (DS v2 section 2.5, WP-28).
+   `src/scripts/reveal.ts` adds the `js-reveal` class to <html> only when JavaScript
+   runs and motion is allowed, so the content stays fully visible when JavaScript is
+   off. These rules sit outside the `base` layer on purpose: an unlayered component
+   rule such as `.gr-card` sets `transition` and would replace it otherwise. */
+.js-reveal [data-reveal],
+.js-reveal [data-reveal-child] {
+  transition: opacity var(--dur-3) var(--ease-out), transform var(--dur-3) var(--ease-out);
+}
+
+.js-reveal [data-reveal]:not(.is-visible),
+.js-reveal [data-reveal-child]:not(.is-visible) {
+  opacity: 0;
+  /* DS v2 section 2.5 sets the distance at 12px. The fallback keeps this value when
+     the token is not in tokens.css yet. */
+  transform: translateY(var(--reveal-distance, 12px));
+}
+
+.js-reveal [data-reveal].is-visible,
+.js-reveal [data-reveal-child].is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+/* Children of one reveal group step in one after another. The script sets
+   `--reveal-index`; the fallback keeps the first child at no delay. */
+.js-reveal [data-reveal-child] {
+  /* DS v2 section 2.5 sets 60ms per step. The fallback keeps this value when
+     the token is not in tokens.css yet. */
+  transition-delay: calc(var(--reveal-index, 0) * var(--reveal-stagger, 60ms));
+}
+
+/* The reset needs `!important`. The rule that hides the content uses `:not(.is-visible)`,
+   and that selector is one class more specific, so a plain reset here loses and the
+   section stays blank. This matters when a visitor turns on reduce motion after the
+   page has already loaded. */
 @media (prefers-reduced-motion: reduce) {
-  .js-reveal { opacity: 1; transform: none; transition: none; }
+  .js-reveal [data-reveal],
+  .js-reveal [data-reveal-child] {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+    transition-delay: 0s !important;
+  }
+}
+
+/* A printed page must not show blank sections. Content below the fold is still
+   hidden until the observer runs, and printing does not run the observer. */
+@media print {
+  .js-reveal [data-reveal],
+  .js-reveal [data-reveal-child] {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+    transition-delay: 0s !important;
+  }
 }
 
 @media (forced-colors: active) {

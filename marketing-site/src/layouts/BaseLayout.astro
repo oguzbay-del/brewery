@@ -105,6 +105,11 @@ const socialImageUrl = new URL(`${base}${socialCardFiles[language as SiteLanguag
       <slot />
     </main>
     <SiteFooter lang={language} backText={footerBackText} backHref={footerBackHref} />
-    <script is:inline src={`${base}scripts/reveal.js`}></script>
+    {/* One bundled reveal script for the whole site (WP-28). It is a module script,
+        so it runs after the HTML is parsed and it never blocks the first paint. */}
+    <script>
+      import { initReveal } from "../scripts/reveal";
+      initReveal();
+    </script>
   </body>
 </html>

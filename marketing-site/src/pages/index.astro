@@ -155,9 +155,10 @@ const structuredData = buildHomeStructuredData({
         emphasis="by area"
         lead="Each area groups the planned features for one part of brewing work."
       />
-      <ul class="home2-bento">
+      {/* Bento grid: the block reveals once and its cards step in by 60 ms (WP-28). */}
+      <ul class="home2-bento" data-reveal>
         {featureCategories.map((category) => (
-          <li>
+          <li data-reveal-child>
             <Card
               class="home2-bento-card"
               variant="quiet"

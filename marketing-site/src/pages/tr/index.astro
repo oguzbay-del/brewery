@@ -157,9 +157,10 @@ const structuredData = buildHomeStructuredData({
         emphasis="alana göre"
         lead="Her alan, bira üretiminin bir bölümü için planlanan özellikleri toplar."
       />
-      <ul class="home2-bento">
+      {/* Bento tablosu: blok bir kez görünür olur, kartlar 60 ms adımlarla gelir (WP-28). */}
+      <ul class="home2-bento" data-reveal>
         {featureCategories.map((category) => (
-          <li>
+          <li data-reveal-child>
             <Card
               class="home2-bento-card"
               variant="quiet"

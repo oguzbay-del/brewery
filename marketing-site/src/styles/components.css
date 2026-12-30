@@ -154,7 +154,8 @@
   text-align: center;
   text-decoration: none;
   cursor: pointer;
-  transition: background var(--dur-2) var(--ease-out), border-color var(--dur-2) var(--ease-out), color var(--dur-2) var(--ease-out);
+  /* Hover answers in --dur-1 (DS v2 section 5, WP-28). */
+  transition: background var(--dur-1) var(--ease-out), border-color var(--dur-1) var(--ease-out), color var(--dur-1) var(--ease-out);
 }
 
 .gr-button--lg {
@@ -304,7 +305,8 @@
   box-shadow: var(--shadow-1);
   color: var(--forest-900);
   text-decoration: none;
-  transition: box-shadow var(--dur-2) var(--ease-out), border-color var(--dur-2) var(--ease-out);
+  /* Hover answers in --dur-1 (DS v2 section 5, WP-28). */
+  transition: box-shadow var(--dur-1) var(--ease-out), border-color var(--dur-1) var(--ease-out);
 }
 
 a.gr-card:hover,

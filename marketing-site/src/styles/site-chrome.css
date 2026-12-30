@@ -109,6 +109,23 @@
   box-shadow: var(--shadow-2);
 }
 
+/* One open, one close. The panel fades up 4px in --dur-2 (DS v2 section 5, WP-28).
+   There is no looping animation and no animation on the closed state. */
+.nav-disclosure[open] > .nav-panel {
+  animation: nav-panel-open var(--dur-2) var(--ease-out);
+}
+
+@keyframes nav-panel-open {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 .nav-panel-inner {
   width: min(var(--container), calc(100% - 2 * var(--gutter)));
   margin-inline: auto;
@@ -217,7 +234,9 @@
   font-size: var(--fs-small);
   font-weight: 650;
   white-space: nowrap;
-  transition: background var(--dur-2) var(--ease-out);
+  /* Button hover answers in --dur-1 (DS v2 section 5, WP-28). --dur-2 is only for
+     the mega menu panel, not for a button. */
+  transition: background var(--dur-1) var(--ease-out);
 }
 
 .site-header .header-cta:hover {
@@ -393,6 +412,10 @@ footer.site-footer {
   .nav-link-list a,
   .site-header .header-cta {
     transition: none;
+  }
+
+  .nav-disclosure[open] > .nav-panel {
+    animation: none;
   }
 }
 

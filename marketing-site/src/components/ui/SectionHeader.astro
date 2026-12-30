@@ -44,7 +44,9 @@ const parts = (() => {
   return { before: heading.slice(0, at), after: heading.slice(at + emphasis.length) };
 })();
 ---
-<div class={classes}>
+{/* `data-reveal` is allowed on a section header (WP-28). It is never placed on a
+    hero or on ScrollStory text. */}
+<div class={classes} data-reveal>
   {eyebrow && <Eyebrow text={eyebrow} onDark={onDark} />}
   {heading && (
     <Tag class="gr-section-head__title" id={id}>

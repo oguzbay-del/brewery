@@ -19,7 +19,7 @@ interface Props {
 const { eyebrow, title, lead, class: className } = Astro.props;
 const classes = ["gr-cta", className].filter(Boolean).join(" ");
 ---
-<div class={classes} style={{ "--focus-ring": "var(--focus-ring-on-dark)" }}>
+<div class={classes} style={{ "--focus-ring": "var(--focus-ring-on-dark)" }} data-reveal>
   {eyebrow && <Eyebrow text={eyebrow} onDark />}
   <h2 class="gr-cta__title">{title}</h2>
   {lead && <p class="gr-cta__lead">{lead}</p>}
