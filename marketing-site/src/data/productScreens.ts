@@ -197,6 +197,7 @@ export const placements: Record<string, readonly (keyof typeof screens)[]> = {
   "home": [
     "ed",
     "bd",
+    "fe",
     "bs"
   ],
   "how-it-works": [
