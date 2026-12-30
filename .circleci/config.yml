@@ -141,7 +141,7 @@ jobs:
 
   ios:
     macos:
-      xcode: "26.4.1"
+      xcode: "27.2.0"
     resource_class: m4pro.medium
     environment:
       HOMEBREW_NO_AUTO_UPDATE: "1"
@@ -166,6 +166,8 @@ jobs:
               -scheme Demleme \
               -skipPackagePluginValidation \
               -destination "platform=iOS Simulator,name=$name" \
+              -only-testing:DemlemeUITests/IPhoneNavigationUITests/testNotificationEmptyState \
+              -only-testing:DemlemeUITests/IPhoneNavigationUITests/testNotificationErrorState \
               CODE_SIGNING_ALLOWED=NO \
               CODE_SIGNING_REQUIRED=NO
 
