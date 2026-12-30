@@ -845,3 +845,79 @@ test result: FAILED. 5 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; 
 
 error: test failed, to rerun pass `-p api --test tools_yeast`
 
+--- cost-api deepseek turn 4
+[]
+............................. 174/174
+
+test result: ok. 174 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.23s
+
+
+running 4 tests
+tax_report_rejects_bad_body --- FAILED
+landed_price_tool --- FAILED
+landed_price_rejects_bad_body --- FAILED
+tax_report_tool --- FAILED
+
+failures:
+
+---- tax_report_rejects_bad_body stdout ----
+
+thread 'tax_report_rejects_bad_body' (3546) panicked at crates/api/tests/tools_cost.rs:111:5:
+assertion `left == right` failed: {"code":"module_disabled","request_id":"01a2c91a075677be873e82d80b7980a0","status":403,"title":"Module disabled","type":"/errors/module_disabled"}
+  left: 403
+ right: 422
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- landed_price_tool stdout ----
+
+thread 'landed_price_tool' (3545) panicked at crates/api/tests/tools_cost.rs:31:5:
+assertion `left == right` failed: {"code":"module_disabled","request_id":"01a2c91a075e703bb704597d2e7aac61","status":403,"title":"Module disabled","type":"/errors/module_disabled"}
+  left: 403
+ right: 200
+
+---- landed_price_rejects_bad_body stdout ----
+
+thread 'landed_price_rejects_bad_body' (3544) panicked at crates/api/tests/tools_cost.rs:47:5:
+assertion `left == right` failed: {"code":"module_disabled","request_id":"01a2c91a075a737c9a36d7fdc021f1af","status":403,"title":"Module disabled","type":"/errors/module_disabled"}
+  left: 403
+ right: 422
+
+---- tax_report_tool stdout ----
+
+thread 'tax_report_tool' (3547) panicked at crates/api/tests/tools_cost.rs:85:5:
+assertion `left == right` failed: {"code":"module_disabled","request_id":"01a2c91a075877ac946952518e528364","status":403,"title":"Module disabled","type":"/errors/module_disabled"}
+  left: 403
+ right: 200
+
+
+failures:
+    landed_price_rejects_bad_body
+    landed_price_tool
+    tax_report_rejects_bad_body
+    tax_report_tool
+
+test result: FAILED. 0 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.63s
+
+error: test failed, to rerun pass `-p api --test tools_cost`
+
+--- sensor-api deepseek turn 5
+[]
+error[E0599]: no associated function or constant named `openapi` found for struct `tools_sensor::SensorToolsDoc` in the current scope
+   --> crates/api/src/tools_sensor.rs:29:30
+    |
+ 29 |     openapi: SensorToolsDoc::openapi,
+    |                              ^^^^^^^ associated function or constant not found in `tools_sensor::SensorToolsDoc`
+...
+357 | pub struct SensorToolsDoc;
+    | ------------------------- associated function or constant `openapi` not found for this struct
+    |
+    = help: items from traits can only be used if the trait is in scope
+help: trait `OpenApi` which provides `openapi` is implemented but not in scope; perhaps you want to import it
+    |
+ 13 + use utoipa::OpenApi;
+    |
+
+For more information about this error, try `rustc --explain E0599`.
+error: could not compile `api` (lib) due to 1 previous error
+error: could not compile `api` (lib test) due to 1 previous error
+
