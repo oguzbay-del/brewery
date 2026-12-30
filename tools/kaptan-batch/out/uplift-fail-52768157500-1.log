@@ -1,35 +1,4 @@
- tr/features/team-notifications/index.html: hreflang tr points to the page itself
-FAIL: tr/features/water-mash-yeast/index.html: hreflang tr points to the page itself
-FAIL: tr/get-started/index.html: hreflang tr points to the page itself
-FAIL: tr/homebrewers/index.html: hreflang tr points to the page itself
-FAIL: tr/how-it-works/index.html: hreflang tr points to the page itself
-FAIL: tr/index.html: hreflang tr points to the page itself
-FAIL: tr/legal/index.html: hreflang tr points to the page itself
-FAIL: tr/modules/index.html: hreflang tr points to the page itself
-FAIL: tr/pricing/index.html: hreflang tr points to the page itself
-FAIL: tr/privacy/index.html: hreflang tr points to the page itself
-FAIL: tr/roadmap/index.html: hreflang tr points to the page itself
-FAIL: tr/technical-principles/index.html: hreflang tr points to the page itself
-FAIL: tr/technical-principles/methods/gravity-alcohol-colour/index.html: hreflang tr points to the page itself
-FAIL: tr/technical-principles/methods/hops-bitterness/index.html: hreflang tr points to the page itself
-FAIL: tr/technical-principles/methods/mash-volumes/index.html: hreflang tr points to the page itself
-FAIL: tr/technical-principles/methods/water-mash-ph/index.html: hreflang tr points to the page itself
-FAIL: tr/technical-principles/methods/yeast-carbonation/index.html: hreflang tr points to the page itself
-FAIL: tr/terms/index.html: hreflang tr points to the page itself
-
---- WP-27 candidate 1 turn 9
-["src/pages/early-access.astro: SEARCH text found 0 times: ---\nimport BaseLayout from '../layouts/BaseLayout.astro';\nimport '../styles/early-access.css';\n\nconst endpoint = String(import.meta.env.PUBLIC_EARLY_ACCESS_ENDPOINT ?? '');\n---"]
-eBreadcrumbList: 1 = breadcrumbsModule.buildBreadcrumbList;
-[7m  [0m [91m      ~~~~~~~~~~~~~~~~~~~[0m
-[96msrc/pages/early-access.astro[0m:[93m17[0m:[93m7[0m - [91merror[0m[90m ts(2322): [0mType '(html: string, options: { language: SiteLanguage; hasPair: boolean; }) => string' is not assignable to type '1'.
-
-[7m17[0m const probeHead: 1 = headMetadataModule.localizeHeadMetadata;
-[7m  [0m [91m      ~~~~~~~~~[0m
-[96msrc/pages/early-access.astro[0m:[93m16[0m:[93m7[0m - [91merror[0m[90m ts(2322): [0mType '(_props: Record<string, any>) => any' is not assignable to type '1'.
-
-[7m16[0m const probeBreadcrumbs: 1 = Breadcrumbs;
-[7m  [0m [91m      ~~~~~~~~~~~~~~~~[0m
-[96msrc/pages/early-access.astro[0m:[93m15[0m:[93m7[0m - [91merror[0m[90m ts(2322): [0mType '(_props: Props) => any' is not assignable to type '1'.
+15[0m:[93m7[0m - [91merror[0m[90m ts(2322): [0mType '(_props: Props) => any' is not assignable to type '1'.
 
 [7m15[0m const probeFooter: 1 = SiteFooter;
 [7m  [0m [91m      ~~~~~~~~~~~[0m
@@ -3533,6 +3502,52 @@ FAIL: product directory copy establishes Business-first hierarchy and separate H
 15:16:19 [build] ✓ Completed in 920ms.
 15:16:19 [build] 92 page(s) built in 981ms
 15:16:19 [build] Complete!
+Static site validation: 25146 checks passed, 1 failures.
+FAIL: product directory copy establishes Business-first hierarchy and separate Homebrewers path
+
+--- WP-15 candidate 1 turn 9
+['src/components/FeaturesHub.astro: EDIT block without SEARCH/REPLACE', 'src/styles/features-hub.css: EDIT block without SEARCH/REPLACE', 'src/styles/features-hub.css: EDIT block without SEARCH/REPLACE', 'src/styles/features-hub.css: SEARCH text found 0 times:   .fh-link:focus-visible,\n.fh-card-link:focus-visible,\n.fh-card h3 a:focus-visible,\n.fh-audience-item h3 a:focus-visible {']
+15:17:38 [types] Generated 49ms
+15:17:38 [check] Getting diagnostics for Astro files in /site...
+[96msrc/components/FeaturesHub.astro[0m:[93m379[0m:[93m48[0m - [91merror[0m[90m ts(2551): [0mProperty 'audienceTitle' does not exist on type 'HubCopy'. Did you mean 'audienceText'?
+
+[7m379[0m         <h2 id="features-audience-title">{copy.audienceTitle}</h2>
+[7m   [0m [91m                                               ~~~~~~~~~~~~~[0m
+
+Result (159 files): 
+- 1 error
+- 0 warnings
+- 0 hints
+
+
+--- WP-15 candidate 0 turn 8
+[]
+/index.html (+2ms) 
+15:18:05   ├─ /tr/how-it-works/homebrewers/index.html (+2ms) 
+15:18:05   ├─ /tr/how-it-works/index.html (+2ms) 
+15:18:05   ├─ /tr/legal/index.html (+2ms) 
+15:18:05   ├─ /tr/modules/index.html (+6ms) 
+15:18:05   ├─ /tr/pricing/index.html (+3ms) 
+15:18:05   ├─ /tr/privacy/index.html (+2ms) 
+15:18:05   ├─ /tr/product/recipes-and-process/index.html (+2ms) 
+15:18:05   ├─ /tr/product/brewing-and-fermentation/index.html (+2ms) 
+15:18:05   ├─ /tr/product/brewery-operations/index.html (+2ms) 
+15:18:05   ├─ /tr/product/platform-and-data/index.html (+2ms) 
+15:18:05   ├─ /tr/styleguide/index.html (+5ms) 
+15:18:05   ├─ /tr/technical-principles/methods/gravity-alcohol-colour/index.html (+2ms) 
+15:18:05   ├─ /tr/technical-principles/methods/hops-bitterness/index.html (+1ms) 
+15:18:05   ├─ /tr/technical-principles/methods/water-mash-ph/index.html (+1ms) 
+15:18:05   ├─ /tr/technical-principles/methods/yeast-carbonation/index.html (+1ms) 
+15:18:05   ├─ /tr/technical-principles/methods/mash-volumes/index.html (+1ms) 
+15:18:05   ├─ /tr/technical-principles/index.html (+3ms) 
+15:18:05   ├─ /tr/terms/index.html (+2ms) 
+15:18:05   ├─ /tr/index.html (+4ms) 
+15:18:05   ├─ /index.html (+3ms) 
+15:18:05 ✓ Completed in 272ms.
+
+15:18:05 [build] ✓ Completed in 936ms.
+15:18:05 [build] 92 page(s) built in 991ms
+15:18:05 [build] Complete!
 Static site validation: 25146 checks passed, 1 failures.
 FAIL: product directory copy establishes Business-first hierarchy and separate Homebrewers path
 
