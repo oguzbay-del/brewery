@@ -1,0 +1,143 @@
+---
+/**
+ * WP-12 category landing page body.
+ *
+ * Shared by the English and Turkish pages. The category title, summary and URL
+ * come from `./categories.ts`. Feature cards and module links read the existing
+ * catalogue data, so this component adds no new claim.
+ */
+import Breadcrumbs from "./Breadcrumbs.astro";
+import PagePhoto from "./PagePhoto.astro";
+import Card from "./ui/Card.astro";
+import SectionHeader from "./ui/SectionHeader.astro";
+import CtaBand from "./ui/CtaBand.astro";
+import Icon from "./ui/Icon.astro";
+import { categoryById, withCategories } from "../data/categories";
+import type { FeatureCategoryId } from "../data/categories";
+import { features } from "../data/features";
+import { featuresTr } from "../data/features.tr";
+import type { FeatureModule } from "../data/features";
+import { featureIcon, moduleIcon } from "../data/icons";
+import { categoryPageCopy, moduleLabels } from "../data/categoryPages";
+import type { BreadcrumbItem } from "../data/breadcrumbs";
+
+interface Props {
+  lang: "en" | "tr";
+  categoryId: FeatureCategoryId;
+  breadcrumbItems: readonly BreadcrumbItem[];
+}
+
+const { lang, categoryId, breadcrumbItems } = Astro.props;
+const base = import.meta.env.BASE_URL;
+const category = categoryById(categoryId);
+const copy = categoryPageCopy[lang][categoryId];
+const featureList = lang === "tr" ? featuresTr : features;
+const categoryFeatures = withCategories(featureList).filter(
+  (feature) => feature.category === categoryId,
+);
+const moduleIds: FeatureModule[] = [];
+for (const feature of categoryFeatures) {
+  for (const id of feature.modules) {
+    if (!moduleIds.includes(id)) moduleIds.push(id);
+  }
+}
+const langPrefix = lang === "tr" ? "tr/" : "";
+const featuresPath = `${base}${langPrefix}features/`;
+const modulesPath = `${base}${langPrefix}modules/`;
+const ctaPrimaryHref = `${base}${langPrefix}${copy.cta.primaryPath}`;
+const ctaSecondaryHref = `${base}${langPrefix}${copy.cta.secondaryPath}`;
+---
+{lang === "tr" ? (
+  <Breadcrumbs lang="tr" items={[...breadcrumbItems]} />
+) : (
+  <Breadcrumbs items={[...breadcrumbItems]} />
+)}
+
+<header class="category-hero" aria-labelledby="category-hero-title">
+  <div class="category-hero__media">
+    <PagePhoto name={copy.heroPhoto} lang={lang} eager />
+  </div>
+  <div class="category-hero__overlay" aria-hidden="true"></div>
+  <div class="container category-hero__inner">
+    <p class="category-hero__eyebrow">{copy.eyebrow}</p>
+    <h1 class="category-hero__title" id="category-hero-title">{category.title[lang]}</h1>
+    <p class="category-hero__question">{copy.question}</p>
+    <p class="category-hero__summary">{category.summary[lang]}</p>
+    <a class="category-hero__cta" href="#category-features">{copy.heroCtaLabel}</a>
+  </div>
+</header>
+
+<section class="section" id="category-features" aria-labelledby="category-features-title">
+  <div class="container">
+    <SectionHeader
+      eyebrow={copy.featuresEyebrow}
+      heading={copy.featuresHeading}
+      lead={copy.featuresLead}
+      id="category-features-title"
+    />
+    <div class="category-feature-grid">
+      {categoryFeatures.map((feature) => (
+        <Card
+          variant="feature"
+          icon={featureIcon(feature.slug)}
+          title={feature.title}
+          text={feature.summary}
+          href={`${featuresPath}${feature.slug}/`}
+          linkLabel={copy.featureLinkLabel}
+          class="category-feature-card"
+        />
+      ))}
+    </div>
+  </div>
+</section>
+
+<section class="section section--band" aria-labelledby="category-diagram-title">
+  <div class="container category-diagram">
+    <div class="category-diagram__copy">
+      <p class="category-eyebrow">{copy.diagramEyebrow}</p>
+      <h2 id="category-diagram-title">{copy.diagramTitle}</h2>
+      <p>{copy.diagramLead}</p>
+    </div>
+    <figure class="category-diagram__figure">
+      <img
+        src={`${base}images/diagrams/${copy.diagram.file}`}
+        alt={copy.diagram.alt}
+        loading="lazy"
+        decoding="async"
+      />
+      <figcaption>{copy.diagram.caption}</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="section" aria-labelledby="category-modules-title">
+  <div class="container">
+    <SectionHeader
+      eyebrow={copy.modulesEyebrow}
+      heading={copy.modulesHeading}
+      lead={copy.modulesLead}
+      id="category-modules-title"
+    />
+    <ul class="category-module-list">
+      {moduleIds.map((id) => (
+        <li>
+          <a class="category-module" href={`${modulesPath}#${id}`}>
+            <span class="category-module__icon">
+              <Icon name={moduleIcon(id)} size={20} />
+            </span>
+            <span>{moduleLabels[lang][id]}</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </div>
+</section>
+
+<section class="section section--tight">
+  <div class="container">
+    <CtaBand eyebrow={copy.cta.eyebrow} title={copy.cta.title} lead={copy.cta.lead}>
+      <a class="category-cta__primary" href={ctaPrimaryHref}>{copy.cta.primaryLabel}</a>
+      <a class="category-cta__secondary" href={ctaSecondaryHref}>{copy.cta.secondaryLabel}</a>
+    </CtaBand>
+  </div>
+</section>

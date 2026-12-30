@@ -1,0 +1,60 @@
+---
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+import CategoryLanding from "../../../components/CategoryLanding.astro";
+import "../../../styles/global.css";
+import "../../../styles/stitch-layout.css";
+import "../../../styles/category-page.css";
+import { buildBreadcrumbList } from "../../../data/breadcrumbs";
+import { categoryById, featureCategories } from "../../../data/categories";
+import type { FeatureCategoryId } from "../../../data/categories";
+
+export function getStaticPaths() {
+  return featureCategories.map((category) => ({
+    params: { slug: category.path },
+    props: { categoryId: category.id },
+  }));
+}
+
+interface Props {
+  categoryId: FeatureCategoryId;
+}
+
+const { categoryId } = Astro.props;
+const base = import.meta.env.BASE_URL;
+const category = categoryById(categoryId);
+const canonicalUrl = new URL(`${base}tr/product/${category.path}/`, import.meta.env.SITE).href;
+const description = `${category.title.tr} — GRISTORA. ${category.summary.tr}`;
+const structuredData = {
+  "@context": "https://schema.org",
+  "@type": "CollectionPage",
+  name: `${category.title.tr} — GRISTORA`,
+  description,
+  url: canonicalUrl,
+  inLanguage: "tr",
+  isPartOf: {
+    "@type": "WebSite",
+    name: "GRISTORA",
+    url: new URL(`${base}tr/`, import.meta.env.SITE).href,
+  },
+};
+const breadcrumbItems = [
+  { name: "Ana sayfa", url: new URL(`${base}tr/`, import.meta.env.SITE).href },
+  { name: "Ürün", url: new URL(`${base}tr/features/`, import.meta.env.SITE).href },
+  { name: category.title.tr, url: canonicalUrl },
+];
+const breadcrumbData = buildBreadcrumbList(breadcrumbItems);
+---
+<BaseLayout
+  language="tr"
+  title={`${category.title.tr} — GRISTORA`}
+  description={description}
+  canonicalUrl={canonicalUrl}
+  mainClass="category-page"
+  headerCurrent="product"
+  skipLinkText="Ana içeriğe geç"
+  structuredData={[structuredData, breadcrumbData]}
+  footerBackText="Tüm özellikler ↑"
+  footerBackHref={`${base}tr/features/`}
+>
+  <CategoryLanding lang="tr" categoryId={categoryId} breadcrumbItems={breadcrumbItems} />
+</BaseLayout>

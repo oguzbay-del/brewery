@@ -1,0 +1,54 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import CategoryLanding from "../../components/CategoryLanding.astro";
+import "../../styles/global.css";
+import "../../styles/stitch-layout.css";
+import "../../styles/category-page.css";
+import { buildBreadcrumbList } from "../../data/breadcrumbs";
+import { categoryById, featureCategories } from "../../data/categories";
+import type { FeatureCategoryId } from "../../data/categories";
+
+export function getStaticPaths() {
+  return featureCategories.map((category) => ({
+    params: { slug: category.path },
+    props: { categoryId: category.id },
+  }));
+}
+
+interface Props {
+  categoryId: FeatureCategoryId;
+}
+
+const { categoryId } = Astro.props;
+const base = import.meta.env.BASE_URL;
+const category = categoryById(categoryId);
+const canonicalUrl = new URL(`${base}product/${category.path}/`, import.meta.env.SITE).href;
+const description = `${category.title.en} — GRISTORA. ${category.summary.en}`;
+const structuredData = {
+  "@context": "https://schema.org",
+  "@type": "CollectionPage",
+  name: `${category.title.en} — GRISTORA`,
+  description,
+  url: canonicalUrl,
+  inLanguage: "en",
+  isPartOf: { "@type": "WebSite", name: "GRISTORA", url: new URL(base, import.meta.env.SITE).href },
+};
+const breadcrumbItems = [
+  { name: "Home", url: new URL(base, import.meta.env.SITE).href },
+  { name: "Product", url: new URL(`${base}features/`, import.meta.env.SITE).href },
+  { name: category.title.en, url: canonicalUrl },
+];
+const breadcrumbData = buildBreadcrumbList(breadcrumbItems);
+---
+<BaseLayout
+  title={`${category.title.en} — GRISTORA`}
+  description={description}
+  canonicalUrl={canonicalUrl}
+  mainClass="category-page"
+  headerCurrent="product"
+  structuredData={[structuredData, breadcrumbData]}
+  footerBackText="All features ↑"
+  footerBackHref={`${base}features/`}
+>
+  <CategoryLanding lang="en" categoryId={categoryId} breadcrumbItems={breadcrumbItems} />
+</BaseLayout>

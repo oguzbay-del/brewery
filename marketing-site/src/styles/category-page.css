@@ -1,0 +1,324 @@
+/*
+ * WP-12 category landing pages.
+ *
+ * Tokens only: no literal colour value appears in this file.
+ * Rhythm classes (.section, .section--tight, .section--band) and .container are
+ * declared under .category-page so this page never depends on a global utility
+ * that may not be merged yet.
+ */
+
+.category-page .container {
+  inline-size: 100%;
+  max-inline-size: var(--container);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+.category-page .section {
+  padding-block: var(--section-y);
+}
+
+.category-page .section--tight {
+  padding-block: var(--section-y-tight);
+}
+
+.category-page .section--band {
+  background: var(--stone-1);
+}
+
+/* 1. Hero: photo with a contrast overlay, text anchored to the bottom. */
+
+.category-hero {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  color: var(--stone-0);
+}
+
+.category-hero__media,
+.category-hero__overlay,
+.category-hero__inner {
+  grid-area: 1 / 1;
+}
+
+.category-hero__media {
+  position: relative;
+  min-block-size: clamp(24rem, 46vw, 34rem);
+}
+
+.category-hero__media .page-photo {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  border-radius: 0;
+}
+
+.category-hero__media .page-photo picture {
+  display: block;
+  block-size: 100%;
+}
+
+.category-hero__media img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+.category-hero__overlay {
+  background: var(--overlay-hero-narrow);
+  pointer-events: none;
+}
+
+.category-hero__inner {
+  position: relative;
+  align-self: end;
+  display: flex;
+  flex-direction: column;
+  gap: var(--stack-s);
+  padding-block: var(--stack-l) var(--stack-xl);
+}
+
+.category-hero__eyebrow {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: var(--fs-eyebrow);
+  line-height: var(--lh-eyebrow);
+  font-weight: 650;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--amber-500);
+}
+
+.category-hero__title {
+  margin: 0;
+  max-inline-size: 18ch;
+  font-family: var(--font-display);
+  font-size: var(--fs-h1);
+  line-height: 1.05;
+  letter-spacing: -.03em;
+  font-weight: 650;
+  text-wrap: balance;
+  color: var(--stone-0);
+}
+
+.category-hero__question {
+  margin: 0;
+  max-inline-size: var(--measure-lead);
+  font-size: var(--fs-lead);
+  line-height: var(--lh-lead);
+  text-wrap: pretty;
+  color: var(--stone-0);
+}
+
+.category-hero__summary {
+  margin: 0;
+  max-inline-size: var(--measure-body);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  text-wrap: pretty;
+  color: var(--sx-on-dark-muted);
+}
+
+.category-hero__cta {
+  align-self: start;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 44px;
+  margin-block-start: var(--stack-s);
+  padding-inline: var(--stack-m);
+  border-radius: var(--radius-pill);
+  background: var(--amber-500);
+  color: var(--forest-900);
+  font-family: var(--font-body);
+  font-size: var(--fs-body);
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color var(--dur-1) var(--ease-out);
+}
+
+.category-hero__cta:hover {
+  background: var(--amber-600);
+}
+
+.category-hero__cta:focus-visible {
+  outline: 3px solid var(--focus-ring-on-dark);
+  outline-offset: 2px;
+}
+
+/* 2. Feature card grid. */
+
+.category-feature-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--stack-m);
+  margin-block-start: var(--stack-l);
+}
+
+.category-feature-card {
+  block-size: 100%;
+}
+
+@media (max-width: 960px) {
+  .category-feature-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .category-feature-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* 3. Category diagram band. */
+
+.category-diagram {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--stack-l);
+  align-items: center;
+}
+
+@media (min-width: 900px) {
+  .category-diagram {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    gap: var(--stack-xl);
+  }
+}
+
+.category-diagram__copy {
+  min-inline-size: 0;
+}
+
+.category-diagram__copy p {
+  max-inline-size: var(--measure-body);
+  text-wrap: pretty;
+}
+
+.category-diagram__figure {
+  margin: 0;
+  min-inline-size: 0;
+  padding: var(--stack-m);
+  border: 1px solid var(--stone-2);
+  border-radius: var(--radius-panel);
+  background: var(--white);
+  box-shadow: var(--shadow-1);
+}
+
+.category-diagram__figure img {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+}
+
+.category-diagram__figure figcaption {
+  margin-block-start: var(--stack-s);
+  font-size: var(--fs-small);
+  line-height: 1.5;
+  color: var(--slate-600);
+}
+
+/* 4. Module links. */
+
+.category-module-list {
+  list-style: none;
+  margin: var(--stack-l) 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--stack-s);
+}
+
+.category-module {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--stack-xs);
+  min-block-size: 44px;
+  padding-inline: var(--stack-m);
+  padding-block: var(--stack-xs);
+  border: 1px solid var(--stone-2);
+  border-radius: var(--radius-pill);
+  background: var(--white);
+  color: var(--forest-900);
+  font-size: var(--fs-small);
+  font-weight: 600;
+  text-decoration: none;
+  transition: border-color var(--dur-1) var(--ease-out), box-shadow var(--dur-1) var(--ease-out);
+}
+
+.category-module:hover {
+  border-color: var(--stone-3);
+  box-shadow: var(--shadow-1);
+}
+
+.category-module:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.category-module__icon {
+  display: inline-flex;
+  align-items: center;
+  color: var(--amber-text);
+}
+
+/* 5. Closing CTA actions on the dark band. */
+
+.category-cta__primary,
+.category-cta__secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 44px;
+  padding-inline: var(--stack-m);
+  border-radius: var(--radius-pill);
+  font-family: var(--font-body);
+  font-size: var(--fs-body);
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color var(--dur-1) var(--ease-out);
+}
+
+.category-cta__primary {
+  background: var(--amber-500);
+  color: var(--forest-900);
+  border: 1px solid var(--amber-500);
+}
+
+.category-cta__primary:hover {
+  background: var(--amber-600);
+  border-color: var(--amber-600);
+}
+
+.category-cta__secondary {
+  background: transparent;
+  color: var(--stone-0);
+  border: 1px solid var(--amber-500);
+}
+
+.category-cta__secondary:hover {
+  background: var(--amber-wash-on-dark-hover);
+}
+
+.category-cta__primary:focus-visible,
+.category-cta__secondary:focus-visible {
+  outline: 3px solid var(--focus-ring-on-dark);
+  outline-offset: 2px;
+}
+
+/* 6. High-contrast and forced-colors fallbacks. */
+
+@media (forced-colors: active) {
+  .category-module,
+  .category-diagram__figure,
+  .category-cta__secondary {
+    border-color: CanvasText;
+  }
+
+  .category-hero__overlay {
+    background: none;
+  }
+}

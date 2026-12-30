@@ -1,40 +1,41 @@
 import type { APIRoute } from "astro";
-import { features } from "../data/features";
-import { featuresTr } from "../data/features.tr";
-import { methodFamilies } from "../data/methods";
-import { methodFamiliesTr } from "../data/methods.tr";
+import { languageAlternatePairs } from "../data/languageAlternates";
 
-const routes = [
-  "",
-  "homebrewers/",
-  "breweries/",
-  "how-it-works/",
-  "technical-principles/",
-  ...methodFamilies.map((family) => `technical-principles/methods/${family.slug}/`),
-  "faq/",
-  "pricing/",
-  "get-started/",
-  "compare/",
-  "modules/",
-  "features/",
-  "contact/",
-  "legal/",
-  "privacy/",
-  "terms/",
-  ...features.map((feature) => `features/${feature.slug}/`),
-];
-const turkishRoutes = ["tr/", "tr/homebrewers/", "tr/breweries/", "tr/how-it-works/", "tr/technical-principles/", ...methodFamiliesTr.map((family) => "tr/technical-principles/methods/" + family.slug + "/"), "tr/faq/", "tr/pricing/", "tr/get-started/", "tr/compare/", "tr/modules/", "tr/features/", "tr/contact/", "tr/legal/", "tr/privacy/", "tr/terms/", ...featuresTr.map((feature) => "tr/features/" + feature.slug + "/")];
+/** Pages that are built but stay out of the sitemap. */
+const EXCLUDED = new Set<string>(["styleguide/"]);
 
-export const GET: APIRoute = ({ site }) => {
-  const origin = new URL(import.meta.env.BASE_URL, site ?? new URL("https://oguzbay-del.github.io"));
-  const isCanonicalProduction = origin.hostname === "gristora.com";
-  const publishedRoutes = isCanonicalProduction ? [...routes, ...turkishRoutes] : routes;
-  const urls = publishedRoutes
-    .map((route) => `  <url><loc>${new URL(route, origin).href}</loc></url>`)
-    .join("\n");
+/**
+ * One sitemap entry for one route path.
+ */
+function entryFor(path: string, base: string, site: string): string {
+  const loc = new URL(`${base}${path}`, site).href;
+  return `  <url><loc>${loc}</loc></url>`;
+}
 
-  return new Response(
-    `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`,
-    { headers: { "Content-Type": "application/xml; charset=utf-8" } },
-  );
+export const GET: APIRoute = () => {
+  const site = import.meta.env.SITE;
+  const base = import.meta.env.BASE_URL;
+
+  const paths: string[] = [];
+  for (const pair of languageAlternatePairs) {
+    if (EXCLUDED.has(pair.en)) continue;
+    for (const path of [pair.en, pair.tr]) {
+      if (!paths.includes(path)) paths.push(path);
+    }
+  }
+  paths.sort();
+
+  const entries = paths.map((path) => entryFor(path, base, site));
+
+  const body = [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+    ...entries,
+    "</urlset>",
+    "",
+  ].join("\n");
+
+  return new Response(body, {
+    headers: { "Content-Type": "application/xml; charset=utf-8" },
+  });
 };
