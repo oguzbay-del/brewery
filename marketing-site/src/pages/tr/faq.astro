@@ -1,79 +1,46 @@
 ---
-import PagePhoto from "../../components/PagePhoto.astro";
+// Turkish FAQ (WP-24). Same structure and the same group ids as the English page.
+// The copy lives in src/data/faq.tr.ts, and the FAQPage structured data comes from the same
+// groups, so the schema question count matches the visible items.
 import BaseLayout from "../../layouts/BaseLayout.astro";
-import "../../styles/global.css";
 import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import PagePhoto from "../../components/PagePhoto.astro";
+import Callout from "../../components/ui/Callout.astro";
+import Icon from "../../components/ui/Icon.astro";
 import { buildBreadcrumbList } from "../../data/breadcrumbs";
+import { faqGroupsTr, faqStructuredData } from "../../data/faq.tr";
+
+import "../../styles/global.css";
 import "../../styles/audience-pages.css";
 import "../../styles/learning-pages.css";
 import "../../styles/stitch-layout.css";
+import "../../styles/support-pages.css";
 
 const base = import.meta.env.BASE_URL;
+const homeUrl = new URL(`${base}tr/`, import.meta.env.SITE).href;
 const canonicalUrl = new URL(`${base}tr/faq/`, import.meta.env.SITE).href;
-const groups = [
-  {
-    title: "Başlangıç",
-    items: [
-      { q: "GRISTORA hangi aşamada?", a: "GRISTORA geliştirme aşamasındadır. Bu sitede planlanan özellikleri keşfedebilir ve bira iş akışlarının örneklerini görebilirsiniz." },
-      { q: "Bira üreticisi ve ev biracılığı planları nasıl farklıdır?", a: "Profesyonel bira üreticileri birincil ticari kitledir. Planlanan çalışma alanları üretim çizelgelerini, kalite kontrollerini ve parti kayıtlarını bir araya getirir. Ev biracıları, tek bir biracının reçeteler oluşturabildiği, bir demleme gününü kaydedebildiği ve sonuçları gözden geçirebildiği ayrı bir ikincil kitledir." },
-      { q: "Plan önizlemesinde ne yapabilirim?", a: "Bira yapım şeklinizi, kullanıcı sayısını ve bir faturalama süresini seçerek plan özetinizi görebilirsiniz. Bu seçimler bir hesap oluşturmaz, bir deneme başlatmaz veya bir ödeme almaz." },
-    ],
-  },
-  {
-    title: "Ürün kapsamı",
-    items: [
-      { q: "GRISTORA bir bira üreticisi ERP'sinin yerini alır mı?", a: "Hayır. GRISTORA, bira üretimiyle ilgili reçete, parti ve üretim bilgisine odaklanır. Genel amaçlı bir ERP değildir." },
-      { q: "Satış, sipariş, dağıtım veya fıçı takibini yönetir mi?", a: "Hayır. Satış, müşteri siparişleri, dağıtım ve sevkiyat, müşterideki fıçının takibi ve fıçı depozitosu, CRM ve muhasebe belirtilen ürün kapsamının dışındadır." },
-    ],
-  },
-  {
-    title: "Teknik sorular",
-    items: [
-      { q: "GRISTORA API, webhook ve cihaz entegrasyonları sunar mı?", a: "Bu yetenekler ürün yol haritasındadır; şu anda kullanılabilir entegrasyonlar değildir. İşletme modu için açık bir API ve üretim verisi webhook'ları planlanmıştır. Ev biracıları için yol haritası, Tilt, iSpindel ve RAPT cihazlarından salt okunur fermantasyon verisi ile uyumlu köprüler aracılığıyla webhook girişini içerir. Şu anda açık bir API, webhook veya cihaz entegrasyonu mevcut değildir." },
-      { q: "Yöntemler ve birimler hakkında nerede okuyabilirim?", a: "Teknik İlkeler sayfası, yöntemler, birimler, ölçümler ve doğrulama yaklaşımını açıklar." },
-    ],
-  },
-  {
-    title: "Kendi yapay zekâ ajanınız",
-    items: [
-      { q: "GRISTORA'nın kendi yapay zekâsı var mı?", a: "Hayır. İkinci sürümde MCP destekleyen kendi asistanınızı bağlayabilecek ve sağlayıcınıza kendiniz ödeme yapacaksınız." },
-      { q: "Ajan reçetememi bozar mı?", a: "Yayımlanmış bir reçeteyi değiştiremez veya bir şeyi silemez. Yazma izni verirseniz, taslak ekleyip düzenleyebilir, ölçüm ekleyebilir ve alışveriş listesi satırları ekleyip düzenleyebilir." },
-      { q: "Verilerim nereye gidiyor?", a: "Ajanın okuduğu kayıtlar kendi yapay zekâ sağlayıcınıza gider ve sağlayıcının koşulları orada geçerli olur. Bağlantıyı istediğiniz zaman kaldırabilirsiniz. Kaldırmak, zaten okunmuş verileri geri almaz." },
-    ],
-  },
-  {
-    title: "Ticari bilgi",
-    items: [
-      { q: "GRISTORA ne kadar tutuyor? Ücretsiz plan veya deneme var mı?", a: "Fiyatlandırma sayfası, tek kullanıcılı Ev planı ve yirmiye kadar beşerli gruplar halinde İşletme koltuklarıyla ayrı Ev Biracısı ve Profesyonel Bira Üreticisi plan yapılarını açıklar. Önerilen deneme koşulları Ev için üç ay, Bira Üreticisi için bir aydır; ancak bu önizlemede hiçbir deneme aktif değildir. Önerilen faturalama indirimleri yalnızca karşılaştırma için gösterilir; nihai ticari koşullar ve parasal fiyatlar onaylanmamıştır. Bir hesap oluşturmadan veya ödeme yapmadan bir plan yapılandırabilirsiniz." },
-    ],
-  },
-] as const;
-const structuredData = {
-  "@context": "https://schema.org",
-  "@type": "FAQPage",
+const description =
+  "Profesyonel bira üreticileri için GRISTORA'nın bira yazılımı kapsamı ve ev biracıları yolu hakkında yanıtlar.";
+
+const structuredData = faqStructuredData({
+  groups: faqGroupsTr,
   name: "Sık Sorulan Sorular — GRISTORA",
-  description: "Profesyonel bira üreticileri için GRISTORA'nın bira yazılımı kapsamı ve ev biracıları yolu hakkında yanıtlar.",
+  description,
   url: canonicalUrl,
-  inLanguage: "tr",
-  isPartOf: { "@type": "WebSite", name: "GRISTORA", url: new URL(`${base}tr/`, import.meta.env.SITE).href },
-  mainEntity: groups.flatMap((group) =>
-    group.items.map((item) => ({
-      "@type": "Question",
-      name: item.q,
-      acceptedAnswer: {
-        "@type": "Answer",
-        text: item.a,
-      },
-    }))
-  ),
-};
-const breadcrumbItems = [{ name: "Ana sayfa", url: new URL(`${base}tr/`, import.meta.env.SITE).href }, { name: "SSS", url: canonicalUrl }];
+  siteUrl: homeUrl,
+  language: "tr",
+});
+
+const breadcrumbItems = [
+  { name: "Ana sayfa", url: homeUrl },
+  { name: "SSS", url: canonicalUrl },
+];
 const breadcrumbData = buildBreadcrumbList(breadcrumbItems);
 ---
 <BaseLayout
   language="tr"
   title="Bira Üretim Ekipleri İçin GRISTORA SSS | Ürün Kapsamı"
-  description="Profesyonel bira üreticileri için GRISTORA'nın bira yazılımı kapsamı ve ev biracıları yolu hakkında yanıtlar."
+  description={description}
   ogDescription="Ürün, bira kapsamı ve teknik yaklaşım konusunda profesyonel bira üreticileri için net yanıtlar."
   canonicalUrl={canonicalUrl}
   mainClass="faq-page"
@@ -81,36 +48,54 @@ const breadcrumbData = buildBreadcrumbList(breadcrumbItems);
   skipLinkText="Ana içeriğe geç"
   structuredData={[structuredData, breadcrumbData]}
 >
-      <Breadcrumbs lang="tr" items={breadcrumbItems} />
-      <section class="shell explain-page-hero">
-        <p class="eyebrow"><span class="eyebrow-line"></span> ÜRÜN · KAPSAM · TEKNİK YAKLAŞIM</p>
-        <h1>Sık sorulan sorular <em>GRISTORA hakkında</em></h1>
-        <p>Profesyonel bira üreticileri GRISTORA'nın birincil kitlesidir. Ev biracılarının ayrı bir ikincil yolu vardır.</p>
-      </section>
-      <section class="shell faq-group" aria-labelledby="first-questions">
-        <h2 id="first-questions">{groups[0].title}</h2>
+  <Breadcrumbs lang="tr" items={breadcrumbItems} />
+
+  <section class="shell explain-page-hero">
+    <p class="eyebrow"><span class="eyebrow-line"></span> ÜRÜN · KAPSAM · TEKNİK YAKLAŞIM</p>
+    <h1>Sık sorulan sorular <em>GRISTORA hakkında</em></h1>
+    <p class="faq-lead">Profesyonel bira üreticileri GRISTORA'nın birincil kitlesidir. Ev biracılarının ayrı bir ikincil yolu vardır.</p>
+  </section>
+
+  <nav class="shell faq-jump" aria-labelledby="faq-jump-title">
+    <p class="faq-jump__title" id="faq-jump-title">Bu sayfada</p>
+    <ul class="faq-jump__list">
+      {faqGroupsTr.map((group) => (
+        <li>
+          <a class="faq-jump__link" href={`#${group.id}`}>{group.title}</a>
+        </li>
+      ))}
+    </ul>
+  </nav>
+
+  <section class="shell faq-groups">
+    {faqGroupsTr.map((group) => (
+      <section class="faq-group" id={group.id} aria-labelledby={`${group.id}-title`}>
+        <h2 class="faq-group__title" id={`${group.id}-title`}>{group.title}</h2>
         <div class="audience-faq-list">
-          {groups[0].items.map((item) => (
+          {group.items.map((item) => (
             <details class="audience-faq-item">
-              <summary>{item.q}</summary>
-              <p>{item.a}</p>
+              <summary>
+                <span class="faq-question">{item.question}</span>
+                <span class="faq-chevron"><Icon name="chevron-down" /></span>
+              </summary>
+              <div class="faq-answer">
+                <p>{item.answer}</p>
+              </div>
             </details>
           ))}
         </div>
       </section>
-      <div class="page-photo-band"><PagePhoto name="faq-hero" lang="tr" eager /></div>
-      <section class="faq-directory section-pad">
-        <div class="shell faq-directory-layout">
+    ))}
+  </section>
 
-          <div class="faq-groups">
-            {groups.slice(1).map((group, index) => (
-              <section class="faq-group">
-                <p class="eyebrow">{String(index + 2).padStart(2, "0")} · {group.title.toUpperCase()}</p>
-                <div class="audience-faq-list">{group.items.map((item) => <details class="audience-faq-item"><summary>{item.q}</summary><p>{item.a}</p></details>)}</div>
-              </section>
-            ))}
-          </div>
-          <aside class="faq-directory-aside"><p class="eyebrow"><span class="eyebrow-line"></span> HIZLI BAĞLAM</p><h2>Yöntemler ve birimler, <em>sadece açıklanmış.</em></h2><p>Teknik İlkeler, GRISTORA'nın yöntemleri, birimleri ve ölçümleri nasıl ele aldığını açıklar.</p><a class="text-link" href={`${base}tr/technical-principles/`}>Teknik ilkeleri okuyun <span aria-hidden="true">→</span></a></aside>
-        </div>
-      </section>
+  <div class="page-photo-band"><PagePhoto name="faq-hero" lang="tr" /></div>
+
+  <section class="shell faq-context" aria-labelledby="faq-context-title">
+    <Callout variant="note" title="Yöntemler, birimler ve ölçümler" id="faq-context-title">
+      <p class="gr-callout__body">
+        Teknik İlkeler sayfası, yöntemler, birimler, ölçümler ve doğrulama yaklaşımını açıklar.{" "}
+        <a href={`${base}tr/technical-principles/`}>Teknik ilkeleri okuyun</a>
+      </p>
+    </Callout>
+  </section>
 </BaseLayout>

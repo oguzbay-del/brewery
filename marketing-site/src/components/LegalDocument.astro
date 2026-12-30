@@ -1,6 +1,9 @@
 ---
 // Shared page for the app privacy policy and the app terms (EN and TR).
 // The text lives in src/data/legal/*.md. The website has its own notice on /legal/.
+//
+// WP-24: the page reads in the narrow column (--container-narrow), the intro line uses the
+// shared lead style, and the reading rhythm comes from src/styles/site-info.css.
 import FontPreload from "./FontPreload.astro";
 import SiteHeader from "./SiteHeader.astro";
 import SiteFooter from "./SiteFooter.astro";
@@ -10,6 +13,7 @@ import "../styles/global.css";
 import "../styles/learning-pages.css";
 import "../styles/stitch-layout.css";
 import "../styles/site-info.css";
+import "../styles/support-pages.css";
 
 interface Props {
   lang: "en" | "tr";
@@ -73,13 +77,13 @@ const breadcrumbData = buildBreadcrumbList(breadcrumbItems);
     <SiteHeader lang={lang} />
     <main id="main-content" class="site-info-page">
       <Breadcrumbs lang={lang} items={breadcrumbItems} />
-      <section class="shell explain-page-hero">
+      <section class="shell shell--narrow explain-page-hero">
         <p class="eyebrow"><span class="eyebrow-line"></span> {eyebrow}</p>
         <h1>{heading}</h1>
-        <p>{intro}</p>
+        <p class="site-info-lead">{intro}</p>
       </section>
       <section class="site-info-body section-pad">
-        <div class="shell">
+        <div class="shell shell--narrow">
           <div class="site-info-sections legal-document">
             <slot />
           </div>

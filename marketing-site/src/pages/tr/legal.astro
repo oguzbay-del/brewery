@@ -1,16 +1,23 @@
 ---
+// Turkish legal notice and privacy page for the website (WP-24).
+// Same narrow column and the same rhythm as the English page.
 import BaseLayout from "../../layouts/BaseLayout.astro";
-import "../../styles/global.css";
 import Breadcrumbs from "../../components/Breadcrumbs.astro";
 import { buildBreadcrumbList } from "../../data/breadcrumbs";
+
+import "../../styles/global.css";
 import "../../styles/learning-pages.css";
 import "../../styles/stitch-layout.css";
 import "../../styles/site-info.css";
+import "../../styles/support-pages.css";
 
 const base = import.meta.env.BASE_URL;
+const homeUrl = new URL(`${base}tr/`, import.meta.env.SITE).href;
 const canonicalUrl = new URL(`${base}tr/legal/`, import.meta.env.SITE).href;
 const title = "Yasal Bildirim ve Gizlilik | GRISTORA";
-const description = "GRISTORA web sitesini kimin yayınladığı, ürün aşaması ve sitenin ziyaretçi verileriyle ne yaptığı ve ne yapmadığı.";
+const description =
+  "GRISTORA web sitesini kimin yayınladığı, ürün aşaması ve sitenin ziyaretçi verileriyle ne yaptığı ve ne yapmadığı.";
+
 const structuredData = {
   "@context": "https://schema.org",
   "@type": "WebPage",
@@ -18,10 +25,15 @@ const structuredData = {
   description,
   url: canonicalUrl,
   inLanguage: "tr",
-  isPartOf: { "@type": "WebSite", name: "GRISTORA", url: new URL(`${base}tr/`, import.meta.env.SITE).href },
+  isPartOf: { "@type": "WebSite", name: "GRISTORA", url: homeUrl },
 };
-const breadcrumbItems = [{ name: "Ana sayfa", url: new URL(`${base}tr/`, import.meta.env.SITE).href }, { name: "Yasal ve gizlilik", url: canonicalUrl }];
+
+const breadcrumbItems = [
+  { name: "Ana sayfa", url: homeUrl },
+  { name: "Yasal ve gizlilik", url: canonicalUrl },
+];
 const breadcrumbData = buildBreadcrumbList(breadcrumbItems);
+
 const sections = [
   {
     id: "publisher",
@@ -47,7 +59,9 @@ const sections = [
   {
     id: "hosting",
     title: "Sunucu",
-    body: ["Site Cloudflare Pages üzerinde barındırılmaktadır. Sayfaları sunmak için Cloudflare, kendi gizlilik politikası kapsamında IP adresi ve tarayıcı türü gibi teknik bağlantı verilerini işler."],
+    body: [
+      "Site Cloudflare Pages üzerinde barındırılmaktadır. Sayfaları sunmak için Cloudflare, kendi gizlilik politikası kapsamında IP adresi ve tarayıcı türü gibi teknik bağlantı verilerini işler.",
+    ],
   },
 ] as const;
 ---
@@ -60,22 +74,25 @@ const sections = [
   skipLinkText="Ana içeriğe geç"
   structuredData={[structuredData, breadcrumbData]}
 >
-      <Breadcrumbs lang="tr" items={breadcrumbItems} />
-      <section class="shell explain-page-hero">
-        <p class="eyebrow"><span class="eyebrow-line"></span> YASAL · GİZLİLİK</p>
-        <h1>Yasal bildirim <em>ve gizlilik</em></h1>
-        <p>Bu siteyi kimin çalıştırdığını ve verilerinizle ne yaptığını açıklayan kısa ve sade bir açıklama. Son güncelleme 18 Aralık 2026.</p>
-      </section>
-      <section class="site-info-body section-pad">
-        <div class="shell site-info-sections">
-          {sections.map((section) => (
-            <section class="site-info-section" aria-labelledby={section.id}>
-              <h2 id={section.id}>{section.title}</h2>
-              {section.body.map((paragraph) => <p>{paragraph}</p>)}
-            </section>
-          ))}
-          <p class="site-info-note">Bu sayfa web sitesi hakkındadır. Uygulamanın kendi <a href={`${base}tr/privacy/`}>gizlilik politikası</a> ve <a href={`${base}tr/terms/`}>kullanım koşulları</a> vardır.</p>
-          <p class="site-info-note">Bu sayfa hakkında sorular: <a href={`${base}tr/contact/`}>iletişim sayfasına</a> bakın.</p>
-        </div>
-      </section>
+  <Breadcrumbs lang="tr" items={breadcrumbItems} />
+
+  <section class="shell shell--narrow explain-page-hero">
+    <p class="eyebrow"><span class="eyebrow-line"></span> YASAL · GİZLİLİK</p>
+    <h1>Yasal bildirim <em>ve gizlilik</em></h1>
+    <p class="site-info-lead">Bu siteyi kimin çalıştırdığını ve verilerinizle ne yaptığını açıklayan kısa ve sade bir açıklama.</p>
+    <p class="site-info-updated">Son güncelleme 18 Aralık 2026.</p>
+  </section>
+
+  <section class="site-info-body section-pad">
+    <div class="shell shell--narrow site-info-sections">
+      {sections.map((section) => (
+        <section class="site-info-section" aria-labelledby={section.id}>
+          <h2 id={section.id}>{section.title}</h2>
+          {section.body.map((paragraph) => <p>{paragraph}</p>)}
+        </section>
+      ))}
+      <p class="site-info-note">Bu sayfa web sitesi hakkındadır. Uygulamanın kendi <a href={`${base}tr/privacy/`}>gizlilik politikası</a> ve <a href={`${base}tr/terms/`}>kullanım koşulları</a> vardır.</p>
+      <p class="site-info-note">Bu sayfa hakkında sorular: <a href={`${base}tr/contact/`}>iletişim sayfasına</a> bakın.</p>
+    </div>
+  </section>
 </BaseLayout>

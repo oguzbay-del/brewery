@@ -1,16 +1,25 @@
 ---
+// English legal notice and privacy page for the website (WP-24).
+//
+// The text reads in a narrow column (--container-narrow) with one rhythm for the headings,
+// the paragraphs and the lists. The "Last updated" line stays in the page intro.
 import BaseLayout from "../layouts/BaseLayout.astro";
-import "../styles/global.css";
 import Breadcrumbs from "../components/Breadcrumbs.astro";
 import { buildBreadcrumbList } from "../data/breadcrumbs";
+
+import "../styles/global.css";
 import "../styles/learning-pages.css";
 import "../styles/stitch-layout.css";
 import "../styles/site-info.css";
+import "../styles/support-pages.css";
 
 const base = import.meta.env.BASE_URL;
+const homeUrl = new URL(base, import.meta.env.SITE).href;
 const canonicalUrl = new URL(`${base}legal/`, import.meta.env.SITE).href;
 const title = "Legal Notice and Privacy | GRISTORA";
-const description = "Who publishes the GRISTORA website, the product stage, and what the site does and does not do with visitor data.";
+const description =
+  "Who publishes the GRISTORA website, the product stage, and what the site does and does not do with visitor data.";
+
 const structuredData = {
   "@context": "https://schema.org",
   "@type": "WebPage",
@@ -18,10 +27,15 @@ const structuredData = {
   description,
   url: canonicalUrl,
   inLanguage: "en",
-  isPartOf: { "@type": "WebSite", name: "GRISTORA", url: new URL(base, import.meta.env.SITE).href },
+  isPartOf: { "@type": "WebSite", name: "GRISTORA", url: homeUrl },
 };
-const breadcrumbItems = [{ name: "Home", url: new URL(base, import.meta.env.SITE).href }, { name: "Legal and privacy", url: canonicalUrl }];
+
+const breadcrumbItems = [
+  { name: "Home", url: homeUrl },
+  { name: "Legal and privacy", url: canonicalUrl },
+];
 const breadcrumbData = buildBreadcrumbList(breadcrumbItems);
+
 const sections = [
   {
     id: "publisher",
@@ -47,7 +61,9 @@ const sections = [
   {
     id: "hosting",
     title: "Hosting",
-    body: ["The site is hosted on Cloudflare Pages. To deliver the pages, Cloudflare processes technical connection data, such as your IP address and browser type, under its own privacy policy."],
+    body: [
+      "The site is hosted on Cloudflare Pages. To deliver the pages, Cloudflare processes technical connection data, such as your IP address and browser type, under its own privacy policy.",
+    ],
   },
 ] as const;
 ---
@@ -58,22 +74,25 @@ const sections = [
   mainClass="site-info-page"
   structuredData={[structuredData, breadcrumbData]}
 >
-      <Breadcrumbs items={breadcrumbItems} />
-      <section class="shell explain-page-hero">
-        <p class="eyebrow"><span class="eyebrow-line"></span> LEGAL · PRIVACY</p>
-        <h1>Legal notice <em>and privacy</em></h1>
-        <p>A short, plain description of who runs this site and what it does with your data. Last updated 18 December 2026.</p>
-      </section>
-      <section class="site-info-body section-pad">
-        <div class="shell site-info-sections">
-          {sections.map((section) => (
-            <section class="site-info-section" aria-labelledby={section.id}>
-              <h2 id={section.id}>{section.title}</h2>
-              {section.body.map((paragraph) => <p>{paragraph}</p>)}
-            </section>
-          ))}
-          <p class="site-info-note">This page is about the website. The app has its own <a href={`${base}privacy/`}>privacy policy</a> and <a href={`${base}terms/`}>terms of use</a>.</p>
-          <p class="site-info-note">Questions about this page: see the <a href={`${base}contact/`}>contact page</a>.</p>
-        </div>
-      </section>
+  <Breadcrumbs items={breadcrumbItems} />
+
+  <section class="shell shell--narrow explain-page-hero">
+    <p class="eyebrow"><span class="eyebrow-line"></span> LEGAL · PRIVACY</p>
+    <h1>Legal notice <em>and privacy</em></h1>
+    <p class="site-info-lead">A short, plain description of who runs this site and what it does with your data.</p>
+    <p class="site-info-updated">Last updated 18 December 2026.</p>
+  </section>
+
+  <section class="site-info-body section-pad">
+    <div class="shell shell--narrow site-info-sections">
+      {sections.map((section) => (
+        <section class="site-info-section" aria-labelledby={section.id}>
+          <h2 id={section.id}>{section.title}</h2>
+          {section.body.map((paragraph) => <p>{paragraph}</p>)}
+        </section>
+      ))}
+      <p class="site-info-note">This page is about the website. The app has its own <a href={`${base}privacy/`}>privacy policy</a> and <a href={`${base}terms/`}>terms of use</a>.</p>
+      <p class="site-info-note">Questions about this page: see the <a href={`${base}contact/`}>contact page</a>.</p>
+    </div>
+  </section>
 </BaseLayout>

@@ -1,0 +1,256 @@
+/* WP-24 support pages: FAQ and the not-found page, in EN and TR.
+ *
+ * Rules:
+ * - Every value is a design token from src/styles/tokens.css. No literal colour, radius or
+ *   shadow is written here (DS v2 §1, §4, and the token audit).
+ * - FAQ rules are scoped to .faq-page, because the audience pages also use
+ *   .audience-faq-list and .audience-faq-item and must keep their current look.
+ * - The chevron moves with --dur-2 and stops moving under prefers-reduced-motion (DS v2 §5).
+ */
+
+/* The narrow reading column rule lives in src/styles/site-info.css. It is not repeated here,
+ * so the two files cannot drift apart.
+ */
+
+/* ---------- FAQ ---------- */
+
+.faq-page .faq-lead {
+  max-width: var(--measure-lead);
+  color: var(--slate-600);
+  font-size: var(--fs-lead);
+  line-height: var(--lh-lead);
+  text-wrap: pretty;
+}
+
+.faq-page .faq-jump {
+  margin-block: var(--stack-l) 0;
+  padding: var(--stack-m);
+  background: var(--stone-1);
+  border-radius: var(--radius-panel);
+}
+
+.faq-jump__title {
+  margin: 0 0 var(--stack-s);
+  color: var(--slate-600);
+  font-family: var(--font-display);
+  font-size: var(--fs-eyebrow);
+  font-weight: 650;
+  letter-spacing: 0.14em;
+  line-height: var(--lh-eyebrow);
+  text-transform: uppercase;
+}
+
+.faq-jump__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--stack-xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.faq-jump__link {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 var(--stack-s);
+  background: var(--white);
+  border: 1px solid var(--stone-2);
+  border-radius: var(--radius-pill);
+  color: var(--forest-900);
+  font-size: var(--fs-small);
+  font-weight: 600;
+  transition: background var(--dur-1) var(--ease-out), border-color var(--dur-1) var(--ease-out);
+}
+
+.faq-jump__link:hover { background: var(--forest-100); border-color: var(--forest-100); }
+
+.faq-page .faq-groups {
+  display: grid;
+  gap: var(--stack-xl);
+  margin-block: var(--stack-xl) 0;
+}
+
+/* The site header is fixed, so an in-page anchor needs more room than one stack step. */
+.faq-page .faq-group { scroll-margin-top: 6rem; }
+
+.faq-group__title {
+  margin: 0 0 var(--stack-s);
+  font-family: var(--font-display);
+  font-size: var(--fs-h3);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+.faq-page .audience-faq-list {
+  display: grid;
+  gap: var(--stack-xs);
+  margin: 0;
+  padding: 0;
+}
+
+.faq-page .audience-faq-item {
+  background: var(--white);
+  border: 1px solid var(--stone-2);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-1);
+}
+
+.faq-page .audience-faq-item > summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--stack-s);
+  padding: var(--stack-m);
+  color: var(--forest-900);
+  font-size: var(--fs-body);
+  font-weight: 600;
+  line-height: 1.45;
+  cursor: pointer;
+  list-style: none;
+  text-wrap: pretty;
+  transition: color var(--dur-1) var(--ease-out);
+}
+
+.faq-page .audience-faq-item > summary::-webkit-details-marker { display: none; }
+.faq-page .audience-faq-item > summary::marker { content: ""; }
+.faq-page .audience-faq-item > summary:hover { color: var(--amber-text); }
+
+.faq-question { min-inline-size: 0; }
+
+/* The chevron is the open state. It rotates, it does not change colour alone. */
+.faq-chevron {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--amber-text);
+  transition: transform var(--dur-2) var(--ease-out);
+}
+
+.faq-page .audience-faq-item[open] > summary .faq-chevron { transform: rotate(180deg); }
+
+.faq-answer { padding: 0 var(--stack-m) var(--stack-m); }
+
+.faq-answer p {
+  max-width: var(--measure-body);
+  margin: 0;
+  color: var(--slate-600);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  text-wrap: pretty;
+}
+
+.faq-page .faq-context { margin-block: var(--stack-xl) 0; }
+.faq-context .gr-callout__body { max-width: var(--measure-body); }
+
+/* Reduced motion stops the movement. It must not remove the open state: the native marker is
+ * hidden, so the rotated chevron is the only sign that an answer is open. */
+@media (prefers-reduced-motion: reduce) {
+  .faq-chevron,
+  .faq-jump__link { transition: none; }
+}
+
+@media (forced-colors: active) {
+  .faq-page .audience-faq-item,
+  .faq-jump__link { border: 1px solid CanvasText; }
+  .faq-chevron { color: CanvasText; }
+}
+
+@media (max-width: 620px) {
+  .faq-page .faq-jump { padding: var(--stack-s); }
+  .faq-jump__link { width: 100%; }
+}
+
+/* ---------- Not-found page (WP-24) ---------- */
+
+/* A not-found heading is a page H1, not a home hero (DS v2 §2.2). The measure is capped so the
+ * heading keeps a readable length on a wide screen. */
+.not-found h1 {
+  max-inline-size: 22ch;
+  font-family: var(--font-display);
+  font-size: var(--fs-h1);
+  font-weight: 650;
+  letter-spacing: -0.03em;
+  line-height: var(--lh-display);
+  text-wrap: balance;
+}
+
+.not-found > p:not(.eyebrow) {
+  max-width: 58ch;
+  color: var(--slate-600);
+  font-size: var(--fs-lead);
+  line-height: var(--lh-lead);
+  text-wrap: pretty;
+}
+
+/* Search-like quick links: one tile per route, icon plus label plus one line of context. */
+.nf-quick { width: 100%; margin-top: var(--stack-l); }
+
+.nf-quick__title {
+  margin: 0 0 var(--stack-s);
+  color: var(--slate-600);
+  font-family: var(--font-display);
+  font-size: var(--fs-eyebrow);
+  font-weight: 650;
+  letter-spacing: 0.14em;
+  line-height: var(--lh-eyebrow);
+  text-transform: uppercase;
+}
+
+.nf-quick__list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--stack-s);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nf-quick__list li { min-inline-size: 0; }
+
+.nf-quick__link {
+  min-height: 72px;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  gap: var(--stack-s);
+  padding: var(--stack-s) var(--stack-m);
+  background: var(--white);
+  border: 1px solid var(--stone-2);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-1);
+  transition: box-shadow var(--dur-2) var(--ease-out);
+}
+
+.nf-quick__link:hover { box-shadow: var(--shadow-2); }
+
+.nf-quick__icon { flex: 0 0 auto; display: inline-flex; color: var(--amber-text); }
+
+.nf-quick__text { min-inline-size: 0; display: flex; flex-direction: column; gap: 2px; }
+
+.nf-quick__label { color: var(--forest-900); font-size: var(--fs-body); font-weight: 600; }
+
+.nf-quick__hint {
+  color: var(--slate-600);
+  font-size: var(--fs-small);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.nf-quick__arrow { flex: 0 0 auto; margin-left: auto; color: var(--slate-600); }
+
+@media (max-width: 900px) { .nf-quick__list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 620px) { .nf-quick__list { grid-template-columns: 1fr; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .nf-quick__link { transition: none; }
+}
+
+@media (forced-colors: active) {
+  .nf-quick__link { border: 1px solid CanvasText; }
+  .nf-quick__icon, .nf-quick__arrow { color: CanvasText; }
+}

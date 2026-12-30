@@ -1,16 +1,24 @@
 ---
+// Turkish contact page (WP-24). Same two-column structure as the English page.
 import BaseLayout from "../../layouts/BaseLayout.astro";
-import "../../styles/global.css";
 import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import InfoCard from "../../components/ui/InfoCard.astro";
 import { buildBreadcrumbList } from "../../data/breadcrumbs";
+
+import "../../styles/global.css";
 import "../../styles/learning-pages.css";
 import "../../styles/stitch-layout.css";
 import "../../styles/site-info.css";
+import "../../styles/components.css";
+import "../../styles/support-pages.css";
 
 const base = import.meta.env.BASE_URL;
+const homeUrl = new URL(`${base}tr/`, import.meta.env.SITE).href;
 const canonicalUrl = new URL(`${base}tr/contact/`, import.meta.env.SITE).href;
 const title = "İletişim | GRISTORA";
-const description = "Profesyonel bira üreticileri ve ev biracıları için geliştirilen GRISTORA bira yazılımı iletişim bilgileri.";
+const description =
+  "Profesyonel bira üreticileri ve ev biracıları için geliştirilen GRISTORA bira yazılımı iletişim bilgileri.";
+
 const structuredData = {
   "@context": "https://schema.org",
   "@type": "ContactPage",
@@ -18,9 +26,13 @@ const structuredData = {
   description,
   url: canonicalUrl,
   inLanguage: "tr",
-  isPartOf: { "@type": "WebSite", name: "GRISTORA", url: new URL(`${base}tr/`, import.meta.env.SITE).href },
+  isPartOf: { "@type": "WebSite", name: "GRISTORA", url: homeUrl },
 };
-const breadcrumbItems = [{ name: "Ana sayfa", url: new URL(`${base}tr/`, import.meta.env.SITE).href }, { name: "İletişim", url: canonicalUrl }];
+
+const breadcrumbItems = [
+  { name: "Ana sayfa", url: homeUrl },
+  { name: "İletişim", url: canonicalUrl },
+];
 const breadcrumbData = buildBreadcrumbList(breadcrumbItems);
 ---
 <BaseLayout
@@ -32,26 +44,50 @@ const breadcrumbData = buildBreadcrumbList(breadcrumbItems);
   skipLinkText="Ana içeriğe geç"
   structuredData={[structuredData, breadcrumbData]}
 >
-      <Breadcrumbs lang="tr" items={breadcrumbItems} />
-      <section class="shell explain-page-hero">
-        <p class="eyebrow"><span class="eyebrow-line"></span> İLETİŞİM</p>
-        <h1><em>GRISTORA</em> ile iletişime geçin</h1>
-        <p>GRISTORA geliştirme aşamasındaki bir bira yazılımıdır. Bu sitenin bir iletişim formu veya genel bir e-posta adresi yoktur.</p>
-      </section>
-      <section class="site-info-body section-pad">
-        <div class="shell site-info-layout">
-          <div class="site-info-card">
-            <h2>Adres</h2>
-            <address>
-              Oğuz<br />
-              Ataşehir, İstanbul<br />
-              Türkiye
-            </address>
-          </div>
-          <div class="site-info-text">
-            <h2>Yazmadan önce</h2>
-            <p><a href={`${base}tr/faq/`}>SSS</a> sayfası ürün aşaması, kapsam ve planlar hakkında sık sorulan soruları yanıtlar. <a href={`${base}tr/legal/`}>Yasal ve gizlilik sayfası</a>, bu sitenin verilerinizle ne yaptığını açıklar.</p>
-          </div>
-        </div>
-      </section>
+  <Breadcrumbs lang="tr" items={breadcrumbItems} />
+
+  <section class="shell explain-page-hero">
+    <p class="eyebrow"><span class="eyebrow-line"></span> İLETİŞİM</p>
+    <h1><em>GRISTORA</em> ile iletişime geçin</h1>
+    <p class="site-info-lead">GRISTORA geliştirme aşamasındaki bir bira yazılımıdır. Bu sayfa yayımcı bilgilerini ve en sık sorulan soruları yanıtlayan sayfaları verir.</p>
+  </section>
+
+  <section class="site-info-body section-pad">
+    <div class="shell site-info-split">
+      <div class="site-info-intro">
+        <h2>Bu sayfa neleri kapsıyor</h2>
+        <p>GRISTORA geliştirme aşamasındadır. Bu sitedeki sayfalar planlanan özellikleri açıklar ve örnek bira üretimi iş akışlarını gösterir. Bunlar bir teklif değildir ve bir sözleşme oluşturmaz.</p>
+
+        <h2>Yazmadan önce</h2>
+        <p><a href={`${base}tr/faq/`}>SSS</a> sayfası ürün aşaması, kapsam ve planlar hakkında sık sorulan soruları yanıtlar. <a href={`${base}tr/legal/`}>Yasal ve gizlilik sayfası</a>, bu sitenin verilerinizle ne yaptığını açıklar.</p>
+
+        <h2>Ulaşma yolları</h2>
+        <p>Bu sitenin bir iletişim formu veya genel bir e-posta adresi yoktur. Aşağıdaki adres yayımcı adresidir.</p>
+      </div>
+
+      <div class="site-info-cards">
+        <InfoCard icon="landmark" title="Yayımcı adresi">
+          <address class="site-info-address">
+            Oğuz<br />
+            Ataşehir, İstanbul<br />
+            Türkiye
+          </address>
+        </InfoCard>
+        <InfoCard
+          icon="info"
+          title="Sık sorulan sorular"
+          text="Ürün aşaması, ürün kapsamı, teknik sorular ve yapay zekâ ajanı."
+          href={`${base}tr/faq/`}
+          linkLabel="SSS sayfasını okuyun"
+        />
+        <InfoCard
+          icon="shield-check"
+          title="Yasal bildirim ve gizlilik"
+          text="Bu siteyi kimin yayınladığı, ürün aşaması, sunucu ve bu sitedeki verileriniz."
+          href={`${base}tr/legal/`}
+          linkLabel="Yasal bildirimi okuyun"
+        />
+      </div>
+    </div>
+  </section>
 </BaseLayout>

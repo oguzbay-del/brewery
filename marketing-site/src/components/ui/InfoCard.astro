@@ -1,0 +1,48 @@
+---
+/**
+ * Info card (WP-24). Same card shape and the same CSS classes as `Card.astro`.
+ *
+ * Why a second card: `Card.astro` types its `icon` prop with the feature and module icon map
+ * in `src/data/icons.ts`. The cards on the support pages (contact, legal) are not features and
+ * not modules, so this component takes a plain icon name and reuses the Card styles instead of
+ * adding an entry to that map.
+ *
+ * One icon per card, no number (DS v2 §6, §7). A card links with one <a>, so the accessible
+ * name stays simple and there is no nested control.
+ */
+import Icon from "./Icon.astro";
+import "../../styles/components.css";
+
+interface Props {
+  /** Icon name, read from `public/icons/<name>.svg`. */
+  icon: string;
+  title: string;
+  /** One short supporting sentence. */
+  text?: string | undefined;
+  /** Destination of the card link. Omit it for a card that only shows information. */
+  href?: string | undefined;
+  /** Label of the trailing link. Required when `href` is set. */
+  linkLabel?: string | undefined;
+  class?: string | undefined;
+}
+
+const { icon, title, text, href, linkLabel, class: className } = Astro.props;
+
+// A card only takes the link treatment when it can render a real, labelled link.
+const hasLink = Boolean(href && linkLabel);
+const classes = ["gr-card", hasLink ? "gr-card--link" : "gr-card--quiet", className]
+  .filter(Boolean)
+  .join(" ");
+---
+<article class={classes}>
+  <span class="gr-card__icon"><Icon name={icon} size={24} /></span>
+  <h3 class="gr-card__title">{title}</h3>
+  {text && <p class="gr-card__text">{text}</p>}
+  <slot />
+  {hasLink && (
+    <a class="gr-card__link" href={href}>
+      {linkLabel}
+      <Icon name="arrow-right" />
+    </a>
+  )}
+</article>
