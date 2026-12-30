@@ -1,4 +1,4 @@
-"""Measure how many Kaptan requests can run at the same time. Prints counts only."""
+"""Time the same requests on Kaptan and DeepSeek. Prints timings and token counts only."""
 import json
 import os
 import threading
@@ -6,9 +6,15 @@ import time
 import urllib.error
 import urllib.request
 
-URL = "https://kaptanprod.isnet.net.tr/api/v1/inference/v1/chat/completions"
-KEY = os.environ["KAPTAN_API_KEY"]
-MODEL = "Qwen/Qwen4-35B-A3B-FP8"
+PROVIDERS = {
+    "kaptan": ("https://kaptanprod.isnet.net.tr/api/v1/inference/v1/chat/completions",
+               "Qwen/Qwen4-35B-A3B-FP8", os.environ.get("KAPTAN_API_KEY", "")),
+    "deepseek": ("https://api.deepseek.com/chat/completions", "deepseek-flash",
+                 os.environ.get("DEEPSEEK_API_KEY", "")),
+}
+TASK = ("Write one Astro component src/components/ui/Card.astro with props (variant, title, text, "
+        "href, icon), scoped CSS with design tokens, hover, focus and responsive rules, then a "
+        "second component SectionHeader.astro. Strict TypeScript. Code only.")
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -19,40 +25,45 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 OPENER = urllib.request.build_opener(NoRedirect())
 
 
-def one(results, headers):
-    body = {"model": MODEL, "max_tokens": 2500, "chat_template_kwargs": {"enable_thinking": False},
-            "messages": [{"role": "user", "content": "Write the integers from 1 to 600, one per line."}]}
-    request = urllib.request.Request(URL, data=json.dumps(body).encode(), method="POST",
-                                     headers={"Authorization": "Bearer " + KEY,
+def one(name, results):
+    url, model, key = PROVIDERS[name]
+    body = {"model": model, "max_tokens": 6000, "stream": False,
+            "messages": [{"role": "user", "content": TASK}]}
+    request = urllib.request.Request(url, data=json.dumps(body).encode(), method="POST",
+                                     headers={"Authorization": "Bearer " + key,
                                               "Content-Type": "application/json"})
     started = time.time()
-    found = {}
+    usage, finish = {}, ""
     try:
         with OPENER.open(request, timeout=600) as response:
-            response.read()
-            value, found = "ok", response.headers
+            data = json.loads(response.read())
+        usage, value = data.get("usage") or {}, "ok"
+        finish = data["choices"][0].get("finish_reason")
     except urllib.error.HTTPError as error:
-        detail = error.read(200).decode("utf-8", "replace").replace(KEY, "***")
-        value, found = f"{error.code} {detail.split(chr(44) + chr(34) + 'ref')[0][:100]}", error.headers
+        value = str(error.code) + " " + error.read(120).decode("utf-8", "replace").replace(key, "***")
     except Exception as error:
         value = type(error).__name__
-    results.append((value, round(time.time() - started, 1)))
-    for name in found:
-        if any(word in name.lower() for word in ("limit", "retry", "concurr", "quota")):
-            headers[name] = found[name]
+    results.append((value, round(time.time() - started, 1), usage.get("prompt_tokens", 0),
+                    usage.get("completion_tokens", 0), finish))
 
 
-for repeat in range(3):
-    for size in (5, 10, 20):
-        results, headers = [], {}
-        threads = [threading.Thread(target=one, args=(results, headers)) for _ in range(size)]
+for name, sizes in (("kaptan", (1, 1, 3)), ("deepseek", (1, 1, 3, 10, 30))):
+    if not PROVIDERS[name][2]:
+        print("probe", name, "no key", flush=True)
+        continue
+    for size in sizes:
+        results = []
+        started = time.time()
+        threads = [threading.Thread(target=one, args=(name, results)) for _ in range(size)]
         for thread in threads:
             thread.start()
         for thread in threads:
             thread.join()
-        counts = {}
-        for value, _ in results:
-            counts[value] = counts.get(value, 0) + 1
-        times = sorted(seconds for value, seconds in results if value == "ok")
-        print("probe", repeat, size, json.dumps(counts), "ok_seconds", times, headers, flush=True)
-        time.sleep(20)
+        wall = round(time.time() - started, 1)
+        good = [r for r in results if r[0] == "ok"]
+        out = sum(r[3] for r in good)
+        print("probe", name, "parallel", size, "ok", len(good), "wall_s", wall,
+              "call_s", sorted(r[1] for r in good)[:5], "out_tok", out,
+              "tok_per_s_total", round(out / wall), "in_tok", sum(r[2] for r in good),
+              "finish", sorted({r[4] for r in good}),
+              "errors", sorted({r[0][:90] for r in results if r[0] != "ok"}), flush=True)
