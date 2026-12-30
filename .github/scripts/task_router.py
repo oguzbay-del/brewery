@@ -237,7 +237,7 @@ def decide(item, facts, pause):
     if facts["open_blockers"]:
         return lane, "blocked by", facts["open_blockers"], None
     if facts["tier"] == 3:
-        return ("claude" if facts["class_c"] else "chatgpt"), None, None, "green review or merge"
+        return "claude", None, None, "green review or merge"  # Only Claude or the owner merges.
     if lane is None:
         if facts["class_c"]:
             return "claude", None, None, "class C without approval hash"

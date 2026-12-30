@@ -18,13 +18,13 @@ Sütunlar: **SCOPE** = ChatGPT sınıfı; **Gate** = DeepSeek kapısının sın�
 
 | Yol (glob) | SCOPE | Gate | Yazabilir | Merge |
 |---|---|---|---|---|
-| `belgeler/**` (aşağıdaki istisna dışında) | A | free | ChatGPT, DeepSeek | ChatGPT (CI yeşil) |
-| `marketing-site/**` (aşağıdaki istisna dışında) | A | free | ChatGPT, DeepSeek | ChatGPT (CI yeşil) |
-| `web-stratejisi/**` | A | free | ChatGPT, DeepSeek | ChatGPT (CI yeşil) |
-| `**/tests/**`, `web/e2e/**`, `*.test.ts` (korumalı yol dışında) | A | free | ChatGPT, DeepSeek | ChatGPT (CI yeşil) |
-| `sunucu/crates/e2e/**` | A | free | ChatGPT, DeepSeek | ChatGPT (CI yeşil) |
-| `web/src/**` | B | free | ChatGPT, DeepSeek | ChatGPT (CI ve guard yeşil) |
-| `altyapi/compose/**` | B | free | ChatGPT, DeepSeek | ChatGPT (CI ve guard yeşil) |
+| `belgeler/**` (aşağıdaki istisna dışında) | A | free | ChatGPT, DeepSeek | Claude, owner |
+| `marketing-site/**` (aşağıdaki istisna dışında) | A | free | ChatGPT, DeepSeek | Claude, owner |
+| `web-stratejisi/**` | A | free | ChatGPT, DeepSeek | Claude, owner |
+| `**/tests/**`, `web/e2e/**`, `*.test.ts` (korumalı yol dışında) | A | free | ChatGPT, DeepSeek | Claude, owner |
+| `sunucu/crates/e2e/**` | A | free | ChatGPT, DeepSeek | Claude, owner |
+| `web/src/**` | B | free | ChatGPT, DeepSeek | Claude, owner |
+| `altyapi/compose/**` | B | free | ChatGPT, DeepSeek | Claude, owner |
 | `sunucu/crates/db/**` | C korumalı | c | ChatGPT (issue'su varsa), DeepSeek (`/c-onay`) | Claude, owner |
 | `sunucu/crates/engine*/**` | C korumalı | c | ChatGPT (issue'su varsa), DeepSeek (`/c-onay`) | Claude, owner |
 | `sozlesme/proto/**` | C korumalı | c | ChatGPT (issue'su varsa), DeepSeek (`/c-onay`) | Claude, owner |
@@ -66,8 +66,8 @@ Saf mantık `.github/scripts/**` altına konursa C ve `hard` olur; DeepSeek yaza
 
 ## Doğrulanacaklar (`to be verified`)
 
-1. `marketing-site/CHATGPT-SCOPE.md`: SCOPE yolu A sınıfına düşer, ama #712 dosyayı Claude'a, gate ise `hard`'a koyar. ChatGPT'nin yazma ve merge yetkisi.
-2. `belgeler/GRISTORA-PROJE-TALIMATLARI.md`: SCOPE yolu A, gate `hard`; dosya ChatGPT'nin proje talimatıdır (PR #485). ChatGPT'nin yazma ve merge yetkisi.
+1. `marketing-site/CHATGPT-SCOPE.md`: SCOPE yolu A sınıfına düşer, ama #712 dosyayı Claude'a, gate ise `hard`'a koyar. ChatGPT'nin yazma yetkisi.
+2. `belgeler/GRISTORA-PROJE-TALIMATLARI.md`: SCOPE yolu A, gate `hard`; dosya ChatGPT'nin proje talimatıdır (PR #485). ChatGPT'nin yazma yetkisi.
 3. Ödeme ve webhook imzası yolları (README › 7b güvenlik C sayar): korumalı listede yol adı yok.
 4. `**/*-snapshots/**`, `ios/DemlemeUITests/Baselines/**` ve `tasarim-sistemi/tokens.json` ile üreticileri korumalı listede değildir; `yetki.yml` bunlar için uyarı vermez.
 5. P0-1..P0-4 saf mantığının dizini (#712: "final filenames after inspection").

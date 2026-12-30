@@ -16,15 +16,14 @@ Do one loop pass now.
 
 1. **Pause check.** Read the issue `LOOP-CONTROL`. If it has `loop:pause`, write "paused" and stop.
 2. **Read the board.** List open issues and PRs with minimal fields. List `coord/*` branches with a new message `to: claude`.
-3. **PR reviews (max 33 for each run).** For each open PR on a `chatgpt/` or `codex/` branch, oldest first:
+3. **PR reviews (max 33 for each run).** For each open PR that is not on a `claude/` branch (`chatgpt/`, `codex/`, `deepseek/`, `kaptan/`, `grok/`, `copilot/`, `cursor/`, `claude2/`), oldest first:
    - Skip it if it has `loop:pause`, `loop:needs-owner`, or a Claude `review` marker for the current head SHA (README › 5.3).
    - Skip it if it is a draft (README › 11.4). If a draft has green checks for more than one hour, write one comment "mark ready" and set the issue to `status:in-progress`.
-   - Skip class A and B PRs. ChatGPT reviews and merges eligible class A and B PRs. Review class C PRs under README › 7 and 12.
-   - If it has a ChatGPT `fix-done` marker for the current head and the checks are green: for class A remove `loop:fix-requested` (ChatGPT merges); for class C review it now.
+   - If it has a `fix-done` marker for the current head and the checks are green, remove `loop:fix-requested` and review it now.
    - Skip it if CI is still running. If CI is red, do README › 6.4.
    - Review the diff by `REVIEW.md` (three passes, severity, limits) and against the plan of the change (README › 11.8): scope, permission class, security, tests, files named by the issue, ASD-STE100 in notes.
    - Select the model by README › 7b. Use an Opus subagent only for class C security paths; use Sonnet for the other reviews. Run the local test of the changed crate when the change is in `sunucu/` (`sunucu/CLAUDE.md`). Filter the output.
-   - Good: write a `review` marker comment, merge (squash) by README › 7 in the same run (README › 7a), close the issue, write a `merge` marker. Do not wait for owner approval.
+   - Good: write a `review` marker comment, merge (squash) by README › 7 in the same run (README › 7a), close the issue, write a `merge` marker. Ask the owner only for a step of README › 7 point 6.
    - Not good: do README › 6.3. Respect the round limit.
 4. **Own PRs.** For each open PR on a `claude/` branch: if CI is red, fix it. If Codex wrote P0 or P1 points, fix them (README › 6.3). If CI is green and the review rule is met, merge.
 5. **Subscriptions.** In the loop session, subscribe to the activity of each open PR that you reviewed or opened (`subscribe_pr_activity`). Unsubscribe when the PR is merged or closed.
@@ -37,7 +36,7 @@ Do one loop pass now.
 
 ## Do not
 
-- Do not merge a marketing PR of ChatGPT (ChatGPT merges it).
+- Do not merge a PR that has an owner step (README › 7 point 6) before the approval.
 - Do not touch production, delete branches, force-push or do heavy builds outside the changed crate.
 - Do not restore the cancelled agent bridge.
 - Do not start a long task that cannot finish in one run. Write it in the report.

@@ -193,3 +193,8 @@ Her konuda birinci seçenek önerilendir. Hiçbiri henüz uygulanmadı.
 
 - **Karar (sahip, 25.12.2026, "Evet, 100 dk yap"):** `.github/workflows/ios.yml` içindeki elle başlatılan iPad görsel işinin sınırı 60 dakikadan 100 dakikaya çıkar. Zorunlu iOS işinin sınırı 60 dakika kalır.
 - **Gerekçe:** 51726662552 numaralı koşu 13 inç iPad'de tarif düzenleyici testinin ortasında 60 dakika sınırına takıldı; iki test hiç çalışmadı.
+
+## 2026-12-30: Owner decision (Oğuz): one merge rule
+
+- **Decision:** Only Claude or the owner merges. Claude merges a reviewed PR with green CI and does not ask. Full text: `gelistirme/dongu/README.md` › 7. Source: owner answer "Onayla" in the Claude chat of 2026-12-30.
+- **Effect:** ChatGPT no longer merges (ends the decisions of 2026-11-27, 2026-11-29 and the merge part of 2026-12-11). A second review is not necessary. Code goes to `main` only through a PR.

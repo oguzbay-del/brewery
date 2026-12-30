@@ -142,7 +142,7 @@ class RouterTest(unittest.TestCase):
         snap = [plain, green, unlocked, red, issue(20, state="closed")]
         data, c = self.by_number(self.run_router(snap))
         self.assertEqual([x["number"] for x in data["candidates"]], [9, 5, 2, 1])
-        self.assertEqual(c[5]["lane"], "chatgpt")
+        self.assertEqual(c[5]["lane"], "claude")
 
     def test_pause_flag_and_control_label(self):
         _, c = self.by_number(self.run_router([issue(1)], "--pause"))
