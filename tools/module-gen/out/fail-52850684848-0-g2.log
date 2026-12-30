@@ -1762,3 +1762,143 @@ help: consider using `.to_string()`
 error: could not compile `api` (lib) due to 7 previous errors
 error: could not compile `api` (lib test) due to 7 previous errors
 
+--- s5-api kaptan turn 3
+[]
+   |
+1482 |         .map_err(|e| ApiError::from(e))?;
+     |                  ^^^^^^^^^^^^^^^^^^^^^ help: replace the closure with the associated function itself: `ApiError::from`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#redundant_closure
+
+error: redundant closure
+    --> crates/api/src/customers.rs:1651:18
+     |
+1651 |         .map_err(|e| ApiError::from(e))?;
+     |                  ^^^^^^^^^^^^^^^^^^^^^ help: replace the closure with the associated function itself: `ApiError::from`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#redundant_closure
+
+error: manual `!RangeInclusive::contains` implementation
+    --> crates/api/src/customers.rs:1682:37
+     |
+1682 |     if !discount_pct.is_finite() || discount_pct < 0.0 || discount_pct > 100.0 {
+     |                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: use: `!(0.0..=100.0).contains(&discount_pct)`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#manual_range_contains
+     = note: `-D clippy::manual-range-contains` implied by `-D warnings`
+     = help: to override `-D warnings` add `#[allow(clippy::manual_range_contains)]`
+
+error: unnecessary boolean `not` operation
+    --> crates/api/src/customers.rs:1712:24
+     |
+1712 |         approval_role: if !allowed { approver } else { None },
+     |                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: try: `if allowed { None } else { approver }`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#if_not_else
+     = note: `-D clippy::if-not-else` implied by `-D warnings`
+     = help: to override `-D warnings` add `#[allow(clippy::if_not_else)]`
+
+error: could not compile `api` (lib) due to 8 previous errors
+error: could not compile `api` (lib test) due to 8 previous errors
+
+--- s5-api kaptan turn 4
+[]
+atus":404,"title":"Not found","type":"/errors/not_found"}
+  left: 404
+ right: 201
+
+---- delivery_points_crud stdout ----
+
+thread 'delivery_points_crud' (3497) panicked at crates/api/tests/customers.rs:42:5:
+assertion `left == right` failed: {"code":"not_found","request_id":"01a2c9348cf273ffac583a1f64db07ad","status":404,"title":"Not found","type":"/errors/not_found"}
+  left: 404
+ right: 201
+
+---- licence_expiry_flag stdout ----
+
+thread 'licence_expiry_flag' (3504) panicked at crates/api/tests/customers.rs:42:5:
+assertion `left == right` failed: {"code":"not_found","request_id":"01a2c934a54176ea92915f1c1ddd6db1","status":404,"title":"Not found","type":"/errors/not_found"}
+  left: 404
+ right: 201
+
+---- permissions_readonly_cannot_write stdout ----
+
+thread 'permissions_readonly_cannot_write' (3506) panicked at crates/api/tests/customers.rs:451:5:
+assertion `left == right` failed
+  left: 404
+ right: 403
+
+---- price_tiers_and_resolution stdout ----
+
+thread 'price_tiers_and_resolution' (3508) panicked at crates/api/tests/customers.rs:42:5:
+assertion `left == right` failed: {"code":"not_found","request_id":"01a2c934a70175c69a16c0aa0d0bc29a","status":404,"title":"Not found","type":"/errors/not_found"}
+  left: 404
+ right: 201
+
+---- tax_number_unique_constraint stdout ----
+
+thread 'tax_number_unique_constraint' (3510) panicked at crates/api/tests/customers.rs:357:5:
+assertion `left == right` failed: {"code":"not_found","request_id":"01a2c934a7ad77d89c805ff306b53e3b","status":404,"title":"Not found","type":"/errors/not_found"}
+  left: 404
+ right: 201
+
+
+failures:
+    customer_crud_and_list_pagination
+    delivery_points_crud
+    discount_limit_checking
+    idempotent_replay_returns_same_customer
+    licence_expiry_flag
+    permissions_readonly_cannot_write
+    price_tiers_and_resolution
+    tax_number_unique_constraint
+
+test result: FAILED. 0 passed; 8 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.50s
+
+error: test failed, to rerun pass `-p api --test customers`
+
+--- s5-api deepseek turn 0
+[]
+rc/customers.rs:1893:9
+     |
+1893 |         row("customers_list", Some("sales.view")),
+     |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+note: function `row` is not const
+    --> crates/api/src/customers.rs:1882:5
+     |
+1882 |     fn row(operation_id: &'static str, permission: Option<&'static str>) -> OperationSpec {
+     |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     = note: calls in constants are limited to constant functions, tuple structs and tuple variants
+
+error[E0015]: cannot call non-const function `customers::spec::row` in constants
+    --> crates/api/src/customers.rs:1894:9
+     |
+1894 |         row("customers_create", Some("sales.manage")),
+     |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+note: function `row` is not const
+    --> crates/api/src/customers.rs:1882:5
+     |
+1882 |     fn row(operation_id: &'static str, permission: Option<&'static str>) -> OperationSpec {
+     |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     = note: calls in constants are limited to constant functions, tuple structs and tuple variants
+
+error[E0015]: cannot call non-const function `customers::spec::row` in constants
+    --> crates/api/src/customers.rs:1895:9
+     |
+1895 |         row("customers_get", Some("sales.view")),
+     |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+note: function `row` is not const
+    --> crates/api/src/customers.rs:1882:5
+     |
+1882 |     fn row(operation_id: &'static str, permission: Option<&'static str>) -> OperationSpec {
+     |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     = note: calls in constants are limited to constant functions, tuple structs and tuple variants
+
+error[E0015]: cannot call non-const function `customers::spec::row` in constants
+    --> crates/api/src/customers.rs:1896:9
+     |
+1896 |         row("customers_update", Some("sales.manage")),
+
