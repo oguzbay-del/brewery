@@ -284,3 +284,177 @@ help: the trait `sqlx::SqlSafeStr` is implemented for `&str`
 note: required by a bound in `sqlx::query`
    --> /cargo/registry/src/index.crates.io-1949cf8c6b5b557f/sqlx-core-0.9.0/src/query.rs:653:32
 
+--- r-authz kaptan turn 2
+[]
+with_the_preset_roles stdout ----
+
+thread 'a_home_workspace_becomes_a_business_workspace_with_the_preset_roles' (3287) panicked at crates/api/tests/authz.rs:1892:9:
+assertion `left == right` failed: saha
+  left: 0
+ right: 1
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- an_invitation_works_once_for_seven_days_and_can_be_revoked stdout ----
+
+thread 'an_invitation_works_once_for_seven_days_and_can_be_revoked' (3300) panicked at crates/api/tests/authz.rs:1176:5:
+assertion `left == right` failed
+  left: 12
+ right: 5
+
+---- every_cell_of_the_matrix_holds_for_every_preset_role stdout ----
+
+thread 'every_cell_of_the_matrix_holds_for_every_preset_role' (3302) panicked at crates/api/tests/authz.rs:417:13:
+assertion `left == right` failed: brewmaster x container.status
+  left: false
+ right: true
+
+---- roles_can_be_created_copied_edited_and_deleted_and_changes_apply_at_once stdout ----
+
+thread 'roles_can_be_created_copied_edited_and_deleted_and_changes_apply_at_once' (3316) panicked at crates/api/tests/authz.rs:782:5:
+assertion `left == right` failed
+  left: Array [String("batch.record"), String("checklists.manage"), String("checklists.view"), String("container.manage"), String("container.status"), String("field.view"), String("packaging.manage"), String("packaging.view"), String("planning.view"), String("purchasing.request"), String("quality.record"), String("recipe.view")]
+ right: Array [String("batch.record"), String("container.status"), String("field.view"), String("quality.record"), String("recipe.view")]
+
+
+failures:
+    a_home_workspace_becomes_a_business_workspace_with_the_preset_roles
+    an_invitation_works_once_for_seven_days_and_can_be_revoked
+    every_cell_of_the_matrix_holds_for_every_preset_role
+    roles_can_be_created_copied_edited_and_deleted_and_changes_apply_at_once
+
+test result: FAILED. 16 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 41.35s
+
+error: test failed, to rerun pass `-p api --test authz`
+
+--- s6-api deepseek turn 1
+[]
+nstant not found in `error::ApiError`
+    |
+   ::: crates/api/src/error.rs:246:1
+    |
+246 | pub struct ApiError {
+    | ------------------- associated function or constant `conflict` not found for this struct
+    |
+note: if you're trying to build a new `error::ApiError` consider using one of the following associated functions:
+      error::ApiError::new
+      error::ApiError::validation
+      error::ApiError::version_mismatch
+      error::ApiError::unavailable
+   --> crates/api/src/error.rs:259:5
+    |
+259 |     pub const fn new(code: ErrorCode) -> Self {
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+...
+270 |     pub fn validation(errors: Vec<FieldIssue>) -> Self {
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+...
+276 |     pub fn version_mismatch(current: Value) -> Self {
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+...
+284 |     pub fn unavailable(retry_after_secs: u64) -> Self {
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error[E0599]: no associated function or constant named `conflict` found for struct `error::ApiError` in the current scope
+    --> crates/api/src/finished_goods.rs:1153:30
+     |
+1153 |         return Err(ApiError::conflict("invalid_transition")
+     |                              ^^^^^^^^ associated function or constant not found in `error::ApiError`
+     |
+    ::: crates/api/src/error.rs:246:1
+     |
+ 246 | pub struct ApiError {
+     | ------------------- associated function or constant `conflict` not found for this struct
+     |
+note: if you're trying to build a new `error::ApiError` consider using one of the following associated functions:
+      error::ApiError::new
+      error::ApiError::validation
+      error::ApiError::version_mismatch
+      error::ApiError::unavailable
+    --> crates/api/src/error.rs:259:5
+     |
+ 259 |     pub const fn new(code: ErrorCode) -> Self {
+     |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+...
+ 270 |     pub fn validation(errors: Vec<FieldIssue>) -> Self {
+
+--- k-api deepseek turn 1
+[]
+ate_step_id, position, \
+1758 | |          kind, prompt, required, min_value, max_value, options, created_by, updated_by) \
+1759 | |          SELECT $2, $1, $3, s.id, s.position, s.kind, s.prompt, s.required, s.min_value, \
+...    |
+1762 | |          WHERE s.workspace_id = $1 AND s.template_id = $5 AND s.deleted_at IS NULL"
+1763 | |     );
+     | |_____^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#useless_format
+     = note: `-D clippy::useless-format` implied by `-D warnings`
+     = help: to override `-D warnings` add `#[allow(clippy::useless_format)]`
+help: consider using `.to_string()`
+     |
+1756 ~     let step_sql = "INSERT INTO checklist_run_steps (id, workspace_id, run_id, template_step_id, position, \
+1757 +          kind, prompt, required, min_value, max_value, options, created_by, updated_by) \
+1758 +          SELECT $2, $1, $3, s.id, s.position, s.kind, s.prompt, s.required, s.min_value, \
+1759 +                 s.max_value, s.options, $4, $4 \
+1760 +          FROM checklist_template_steps s \
+1761 ~          WHERE s.workspace_id = $1 AND s.template_id = $5 AND s.deleted_at IS NULL".to_string();
+     |
+
+error: this function has too many lines (109/100)
+    --> crates/api/src/checklists.rs:1927:1
+     |
+1927 | / pub async fn write_step(
+1928 | |     State(state): State<AppState>,
+1929 | |     ctx: RequestContext,
+1930 | |     Path((ws, id, step_id)): Path<(Uuid, Uuid, Uuid)>,
+1931 | |     Json(body): Json<WriteAnswer>,
+1932 | | ) -> ApiResult<Json<Value>> {
+     | |___________________________^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#too_many_lines
+     = note: `-D clippy::too-many-lines` implied by `-D warnings`
+     = help: to override `-D warnings` add `#[allow(clippy::too_many_lines)]`
+
+error: could not compile `api` (lib) due to 8 previous errors
+error: could not compile `api` (lib test) due to 8 previous errors
+
+--- r-authz deepseek turn 2
+[]
+ect {"code": String("internal"), "request_id": String("01a2c9160f7373d3997d336a2463f579"), "status": Number(500), "title": String("Internal error"), "type": String("/errors/internal")}
+  left: 500
+ right: 201
+
+---- the_member_list_shows_names_of_its_own_workspace_only stdout ----
+
+thread 'the_member_list_shows_names_of_its_own_workspace_only' (3324) panicked at crates/api/tests/authz.rs:274:5:
+assertion `left == right` failed: Object {"code": String("internal"), "request_id": String("01a2c916162572f49902b876f37248d0"), "status": Number(500), "title": String("Internal error"), "type": String("/errors/internal")}
+  left: 500
+ right: 201
+
+
+failures:
+    a_change_to_home_hides_the_business_records_and_a_change_back_shows_them
+    a_home_workspace_becomes_a_business_workspace_with_the_preset_roles
+    a_mode_change_does_not_move_the_end_of_the_trial
+    a_mode_change_needs_the_permission_the_second_step_and_the_version
+    a_scoped_assignment_only_holds_inside_its_scope
+    a_workspace_invitation_waits_while_the_workspace_is_in_home_mode
+    access_changes_need_a_fresh_second_step
+    an_invitation_works_once_for_seven_days_and_can_be_revoked
+    every_cell_of_the_matrix_holds_for_every_preset_role
+    home_owner_cannot_share_a_recipe_as_editor_or_viewer
+    home_workspaces_cannot_list_team_roles
+    invitation_mail_reaches_mailpit
+    invitation_preview_shows_status_to_the_token_holder
+    missing_permission_is_403_and_foreign_workspace_records_are_404
+    remaining_access_actions_need_step_up
+    roles_can_be_created_copied_edited_and_deleted_and_changes_apply_at_once
+    session_lists_sorted_permissions_for_each_workspace
+    support_grant_and_full_export_need_a_fresh_second_step
+    the_last_administrator_cannot_be_removed_and_nobody_locks_themselves_out
+    the_member_list_shows_names_of_its_own_workspace_only
+
+test result: FAILED. 0 passed; 20 failed; 0 ignored; 0 measured; 0 filtered out; finished in 38.04s
+
+error: test failed, to rerun pass `-p api --test authz`
+
