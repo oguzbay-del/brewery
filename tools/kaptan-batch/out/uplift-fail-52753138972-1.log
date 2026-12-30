@@ -1429,3 +1429,21 @@ FAIL: sitemap Turkish route follows production vs preview policy: /tr/terms/
 FAIL: sitemap inclusion follows production vs preview policy: /tr/terms/
 FAIL: audience comparison presents Professional Breweries first
 
+--- WP-20 candidate 9 turn 8
+[]
+tion vs preview policy: /tr/technical-principles/
+FAIL: sitemap inclusion follows production vs preview policy: /tr/technical-principles/
+FAIL: sitemap Turkish route follows production vs preview policy: /tr/technical-principles/methods/gravity-alcohol-colour/
+FAIL: sitemap inclusion follows production vs preview policy: /tr/technical-principles/methods/gravity-alcohol-colour/
+FAIL: sitemap Turkish route follows production vs preview policy: /tr/technical-principles/methods/hops-bitterness/
+FAIL: sitemap inclusion follows production vs preview policy: /tr/technical-principles/methods/hops-bitterness/
+FAIL: sitemap Turkish route follows production vs preview policy: /tr/technical-principles/methods/mash-volumes/
+FAIL: sitemap inclusion follows production vs preview policy: /tr/technical-principles/methods/mash-volumes/
+FAIL: sitemap Turkish route follows production vs preview policy: /tr/technical-principles/methods/water-mash-ph/
+FAIL: sitemap inclusion follows production vs preview policy: /tr/technical-principles/methods/water-mash-ph/
+FAIL: sitemap Turkish route follows production vs preview policy: /tr/technical-principles/methods/yeast-carbonation/
+FAIL: sitemap inclusion follows production vs preview policy: /tr/technical-principles/methods/yeast-carbonation/
+FAIL: sitemap Turkish route follows production vs preview policy: /tr/terms/
+FAIL: sitemap inclusion follows production vs preview policy: /tr/terms/
+FAIL: audience comparison presents Professional Breweries first
+
