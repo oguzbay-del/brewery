@@ -2358,3 +2358,144 @@ test result: FAILED. 0 passed; 6 failed; 0 ignored; 0 measured; 0 filtered out; 
 
 error: test failed, to rerun pass `-p api --test customers`
 
+--- s5-api deepseek turn 7
+[]
+b194c1ab7ef","status":500,"title":"Internal error","type":"/errors/internal"}
+  left: 500
+ right: 201
+
+---- create_customer_list_detail_and_permissions stdout ----
+
+thread 'create_customer_list_detail_and_permissions' (1218) panicked at crates/api/tests/customers.rs:87:5:
+assertion `left == right` failed: {"code":"internal","request_id":"01a2c94d70057204a6787213da66b5ed","status":500,"title":"Internal error","type":"/errors/internal"}
+  left: 500
+ right: 201
+
+---- customer_create_replays_with_the_same_idempotency_key stdout ----
+
+thread 'customer_create_replays_with_the_same_idempotency_key' (1219) panicked at crates/api/tests/customers.rs:405:5:
+assertion `left == right` failed: {"code":"internal","request_id":"01a2c94d703272088a47f0c833a16454","status":500,"title":"Internal error","type":"/errors/internal"}
+  left: 500
+ right: 201
+
+---- tax_number_is_unique_and_code_is_unique stdout ----
+
+thread 'tax_number_is_unique_and_code_is_unique' (1228) panicked at crates/api/tests/customers.rs:72:5:
+assertion `left == right` failed: {"code":"internal","request_id":"01a2c94d85c07451b440a013c83ecdff","status":500,"title":"Internal error","type":"/errors/internal"}
+  left: 500
+ right: 201
+
+---- price_tiers_resolve_by_customer_and_date stdout ----
+
+thread 'price_tiers_resolve_by_customer_and_date' (1226) panicked at crates/api/tests/customers.rs:72:5:
+assertion `left == right` failed: {"code":"internal","request_id":"01a2c94d861675f587e189b53d123608","status":500,"title":"Internal error","type":"/errors/internal"}
+  left: 500
+ right: 201
+
+
+failures:
+    create_customer_list_detail_and_permissions
+    customer_create_replays_with_the_same_idempotency_key
+    delivery_points_and_default_flag
+    licence_expired_flag_follows_the_date
+    price_tiers_resolve_by_customer_and_date
+    tax_number_is_unique_and_code_is_unique
+
+test result: FAILED. 0 passed; 6 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.69s
+
+error: test failed, to rerun pass `-p api --test customers`
+
+--- s5-api deepseek turn 8
+[]
+"01a2c94f00597437adfcba99850d7c17","status":500,"title":"Internal error","type":"/errors/internal"}
+  left: 500
+ right: 201
+
+---- delivery_points_and_default_flag stdout ----
+
+thread 'delivery_points_and_default_flag' (1220) panicked at crates/api/tests/customers.rs:72:5:
+assertion `left == right` failed: {"code":"internal","request_id":"01a2c94f016b70e2a9de4072ba7954e7","status":500,"title":"Internal error","type":"/errors/internal"}
+  left: 500
+ right: 201
+
+---- customer_create_replays_with_the_same_idempotency_key stdout ----
+
+thread 'customer_create_replays_with_the_same_idempotency_key' (1219) panicked at crates/api/tests/customers.rs:405:5:
+assertion `left == right` failed: {"code":"internal","request_id":"01a2c94f015575a08b296bc0bac471af","status":500,"title":"Internal error","type":"/errors/internal"}
+  left: 500
+ right: 201
+
+---- price_tiers_resolve_by_customer_and_date stdout ----
+
+thread 'price_tiers_resolve_by_customer_and_date' (1226) panicked at crates/api/tests/customers.rs:72:5:
+assertion `left == right` failed: {"code":"internal","request_id":"01a2c94f175e7143b26a1ddf35765e7f","status":500,"title":"Internal error","type":"/errors/internal"}
+  left: 500
+ right: 201
+
+---- tax_number_is_unique_and_code_is_unique stdout ----
+
+thread 'tax_number_is_unique_and_code_is_unique' (1228) panicked at crates/api/tests/customers.rs:72:5:
+assertion `left == right` failed: {"code":"internal","request_id":"01a2c94f181275fbbaaf8c9fc43f5c5d","status":500,"title":"Internal error","type":"/errors/internal"}
+  left: 500
+ right: 201
+
+
+failures:
+    create_customer_list_detail_and_permissions
+    customer_create_replays_with_the_same_idempotency_key
+    delivery_points_and_default_flag
+    licence_expired_flag_follows_the_date
+    price_tiers_resolve_by_customer_and_date
+    tax_number_is_unique_and_code_is_unique
+
+test result: FAILED. 0 passed; 6 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.99s
+
+error: test failed, to rerun pass `-p api --test customers`
+
+--- s5-api deepseek turn 9
+[]
+ {"code":"internal","request_id":"01a2c9508646774592839a8e9c92949a","status":500,"title":"Internal error","type":"/errors/internal"}
+  left: 500
+ right: 201
+
+---- delivery_points_and_default_flag stdout ----
+
+thread 'delivery_points_and_default_flag' (1220) panicked at crates/api/tests/customers.rs:72:5:
+assertion `left == right` failed: {"code":"internal","request_id":"01a2c95086b9716793e7c572e5520ced","status":500,"title":"Internal error","type":"/errors/internal"}
+  left: 500
+ right: 201
+
+---- licence_expired_flag_follows_the_date stdout ----
+
+thread 'licence_expired_flag_follows_the_date' (1221) panicked at crates/api/tests/customers.rs:72:5:
+assertion `left == right` failed: {"code":"internal","request_id":"01a2c95087d1718faca45c472a35f323","status":500,"title":"Internal error","type":"/errors/internal"}
+  left: 500
+ right: 201
+
+---- price_tiers_resolve_by_customer_and_date stdout ----
+
+thread 'price_tiers_resolve_by_customer_and_date' (1226) panicked at crates/api/tests/customers.rs:72:5:
+assertion `left == right` failed: {"code":"internal","request_id":"01a2c9509d2f7128a6bd6e941f5b809b","status":500,"title":"Internal error","type":"/errors/internal"}
+  left: 500
+ right: 201
+
+---- tax_number_is_unique_and_code_is_unique stdout ----
+
+thread 'tax_number_is_unique_and_code_is_unique' (1228) panicked at crates/api/tests/customers.rs:72:5:
+assertion `left == right` failed: {"code":"internal","request_id":"01a2c9509d757390b9a383cea8a40249","status":500,"title":"Internal error","type":"/errors/internal"}
+  left: 500
+ right: 201
+
+
+failures:
+    create_customer_list_detail_and_permissions
+    customer_create_replays_with_the_same_idempotency_key
+    delivery_points_and_default_flag
+    licence_expired_flag_follows_the_date
+    price_tiers_resolve_by_customer_and_date
+    tax_number_is_unique_and_code_is_unique
+
+test result: FAILED. 0 passed; 6 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.73s
+
+error: test failed, to rerun pass `-p api --test customers`
+
