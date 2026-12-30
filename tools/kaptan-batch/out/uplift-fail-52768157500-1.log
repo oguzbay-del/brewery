@@ -1,0 +1,354 @@
+--- WP-25 candidate 1 turn 0
+[]
+tr/roadmap/
+FAIL: roadmap/index.html: Open Graph alternate locale names the other language
+FAIL: roadmap/index.html: canonical URL is present
+FAIL: roadmap/index.html: BreadcrumbList structured data exists
+FAIL: roadmap/index.html: JSON-LD structured data exists
+FAIL: roadmap/index.html: exactly one main landmark
+FAIL: tr/roadmap/index.html: Turkish page declares lang="tr"
+FAIL: tr/roadmap/index.html: Open Graph image has descriptive alt text in the page language
+FAIL: tr/roadmap/index.html: Twitter image has descriptive alt text in the page language
+FAIL: tr/roadmap/index.html: Open Graph image is the social card of the page language
+FAIL: tr/roadmap/index.html: Open Graph locale matches the page language
+FAIL: tr/roadmap/index.html: Open Graph alternate locale names the other language
+FAIL: tr/roadmap/index.html: language is declared
+FAIL: tr/roadmap/index.html: canonical URL is present
+FAIL: tr/roadmap/index.html: BreadcrumbList structured data exists
+FAIL: tr/roadmap/index.html: JSON-LD structured data exists
+FAIL: tr/roadmap/index.html: exactly one main landmark
+FAIL: tr/roadmap/index.html: language switch points to equivalent route in the other language
+FAIL: tr/roadmap/index.html: Professional Breweries precedes Homebrewers in desktop navigation
+FAIL: tr/roadmap/index.html: broken local reference /tr/tr/roadmap/ -> tr/tr/roadmap/index.html
+FAIL: roadmap/index.html: hreflang en points to the page itself
+FAIL: tr/roadmap/index.html: hreflang tr points to the page itself
+
+--- WP-25 candidate 0 turn 0
+[]
+tr/roadmap/
+FAIL: roadmap/index.html: Open Graph alternate locale names the other language
+FAIL: roadmap/index.html: canonical URL is present
+FAIL: roadmap/index.html: BreadcrumbList structured data exists
+FAIL: roadmap/index.html: JSON-LD structured data exists
+FAIL: roadmap/index.html: exactly one main landmark
+FAIL: tr/roadmap/index.html: Turkish page declares lang="tr"
+FAIL: tr/roadmap/index.html: Open Graph image has descriptive alt text in the page language
+FAIL: tr/roadmap/index.html: Twitter image has descriptive alt text in the page language
+FAIL: tr/roadmap/index.html: Open Graph image is the social card of the page language
+FAIL: tr/roadmap/index.html: Open Graph locale matches the page language
+FAIL: tr/roadmap/index.html: Open Graph alternate locale names the other language
+FAIL: tr/roadmap/index.html: language is declared
+FAIL: tr/roadmap/index.html: canonical URL is present
+FAIL: tr/roadmap/index.html: BreadcrumbList structured data exists
+FAIL: tr/roadmap/index.html: JSON-LD structured data exists
+FAIL: tr/roadmap/index.html: exactly one main landmark
+FAIL: tr/roadmap/index.html: language switch points to equivalent route in the other language
+FAIL: tr/roadmap/index.html: Professional Breweries precedes Homebrewers in desktop navigation
+FAIL: tr/roadmap/index.html: broken local reference /tr/tr/roadmap/ -> tr/tr/roadmap/index.html
+FAIL: roadmap/index.html: hreflang en points to the page itself
+FAIL: tr/roadmap/index.html: hreflang tr points to the page itself
+
+--- WP-27 candidate 1 turn 0
+[]
+' implicitly has an 'any' type.
+
+[7m234[0m       const showError = (field, message) => {
+[7m   [0m [91m                         ~~~~~[0m
+[96msrc/pages/tr/early-access.astro[0m:[93m222[0m:[93m25[0m - [91merror[0m[90m ts(7006): [0mParameter 'field' implicitly has an 'any' type.
+
+[7m222[0m       const errorFor = (field) => {
+[7m   [0m [91m                        ~~~~~[0m
+[96msrc/pages/tr/early-access.astro[0m:[93m218[0m:[93m25[0m - [91merror[0m[90m ts(2339): [0mProperty 'dataset' does not exist on type 'Element'.
+
+[7m218[0m           delete status.dataset.state;
+[7m   [0m [91m                        ~~~~~~~[0m
+[96msrc/pages/tr/early-access.astro[0m:[93m216[0m:[93m18[0m - [91merror[0m[90m ts(2339): [0mProperty 'dataset' does not exist on type 'Element'.
+
+[7m216[0m           status.dataset.state = state;
+[7m   [0m [91m                 ~~~~~~~[0m
+[96msrc/pages/tr/early-access.astro[0m:[93m212[0m:[93m35[0m - [91merror[0m[90m ts(7006): [0mParameter 'state' implicitly has an 'any' type.
+
+[7m212[0m       const setStatus = (message, state) => {
+[7m   [0m [91m                                  ~~~~~[0m
+[96msrc/pages/tr/early-access.astro[0m:[93m212[0m:[93m26[0m - [91merror[0m[90m ts(7006): [0mParameter 'message' implicitly has an 'any' type.
+
+[7m212[0m       const setStatus = (message, state) => {
+[7m   [0m [91m                         ~~~~~~~[0m
+
+Result (138 files): 
+- 24 errors
+- 0 warnings
+- 0 hints
+
+
+--- WP-27 candidate 1 turn 1
+[]
+early-access/
+FAIL: early-access/index.html: Open Graph alternate locale names the other language
+FAIL: early-access/index.html: canonical URL is present
+FAIL: early-access/index.html: BreadcrumbList structured data exists
+FAIL: early-access/index.html: JSON-LD structured data exists
+FAIL: tr/early-access/index.html: Turkish page declares lang="tr"
+FAIL: tr/early-access/index.html: Open Graph image has descriptive alt text in the page language
+FAIL: tr/early-access/index.html: Twitter image has descriptive alt text in the page language
+FAIL: tr/early-access/index.html: Open Graph image is the social card of the page language
+FAIL: tr/early-access/index.html: Open Graph locale matches the page language
+FAIL: tr/early-access/index.html: Open Graph alternate locale names the other language
+FAIL: tr/early-access/index.html: language is declared
+FAIL: tr/early-access/index.html: canonical URL is present
+FAIL: tr/early-access/index.html: BreadcrumbList structured data exists
+FAIL: tr/early-access/index.html: JSON-LD structured data exists
+FAIL: tr/early-access/index.html: language switch points to equivalent route in the other language
+FAIL: tr/early-access/index.html: Professional Breweries precedes Homebrewers in desktop navigation
+FAIL: tr/early-access/index.html: broken local reference /tr/tr/early-access/ -> tr/tr/early-access/index.html
+FAIL: early-access/index.html: hreflang en points to the page itself
+FAIL: tr/early-access/index.html: hreflang tr points to the page itself
+
+--- WP-25 candidate 1 turn 1
+[]
+14:20:54 [types] Generated 67ms
+14:20:54 [check] Getting diagnostics for Astro files in /site...
+[96msrc/pages/roadmap.astro[0m:[93m8[0m:[93m14[0m - [91merror[0m[90m ts(2580): [0mCannot find name 'process'. Do you need to install type definitions for node? Try `npm i --save-dev @types/node`.
+
+[7m8[0m const root = process.cwd();
+[7m [0m [91m             ~~~~~~~[0m
+[96msrc/pages/roadmap.astro[0m:[93m3[0m:[93m18[0m - [91merror[0m[90m ts(2307): [0mCannot find module 'node:path' or its corresponding type declarations.
+
+[7m3[0m import path from 'node:path';
+[7m [0m [91m                 ~~~~~~~~~~~[0m
+[96msrc/pages/roadmap.astro[0m:[93m2[0m:[93m16[0m - [91merror[0m[90m ts(2307): [0mCannot find module 'node:fs' or its corresponding type declarations.
+
+[7m2[0m import fs from 'node:fs';
+[7m [0m [91m               ~~~~~~~~~[0m
+
+Result (142 files): 
+- 3 errors
+- 0 warnings
+- 0 hints
+
+
+--- WP-12 candidate 0 turn 0
+[]
+0m
+[96msrc/components/CategoryLanding.astro[0m:[93m203[0m:[93m12[0m - [91merror[0m[90m astro: [0mTemplate expressions can only contain a single expression
+
+[7m203[0m   text-wrap: pretty;
+[7m   [0m [91m           ~[0m
+[96msrc/components/CategoryLanding.astro[0m:[93m197[0m:[93m14[0m - [91merror[0m[90m astro: [0mTemplate expressions can only contain a single expression
+
+[7m197[0m   font-family: var(--font-display);
+[7m   [0m [91m             ~[0m
+[96msrc/components/CategoryLanding.astro[0m:[93m188[0m:[93m8[0m - [91merror[0m[90m astro: [0mTemplate expressions can only contain a single expression
+
+[7m188[0m   width: 100%;
+[7m   [0m [91m       ~[0m
+[96msrc/components/CategoryLanding.astro[0m:[93m184[0m:[93m16[0m - [91merror[0m[90m astro: [0mTemplate expressions can only contain a single expression
+
+[7m184[0m   padding-block: var(--section-y-tight);
+[7m   [0m [91m               ~[0m
+[96msrc/components/CategoryLanding.astro[0m:[93m180[0m:[93m16[0m - [91merror[0m[90m astro: [0mTemplate expressions can only contain a single expression
+
+[7m180[0m   padding-block: var(--section-y);
+[7m   [0m [91m               ~[0m
+[96msrc/components/CategoryLanding.astro[0m:[93m175[0m:[93m13[0m - [91merror[0m[90m astro: [0mTemplate expressions can only contain a single expression
+
+[7m175[0m   background: var(--stone-0);
+[7m   [0m [91m            ~[0m
+
+Result (137 files): 
+- 303 errors
+- 0 warnings
+- 6 hints
+
+
+--- WP-25 candidate 1 turn 2
+[]
+dex.html: skip link targets main content
+FAIL: roadmap/index.html: language switch points to equivalent route in the other language
+FAIL: roadmap/index.html: Professional Breweries precedes Homebrewers in desktop navigation
+FAIL: roadmap/index.html: primary header CTA leads to Professional Breweries
+FAIL: roadmap/index.html: navigation landmarks have accessible names
+FAIL: tr/roadmap/index.html: Turkish page declares lang="tr"
+FAIL: tr/roadmap/index.html: Open Graph image has descriptive alt text in the page language
+FAIL: tr/roadmap/index.html: Twitter image has descriptive alt text in the page language
+FAIL: tr/roadmap/index.html: Open Graph image is the social card of the page language
+FAIL: tr/roadmap/index.html: Open Graph locale matches the page language
+FAIL: tr/roadmap/index.html: Open Graph alternate locale names the other language
+FAIL: tr/roadmap/index.html: language is declared
+FAIL: tr/roadmap/index.html: canonical URL is present
+FAIL: tr/roadmap/index.html: BreadcrumbList structured data exists
+FAIL: tr/roadmap/index.html: JSON-LD structured data exists
+FAIL: tr/roadmap/index.html: language switch points to equivalent route in the other language
+FAIL: tr/roadmap/index.html: Professional Breweries precedes Homebrewers in desktop navigation
+FAIL: tr/roadmap/index.html: broken local reference /tr/tr/roadmap/ -> tr/tr/roadmap/index.html
+FAIL: roadmap/index.html: hreflang en points to the page itself
+FAIL: tr/roadmap/index.html: hreflang tr points to the page itself
+
+--- WP-12 candidate 0 turn 1
+[]
+ss/
+FAIL: product/brewery-operations/index.html: Open Graph alternate locale names the other language
+FAIL: product/brewing-and-fermentation/index.html: Open Graph alternate locale names the other language
+FAIL: product/platform-and-data/index.html: Open Graph alternate locale names the other language
+FAIL: product/recipes-and-process/index.html: Open Graph alternate locale names the other language
+FAIL: tr/product/brewery-operations/index.html: Open Graph alternate locale names the other language
+FAIL: tr/product/brewing-and-fermentation/index.html: Open Graph alternate locale names the other language
+FAIL: tr/product/platform-and-data/index.html: Open Graph alternate locale names the other language
+FAIL: tr/product/recipes-and-process/index.html: Open Graph alternate locale names the other language
+FAIL: product/brewery-operations/index.html: hreflang en points to the page itself
+FAIL: product/brewing-and-fermentation/index.html: hreflang en points to the page itself
+FAIL: product/platform-and-data/index.html: hreflang en points to the page itself
+FAIL: product/recipes-and-process/index.html: hreflang en points to the page itself
+FAIL: tr/product/brewery-operations/index.html: hreflang tr points to the page itself
+FAIL: tr/product/brewing-and-fermentation/index.html: hreflang tr points to the page itself
+FAIL: tr/product/platform-and-data/index.html: hreflang tr points to the page itself
+FAIL: tr/product/recipes-and-process/index.html: hreflang tr points to the page itself
+
+--- WP-25 candidate 1 turn 3
+[]
+IDS)[number];
+export type NavLink = { path: string; label: string };
+export type NavColumn = { title: string; links: readonly NavLink[] };
+export type MegaMenuId = "product" | "resources";
+export type MegaMenu = {
+export type PrimaryItem =
+export type MobileGroup = { id: string; label: string; links: readonly NavLink[] };
+export type FooterGroup = { id: string; title: string; links: readonly NavLink[] };
+export type FooterText = {
+export const CORE_PATHS = {
+export type CoreKey = keyof typeof CORE_PATHS;
+export function coreLink(lang: NavigationLanguage, key: CoreKey): NavLink {
+  Stack trace:
+    at file:///site/dist/.prerender/chunks/roadmap_B65vRSFz.mjs:331:8
+    at roadmap (file:///site/dist/.prerender/chunks/compiler_B3ltJ76B.mjs:10:10)
+    at callComponentAsTemplateResultOrResponse (file:///site/dist/.prerender/chunks/server_BtKyJryu.mjs:2574:30)
+    at renderToString (file:///site/dist/.prerender/chunks/server_BtKyJryu.mjs:2564:31)
+    at renderPage (file:///site/dist/.prerender/chunks/server_BtKyJryu.mjs:3118:16)
+    at handlePages (file:///site/dist/.prerender/prerender-entry.DmmRF9pR.mjs:1757:22)
+    at async file:///site/dist/.prerender/chunks/_virtual_astro_middleware_B-DnGeL1.mjs:133:19
+    at async callMiddleware (file:///site/dist/.prerender/prerender-entry.DmmRF9pR.mjs:2643:9)
+    at async handleMiddleware (file:///site/dist/.prerender/prerender-entry.DmmRF9pR.mjs:2724:14)
+    at async render (file:///site/dist/.prerender/prerender-entry.DmmRF9pR.mjs:4273:15)
+
+--- WP-25 candidate 1 turn 4
+[]
+",
+  "compare/",
+  "modules/",
+  "features/",
+  "contact/",
+  "legal/",
+  "privacy/",
+  "terms/",
+] as const;
+
+export const staticTurkishRoutes = staticEnglishRoutes.map((route) => `tr/${route}`);
+
+/**
+ * Pairs that do not follow the "tr/" path rule, as English route → Turkish route.
+ * Empty today: every Turkish page sits at the English path under "tr/".
+ */
+export const languagePairOverrides: Readonly<Record<string, string>> = {};
+
+/**
+ * Build the route table from the static routes, the feature page slugs and the method
+ * reference subpage slugs (/technical-principles/method
+  Stack trace:
+    at file:///site/dist/.prerender/chunks/roadmap_njuJXW6X.mjs:320:8
+    at roadmap (file:///site/dist/.prerender/chunks/compiler_B3ltJ76B.mjs:10:10)
+    at callComponentAsTemplateResultOrResponse (file:///site/dist/.prerender/chunks/server_BtKyJryu.mjs:2574:30)
+    at renderToString (file:///site/dist/.prerender/chunks/server_BtKyJryu.mjs:2564:31)
+    at renderPage (file:///site/dist/.prerender/chunks/server_BtKyJryu.mjs:3118:16)
+    at handlePages (file:///site/dist/.prerender/prerender-entry.CePSTbP7.mjs:1757:22)
+    at async file:///site/dist/.prerender/chunks/_virtual_astro_middleware_B-DnGeL1.mjs:133:19
+    at async callMiddleware (file:///site/dist/.prerender/prerender-entry.CePSTbP7.mjs:2643:9)
+    at async handleMiddleware (file:///site/dist/.prerender/prerender-entry.CePSTbP7.mjs:2724:14)
+    at async render (file:///site/dist/.prerender/prerender-entry.CePSTbP7.mjs:4273:15)
+
+--- WP-25 candidate 1 turn 5
+[]
+
+    <meta name="twitter:image:alt" content={socialCardAlt[language as SiteLanguage]} />
+    {structuredData.map((item: unknown) => <script type="application/ld+json" set:html={JSON.stringify(item)} />)}
+    <slot name="head" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">{skipLinkText}</a>
+    {headerPlacement === "top" && <SiteHeader home={headerHome} current={headerCurrent} lang={language} />}
+    <main id="main-content" class={mainClass}>
+      <slot />
+    </main>
+    <SiteFooter lang={language} backText={footerBackText} backHref={footerBackHref} />
+   
+  Stack trace:
+    at file:///site/dist/.prerender/chunks/roadmap_CTSaxBd2.mjs:314:8
+    at roadmap (file:///site/dist/.prerender/chunks/compiler_B3ltJ76B.mjs:10:10)
+    at callComponentAsTemplateResultOrResponse (file:///site/dist/.prerender/chunks/server_BtKyJryu.mjs:2574:30)
+    at renderToString (file:///site/dist/.prerender/chunks/server_BtKyJryu.mjs:2564:31)
+    at renderPage (file:///site/dist/.prerender/chunks/server_BtKyJryu.mjs:3118:16)
+    at handlePages (file:///site/dist/.prerender/prerender-entry.BLtOpG3x.mjs:1757:22)
+    at async file:///site/dist/.prerender/chunks/_virtual_astro_middleware_B-DnGeL1.mjs:133:19
+    at async callMiddleware (file:///site/dist/.prerender/prerender-entry.BLtOpG3x.mjs:2643:9)
+    at async handleMiddleware (file:///site/dist/.prerender/prerender-entry.BLtOpG3x.mjs:2724:14)
+    at async render (file:///site/dist/.prerender/prerender-entry.BLtOpG3x.mjs:4273:15)
+
+--- WP-25 candidate 0 turn 1
+[]
+ production vs preview policy: /tr/roadmap/
+FAIL: sitemap inclusion follows production vs preview policy: /tr/roadmap/
+FAIL: roadmap/index.html: Open Graph alternate locale names the other language
+FAIL: roadmap/index.html: canonical URL is present
+FAIL: roadmap/index.html: BreadcrumbList structured data exists
+FAIL: roadmap/index.html: JSON-LD structured data exists
+FAIL: tr/roadmap/index.html: Turkish page declares lang="tr"
+FAIL: tr/roadmap/index.html: Open Graph image has descriptive alt text in the page language
+FAIL: tr/roadmap/index.html: Twitter image has descriptive alt text in the page language
+FAIL: tr/roadmap/index.html: Open Graph image is the social card of the page language
+FAIL: tr/roadmap/index.html: Open Graph locale matches the page language
+FAIL: tr/roadmap/index.html: Open Graph alternate locale names the other language
+FAIL: tr/roadmap/index.html: language is declared
+FAIL: tr/roadmap/index.html: canonical URL is present
+FAIL: tr/roadmap/index.html: BreadcrumbList structured data exists
+FAIL: tr/roadmap/index.html: JSON-LD structured data exists
+FAIL: tr/roadmap/index.html: language switch points to equivalent route in the other language
+FAIL: tr/roadmap/index.html: Professional Breweries precedes Homebrewers in desktop navigation
+FAIL: tr/roadmap/index.html: broken local reference /tr/tr/roadmap/ -> tr/tr/roadmap/index.html
+FAIL: roadmap/index.html: hreflang en points to the page itself
+FAIL: tr/roadmap/index.html: hreflang tr points to the page itself
+
+--- WP-25 candidate 1 turn 6
+[]
+tion?: string;
+  ogType?: string;
+  /** JSON-LD objects for this page. Each one becomes one script tag. */
+  structuredData?: readonly unknown[];
+  /** Extra class for <main id="main-content">. */
+  mainClass?: string;
+  skipLinkText?: string;
+  /** "custom" means the page renders SiteHeader inside its own layout. */
+  headerPlacement?: "top" | "custom";
+  headerHome?: boolean;
+  headerCurrent?: HeaderCurrent;
+  footerBackText?: string;
+  footerBackHref?: string;
+};
+
+const {
+  title,
+  description,
+  canonicalUrl,
+  language = "en",
+  ogTitle = title,
+  ogDescription = descripti
+  Stack trace:
+    at file:///site/dist/.prerender/chunks/roadmap_Be7ZwJZx.mjs:314:8
+    at roadmap (file:///site/dist/.prerender/chunks/compiler_B3ltJ76B.mjs:10:10)
+    at callComponentAsTemplateResultOrResponse (file:///site/dist/.prerender/chunks/server_BtKyJryu.mjs:2574:30)
+    at renderToString (file:///site/dist/.prerender/chunks/server_BtKyJryu.mjs:2564:31)
+    at renderPage (file:///site/dist/.prerender/chunks/server_BtKyJryu.mjs:3118:16)
+    at handlePages (file:///site/dist/.prerender/prerender-entry.u396t9Le.mjs:1757:22)
+    at async file:///site/dist/.prerender/chunks/_virtual_astro_middleware_B-DnGeL1.mjs:133:19
+    at async callMiddleware (file:///site/dist/.prerender/prerender-entry.u396t9Le.mjs:2643:9)
+    at async handleMiddleware (file:///site/dist/.prerender/prerender-entry.u396t9Le.mjs:2724:14)
+    at async render (file:///site/dist/.prerender/prerender-entry.u396t9Le.mjs:4273:15)
+
