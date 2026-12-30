@@ -1,0 +1,99 @@
+--- yeast-api deepseek turn 0
+['sunucu/crates/api/tests/support/mod.rs: this path is not writable']
+ple struct or tuple variant `ApiJson` in this scope
+  --> crates/api/src/tools_yeast.rs:43:5
+   |
+43 |     ApiJson(body): ApiJson<Value>,
+   |     ^^^^^^^ not found in this scope
+   |
+help: consider importing this tuple struct
+   |
+12 + use crate::error::ApiJson;
+   |
+
+error[E0425]: cannot find type `ApiJson` in this scope
+  --> crates/api/src/tools_yeast.rs:43:20
+   |
+43 |     ApiJson(body): ApiJson<Value>,
+   |                    ^^^^^^^ not found in this scope
+   |
+help: consider importing this struct
+   |
+12 + use crate::error::ApiJson;
+   |
+
+error[E0531]: cannot find tuple struct or tuple variant `ApiJson` in this scope
+   --> crates/api/src/tools_yeast.rs:104:5
+    |
+104 |     ApiJson(body): ApiJson<Value>,
+    |     ^^^^^^^ not found in this scope
+    |
+help: consider importing this tuple struct
+    |
+ 12 + use crate::error::ApiJson;
+    |
+
+error[E0425]: cannot find type `ApiJson` in this scope
+   --> crates/api/src/tools_yeast.rs:104:20
+    |
+104 |     ApiJson(body): ApiJson<Value>,
+    |                    ^^^^^^^ not found in this scope
+    |
+help: consider importing this struct
+    |
+ 12 + use crate::error::ApiJson;
+    |
+
+error[E0531]: cannot find tuple struct or tuple variant `ApiJson` in this scope
+   --> crates/api/src/tools_yeast.rs:149:5
+    |
+149 |     ApiJson(body): ApiJson<Value>,
+    |     ^^^^^^^ not found in this scope
+    |
+help: consider importing this tuple struct
+    |
+ 12 + use crate::error::ApiJson;
+    |
+
+error[E0425]: cannot find type `ApiJson` in this scope
+   --> crates/api/src/tools_yeast.rs:149:20
+    |
+149 |     ApiJson(body): ApiJson<Value>,
+    |                    ^^^^^^^ not found in this scope
+    |
+help: consider importing this struct
+    |
+ 12 + use crate::error::ApiJson;
+    |
+
+Some errors have detailed explanations: E0425, E0531.
+For more information about an error, try `rustc --explain E0425`.
+error: could not compile `api` (lib) due to 7 previous errors
+error: could not compile `api` (lib test) due to 7 previous errors
+
+--- blend-tests deepseek turn 0
+[]
+error: long literal lacking separators
+  --> crates/api/tests/tools_blend.rs:74:26
+   |
+74 |             {"volume_l": 100000.0, "abv_pct": "x"},
+   |                          ^^^^^^^^ help: consider: `100_000.0`
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#unreadable_literal
+   = note: `-D clippy::unreadable-literal` implied by `-D warnings`
+   = help: to override `-D warnings` add `#[allow(clippy::unreadable_literal)]`
+
+error: could not compile `api` (test "tools_blend") due to 1 previous error
+
+--- water-api deepseek turn 0
+[]
+error: expected item, found `==`
+   --> /repo/sunucu/crates/api/src/tools_water.rs:192:1
+    |
+192 | === FILE: sunucu/crates/api/tests/tools_water.rs
+    | ^^ expected item
+    |
+    = note: for a full list of items that can appear in modules, see <https://doc.rust-lang.org/reference/items.html>
+
+Error writing files: failed to resolve mod `tools_water`: cannot parse /repo/sunucu/crates/api/src/tools_water.rs
+
