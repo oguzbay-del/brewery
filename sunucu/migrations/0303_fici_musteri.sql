@@ -28,6 +28,7 @@ CREATE TABLE customer_container_positions (
     created_by          uuid REFERENCES users (id),
     updated_by          uuid REFERENCES users (id),
     UNIQUE (workspace_id, id),
+    UNIQUE (workspace_id, id, customer_id, container_id),
     CHECK ((deposit_amount IS NULL) = (deposit_currency IS NULL)),
     CHECK ((status = 'with_customer') = (closed_at IS NULL)),
     CHECK (closed_at IS NULL OR closed_at >= delivered_at),
@@ -39,6 +40,9 @@ CREATE TABLE customer_container_positions (
 CREATE UNIQUE INDEX customer_container_positions_active_idx
     ON customer_container_positions (workspace_id, container_id)
     WHERE status = 'with_customer' AND deleted_at IS NULL;
+-- Fıçının geçmişi (hangi müşterilerde, ne zaman).
+CREATE INDEX customer_container_positions_container_idx
+    ON customer_container_positions (workspace_id, container_id, delivered_at);
 CREATE INDEX customer_container_positions_customer_idx
     ON customer_container_positions (workspace_id, customer_id, delivered_at)
     WHERE deleted_at IS NULL;
@@ -48,6 +52,8 @@ CREATE INDEX customer_container_positions_open_idx
 
 -- customer_deposit_ledger -------------------------------------------------------------------
 -- Müşteri depozito defteri yalnız eklenir. Teslim borç (debit), iade alacak (credit) doğurur.
+-- Fıçı hareketi konumuna bağlanır: konum başına tek teslim, tek iade ve tek kayıp satırı olur,
+-- yinelenen istek ikinci satır yazamaz. Konum, satırın müşterisine ve fıçısına ait olmalıdır.
 CREATE TABLE customer_deposit_ledger (
     id              uuid PRIMARY KEY,
     workspace_id    uuid NOT NULL REFERENCES workspaces (id) ON DELETE CASCADE,
@@ -68,10 +74,12 @@ CREATE TABLE customer_deposit_ledger (
     CHECK (source <> 'delivery' OR direction = 'debit'),
     CHECK (source <> 'return' OR direction = 'credit'),
     CHECK (source <> 'loss' OR direction = 'debit'),
+    CHECK ((container_id IS NULL) = (position_id IS NULL)
+           OR (position_id IS NULL AND source IN ('adjustment', 'opening'))),
     FOREIGN KEY (workspace_id, customer_id) REFERENCES customers (workspace_id, id),
     FOREIGN KEY (workspace_id, container_id) REFERENCES container (workspace_id, id),
-    FOREIGN KEY (workspace_id, position_id)
-        REFERENCES customer_container_positions (workspace_id, id)
+    FOREIGN KEY (workspace_id, position_id, customer_id, container_id)
+        REFERENCES customer_container_positions (workspace_id, id, customer_id, container_id)
 );
 CREATE UNIQUE INDEX customer_deposit_ledger_delivery_idx
     ON customer_deposit_ledger (workspace_id, position_id)
@@ -79,6 +87,9 @@ CREATE UNIQUE INDEX customer_deposit_ledger_delivery_idx
 CREATE UNIQUE INDEX customer_deposit_ledger_return_idx
     ON customer_deposit_ledger (workspace_id, position_id)
     WHERE source = 'return' AND position_id IS NOT NULL;
+CREATE UNIQUE INDEX customer_deposit_ledger_loss_idx
+    ON customer_deposit_ledger (workspace_id, position_id)
+    WHERE source = 'loss' AND position_id IS NOT NULL;
 CREATE INDEX customer_deposit_ledger_customer_idx
     ON customer_deposit_ledger (workspace_id, customer_id, occurred_at);
 CREATE INDEX customer_deposit_ledger_position_idx
@@ -108,12 +119,15 @@ CREATE TABLE container_loss_records (
     UNIQUE (workspace_id, id),
     CHECK ((charge_amount IS NULL) = (charge_currency IS NULL)),
     CHECK (position_id IS NULL OR customer_id IS NOT NULL),
-    CHECK (NOT charged OR charge_amount > 0),
+    -- NULL tutar CHECK'i geçerdi; borç yazılan kayıpta tutar zorunludur.
+    CHECK (NOT charged OR (charge_amount IS NOT NULL AND charge_amount > 0)),
     FOREIGN KEY (workspace_id, customer_id) REFERENCES customers (workspace_id, id),
     FOREIGN KEY (workspace_id, container_id) REFERENCES container (workspace_id, id),
-    FOREIGN KEY (workspace_id, position_id)
-        REFERENCES customer_container_positions (workspace_id, id)
+    FOREIGN KEY (workspace_id, position_id, customer_id, container_id)
+        REFERENCES customer_container_positions (workspace_id, id, customer_id, container_id)
 );
+CREATE INDEX container_loss_records_container_idx
+    ON container_loss_records (workspace_id, container_id);
 CREATE UNIQUE INDEX container_loss_records_position_idx
     ON container_loss_records (workspace_id, position_id)
     WHERE position_id IS NOT NULL AND deleted_at IS NULL;
@@ -146,8 +160,43 @@ ALTER TABLE container_event
         FOREIGN KEY (workspace_id, customer_deposit_ledger_id)
         REFERENCES customer_deposit_ledger (workspace_id, id)
         ON DELETE SET NULL (customer_deposit_ledger_id);
+CREATE INDEX container_event_customer_idx
+    ON container_event (workspace_id, customer_id, occurred_at) WHERE customer_id IS NOT NULL;
+CREATE INDEX container_event_position_idx
+    ON container_event (workspace_id, customer_container_position_id)
+    WHERE customer_container_position_id IS NOT NULL;
 
-SELECT secure_workspace_table(t) FROM unnest(ARRAY[
+-- Olay defteri yalnız yabancı anahtarın boşaltmasına izin verir (0250). Yeni bağ sütunları
+-- listede olmazsa yukarıdaki ON DELETE SET NULL çalışmaz: olaya bağlı müşteri silinemez.
+-- Kural: iç içe tetikleyicide, yalnız bağ sütunları, yalnız NULL'a.
+CREATE OR REPLACE FUNCTION container_event_reject_change() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+DECLARE
+    -- Son iki sütunu 0312 ekler.
+    links constant text[] := ARRAY[
+        'container_id', 'scan_code_id', 'last_fill_line_id', 'last_lot_id', 'customer_id',
+        'customer_container_position_id', 'container_loss_record_id', 'customer_deposit_ledger_id',
+        'container_wash_record_id', 'container_maintenance_record_id'];
+BEGIN
+    IF TG_OP = 'UPDATE' AND pg_trigger_depth() > 1
+       AND NOT EXISTS (
+           SELECT 1
+             FROM jsonb_each(to_jsonb(NEW)) n
+            WHERE n.value IS DISTINCT FROM to_jsonb(OLD) -> n.key
+              AND NOT (n.key = ANY (links) AND n.value = 'null'::jsonb)) THEN
+        RETURN NEW;
+    END IF;
+    IF TG_OP = 'DELETE' AND pg_trigger_depth() > 1 THEN
+        RETURN OLD;
+    END IF;
+    RAISE EXCEPTION 'container_event is append-only (% rejected)', TG_OP
+        USING ERRCODE = 'integrity_constraint_violation';
+END
+$$;
+
+-- Konum ve kayıp kaydı silinmez; kapanış ve geçersiz kılma durumla tutulur.
+SELECT secure_workspace_table(t, 'standard', 'SELECT, INSERT, UPDATE') FROM unnest(ARRAY[
     'customer_container_positions', 'container_loss_records']) t;
 SELECT secure_workspace_table('customer_deposit_ledger', 'append', 'SELECT, INSERT');
 

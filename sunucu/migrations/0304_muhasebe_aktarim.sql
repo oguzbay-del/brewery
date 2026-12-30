@@ -13,7 +13,9 @@
 --
 -- İşaretler ve düzeltme satırları defter gibidir: `append` kipi yalnız SELECT ve INSERT hakkı
 -- verir, güncelleme ve silme yoktur. Bir parti iptal edilirse partinin `status` alanı değişir;
--- üretilmiş satırlar ve işaretler geri alınmaz (kayıt silinmez).
+-- üretilmiş satırlar ve işaretler geri alınmaz (kayıt silinmez). Aynı kaydın aynı sürümü iki
+-- geçerli partide bulunamaz (çift muhasebeleştirme); parti iptal edilince kayıt yeniden
+-- aktarılabilir. Bu yüzden iptal son durumdur.
 --
 -- `record_id` kaynak kaydın kimliğidir. Teslimat, iade ve depozito hareketi farklı tablolarda
 -- durur ve iade kaydı sonraki bir göçle gelir; bu yüzden çok biçimli bir dış anahtar
@@ -49,6 +51,7 @@ CREATE TABLE accounting_export_batches (
     created_by       uuid REFERENCES users (id),
     updated_by       uuid REFERENCES users (id),
     UNIQUE (workspace_id, id),
+    UNIQUE (workspace_id, id, export_kind),
     FOREIGN KEY (workspace_id, customer_id) REFERENCES customers (workspace_id, id),
     CHECK (period_end >= period_start),
     CHECK (status <> 'sent' OR sent_at IS NOT NULL)
@@ -59,6 +62,18 @@ CREATE INDEX accounting_export_batches_kind_idx
 CREATE INDEX accounting_export_batches_customer_idx
     ON accounting_export_batches (workspace_id, customer_id)
     WHERE customer_id IS NOT NULL AND deleted_at IS NULL;
+
+CREATE FUNCTION accounting_export_batches_keep_void() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+    RAISE EXCEPTION 'a void accounting export batch cannot be reopened'
+        USING ERRCODE = 'integrity_constraint_violation';
+END
+$$;
+CREATE TRIGGER keep_void BEFORE UPDATE OF status ON accounting_export_batches
+    FOR EACH ROW WHEN (OLD.status = 'void' AND NEW.status <> 'void')
+    EXECUTE FUNCTION accounting_export_batches_keep_void();
 
 -- accounting_export_column_mappings ----------------------------------------------------------
 -- Çalışma alanı başına sütun eşleme ayarı. Bir satır, dosyadaki tek bir sütunun kaynağını
@@ -111,8 +126,9 @@ CREATE TABLE accounting_export_marks (
     created_at     timestamptz NOT NULL DEFAULT now(),
     created_by     uuid REFERENCES users (id),
     UNIQUE (workspace_id, id),
-    FOREIGN KEY (workspace_id, batch_id) REFERENCES accounting_export_batches (workspace_id, id)
-        ON DELETE CASCADE
+    UNIQUE (workspace_id, id, export_kind, record_id),
+    FOREIGN KEY (workspace_id, batch_id, export_kind)
+        REFERENCES accounting_export_batches (workspace_id, id, export_kind) ON DELETE CASCADE
 );
 CREATE UNIQUE INDEX accounting_export_marks_batch_row_idx
     ON accounting_export_marks (workspace_id, batch_id, row_no);
@@ -120,6 +136,51 @@ CREATE UNIQUE INDEX accounting_export_marks_record_idx
     ON accounting_export_marks (workspace_id, export_kind, record_id, batch_id);
 CREATE INDEX accounting_export_marks_source_idx
     ON accounting_export_marks (workspace_id, export_kind, record_id, created_at);
+
+-- Satır yalnız açık partiye yazılır ve parti satırı kilitlenir (eşzamanlı gönderme veya iptal
+-- bekler). Çift aktarım denetimi çalışma alanı ve tür başına sıraya girer: danışma kilidi kayıt
+-- başına alınmaz, çünkü büyük parti kilit tablosunu doldururdu.
+CREATE FUNCTION accounting_export_lock_batch(p_workspace_id uuid, p_batch_id uuid, p_kind text)
+    RETURNS void
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+    PERFORM pg_advisory_xact_lock(
+        hashtextextended('accounting_export:' || p_workspace_id || ':' || p_kind, 0));
+    PERFORM 1 FROM accounting_export_batches b
+      WHERE b.workspace_id = p_workspace_id AND b.id = p_batch_id
+        AND b.status IN ('draft', 'ready') AND b.deleted_at IS NULL
+      FOR SHARE;
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'the accounting export batch is not open'
+            USING ERRCODE = 'integrity_constraint_violation';
+    END IF;
+END
+$$;
+
+CREATE FUNCTION accounting_export_marks_check() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+    PERFORM accounting_export_lock_batch(NEW.workspace_id, NEW.batch_id, NEW.export_kind);
+    IF EXISTS (
+        SELECT 1
+          FROM accounting_export_marks m
+          JOIN accounting_export_batches b
+            ON b.workspace_id = m.workspace_id AND b.id = m.batch_id
+         WHERE m.workspace_id = NEW.workspace_id
+           AND m.export_kind = NEW.export_kind
+           AND m.record_id = NEW.record_id
+           AND m.record_version = NEW.record_version
+           AND b.status <> 'void') THEN
+        RAISE EXCEPTION 'the record version is already in an accounting export batch'
+            USING ERRCODE = 'unique_violation';
+    END IF;
+    RETURN NEW;
+END
+$$;
+CREATE TRIGGER check_double_export BEFORE INSERT ON accounting_export_marks
+    FOR EACH ROW EXECUTE FUNCTION accounting_export_marks_check();
 
 -- accounting_export_correction_rows ---------------------------------------------------------
 -- Düzeltme satırı: aktarılmış bir kayıt sonra düzeltilince yeni partide üretilen satır.
@@ -135,8 +196,9 @@ CREATE TABLE accounting_export_correction_rows (
     corrects_mark_id uuid NOT NULL,
     -- `reversal`: önceki satırın değeri geri alınır; `adjustment`: fark yazılır.
     correction_kind  text NOT NULL CHECK (correction_kind IN ('reversal', 'adjustment')),
-    -- Yalnız `adjustment` için: fark, para ondalık hata üretmeyen tipte ve para birimiyle.
-    amount           numeric(19,4) CHECK (amount >= 0),
+    -- Fark, para ondalık hata üretmeyen tipte ve para birimiyle. İşaretlidir: aşağı düzeltme
+    -- eksi değer taşır.
+    amount           numeric(19,4),
     currency         char(3) CHECK (currency ~ '^[A-Z]{3}$'),
     -- Dosyaya yazılan değerler (sütun adı -> değer).
     payload          jsonb NOT NULL DEFAULT '{}'::jsonb,
@@ -145,10 +207,12 @@ CREATE TABLE accounting_export_correction_rows (
     created_at       timestamptz NOT NULL DEFAULT now(),
     created_by       uuid REFERENCES users (id),
     UNIQUE (workspace_id, id),
-    FOREIGN KEY (workspace_id, batch_id) REFERENCES accounting_export_batches (workspace_id, id)
+    FOREIGN KEY (workspace_id, batch_id, export_kind)
+        REFERENCES accounting_export_batches (workspace_id, id, export_kind) ON DELETE CASCADE,
+    -- Düzeltilen işaret aynı kaydın işareti olmalıdır.
+    FOREIGN KEY (workspace_id, corrects_mark_id, export_kind, record_id)
+        REFERENCES accounting_export_marks (workspace_id, id, export_kind, record_id)
         ON DELETE CASCADE,
-    FOREIGN KEY (workspace_id, corrects_mark_id)
-        REFERENCES accounting_export_marks (workspace_id, id) ON DELETE CASCADE,
     CHECK ((amount IS NULL) = (currency IS NULL)),
     CHECK (correction_kind <> 'adjustment' OR amount IS NOT NULL)
 );
@@ -159,9 +223,36 @@ CREATE INDEX accounting_export_correction_rows_mark_idx
 CREATE INDEX accounting_export_correction_rows_source_idx
     ON accounting_export_correction_rows (workspace_id, export_kind, record_id, created_at);
 
--- RLS, politikalar ve haklar: `secure_workspace_table` kurar, PUBLIC'e hak verilmez.
-SELECT secure_workspace_table(t) FROM unnest(ARRAY[
-    'accounting_export_batches', 'accounting_export_column_mappings']) t;
+CREATE FUNCTION accounting_export_correction_rows_check() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+    PERFORM accounting_export_lock_batch(NEW.workspace_id, NEW.batch_id, NEW.export_kind);
+    IF EXISTS (
+        SELECT 1
+          FROM accounting_export_correction_rows c
+          JOIN accounting_export_batches b
+            ON b.workspace_id = c.workspace_id AND b.id = c.batch_id
+         WHERE c.workspace_id = NEW.workspace_id
+           AND c.corrects_mark_id = NEW.corrects_mark_id
+           AND c.record_version = NEW.record_version
+           AND c.correction_kind = NEW.correction_kind
+           AND b.status <> 'void') THEN
+        RAISE EXCEPTION 'the correction is already in an accounting export batch'
+            USING ERRCODE = 'unique_violation';
+    END IF;
+    RETURN NEW;
+END
+$$;
+CREATE TRIGGER check_double_export BEFORE INSERT ON accounting_export_correction_rows
+    FOR EACH ROW EXECUTE FUNCTION accounting_export_correction_rows_check();
+REVOKE ALL ON FUNCTION accounting_export_lock_batch(uuid, uuid, text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION accounting_export_lock_batch(uuid, uuid, text) TO app_api, app_worker;
+
+-- RLS, politikalar ve haklar: `secure_workspace_table` kurar, PUBLIC'e hak verilmez. Parti
+-- silinmez (iptal edilir): silme hakkı işaret defterini de zincirleme silerdi.
+SELECT secure_workspace_table('accounting_export_batches', 'standard', 'SELECT, INSERT, UPDATE');
+SELECT secure_workspace_table('accounting_export_column_mappings');
 SELECT secure_workspace_table('accounting_export_marks', 'append', 'SELECT, INSERT');
 SELECT secure_workspace_table('accounting_export_correction_rows', 'append', 'SELECT, INSERT');
 
