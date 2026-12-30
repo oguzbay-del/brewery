@@ -1037,3 +1037,34 @@ help: ... or use `try_from` and handle the error accordingly
 error: could not compile `api` (lib) due to 2 previous errors
 error: could not compile `api` (lib test) due to 2 previous errors
 
+--- cost-api deepseek turn 6
+[]
+
+running 174 tests
+....................................................................................... 87/174
+....................................................................................... 174/174
+
+test result: ok. 174 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.27s
+
+
+running 4 tests
+landed_price_tool --- FAILED
+...
+failures:
+
+---- landed_price_tool stdout ----
+
+thread 'landed_price_tool' (1487) panicked at crates/api/tests/tools_cost.rs:59:5:
+assertion `left == right` failed: {"engine_version":"0.1.4","source":"engine","unit_price":"10.20"}
+  left: String("10.20")
+ right: String("10.2")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    landed_price_tool
+
+test result: FAILED. 3 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.99s
+
+error: test failed, to rerun pass `-p api --test tools_cost`
+
