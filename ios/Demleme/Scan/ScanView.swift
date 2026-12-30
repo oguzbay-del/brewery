@@ -10,6 +10,11 @@ struct ScanView: View {
     @State private var cameraOn = false
     @State private var batchMode = false
     @FocusState private var isCodeFieldFocused: Bool
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    /// The empty camera area keeps a fixed minimum at usual text sizes only. At the accessibility
+    /// sizes the text gives the height, so that the manual entry stays on the screen in landscape.
+    private var cameraMinHeight: CGFloat? { typeSize.isAccessibilitySize ? nil : 200 }
 
     private static let codeFieldScrollID = "scan.code_field"
 
@@ -87,7 +92,7 @@ struct ScanView: View {
             .upliftTitleWrap()
         camera
             .frame(maxWidth: .infinity)
-            .frame(minHeight: 200, maxHeight: .infinity)
+            .frame(minHeight: cameraMinHeight, maxHeight: .infinity)
         Spacer(minLength: DemlemeMetric.space4)
         Text(UiText.text("scan.code_label"))
             .font(.subheadline)
@@ -127,7 +132,7 @@ struct ScanView: View {
                 .accessibilityIdentifier("scan.camera_view")
             }
             Button(UiText.text(cameraOn ? "scan.camera_close" : "scan.camera")) { cameraOn.toggle() }
-                .frame(maxWidth: .infinity, minHeight: cameraOn ? UpliftLabels.minTap : 200)
+                .frame(maxWidth: .infinity, minHeight: cameraOn ? UpliftLabels.minTap : cameraMinHeight)
                 .accessibilityIdentifier("scan.camera")
         } else {
             Text(UiText.text("scan.camera_unavailable"))
@@ -135,7 +140,7 @@ struct ScanView: View {
                 .foregroundStyle(DemlemeColor.label2)
                 .multilineTextAlignment(.center)
                 .upliftTitleWrap()
-                .frame(maxWidth: .infinity, minHeight: 200)
+                .frame(maxWidth: .infinity, minHeight: cameraMinHeight)
                 .frame(maxHeight: .infinity)
                 .padding(DemlemeMetric.space4)
                 .background(DemlemeColor.card, in: RoundedRectangle(cornerRadius: DemlemeMetric.radiusMd))
