@@ -376,6 +376,28 @@ async fn application_roles_hold_only_the_intended_rights(pool: PgPool) -> sqlx::
         ("finished_goods_movements", "app_api", "INSERT", true),
         ("finished_goods_movements", "app_api", "UPDATE", false),
         ("finished_goods_movements", "app_worker", "DELETE", false),
+        // Accounting export ledgers (0304): marks and correction rows are append-only.
+        ("accounting_export_marks", "app_api", "INSERT", true),
+        ("accounting_export_marks", "app_api", "UPDATE", false),
+        ("accounting_export_marks", "app_worker", "DELETE", false),
+        (
+            "accounting_export_correction_rows",
+            "app_api",
+            "INSERT",
+            true,
+        ),
+        (
+            "accounting_export_correction_rows",
+            "app_api",
+            "UPDATE",
+            false,
+        ),
+        (
+            "accounting_export_correction_rows",
+            "app_worker",
+            "DELETE",
+            false,
+        ),
         ("notification_events", "app_api", "DELETE", false),
         ("support_actions", "app_api", "INSERT", true),
         ("support_actions", "app_api", "UPDATE", false),
