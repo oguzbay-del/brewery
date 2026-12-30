@@ -32,6 +32,20 @@
 }
 
 /* 2. Coverage table. The row header holds an icon and the module name. */
+.modules-table .gr-table {
+  /* Keeps the four columns readable before the scroll region takes over. */
+  min-inline-size: 46rem;
+}
+
+.modules-table .gr-table th,
+.modules-table .gr-table td {
+  padding-block: var(--stack-s);
+}
+
+.modules-table .gr-table td:last-child {
+  min-inline-size: 15rem;
+}
+
 .gr-table__row {
   display: flex;
   align-items: center;
@@ -42,8 +56,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  inline-size: 28px;
-  block-size: 28px;
+  inline-size: 32px;
+  block-size: 32px;
   flex: 0 0 auto;
   border-radius: var(--radius-icon);
   background: var(--forest-100);
@@ -67,13 +81,15 @@
 .gr-table__covers {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px var(--stack-s);
+  gap: 6px var(--stack-s);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .gr-table__covers a {
+  display: inline-block;
+  min-block-size: 24px;
   color: var(--slate-600);
   text-decoration: underline;
   text-decoration-color: var(--stone-3);
@@ -96,16 +112,37 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
+/* One list item per card, so the grid stays a valid list and the cards keep the
+   same height inside a row. */
+.modules-grid > li {
+  display: flex;
+  min-inline-size: 0;
+}
+
+.modules-grid > li > .gr-card {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+}
+
 .modules-card__detail {
   margin: var(--stack-xs) 0 0;
+  padding-inline-start: var(--stack-s);
+  border-inline-start: 2px solid var(--stone-3);
   color: var(--forest-900);
   font-size: var(--fs-small);
   line-height: 1.6;
   text-wrap: pretty;
 }
 
+/* The link block sits at the foot of the card, so the rows line up across a row. */
+.modules-card__links-group {
+  margin-block-start: auto;
+  padding-block-start: var(--stack-s);
+  inline-size: 100%;
+}
+
 .modules-card__links-title {
-  margin: var(--stack-s) 0 0;
+  margin: 0;
   color: var(--slate-600);
   font-size: var(--fs-eyebrow);
   font-weight: 650;
@@ -115,21 +152,29 @@
 }
 
 .modules-card__links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px var(--stack-s);
+  display: grid;
   margin: var(--stack-xs) 0 0;
   padding: 0;
   list-style: none;
+  border-block-start: 1px solid var(--stone-2);
 }
 
+.modules-card__links li {
+  border-block-end: 1px solid var(--stone-2);
+}
+
+/* One row per feature page. 44px keeps the row a comfortable tap target. */
 .modules-card__links a {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: 6px;
+  justify-content: space-between;
+  gap: var(--stack-s);
+  min-block-size: 44px;
+  padding-block: var(--stack-xs);
   color: var(--amber-text);
   font-size: var(--fs-small);
   font-weight: 650;
+  text-wrap: pretty;
 }
 
 .modules-card__links a:hover {
@@ -137,14 +182,19 @@
   text-underline-offset: 3px;
 }
 
+.modules-card__links a > span {
+  min-inline-size: 0;
+}
+
 .modules-card__links .gristora-icon {
   inline-size: 16px;
   block-size: 16px;
+  flex: 0 0 auto;
 }
 
 /* An anchor from the coverage table lands on a card. Keep the top of the card visible. */
 .modules-card {
-  scroll-margin-top: var(--stack-m);
+  scroll-margin-top: var(--stack-xl);
 }
 
 /* 4. Closing panel and scope note spacing inside the page column. */
@@ -162,15 +212,40 @@
 }
 
 /* 6. Responsive behaviour and forced colours. */
-@media (max-width: 1000px) {
+/* Below a tablet width the table scrolls sideways. The module column stays in view
+   so a row can be read while the coverage cells move. */
+@media (max-width: 900px) {
+  .modules-table .gr-table thead th:first-child,
+  .modules-table .gr-table tbody th {
+    position: sticky;
+    inset-inline-start: 0;
+    z-index: 1;
+  }
+
+  .modules-table .gr-table thead th:first-child {
+    background: var(--stone-1);
+  }
+
+  .modules-table .gr-table tbody th {
+    background: var(--white);
+    box-shadow: 1px 0 0 var(--stone-2);
+  }
+}
+
+@media (max-width: 1024px) {
   .modules-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
-@media (max-width: 640px) {
+@media (max-width: 680px) {
   .modules-grid {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .gr-table__row-icon {
+    inline-size: 28px;
+    block-size: 28px;
   }
 }
 
@@ -185,5 +260,19 @@
   .gr-table__covers a,
   .modules-card__links a {
     text-decoration-color: CanvasText;
+  }
+
+  .modules-card__detail {
+    border-inline-start-color: CanvasText;
+  }
+
+  .modules-card__links,
+  .modules-card__links li {
+    border-color: CanvasText;
+  }
+
+  .modules-table .gr-table tbody th {
+    background: Canvas;
+    box-shadow: none;
   }
 }

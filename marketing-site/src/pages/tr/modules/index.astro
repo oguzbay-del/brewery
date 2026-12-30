@@ -61,7 +61,8 @@ const defaultDetail = "Her iki çalışma alanı için ürün planında tanımla
 
 const featureTitles = new Map(featuresTr.map((feature) => [feature.slug, feature.title]));
 const tableLabel = "Ev ve İşletme çalışma alanları için planlanan modül kapsamı";
-const tableHint = "Değerler ürün planındaki planlanan kapsamı gösterir. Dar ekranda tabloyu yatay kaydırın.";
+const tableHint =
+  "Her hücre, o çalışma alanı için planlanan kapsamı adlandırır. Dar ekranda tabloyu yatay kaydırın.";
 const scopeTitle = "Odaklı bira üretim operasyonları, tam kapsamlı ERP değil.";
 const scopeBody =
   "GRISTORA satış, sipariş, müşteri yönetimi, sevkiyat, faturalama, muhasebe, e-ticaret veya taproom kasa/POS kapsamı sunmaz. Fıçı ve kap takibi üretim kayıtları ve QR bağlantılı durumla sınırlıdır; müşteride fıçı takibi ve depozito yönetimi kapsam dışıdır. Bitmiş ürün stoğu yalnızca ürünün üretildiğini ve ambalajlandığını kaydeder; satışını izlemez.";
@@ -82,12 +83,13 @@ const scopeBody =
   <Breadcrumbs lang="tr" items={breadcrumbItems} />
   <StatusBar lang="tr" />
 
-  <section class="gr-section gr-section--tight" aria-labelledby="modules-title">
+  <section class="gr-section gr-section--tight modules-hero" aria-labelledby="modules-title">
     <div class="gr-stack gr-stack--s">
       <Eyebrow text="ÜRÜN MİMARİSİ" line />
       <h1 class="modules-title" id="modules-title">Dokuz modül. İki <em>bira üretimi</em> yolu.</h1>
       <p class="modules-lede">
-        Kalite, üretim veya stok gibi bir modül seçin. Hangi iş akışlarını kapsadığını ve ev biracıları ile profesyonel ekipler için nelerin planlandığını karşılaştırın.
+        Kalite, üretim veya stok gibi bir modül seçin. Tablo her çalışma alanı için planlanan kapsamı adlandırır;
+        aşağıdaki kartlar ise bir modülün arkasındaki iş akışlarını ve özellik sayfalarını listeler.
       </p>
     </div>
   </section>
@@ -99,9 +101,9 @@ const scopeBody =
         eyebrow="MODÜL GENEL BAKIŞI"
         heading="Hangi iş hangi modülde?"
         emphasis="hangi modülde?"
-        lead="Etiketler ürün planındaki kapsamı gösterir. İlgili iş akışına gitmek için modülün altındaki bağlantıları kullanın."
+        lead="Modül adı, bu sayfadaki aşağıdaki karta bağlanır."
       />
-      <CompareTable label={tableLabel} columns={["Modül", "Ev", "İşletme", "Kapsar"]} hint={tableHint}>
+      <CompareTable class="modules-table" label={tableLabel} columns={["Modül", "Ev", "İşletme", "Kapsar"]} hint={tableHint}>
         {modules.map((module) => {
           const home = coverageCopy[module.home];
           const brewery = coverageCopy[module.brewery];
@@ -150,20 +152,24 @@ const scopeBody =
       />
       <ul class="gr-card-grid modules-grid">
         {modules.map((module) => (
-          <Card icon={moduleIcon(module.id)} title={moduleLabelsTr[module.id]} text={descriptions[module.id]} id={module.id} class="modules-card">
-            <p class="modules-card__detail">{details[module.id] ?? defaultDetail}</p>
-            <p class="modules-card__links-title">Özellik sayfaları</p>
-            <ul class="modules-card__links">
-              {module.features.map((slug) => (
-                <li>
-                  <a href={`${base}tr/features/${slug}/`}>
-                    {featureTitles.get(slug) ?? slug.replaceAll("-", " ")}
-                    <Icon name="arrow-right" />
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </Card>
+          <li data-reveal-child>
+            <Card icon={moduleIcon(module.id)} title={moduleLabelsTr[module.id]} text={descriptions[module.id]} id={module.id} class="modules-card">
+              <p class="modules-card__detail">{details[module.id] ?? defaultDetail}</p>
+              <div class="modules-card__links-group">
+                <p class="modules-card__links-title" id={`${module.id}-features`}>Özellik sayfaları</p>
+                <ul class="modules-card__links" aria-labelledby={`${module.id}-features`}>
+                  {module.features.map((slug) => (
+                    <li>
+                      <a href={`${base}tr/features/${slug}/`}>
+                        <span>{featureTitles.get(slug) ?? slug.replaceAll("-", " ")}</span>
+                        <Icon name="arrow-right" />
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </Card>
+          </li>
         ))}
       </ul>
     </div>

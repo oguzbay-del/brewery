@@ -40,7 +40,8 @@ const structuredData = {
 
 const featureTitles = new Map(features.map((feature) => [feature.slug, feature.title]));
 const tableLabel = "Planned module coverage for the Home and Brewery workspaces";
-const tableHint = "The values describe the planned scope in the product plan. On a narrow screen, scroll the table sideways.";
+const tableHint =
+  "Each cell names the planned scope for that workspace. On a narrow screen, scroll the table sideways.";
 const scopeTitle = "Focused brewing operations, not a full ERP.";
 const scopeBody =
   "GRISTORA does not cover sales, orders, customer management, shipping, invoicing, accounting, e-commerce or taproom point of sale. Keg and vessel tracking is limited to production records and QR-linked status; tracking kegs at customer sites and managing deposits are excluded. Finished-goods stock records that a product was produced and packaged, not its sale.";
@@ -59,12 +60,13 @@ const scopeBody =
   <Breadcrumbs items={breadcrumbItems} />
   <StatusBar lang="en" />
 
-  <section class="gr-section gr-section--tight" aria-labelledby="modules-title">
+  <section class="gr-section gr-section--tight modules-hero" aria-labelledby="modules-title">
     <div class="gr-stack gr-stack--s">
       <Eyebrow text="THE PRODUCT ARCHITECTURE" line />
       <h1 class="modules-title" id="modules-title">Nine modules. Two <em>brewing paths.</em></h1>
       <p class="modules-lede">
-        Choose a module such as Quality, Production or Stock. See which workflows it covers and compare the planned scope for homebrewers and professional teams.
+        Pick a module such as Quality, Production or Stock. The table names the planned scope for each workspace,
+        and the cards below list the workflows and feature pages behind it.
       </p>
     </div>
   </section>
@@ -76,9 +78,9 @@ const scopeBody =
         eyebrow="MODULE OVERVIEW"
         heading="Which workflows does each module cover?"
         emphasis="each module cover?"
-        lead="The labels describe planned scope. Follow the links in each module to explore its workflows."
+        lead="A module name links to its card further down this page."
       />
-      <CompareTable label={tableLabel} columns={["Module", "Home", "Brewery", "Covers"]} hint={tableHint}>
+      <CompareTable class="modules-table" label={tableLabel} columns={["Module", "Home", "Brewery", "Covers"]} hint={tableHint}>
         {modules.map((module) => {
           const home = coverageCopy[module.home];
           const brewery = coverageCopy[module.brewery];
@@ -127,20 +129,24 @@ const scopeBody =
       />
       <ul class="gr-card-grid modules-grid">
         {modules.map((module) => (
-          <Card icon={moduleIcon(module.id)} title={module.name} text={module.description} id={module.id} class="modules-card">
-            <p class="modules-card__detail">{module.detail}</p>
-            <p class="modules-card__links-title">Feature pages</p>
-            <ul class="modules-card__links">
-              {module.features.map((slug) => (
-                <li>
-                  <a href={`${base}features/${slug}/`}>
-                    {featureTitles.get(slug) ?? slug}
-                    <Icon name="arrow-right" />
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </Card>
+          <li data-reveal-child>
+            <Card icon={moduleIcon(module.id)} title={module.name} text={module.description} id={module.id} class="modules-card">
+              <p class="modules-card__detail">{module.detail}</p>
+              <div class="modules-card__links-group">
+                <p class="modules-card__links-title" id={`${module.id}-features`}>Feature pages</p>
+                <ul class="modules-card__links" aria-labelledby={`${module.id}-features`}>
+                  {module.features.map((slug) => (
+                    <li>
+                      <a href={`${base}features/${slug}/`}>
+                        <span>{featureTitles.get(slug) ?? slug}</span>
+                        <Icon name="arrow-right" />
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </Card>
+          </li>
         ))}
       </ul>
     </div>
