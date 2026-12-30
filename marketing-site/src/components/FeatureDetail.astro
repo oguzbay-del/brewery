@@ -1,14 +1,22 @@
 ---
 /**
  * Body of a feature detail page (EN and TR).
- * Order: producer question, one product screen with its caption, 3–4 main
- * capabilities, the Business/Home difference, the full scope in a native
- * <details>, then the related module and the next feature to read.
- * Styles live in src/styles/feature-detail.css.
  *
- * WP-08: screen titles, captions, sizes and frame labels come from
- * src/data/screenFrames.ts only. This page never declares its own screen text,
- * width or height.
+ * WP-16 follows DS v2 section 5, "Feature detail". The page order is:
+ * 1. split hero: the feature name, the producer question and the planned scope on the
+ *    left, one product screen on the right;
+ * 2. the photo, full width, below the hero;
+ * 3. key capabilities. These cards carry no number, because a capability list has no
+ *    real order (DS v2 section 6);
+ * 4. the extra blocks of the AI agent connection page, when a feature has them. The
+ *    three connection steps are a real order, so they keep their numbers;
+ * 5. the Business and Home difference;
+ * 6. the full planned scope, in one native disclosure;
+ * 7. the related module and the next feature to read.
+ *
+ * Screen titles, captions, sizes and frame labels come from
+ * src/data/screenFrames.ts only, so this page cannot drift away from them.
+ * Styles live in src/styles/feature-detail.css and use tokens only.
  */
 import PagePhoto from "./PagePhoto.astro";
 import { featurePhoto } from "../data/photos";
@@ -33,13 +41,14 @@ const tr = lang === "tr";
 const base = import.meta.env.BASE_URL;
 const prefix = tr ? `${base}tr/` : base;
 
+// English needs simple plural forms for the scope count. Turkish does not.
+const pluralEn = (n: number, one: string, many: string) => (n === 1 ? one : many);
+
 const t = tr
   ? {
-      lead: feature.summary,
+      lead: `Planlanan kapsam: ${feature.summary}`,
       questionLabel: "Üreticinin sorusu",
       module: "Modül",
-      // Screen eyebrow, title, caption and frame labels come from
-      // src/data/screenFrames.ts (WP-08), so this page cannot drift away from them.
       capsEyebrow: "ANA YETENEKLER",
       capsTitle: "Size neyi kolaylaştırır",
       modesEyebrow: "İŞLETME VE EV",
@@ -48,7 +57,9 @@ const t = tr
       businessFor: "Profesyonel bira üreticileri için",
       home: "Ev modu",
       homeFor: "Ev biracıları için",
-      scope: "Tüm kapsamı görün",
+      scopeEyebrow: "TAM KAPSAM",
+      scopeTitle: "Tüm kapsamı görün",
+      scopeLead: "Bu özellik için planlanan listenin tamamı; desteklediği işe göre gruplanmıştır.",
       scopeCount: (items: number, groups: number) => `${groups} grupta ${items} madde`,
       moduleEyebrow: (n: number) => (n > 1 ? "İLGİLİ MODÜLLER" : "İLGİLİ MODÜL"),
       moduleText: "Modülün hangi yolda yer aldığını ve başka neleri kapsadığını görün.",
@@ -66,7 +77,7 @@ const t = tr
       cannotEyebrow: "SINIRLAR",
       cannotTitle: "Ajanın yapamayacakları",
       stepsEyebrow: "BAĞLANTI",
-      stepsTitle: "Üç adımda bağlanacak",
+      stepsTitle: (count: number) => (count === 3 ? "Üç adımda bağlanacak" : `${count} adımda bağlanacak`),
       controlsEyebrow: "BİRA ÜRETİCİLERİ İÇİN",
       controlsTitle: "Kontrol sizde kalacak",
       pathsLead: "Bunun sizin yolunuzdaki yeri:",
@@ -77,8 +88,6 @@ const t = tr
       lead: `Planned scope: ${feature.summary}`,
       questionLabel: "The brewer's question",
       module: "Module",
-      // Screen eyebrow, title, caption and frame labels come from
-      // src/data/screenFrames.ts (WP-08), so this page cannot drift away from them.
       capsEyebrow: "KEY CAPABILITIES",
       capsTitle: "What it helps you do",
       modesEyebrow: "BUSINESS AND HOME",
@@ -87,8 +96,11 @@ const t = tr
       businessFor: "For professional breweries",
       home: "Home mode",
       homeFor: "For homebrewers",
-      scope: "See the full scope",
-      scopeCount: (items: number, groups: number) => `${items} items in ${groups} groups`,
+      scopeEyebrow: "FULL SCOPE",
+      scopeTitle: "Explore the full scope",
+      scopeLead: "The complete planned list for this feature, grouped by the work it supports.",
+      scopeCount: (items: number, groups: number) =>
+        `${pluralEn(items, "1 item", `${items} items`)} in ${pluralEn(groups, "1 group", `${groups} groups`)}`,
       moduleEyebrow: (n: number) => (n > 1 ? "RELATED MODULES" : "RELATED MODULE"),
       moduleText: "See which path includes it and what else the module covers.",
       moduleLink: (label: string) => `${label} module`,
@@ -105,7 +117,7 @@ const t = tr
       cannotEyebrow: "LIMITS",
       cannotTitle: "What the agent will not be able to do",
       stepsEyebrow: "CONNECTING",
-      stepsTitle: "Connect in three steps",
+      stepsTitle: (count: number) => (count === 3 ? "Connect in three steps" : `Connect in ${count} steps`),
       controlsEyebrow: "FOR BREWERIES",
       controlsTitle: "Control will stay with you",
       pathsLead: "See where it fits your path:",
@@ -129,64 +141,103 @@ const screenCaption = primaryKey ? screenCaptionOf(primaryKey, lang) : "";
 const wide = primaryKey ? isWideScreen(primaryKey) : false;
 
 const itemCount = feature.sections.reduce((sum, section) => sum + section.items.length, 0);
-const next = features.find((candidate) => candidate.slug === feature.next)!;
+const next = features.find((candidate) => candidate.slug === feature.next);
 const pad = (n: number) => String(n).padStart(2, "0");
 const agent = feature.agent;
+
+// One column when the copy stands alone, or when a wide capture needs full width.
+const heroClass = ["fd-hero", "fd-wrap", !primary || wide ? "fd-hero--stacked" : ""].filter(Boolean).join(" ");
+
+// The foot of the page can end with the module card alone. An empty second
+// track would leave a wide gap, so that state stays one column.
+const nextGridClass = ["fd-next-grid", next ? "" : "fd-next-grid--single"].filter(Boolean).join(" ");
 ---
-<section class="fd-hero fd-wrap" aria-labelledby="fd-title">
-  <p class="eyebrow feature-detail-chip"><span class="eyebrow-line"></span> {feature.eyebrow}</p>
-  <h1 id="fd-title" class="fd-title">{feature.title}</h1>
-  <p class="fd-question"><span class="fd-question-label">{t.questionLabel}</span>{feature.question}</p>
-  <p class="fd-lead">{t.lead}</p>
-  <div class="feature-tags">
-    {audiences.map((audience) => <span class="feature-tag">{audience}</span>)}
-    {feature.modules.map((moduleId) => <a class="feature-tag feature-module-tag" href={`${prefix}modules/#${moduleId}`}>{t.module} · {labels[moduleId]}</a>)}
+
+<section class={heroClass} aria-labelledby="fd-title">
+  <div class="fd-hero-copy">
+    <p class="fd-kicker">{feature.eyebrow}</p>
+    <h1 id="fd-title" class="fd-title">{feature.title}</h1>
+    <p class="fd-question">
+      <span class="fd-question-label">{t.questionLabel}</span>
+      {feature.question}
+    </p>
+    <p class="fd-lead">{t.lead}</p>
+    <ul class="fd-meta" role="list">
+      {audiences.map((audience) => (
+        <li><span class="fd-tag">{audience}</span></li>
+      ))}
+      {feature.modules.map((moduleId) => (
+        <li>
+          <a class="fd-tag fd-tag-link" href={`${prefix}modules/#${moduleId}`}>{t.module} · {labels[moduleId]}</a>
+        </li>
+      ))}
+    </ul>
   </div>
+
+  {primary && primaryKey ? (
+    <div class="fd-hero-visual" id="product-screens">
+      <figure class="fd-screen">
+        <div class="fd-screen-frame">
+          <div class="fd-screen-bar">
+            <span class="fd-screen-name">{screenTitle}</span>
+            <span class="fd-screen-chips">
+              <span class="fd-screen-chip fd-chip-concept">{label.concept}</span>
+              <span class="fd-screen-chip fd-chip-lang">{label.turkishInterface}</span>
+            </span>
+          </div>
+          {wide && <p class="fd-screen-hint" id="fd-screen-hint">{label.scrollHint}</p>}
+          <div
+            class:list={["fd-screen-crop", { "fd-wide": wide }]}
+            tabindex={wide ? 0 : undefined}
+            role={wide ? "region" : undefined}
+            aria-label={wide ? screenTitle : undefined}
+            aria-describedby={wide ? "fd-screen-hint" : undefined}
+          >
+            <img src={screenSrc(primaryKey)} width={primary.width} height={primary.height} alt={screenTitle} loading="eager" decoding="async" />
+          </div>
+        </div>
+        <figcaption class="fd-screen-caption">
+          <strong>{screenTitle}</strong>
+          <p>{screenCaption}</p>
+          <a class="fd-screen-open" href={screenSrc(primaryKey)} aria-label={label.openFullLabel(screenTitle)}>{label.openFull} <span aria-hidden="true">↗</span></a>
+        </figcaption>
+      </figure>
+      {moreKeys.length > 0 && (
+        <p class="fd-more-screens">
+          {label.moreScreens}{" "}
+          {moreKeys.map((key, index) => (
+            <>
+              {index > 0 && <span aria-hidden="true"> · </span>}
+              <a href={screenSrc(key)}>{screenTitleOf(key, lang)}</a>
+            </>
+          ))}
+        </p>
+      )}
+    </div>
+  ) : null}
 </section>
 
 {photo && <div class="page-photo-band"><PagePhoto name={photo} lang={lang} eager /></div>}
 
-{primary && primaryKey && (
-  <section id="product-screens" class="fd-screen fd-wrap" aria-labelledby="fd-screen-title">
-    <div class="fd-head">
-      <p class="eyebrow"><span class="eyebrow-line"></span> {label.galleryEyebrow}</p>
-      <h2 id="fd-screen-title">{label.galleryTitle}</h2>
-    </div>
-    <figure class="fd-screen-figure">
-      <div class="fd-screen-frame">
-        <div class="fd-screen-meta">
-          <span class="fd-chip">{label.concept}</span>
-          <span class="fd-chip fd-chip-quiet">{label.turkishInterface}</span>
-        </div>
-        {wide && <p class="fd-pan-hint" id="fd-screen-hint">{label.scrollHint}</p>}
-        <div class:list={["fd-screen-crop", { "fd-wide": wide }]} tabindex={wide ? 0 : undefined} role={wide ? "region" : undefined} aria-label={wide ? screenTitle : undefined} aria-describedby={wide ? "fd-screen-hint" : undefined}>
-          <img src={screenSrc(primaryKey)} width={primary.width} height={primary.height} alt={screenTitle} loading="lazy" decoding="async" />
-        </div>
-      </div>
-      <figcaption>
-        <strong>{screenTitle}</strong>
-        <p>{screenCaption}</p>
-        <a href={screenSrc(primaryKey)} aria-label={label.openFullLabel(screenTitle)}>{label.openFull} <span aria-hidden="true">↗</span></a>
-      </figcaption>
-    </figure>
-    {moreKeys.length > 0 && (
-      <p class="fd-more-screens">
-        {label.moreScreens}{" "}
-        {moreKeys.map((key, index) => (
-          <>
-            {index > 0 && <span aria-hidden="true"> · </span>}
-            <a href={screenSrc(key)}>{screenTitleOf(key, lang)}</a>
-          </>
-        ))}
-      </p>
-    )}
-  </section>
-)}
+<section class="fd-section fd-wrap" aria-labelledby="fd-caps-title">
+  <div class="fd-head">
+    <p class="fd-kicker">{t.capsEyebrow}</p>
+    <h2 id="fd-caps-title">{t.capsTitle}</h2>
+  </div>
+  <ul class:list={["fd-cap-grid", `fd-cap-grid-${feature.capabilities.length}`]} role="list">
+    {feature.capabilities.map((capability) => (
+      <li class="fd-cap">
+        <h3>{capability.title}</h3>
+        <p>{capability.text}</p>
+      </li>
+    ))}
+  </ul>
+</section>
 
 {agent && (
-  <section class="fd-example fd-wrap" aria-labelledby="fd-example-title">
+  <section class="fd-section fd-wrap" aria-labelledby="fd-example-title">
     <div class="fd-head">
-      <p class="eyebrow"><span class="eyebrow-line"></span> {t.exampleEyebrow}</p>
+      <p class="fd-kicker">{t.exampleEyebrow}</p>
       <h2 id="fd-example-title">{t.exampleTitle}</h2>
       <p class="fd-example-label">{t.exampleLabel}</p>
     </div>
@@ -198,8 +249,9 @@ const agent = feature.agent;
       <div class="fd-chat-answer">
         <p class="fd-chat-who">{t.answers}</p>
         <p class="fd-chat-reading">{agent.example.reading}</p>
-        <div class="fd-chat-table" tabindex="0" role="region" aria-label={t.tableLabel}>
+        <div class="fd-chat-table" tabindex="0" role="region" aria-labelledby="fd-example-table-label">
           <table>
+            <caption id="fd-example-table-label">{t.tableLabel}</caption>
             <thead><tr>{agent.example.columns.map((column) => <th scope="col">{column}</th>)}</tr></thead>
             <tbody>{agent.example.rows.map(([first, ...rest]) => <tr><th scope="row">{first}</th>{rest.map((cell) => <td>{cell}</td>)}</tr>)}</tbody>
           </table>
@@ -210,43 +262,29 @@ const agent = feature.agent;
   </section>
 )}
 
-<section class="fd-caps fd-wrap" aria-labelledby="fd-caps-title">
-  <div class="fd-head">
-    <p class="eyebrow"><span class="eyebrow-line"></span> {t.capsEyebrow}</p>
-    <h2 id="fd-caps-title">{t.capsTitle}</h2>
-  </div>
-  <ul class:list={["fd-cap-grid", `fd-cap-grid-${feature.capabilities.length}`]} role="list">
-    {feature.capabilities.map((capability, index) => (
-      <li class="fd-cap">
-        <span class="fd-cap-index" aria-hidden="true">{pad(index + 1)}</span>
-        <h3>{capability.title}</h3>
-        <p>{capability.text}</p>
-      </li>
-    ))}
-  </ul>
-</section>
+{agent && (
+  <section class="fd-section fd-wrap" aria-labelledby="fd-limits-title">
+    <div class="fd-limits-panel">
+      <p class="fd-kicker">{t.cannotEyebrow}</p>
+      <h2 id="fd-limits-title">{t.cannotTitle}</h2>
+      <ul role="list">
+        {agent.cannot.map((item) => <li><h3>{item.title}</h3><p>{item.text}</p></li>)}
+      </ul>
+    </div>
+  </section>
+)}
 
 {agent && (
   <>
-    <section class="fd-limits fd-wrap" aria-labelledby="fd-limits-title">
-      <div class="fd-limits-panel">
-        <p class="eyebrow"><span class="eyebrow-line"></span> {t.cannotEyebrow}</p>
-        <h2 id="fd-limits-title">{t.cannotTitle}</h2>
-        <ul role="list">
-          {agent.cannot.map((item) => <li><h3>{item.title}</h3><p>{item.text}</p></li>)}
-        </ul>
-      </div>
-    </section>
-
-    <section class="fd-steps fd-wrap" aria-labelledby="fd-steps-title">
+    <section class="fd-section fd-wrap" aria-labelledby="fd-steps-title">
       <div class="fd-head">
-        <p class="eyebrow"><span class="eyebrow-line"></span> {t.stepsEyebrow}</p>
-        <h2 id="fd-steps-title">{t.stepsTitle}</h2>
+        <p class="fd-kicker">{t.stepsEyebrow}</p>
+        <h2 id="fd-steps-title">{t.stepsTitle(agent.steps.length)}</h2>
       </div>
-      <ol class="fd-cap-grid fd-cap-grid-3">
+      <ol class="fd-cap-grid fd-cap-grid-3" role="list">
         {agent.steps.map((step, index) => (
-          <li class="fd-cap">
-            <span class="fd-cap-index" aria-hidden="true">{pad(index + 1)}</span>
+          <li class="fd-step">
+            <span class="fd-step-index" aria-hidden="true">{pad(index + 1)}</span>
             <h3>{step.title}</h3>
             <p>{step.text}</p>
           </li>
@@ -254,9 +292,9 @@ const agent = feature.agent;
       </ol>
     </section>
 
-    <section class="fd-controls fd-wrap" aria-labelledby="fd-controls-title">
+    <section class="fd-section fd-wrap" aria-labelledby="fd-controls-title">
       <div class="fd-head">
-        <p class="eyebrow"><span class="eyebrow-line"></span> {t.controlsEyebrow}</p>
+        <p class="fd-kicker">{t.controlsEyebrow}</p>
         <h2 id="fd-controls-title">{t.controlsTitle}</h2>
       </div>
       <ul class="fd-cap-grid fd-cap-grid-4" role="list">
@@ -270,9 +308,9 @@ const agent = feature.agent;
   </>
 )}
 
-<section class="fd-modes fd-wrap" aria-labelledby="fd-modes-title">
+<section class="fd-section fd-wrap" aria-labelledby="fd-modes-title">
   <div class="fd-head">
-    <p class="eyebrow"><span class="eyebrow-line"></span> {t.modesEyebrow}</p>
+    <p class="fd-kicker">{t.modesEyebrow}</p>
     <h2 id="fd-modes-title">{t.modesTitle}</h2>
   </div>
   <div class="fd-mode-grid">
@@ -290,11 +328,16 @@ const agent = feature.agent;
   {feature.note && <p class="fd-note">{feature.note}</p>}
 </section>
 
-<section class="fd-scope fd-wrap">
+<section class="fd-section fd-wrap" aria-labelledby="fd-scope-title">
+  <div class="fd-head">
+    <p class="fd-kicker">{t.scopeEyebrow}</p>
+    <h2 id="fd-scope-title">{t.scopeTitle}</h2>
+    <p class="fd-scope-lead">{t.scopeLead}</p>
+  </div>
   <details class="fd-scope-details">
     <summary>
-      <span class="fd-scope-title">{t.scope}</span>
       <span class="fd-scope-count">{t.scopeCount(itemCount, feature.sections.length)}</span>
+      <span class="fd-scope-toggle" aria-hidden="true"></span>
     </summary>
     <div class="fd-scope-body">
       {feature.sections.map((section) => (
@@ -308,24 +351,28 @@ const agent = feature.agent;
   </details>
 </section>
 
-<section class="fd-next fd-wrap" aria-label={t.nextAria}>
-  <div class="fd-next-grid">
+<section class="fd-section fd-wrap" aria-label={t.nextAria}>
+  <div class={nextGridClass}>
     <div class="fd-next-module">
-      <p class="eyebrow"><span class="eyebrow-line"></span> {t.moduleEyebrow(feature.modules.length)}</p>
+      <p class="fd-kicker">{t.moduleEyebrow(feature.modules.length)}</p>
       <h2>{feature.modules.map((moduleId) => labels[moduleId]).join(" · ")}</h2>
       <p>{t.moduleText}</p>
       <ul class="fd-module-links" role="list">
-        {feature.modules.map((moduleId) => <li><a href={`${prefix}modules/#${moduleId}`}>{t.moduleLink(labels[moduleId])} <span aria-hidden="true">→</span></a></li>)}
+        {feature.modules.map((moduleId) => (
+          <li><a href={`${prefix}modules/#${moduleId}`}>{t.moduleLink(labels[moduleId])} <span aria-hidden="true">→</span></a></li>
+        ))}
       </ul>
     </div>
-    <div class="fd-next-feature">
-      <p class="eyebrow"><span class="eyebrow-line"></span> {t.nextEyebrow}</p>
-      <h2>{next.title}</h2>
-      <p>{next.question}</p>
-      <div class="fd-next-actions">
-        <a class="button button-primary" href={`${prefix}features/${next.slug}/`}>{t.nextCta(next.title)} <span aria-hidden="true">→</span></a>
-        <a class="fd-all-link" href={`${prefix}features/`}>{t.allFeatures}</a>
+    {next ? (
+      <div class="fd-next-feature">
+        <p class="fd-kicker">{t.nextEyebrow}</p>
+        <h2>{next.title}</h2>
+        <p>{next.question}</p>
+        <div class="fd-next-actions">
+          <a class="button button-primary" href={`${prefix}features/${next.slug}/`}>{t.nextCta(next.title)} <span aria-hidden="true">→</span></a>
+          <a class="fd-all-link" href={`${prefix}features/`}>{t.allFeatures}</a>
+        </div>
       </div>
-    </div>
+    ) : null}
   </div>
 </section>
