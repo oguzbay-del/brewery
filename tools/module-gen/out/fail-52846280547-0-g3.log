@@ -952,3 +952,160 @@ test result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; 
 
 error: test failed, to rerun pass `-p api --test checklists`
 
+--- s6-api kaptan turn 6
+[]
+error: item in documentation is missing backticks
+ --> crates/api/tests/finished_goods.rs:1:19
+  |
+1 | //! Tests for the finished_goods module.
+  |                   ^^^^^^^^^^^^^^
+  |
+  = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#doc_markdown
+  = note: `-D clippy::doc-markdown` implied by `-D warnings`
+  = help: to override `-D warnings` add `#[allow(clippy::doc_markdown)]`
+help: try
+  |
+1 - //! Tests for the finished_goods module.
+1 + //! Tests for the `finished_goods` module.
+  |
+
+error: could not compile `api` (test "finished_goods") due to 1 previous error
+
+--- k-api deepseek turn 7
+[]
+error: unused variable: `steps`
+  --> crates/api/tests/checklists.rs:76:9
+   |
+76 |     let steps = run.body["steps"].as_array();
+   |         ^^^^^ help: if this is intentional, prefix it with an underscore: `_steps`
+   |
+   = note: `-D unused-variables` implied by `-D warnings`
+   = help: to override `-D warnings` add `#[allow(unused_variables)]`
+
+error: could not compile `api` (test "checklists") due to 1 previous error
+
+--- s6-api deepseek turn 1
+[]
+ Option<&String>) -> Value {
+    |                                                +
+
+error: this function has too many arguments (10/7)
+   --> crates/api/src/finished_goods.rs:393:1
+    |
+393 | / async fn insert_movement(
+394 | |     conn: &mut sqlx::PgConnection,
+395 | |     ws: Uuid,
+396 | |     lot_id: Uuid,
+...   |
+403 | |     reference_id: Option<Uuid>,
+404 | | ) -> ApiResult<Value> {
+    | |_____________________^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#too_many_arguments
+    = note: `-D clippy::too-many-arguments` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(clippy::too_many_arguments)]`
+
+error: this function has too many lines (142/100)
+   --> crates/api/src/finished_goods.rs:550:1
+    |
+550 | / pub async fn create_lot(
+551 | |     State(state): State<AppState>,
+552 | |     ctx: RequestContext,
+553 | |     Path(ws): Path<Uuid>,
+554 | |     Json(body): Json<CreateLot>,
+555 | | ) -> ApiResult<(StatusCode, Json<Value>)> {
+    | |_________________________________________^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#too_many_lines
+    = note: `-D clippy::too-many-lines` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(clippy::too_many_lines)]`
+
+error: this function has too many lines (101/100)
+    --> crates/api/src/finished_goods.rs:1154:1
+     |
+1154 | / pub async fn fefo_suggestion(
+1155 | |     State(state): State<AppState>,
+1156 | |     ctx: RequestContext,
+1157 | |     Path(ws): Path<Uuid>,
+1158 | |     Query(query): Query<SuggestQuery>,
+1159 | | ) -> ApiResult<Json<Value>> {
+     | |___________________________^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#too_many_lines
+
+error: could not compile `api` (lib) due to 5 previous errors
+error: could not compile `api` (lib test) due to 5 previous errors
+
+--- k-api kaptan turn 8
+[]
+error[E0433]: cannot find module or crate `rust_decimal` in this scope
+   --> crates/api/src/checklists.rs:452:29
+    |
+452 |         let min_val: Option<rust_decimal::Decimal> = row.try_get("min_value").unwrap_or(None);
+    |                             ^^^^^^^^^^^^ use of unresolved module or unlinked crate `rust_decimal`
+    |
+    = help: if you wanted to use a crate named `rust_decimal`, use `cargo add rust_decimal` to add it to your `Cargo.toml`
+
+error[E0433]: cannot find module or crate `rust_decimal` in this scope
+   --> crates/api/src/checklists.rs:453:29
+    |
+453 |         let max_val: Option<rust_decimal::Decimal> = row.try_get("max_value").unwrap_or(None);
+    |                             ^^^^^^^^^^^^ use of unresolved module or unlinked crate `rust_decimal`
+    |
+    = help: if you wanted to use a crate named `rust_decimal`, use `cargo add rust_decimal` to add it to your `Cargo.toml`
+
+For more information about this error, try `rustc --explain E0433`.
+error: could not compile `api` (lib) due to 2 previous errors
+error: could not compile `api` (lib test) due to 2 previous errors
+
+--- s6-api kaptan turn 7
+[]
+
+running 9 tests
+.........
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.64s
+
+
+running 4 tests
+....
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.18s
+
+
+running 7 tests
+.......
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.95s
+
+
+running 3 tests
+fefo_order_is_by_expiry --- FAILED
+no_double_entry_for_one_packaging_run_line --- FAILED
+blocked_lot_not_available_for_fefo --- FAILED
+
+failures:
+
+---- fefo_order_is_by_expiry stdout ----
+
+thread 'fefo_order_is_by_expiry' (1213) panicked at crates/api/src/modules.rs:75:49:
+Overlapping method route. Handler for `GET /v1/workspaces/{ws}/finished-goods/lots/{lot_id}/movements` already exists
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- no_double_entry_for_one_packaging_run_line stdout ----
+
+thread 'no_double_entry_for_one_packaging_run_line' (1214) panicked at crates/api/src/modules.rs:75:49:
+Overlapping method route. Handler for `GET /v1/workspaces/{ws}/finished-goods/stock/{lot_id}` already exists
+
+---- blocked_lot_not_available_for_fefo stdout ----
+
+thread 'blocked_lot_not_available_for_fefo' (1212) panicked at crates/api/src/modules.rs:75:49:
+Overlapping method route. Handler for `GET /v1/workspaces/{ws}/finished-goods/lots/{lot_id}/trace` already exists
+
+
+failures:
+    blocked_lot_not_available_for_fefo
+    fefo_order_is_by_expiry
+    no_double_entry_for_one_packaging_run_line
+
+test result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.29s
+
+error: test failed, to rerun pass `-p api --test finished_goods`
+
