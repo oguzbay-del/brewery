@@ -1,0 +1,25 @@
+---
+// Renders one or more JSON-LD nodes in the page head area.
+// Values are escaped so a closing tag in the text cannot break the page.
+type JsonPrimitive = string | number | boolean | null;
+interface JsonNode {
+  [key: string]: JsonPrimitive | JsonValue;
+}
+type JsonValue = JsonPrimitive | JsonNode | JsonValue[];
+
+interface Props {
+  data: JsonValue | JsonValue[];
+}
+
+const { data } = Astro.props;
+const nodes: JsonValue[] = Array.isArray(data) ? data : [data];
+
+const json = JSON.stringify(nodes)
+  .replace(/&/g, "\\u0026")
+  .replace(/</g, "\\u003c")
+  .replace(/>/g, "\\u003e")
+  .replace(/\u2028/g, "\\u2028")
+  .replace(/\u2029/g, "\\u2029");
+---
+
+<script type="application/ld+json" set:html={json} />
