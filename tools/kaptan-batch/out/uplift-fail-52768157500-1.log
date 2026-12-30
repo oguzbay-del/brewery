@@ -1,67 +1,4 @@
-[0m:[93m2[0m:[93m16[0m - [91merror[0m[90m ts(2307): [0mCannot find module 'node:fs' or its corresponding type declarations.
-
-[7m2[0m import fs from 'node:fs';
-[7m [0m [91m               ~~~~~~~~~[0m
-
-Result (142 files): 
-- 3 errors
-- 0 warnings
-- 0 hints
-
-
---- WP-12 candidate 0 turn 0
-[]
-0m
-[96msrc/components/CategoryLanding.astro[0m:[93m203[0m:[93m12[0m - [91merror[0m[90m astro: [0mTemplate expressions can only contain a single expression
-
-[7m203[0m   text-wrap: pretty;
-[7m   [0m [91m           ~[0m
-[96msrc/components/CategoryLanding.astro[0m:[93m197[0m:[93m14[0m - [91merror[0m[90m astro: [0mTemplate expressions can only contain a single expression
-
-[7m197[0m   font-family: var(--font-display);
-[7m   [0m [91m             ~[0m
-[96msrc/components/CategoryLanding.astro[0m:[93m188[0m:[93m8[0m - [91merror[0m[90m astro: [0mTemplate expressions can only contain a single expression
-
-[7m188[0m   width: 100%;
-[7m   [0m [91m       ~[0m
-[96msrc/components/CategoryLanding.astro[0m:[93m184[0m:[93m16[0m - [91merror[0m[90m astro: [0mTemplate expressions can only contain a single expression
-
-[7m184[0m   padding-block: var(--section-y-tight);
-[7m   [0m [91m               ~[0m
-[96msrc/components/CategoryLanding.astro[0m:[93m180[0m:[93m16[0m - [91merror[0m[90m astro: [0mTemplate expressions can only contain a single expression
-
-[7m180[0m   padding-block: var(--section-y);
-[7m   [0m [91m               ~[0m
-[96msrc/components/CategoryLanding.astro[0m:[93m175[0m:[93m13[0m - [91merror[0m[90m astro: [0mTemplate expressions can only contain a single expression
-
-[7m175[0m   background: var(--stone-0);
-[7m   [0m [91m            ~[0m
-
-Result (137 files): 
-- 303 errors
-- 0 warnings
-- 6 hints
-
-
---- WP-25 candidate 1 turn 2
-[]
-dex.html: skip link targets main content
-FAIL: roadmap/index.html: language switch points to equivalent route in the other language
-FAIL: roadmap/index.html: Professional Breweries precedes Homebrewers in desktop navigation
-FAIL: roadmap/index.html: primary header CTA leads to Professional Breweries
-FAIL: roadmap/index.html: navigation landmarks have accessible names
-FAIL: tr/roadmap/index.html: Turkish page declares lang="tr"
-FAIL: tr/roadmap/index.html: Open Graph image has descriptive alt text in the page language
-FAIL: tr/roadmap/index.html: Twitter image has descriptive alt text in the page language
-FAIL: tr/roadmap/index.html: Open Graph image is the social card of the page language
-FAIL: tr/roadmap/index.html: Open Graph locale matches the page language
-FAIL: tr/roadmap/index.html: Open Graph alternate locale names the other language
-FAIL: tr/roadmap/index.html: language is declared
-FAIL: tr/roadmap/index.html: canonical URL is present
-FAIL: tr/roadmap/index.html: BreadcrumbList structured data exists
-FAIL: tr/roadmap/index.html: JSON-LD structured data exists
-FAIL: tr/roadmap/index.html: language switch points to equivalent route in the other language
-FAIL: tr/roadmap/index.html: Professional Breweries precedes Homebrewers in desktop navigation
+precedes Homebrewers in desktop navigation
 FAIL: tr/roadmap/index.html: broken local reference /tr/tr/roadmap/ -> tr/tr/roadmap/index.html
 FAIL: roadmap/index.html: hreflang en points to the page itself
 FAIL: tr/roadmap/index.html: hreflang tr points to the page itself
@@ -3475,4 +3412,70 @@ Result (153 files):
 - 0 warnings
 - 0 hints
 
+
+--- WP-16 candidate 1 turn 2
+[]
+ected.
+
+[7m50[0m   feature: FeaturePage;
+[7m  [0m [91m         ~[0m
+[96msrc/components/FeatureDetail.astro[0m:[93m42[0m:[93m1[0m - [91merror[0m[90m ts(1381): [0mUnexpected token. Did you mean `{'}'}` or `&rbrace;`?
+
+[7m42[0m } from "../data/screenFrames";
+[7m  [0m [91m~[0m
+[96msrc/components/FeatureDetail.astro[0m:[93m41[0m:[93m8[0m - [91merror[0m[90m ts(1005): [0m'}' expected.
+
+[7m41[0m   type ScreenKey,
+[7m  [0m [91m       ~~~~~~~~~[0m
+[96msrc/components/FeatureDetail.astro[0m:[93m102[0m:[93m11[0m - [91merror[0m[90m astro: [0mTemplate expressions can only contain a single expression
+
+[7m102[0m       lead: `Planned scope: ${feature.summary}`,
+[7m   [0m [91m          ~[0m
+[96msrc/components/FeatureDetail.astro[0m:[93m62[0m:[93m11[0m - [91merror[0m[90m astro: [0mTemplate expressions can only contain a single expression
+
+[7m62[0m       lead: `Planlanan kapsam: ${feature.summary}`,
+[7m  [0m [91m          ~[0m
+[96msrc/components/FeatureDetail.astro[0m:[93m50[0m:[93m10[0m - [91merror[0m[90m astro: [0mTemplate expressions can only contain a single expression
+
+[7m50[0m   feature: FeaturePage;
+[7m  [0m [91m         ~[0m
+[96msrc/components/FeatureDetail.astro[0m:[93m41[0m:[93m8[0m - [91merror[0m[90m astro: [0mTemplate expressions can only contain a single expression
+
+[7m41[0m   type ScreenKey,
+[7m  [0m [91m       ~~~~~~~~~[0m
+
+Result (154 files): 
+- 226 errors
+- 0 warnings
+- 0 hints
+
+
+--- WP-15 candidate 0 turn 0
+[]
++3ms) 
+15:06:45   ├─ /tr/terms/index.html (+2ms) 
+15:06:45   ├─ /tr/index.html (+4ms) 
+15:06:45   ├─ /index.html (+3ms) 
+15:06:45 ✓ Completed in 277ms.
+
+15:06:45 [build] ✓ Completed in 916ms.
+15:06:45 [build] 90 page(s) built in 971ms
+15:06:45 [build] Complete!
+Static site validation: 24557 checks passed, 16 failures.
+FAIL: features/index.html: canonical URL is present
+FAIL: features/index.html: BreadcrumbList structured data exists
+FAIL: features/index.html: JSON-LD structured data exists
+FAIL: product directory copy establishes Business-first hierarchy and separate Homebrewers path
+FAIL: tr/features/index.html: Turkish page declares lang="tr"
+FAIL: tr/features/index.html: Open Graph locale matches the page language
+FAIL: tr/features/index.html: Open Graph alternate locale names the other language
+FAIL: tr/features/index.html: language is declared
+FAIL: tr/features/index.html: canonical URL is present
+FAIL: tr/features/index.html: BreadcrumbList structured data exists
+FAIL: tr/features/index.html: JSON-LD structured data exists
+FAIL: tr/features/index.html: language switch points to equivalent route in the other language
+FAIL: tr/features/index.html: Professional Breweries precedes Homebrewers in desktop navigation
+FAIL: tr/features/index.html: broken local reference /tr/tr/features/ -> tr/tr/features/index.html
+FAIL: tr/features/index.html: hreflang tr points to the page itself
+FAIL: hreflang on https://gristora.com/features/ links back to https://gristora.com/tr/features/
 
