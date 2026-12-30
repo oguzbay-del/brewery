@@ -32,6 +32,9 @@ export interface E63RouteProps {
 /** The topics that the server accepts (`support.rs`, `TOPICS`). The labels are in `text.ts`. */
 const TOPICS = ['account', 'subscription', 'recipes', 'device', 'other'] as const;
 
+/** The kinds that the server accepts (`support.rs`, `KINDS`). The labels are in `text.ts`. */
+const KINDS = ['question', 'bug', 'improvement', 'request'] as const;
+
 type ReadyProps = Extract<E63ScreenProps, { kind: 'ready' }>;
 
 type Load =
@@ -45,6 +48,7 @@ type Thread =
   | { id: string; kind: 'failed' };
 
 interface Draft {
+  kind: string;
   topic: string;
   message: string;
   access: boolean;
@@ -241,7 +245,7 @@ function E63RouteBody({
     void run(async () => {
       const created = await createSupportRequest(
         workspaceId,
-        { topic: draft.topic, title, body: draft.message },
+        { kind: draft.kind, topic: draft.topic, title, body: draft.message },
         newKey(),
       );
       setDraft(null);
@@ -360,7 +364,14 @@ function E63RouteBody({
       items: load.requests.map((request) => ({
         id: request.id,
         label: request.title,
-        reference: `#${request.public_number} · ${text.topics[request.topic] ?? request.topic}`,
+        reference: [
+          `#${request.public_number}`,
+          // A plain question needs no mark. Only feedback shows its kind.
+          request.kind === 'question' ? undefined : (text.kinds[request.kind] ?? request.kind),
+          text.topics[request.topic] ?? request.topic,
+        ]
+          .filter(Boolean)
+          .join(' · '),
         status: statusBadge(request.status, text),
         onPress: () => {
           setReply('');
@@ -373,7 +384,7 @@ function E63RouteBody({
       open: {
         label: text.newRequest,
         disabled: busy,
-        onPress: () => setDraft({ topic: 'other', message: '', access: false }),
+        onPress: () => setDraft({ kind: 'question', topic: 'other', message: '', access: false }),
       },
       empty: { title: text.requestsEmpty, description: text.requestsEmptyDetail },
     },
@@ -382,6 +393,12 @@ function E63RouteBody({
   if (draft) {
     props.draft = {
       title: text.draftTitle,
+      kind: {
+        label: text.kind,
+        options: KINDS.map((kind) => ({ value: kind, label: text.kinds[kind] ?? kind })),
+        value: draft.kind,
+        onChange: (kind) => setDraft({ ...draft, kind }),
+      },
       topic: {
         label: text.topic,
         options: TOPICS.map((topic) => ({ value: topic, label: text.topics[topic] ?? topic })),

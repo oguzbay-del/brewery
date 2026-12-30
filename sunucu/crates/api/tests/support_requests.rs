@@ -270,3 +270,21 @@ async fn internal_notes_never_show_and_messages_follow_the_status_rules(pool: Pg
     assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
     assert_eq!(r.body["request"]["previous_request_id"], id);
 }
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn a_request_keeps_its_feedback_kind(pool: PgPool) {
+    let w = world(pool).await;
+    let base = format!("/v1/workspaces/{}/support/requests", w.ws);
+    for (sent, stored) in [(None, "question"), (Some("improvement"), "improvement")] {
+        let mut body = json!({"topic": "other", "title": "t", "body": "b"});
+        if let Some(kind) = sent {
+            body["kind"] = json!(kind);
+        }
+        let r = send(&w.app, call("POST", &base, w.user, Some(&body))).await;
+        assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+        assert_eq!(r.body["request"]["kind"], stored);
+    }
+    let bad = json!({"topic": "other", "kind": "praise", "title": "t", "body": "b"});
+    let r = send(&w.app, call("POST", &base, w.user, Some(&bad))).await;
+    assert_eq!(r.status, StatusCode::UNPROCESSABLE_ENTITY, "{}", r.body);
+}

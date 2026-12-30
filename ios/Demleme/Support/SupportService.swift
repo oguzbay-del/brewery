@@ -4,6 +4,7 @@ struct SupportRequest: Sendable, Equatable, Identifiable {
     let id: UUID
     let publicNumber: Int64
     let topic: String
+    var kind: String = "question"
     let title: String
     let status: String
     let relatedRecordKind: String?
@@ -36,6 +37,7 @@ struct SupportRequestDetail: Sendable, Equatable {
 }
 
 struct NewSupportRequest: Sendable, Equatable {
+    var kind: String = "question"
     let topic: String
     let title: String
     let body: String
@@ -91,6 +93,7 @@ struct FixtureSupportService: SupportService {
             id: UUID(),
             publicNumber: 5_001,
             topic: request.topic,
+            kind: request.kind,
             title: request.title,
             status: "open",
             relatedRecordKind: request.relatedRecordKind,
@@ -142,6 +145,7 @@ struct FixtureSupportService: SupportService {
                 id: request.id,
                 publicNumber: request.publicNumber,
                 topic: request.topic,
+                kind: request.kind,
                 title: request.title,
                 status: "resolved",
                 relatedRecordKind: request.relatedRecordKind,

@@ -11,22 +11,22 @@ use uuid::Uuid;
 
 #[test]
 fn labels_follow_topic_mode_and_status() {
-    let answered = labels("brewing", "business", "answered");
+    let answered = labels("brewing", "question", "business", "answered");
     assert_eq!(answered.len(), 3);
     assert_eq!(answered[0], "konu:brewing");
     assert_eq!(answered[1], "mod:isletme");
     assert_eq!(answered[2].as_str(), WAITING_LABEL);
 
-    let open = labels("brewing", "home", "open");
+    let open = labels("brewing", "question", "home", "open");
     assert_eq!(open, vec!["konu:brewing".to_owned(), "mod:ev".to_owned()]);
 
-    let unknown_mode = labels("brewing", "", "open");
+    let unknown_mode = labels("brewing", "question", "", "open");
     assert_eq!(
         unknown_mode,
         vec!["konu:brewing".to_owned(), "mod:ev".to_owned()]
     );
 
-    let other_status = labels("brewing", "home", "resolved");
+    let other_status = labels("brewing", "question", "home", "resolved");
     assert_eq!(other_status.len(), 2);
     assert!(!other_status.iter().any(|l| l == WAITING_LABEL));
 }
@@ -78,4 +78,12 @@ fn backoff_doubles_from_five_seconds_up_to_one_hour() {
     assert_eq!(backoff(10), Duration::from_hours(1));
     assert_eq!(backoff(50), Duration::from_hours(1));
     assert_eq!(backoff(-3), Duration::from_secs(5));
+}
+
+#[test]
+fn a_feedback_kind_adds_its_label() {
+    assert_eq!(
+        labels("brewing", "bug", "home", "open"),
+        vec!["konu:brewing", "mod:ev", "tur:bug"]
+    );
 }

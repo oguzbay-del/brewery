@@ -126,10 +126,11 @@ struct PhoneSupportDestination: View {
     }
 
     static func row(_ request: SupportRequest, text: SupportScreenText) -> PhoneSupportRequest {
-        PhoneSupportRequest(
+        let subject = text.subject(kind: request.kind, topic: request.topic)
+        return PhoneSupportRequest(
             id: request.id.uuidString,
             title: request.title,
-            subtitle: "#\(request.publicNumber) · \(text.status(request.status)) · \(text.topic(request.topic))",
+            subtitle: "#\(request.publicNumber) · \(text.status(request.status)) · \(subject)",
             systemImage: SupportRequestRow.symbol(for: request.status)
         )
     }

@@ -396,12 +396,14 @@ async fn request_get(
     )
     .await
     .map_err(se)?;
-    let (topic, title, status, issue_no): (String, String, String, Option<i32>) = sqlx::query_as(
-        "SELECT topic, title, status, github_issue_number FROM support_requests WHERE id = $1",
-    )
-    .bind(id)
-    .fetch_one(&mut *tx)
-    .await?;
+    let (topic, kind, title, status, issue_no): (String, String, String, String, Option<i32>) =
+        sqlx::query_as(
+            "SELECT topic, kind, title, status, github_issue_number
+             FROM support_requests WHERE id = $1",
+        )
+        .bind(id)
+        .fetch_one(&mut *tx)
+        .await?;
     let messages: Vec<(
         Uuid,
         String,
@@ -419,7 +421,7 @@ async fn request_get(
     .await?;
     tx.commit().await?;
     Ok(Json(json!({
-        "workspace_id": ws, "id": id, "public_number": number, "topic": topic, "title": title,
+        "workspace_id": ws, "id": id, "public_number": number, "topic": topic, "kind": kind, "title": title,
         "status": status, "github_issue_number": issue_no,
         "messages": messages.into_iter().map(|(id, author, visibility, body, retracted, at)| json!({
             "id": id, "author_kind": author, "visibility": visibility, "body": body,
