@@ -431,8 +431,8 @@ def main():
                 queue_ = [t for t in queue_ if group_of(t["id"]) == GROUP]
             open_ = [t for t in queue_ if not settled(t["id"]) and all(passed(d) for d in t["deps"])]
             ready = [t for t in open_ if t["id"] not in active]
-            if not ready and name == "kaptan":  # prepaid and expires: race DeepSeek on its tasks
-                ready = [t for t in open_ if "kaptan" not in active.get(t["id"], {"kaptan"})]
+            if not ready:  # few open tasks: the other provider races on the same task
+                ready = [t for t in open_ if name not in active.get(t["id"], {name})]
             if not ready and not active and GROUP and any(
                     not settled(t["id"]) and waits_for_others(t) for t in queue_ if t["id"] in by_id):
                 return None, False
@@ -489,8 +489,8 @@ def main():
                 save(state, stamp)
 
     threading.Thread(target=heartbeat, daemon=True).start()
-    names = ["kaptan"] * config["kaptan_lanes"] if lib.KEY else []  # first pick goes to Kaptan
-    names += ["deepseek"] * config["ds_lanes"] if lib.DS_KEY else []
+    names = ["deepseek"] * config["ds_lanes"] if lib.DS_KEY else []
+    names += ["kaptan"] * config["kaptan_lanes"] if lib.KEY else []
     with futures.ThreadPoolExecutor(len(names)) as pool:
         for job in [pool.submit(lane, n) for n in names]:
             job.result()

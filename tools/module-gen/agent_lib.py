@@ -109,7 +109,7 @@ def ask_deepseek(messages, max_tokens):
         time.sleep(20 * errors)
 
 
-def ask(messages, think=True, max_tokens=32000):
+def ask(messages, think=False, max_tokens=32000):  # thinking filled all 32000 tokens
     if provider() == "deepseek":
         return ask_deepseek(messages, max_tokens if max_tokens > 8000 else 8000)
     body = {"model": MODEL, "messages": messages, "max_tokens": max_tokens, "stream": False,
