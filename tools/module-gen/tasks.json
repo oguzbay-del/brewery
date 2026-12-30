@@ -64,7 +64,7 @@
   "stage": 2,
   "kind": "server",
   "deps": [
-   "s1-api"
+   "s1-authz"
   ],
   "prompt": "Write the migration sunucu/migrations/0296_tedarikci.sql: suppliers, contacts, supplier item prices with validity, supplier documents with expiry, status candidate/approved/suspended/passive, unique tax number per workspace. Follow the rules in crates/db/CLAUDE.md (app_owner role, secure_workspace_table, composite foreign keys, no PUBLIC rights). Update crates/db/tests/catalog.rs lists when a list needs the new tables.",
   "context": [
@@ -85,7 +85,8 @@
   "stage": 2,
   "kind": "server",
   "deps": [
-   "s2-db"
+   "s2-db",
+   "s1-api"
   ],
   "prompt": "Write the API module sunucu/crates/api/src/suppliers.rs: supplier CRUD, price history and comparison, expiring documents list. Register it (MODULE in modules.rs, one `pub mod` line in lib.rs). Use runtime sqlx queries (sqlx::query, not the query! macros), permission checks, audit rows, pagination and idempotency like the other modules. Write sqlx tests in sunucu/crates/api/tests/suppliers.rs: duplicate tax number rejected, price history order, cost.view hides prices.",
   "context": [
@@ -126,7 +127,7 @@
   "stage": 3,
   "kind": "server",
   "deps": [
-   "s2-api"
+   "s2-db"
   ],
   "prompt": "Write the migration sunucu/migrations/0297_satin_alma_siparisi.sql: purchase requests, purchase orders, lines, revisions, approval settings. Follow the rules in crates/db/CLAUDE.md (app_owner role, secure_workspace_table, composite foreign keys, no PUBLIC rights). Update crates/db/tests/catalog.rs lists when a list needs the new tables.",
   "context": [
@@ -147,7 +148,8 @@
   "stage": 3,
   "kind": "server",
   "deps": [
-   "s3-db"
+   "s3-db",
+   "s1-api"
   ],
   "prompt": "Write the API module sunucu/crates/api/src/purchase_orders.rs: requests, request to order, order state machine (draft, waiting, approved, sent, confirmed, partial, completed, closed, rejected, cancelled), approval matrix, SA-YYYY-NNNNN numbers, suggestion list from stock and minimum level. Register it (MODULE in modules.rs, one `pub mod` line in lib.rs). Use runtime sqlx queries (sqlx::query, not the query! macros), permission checks, audit rows, pagination and idempotency like the other modules. Write sqlx tests in sunucu/crates/api/tests/purchase_orders.rs: approval limits, nobody approves the own order, revision after approval, accepted line cannot shrink below received.",
   "context": [
@@ -188,7 +190,7 @@
   "stage": 4,
   "kind": "server",
   "deps": [
-   "s3-api"
+   "s3-db"
   ],
   "prompt": "Write the migration sunucu/migrations/0298_mal_kabul_baglantisi.sql: purchase receipts and reversal records linked to order lines and stock movements. Follow the rules in crates/db/CLAUDE.md (app_owner role, secure_workspace_table, composite foreign keys, no PUBLIC rights). Update crates/db/tests/catalog.rs lists when a list needs the new tables.",
   "context": [
@@ -209,7 +211,8 @@
   "stage": 4,
   "kind": "server",
   "deps": [
-   "s4-db"
+   "s4-db",
+   "s3-api"
   ],
   "prompt": "Write the API module sunucu/crates/api/src/receiving.rs: open order list, receipt (idempotent by receiptId), reversal, 5 percent over-delivery tolerance, stock lot and movement for ingredient items. Register it (MODULE in modules.rs, one `pub mod` line in lib.rs). Use runtime sqlx queries (sqlx::query, not the query! macros), permission checks, audit rows, pagination and idempotency like the other modules. Write sqlx tests in sunucu/crates/api/tests/receiving.rs: the five acceptance tests of the plan.",
   "context": [
@@ -250,7 +253,7 @@
   "stage": 5,
   "kind": "server",
   "deps": [
-   "s1-api"
+   "s1-authz"
   ],
   "prompt": "Write the migration sunucu/migrations/0299_musteri.sql: customers, delivery points, alcohol licence with expiry, credit limit, payment term, price lists with quantity tiers, visits. Follow the rules in crates/db/CLAUDE.md (app_owner role, secure_workspace_table, composite foreign keys, no PUBLIC rights). Update crates/db/tests/catalog.rs lists when a list needs the new tables.",
   "context": [
@@ -271,7 +274,8 @@
   "stage": 5,
   "kind": "server",
   "deps": [
-   "s5-db"
+   "s5-db",
+   "s1-api"
   ],
   "prompt": "Write the API module sunucu/crates/api/src/customers.rs: customer CRUD, delivery points, price resolution by customer or type and date, discount limit. Register it (MODULE in modules.rs, one `pub mod` line in lib.rs). Use runtime sqlx queries (sqlx::query, not the query! macros), permission checks, audit rows, pagination and idempotency like the other modules. Write sqlx tests in sunucu/crates/api/tests/customers.rs: price tiers, expired licence flag, tax number unique.",
   "context": [
@@ -312,7 +316,7 @@
   "stage": 6,
   "kind": "server",
   "deps": [
-   "s1-api"
+   "s1-authz"
   ],
   "prompt": "Write the migration sunucu/migrations/0300_mamul_stok.sql: finished goods lots (from packaging_run_lines), append-only movement ledger, lot status quarantine/sellable/blocked/destroyed. Follow the rules in crates/db/CLAUDE.md (app_owner role, secure_workspace_table, composite foreign keys, no PUBLIC rights). Update crates/db/tests/catalog.rs lists when a list needs the new tables.",
   "context": [
@@ -333,7 +337,8 @@
   "stage": 6,
   "kind": "server",
   "deps": [
-   "s6-db"
+   "s6-db",
+   "s1-api"
   ],
   "prompt": "Write the API module sunucu/crates/api/src/finished_goods.rs: stock by product, lot and location, entry from a packaging run or by hand, FEFO suggestion, block a lot, trace a lot to customers, blind count. Register it (MODULE in modules.rs, one `pub mod` line in lib.rs). Use runtime sqlx queries (sqlx::query, not the query! macros), permission checks, audit rows, pagination and idempotency like the other modules. Write sqlx tests in sunucu/crates/api/tests/finished_goods.rs: blocked lot not available, FEFO order, no double entry for one packaging run line.",
   "context": [
@@ -374,8 +379,8 @@
   "stage": 7,
   "kind": "server",
   "deps": [
-   "s5-api",
-   "s6-api"
+   "s5-db",
+   "s6-db"
   ],
   "prompt": "Write the migration sunucu/migrations/0301_satis_siparisi.sql: sales orders, lines, reservations. Follow the rules in crates/db/CLAUDE.md (app_owner role, secure_workspace_table, composite foreign keys, no PUBLIC rights). Update crates/db/tests/catalog.rs lists when a list needs the new tables.",
   "context": [
@@ -396,7 +401,9 @@
   "stage": 7,
   "kind": "server",
   "deps": [
-   "s7-db"
+   "s7-db",
+   "s5-api",
+   "s6-api"
   ],
   "prompt": "Write the API module sunucu/crates/api/src/sales_orders.rs: order state machine, the six approval checks of the plan, reservation on approval and release on cancel, weekly standing order, SS-YYYY-NNNNN. Register it (MODULE in modules.rs, one `pub mod` line in lib.rs). Use runtime sqlx queries (sqlx::query, not the query! macros), permission checks, audit rows, pagination and idempotency like the other modules. Write sqlx tests in sunucu/crates/api/tests/sales_orders.rs: last unit cannot go to two orders (concurrent test), credit limit, cancel releases stock.",
   "context": [
@@ -437,7 +444,7 @@
   "stage": 8,
   "kind": "server",
   "deps": [
-   "s7-api"
+   "s7-db"
   ],
   "prompt": "Write the migration sunucu/migrations/0302_sevkiyat.sql: vehicles, shipments, stops, loading lines, deliveries with receiver name, signature file and photo references, cash records. Follow the rules in crates/db/CLAUDE.md (app_owner role, secure_workspace_table, composite foreign keys, no PUBLIC rights). Update crates/db/tests/catalog.rs lists when a list needs the new tables.",
   "context": [
@@ -458,7 +465,8 @@
   "stage": 8,
   "kind": "server",
   "deps": [
-   "s8-db"
+   "s8-db",
+   "s7-api"
   ],
   "prompt": "Write the API module sunucu/crates/api/src/shipments.rs: planning, capacity warning, loading must finish before departure, delivery and partial delivery with reason, end of trip reconciliation, SVK-YYYY-NNNNN. Register it (MODULE in modules.rs, one `pub mod` line in lib.rs). Use runtime sqlx queries (sqlx::query, not the query! macros), permission checks, audit rows, pagination and idempotency like the other modules. Write sqlx tests in sunucu/crates/api/tests/shipments.rs: loaded = delivered + returned, blocked lot rejected at loading.",
   "context": [
@@ -499,7 +507,7 @@
   "stage": 9,
   "kind": "server",
   "deps": [
-   "s8-api"
+   "s8-db"
   ],
   "prompt": "Write the migration sunucu/migrations/0303_fici_musteri.sql: customer position of containers, deposit ledger, loss records (reuse container and container_event). Follow the rules in crates/db/CLAUDE.md (app_owner role, secure_workspace_table, composite foreign keys, no PUBLIC rights). Update crates/db/tests/catalog.rs lists when a list needs the new tables.",
   "context": [
@@ -520,7 +528,8 @@
   "stage": 9,
   "kind": "server",
   "deps": [
-   "s9-db"
+   "s9-db",
+   "s8-api"
   ],
   "prompt": "Write the API module sunucu/crates/api/src/keg_tracking.rs: send with delivery, collect empties, customer balance, aging 30/60/90, loss approval, unexpected container goes to review list. Register it (MODULE in modules.rs, one `pub mod` line in lib.rs). Use runtime sqlx queries (sqlx::query, not the query! macros), permission checks, audit rows, pagination and idempotency like the other modules. Write sqlx tests in sunucu/crates/api/tests/keg_tracking.rs: deposit debit on delivery and credit on return.",
   "context": [
@@ -561,8 +570,8 @@
   "stage": 10,
   "kind": "server",
   "deps": [
-   "s4-api",
-   "s7-api"
+   "s4-db",
+   "s7-db"
   ],
   "prompt": "Write the migration sunucu/migrations/0304_fatura_eslestirme.sql: supplier invoices, lines, match results. Follow the rules in crates/db/CLAUDE.md (app_owner role, secure_workspace_table, composite foreign keys, no PUBLIC rights). Update crates/db/tests/catalog.rs lists when a list needs the new tables.",
   "context": [
@@ -583,7 +592,9 @@
   "stage": 10,
   "kind": "server",
   "deps": [
-   "s10-db"
+   "s10-db",
+   "s4-api",
+   "s7-api"
   ],
   "prompt": "Write the API module sunucu/crates/api/src/trade_reports.rs: supplier invoice entry, three-way match with 2 percent tolerance and payment block, CSV export, purchase and sales reports. Register it (MODULE in modules.rs, one `pub mod` line in lib.rs). Use runtime sqlx queries (sqlx::query, not the query! macros), permission checks, audit rows, pagination and idempotency like the other modules. Write sqlx tests in sunucu/crates/api/tests/trade_reports.rs: mismatch blocks approval, report totals.",
   "context": [
