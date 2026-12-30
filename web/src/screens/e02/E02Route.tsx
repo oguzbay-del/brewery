@@ -77,7 +77,7 @@ const VERSION_INPUT_KEYS = [
   'yeasts',
   'miscs',
   'water_additions',
-] as const;
+] as const satisfies readonly (keyof VersionInput)[];
 
 /** The editable part of a version, as `recipe_version_update` takes it. */
 export function versionInputOf(version: RecipeVersion): VersionInput {
