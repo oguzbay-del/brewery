@@ -75,3 +75,9 @@ For more information about this error, try `rustc --explain E0599`.
 error: could not compile `api` (lib test) due to 1 previous error
 error: could not compile `api` (lib) due to 1 previous error
 
+--- panel-3 deepseek turn 1
+[]
+src/support/App.tsx(28,17): error TS2353: Object literal may only specify known properties, and 'key' does not exist in type 'SegmentedControlOption'.
+src/support/App.tsx(29,17): error TS2353: Object literal may only specify known properties, and 'key' does not exist in type 'SegmentedControlOption'.
+src/support/App.tsx(32,33): error TS7006: Parameter 'key' implicitly has an 'any' type.
+
