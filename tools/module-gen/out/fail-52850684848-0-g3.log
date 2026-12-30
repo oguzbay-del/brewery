@@ -1875,3 +1875,110 @@ test result: FAILED. 0 passed; 20 failed; 0 ignored; 0 measured; 0 filtered out;
 
 error: test failed, to rerun pass `-p api --test authz`
 
+--- s6-api kaptan turn 9
+[]
+n `left == right` failed: {"code":"internal","request_id":"01a2c94e5a9770479bb22dc01a70e3f9","status":500,"title":"Internal error","type":"/errors/internal"}
+  left: 500
+ right: 201
+
+---- blocked_lot_not_available_for_movement stdout ----
+
+thread 'blocked_lot_not_available_for_movement' (3502) panicked at crates/api/tests/finished_goods.rs:124:5:
+assertion `left == right` failed: {"code":"internal","request_id":"01a2c94e5b2475b7a0feeba94426fae1","status":500,"title":"Internal error","type":"/errors/internal"}
+  left: 500
+ right: 201
+
+---- fefo_with_no_sellable_lots_returns_empty stdout ----
+
+thread 'fefo_with_no_sellable_lots_returns_empty' (3504) panicked at crates/api/tests/finished_goods.rs:124:5:
+assertion `left == right` failed: {"code":"internal","request_id":"01a2c94e5b2676fe888095dfe77ec744","status":500,"title":"Internal error","type":"/errors/internal"}
+  left: 500
+ right: 201
+
+---- trace_lot_shows_movements stdout ----
+
+thread 'trace_lot_shows_movements' (3513) panicked at crates/api/tests/finished_goods.rs:124:5:
+assertion `left == right` failed: {"code":"internal","request_id":"01a2c94e764176c9b835d0c9924236a3","status":500,"title":"Internal error","type":"/errors/internal"}
+  left: 500
+ right: 201
+
+---- no_double_entry_for_packaging_run_line stdout ----
+
+thread 'no_double_entry_for_packaging_run_line' (3509) panicked at crates/api/tests/finished_goods.rs:281:5:
+assertion `left == right` failed: {"code":"internal","request_id":"01a2c94e79b276ea904e6d97b558d3d0","status":500,"title":"Internal error","type":"/errors/internal"}
+  left: 500
+ right: 201
+
+
+failures:
+    blind_count_creates_adjustment_movement
+    blocked_lot_not_available_for_movement
+    fefo_order_by_expires_on
+    fefo_with_no_sellable_lots_returns_empty
+    no_double_entry_for_packaging_run_line
+    trace_lot_shows_movements
+
+test result: FAILED. 1 passed; 6 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.79s
+
+error: test failed, to rerun pass `-p api --test finished_goods`
+
+--- r-authz kaptan turn 2
+[]
+
+running 9 tests
+.........
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 17.89s
+
+
+running 4 tests
+....
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.25s
+
+
+running 7 tests
+.......
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.98s
+
+
+running 20 tests
+........ 8/20
+every_cell_of_the_matrix_holds_for_every_preset_role --- FAILED
+... 12/20
+missing_permission_is_403_and_foreign_workspace_records_are_404 --- FAILED
+.. 15/20
+roles_can_be_created_copied_edited_and_deleted_and_changes_apply_at_once --- FAILED
+....
+failures:
+
+---- every_cell_of_the_matrix_holds_for_every_preset_role stdout ----
+
+thread 'every_cell_of_the_matrix_holds_for_every_preset_role' (3307) panicked at crates/api/tests/authz.rs:414:5:
+assertion `left == right` failed
+  left: 12
+ right: 14
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- missing_permission_is_403_and_foreign_workspace_records_are_404 stdout ----
+
+thread 'missing_permission_is_403_and_foreign_workspace_records_are_404' (3317) panicked at crates/api/tests/authz.rs:581:5:
+assertion `left == right` failed
+  left: 12
+ right: 14
+
+---- roles_can_be_created_copied_edited_and_deleted_and_changes_apply_at_once stdout ----
+
+thread 'roles_can_be_created_copied_edited_and_deleted_and_changes_apply_at_once' (3321) panicked at crates/api/tests/authz.rs:929:5:
+assertion `left == right` failed
+  left: 12
+ right: 14
+
+
+failures:
+    every_cell_of_the_matrix_holds_for_every_preset_role
+    missing_permission_is_403_and_foreign_workspace_records_are_404
+    roles_can_be_created_copied_edited_and_deleted_and_changes_apply_at_once
+
+test result: FAILED. 17 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 41.89s
+
+error: test failed, to rerun pass `-p api --test authz`
+
