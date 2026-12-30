@@ -1,63 +1,4 @@
-ical-principles/methods/yeast-carbonation/index.html: Twitter image has descriptive alt text in the page language
-FAIL: tr/technical-principles/methods/yeast-carbonation/index.html: Open Graph image is the social card of the page language
-FAIL: tr/technical-principles/methods/yeast-carbonation/index.html: exactly one Open Graph locale
-FAIL: tr/technical-principles/methods/yeast-carbonation/index.html: Open Graph locale matches the page language
-
---- WP-27 candidate 1 turn 8
-[]
-eBreadcrumbList: 1 = breadcrumbsModule.buildBreadcrumbList;
-[7m  [0m [91m      ~~~~~~~~~~~~~~~~~~~[0m
-[96msrc/pages/early-access.astro[0m:[93m17[0m:[93m7[0m - [91merror[0m[90m ts(2322): [0mType '(html: string, options: { language: SiteLanguage; hasPair: boolean; }) => string' is not assignable to type '1'.
-
-[7m17[0m const probeHead: 1 = headMetadataModule.localizeHeadMetadata;
-[7m  [0m [91m      ~~~~~~~~~[0m
-[96msrc/pages/early-access.astro[0m:[93m16[0m:[93m7[0m - [91merror[0m[90m ts(2322): [0mType '(_props: Record<string, any>) => any' is not assignable to type '1'.
-
-[7m16[0m const probeBreadcrumbs: 1 = Breadcrumbs;
-[7m  [0m [91m      ~~~~~~~~~~~~~~~~[0m
-[96msrc/pages/early-access.astro[0m:[93m15[0m:[93m7[0m - [91merror[0m[90m ts(2322): [0mType '(_props: Props) => any' is not assignable to type '1'.
-
-[7m15[0m const probeFooter: 1 = SiteFooter;
-[7m  [0m [91m      ~~~~~~~~~~~[0m
-[96msrc/pages/early-access.astro[0m:[93m14[0m:[93m7[0m - [91merror[0m[90m ts(2322): [0mType '(_props: Props) => any' is not assignable to type '1'.
-
-[7m14[0m const probeHeader: 1 = SiteHeader;
-[7m  [0m [91m      ~~~~~~~~~~~[0m
-[96msrc/pages/early-access.astro[0m:[93m13[0m:[93m7[0m - [91merror[0m[90m ts(2322): [0mType '(_props: Record<string, any>) => any' is not assignable to type '1'.
-
-[7m13[0m const probeLayout: 1 = BaseLayout;
-[7m  [0m [91m      ~~~~~~~~~~~[0m
-
-Result (138 files): 
-- 7 errors
-- 0 warnings
-- 0 hints
-
-
---- WP-25 candidate 0 turn 4
-[]
-14:27:28 [types] Generated 66ms
-14:27:28 [check] Getting diagnostics for Astro files in /site...
-[96msrc/middleware.ts[0m:[93m29[0m:[93m88[0m - [91merror[0m[90m ts(2345): [0mArgument of type 'string' is not assignable to parameter of type '{ language: SiteLanguage; hasPair: boolean; }'.
-  Type 'string' is not assignable to type '{ language: SiteLanguage; hasPair: boolean; }'.
-
-[7m29[0m   return new Response(localizeHeadMetadata(insertLanguageAlternates(html, alternates), page), {
-[7m  [0m [91m                                                                                       ~~~~[0m
-[96msrc/middleware.ts[0m:[93m24[0m:[93m54[0m - [91merror[0m[90m ts(2554): [0mExpected 1 arguments, but got 2.
-
-[7m24[0m   const page = getPageLanguage(context.url.pathname, { base, routes });
-[7m  [0m [91m                                                     ~~~~~~~~~~~~~~~~[0m
-
-Result (140 files): 
-- 2 errors
-- 0 warnings
-- 0 hints
-
-
---- WP-25 candidate 0 turn 5
-[]
-gn/index.html: hreflang tr points to the page itself
-FAIL: tr/features/team-notifications/index.html: hreflang tr points to the page itself
+ tr/features/team-notifications/index.html: hreflang tr points to the page itself
 FAIL: tr/features/water-mash-yeast/index.html: hreflang tr points to the page itself
 FAIL: tr/get-started/index.html: hreflang tr points to the page itself
 FAIL: tr/homebrewers/index.html: hreflang tr points to the page itself
@@ -3531,5 +3472,67 @@ FAIL: product directory copy establishes Business-first hierarchy and separate H
 15:15:37 [build] 92 page(s) built in 953ms
 15:15:37 [build] Complete!
 Static site validation: 25138 checks passed, 1 failures.
+FAIL: product directory copy establishes Business-first hierarchy and separate Homebrewers path
+
+--- WP-15 candidate 1 turn 8
+[]
+/index.html (+2ms) 
+15:16:09   ├─ /tr/how-it-works/homebrewers/index.html (+2ms) 
+15:16:09   ├─ /tr/how-it-works/index.html (+3ms) 
+15:16:09   ├─ /tr/legal/index.html (+3ms) 
+15:16:09   ├─ /tr/modules/index.html (+5ms) 
+15:16:09   ├─ /tr/pricing/index.html (+3ms) 
+15:16:09   ├─ /tr/privacy/index.html (+2ms) 
+15:16:09   ├─ /tr/product/recipes-and-process/index.html (+2ms) 
+15:16:09   ├─ /tr/product/brewing-and-fermentation/index.html (+2ms) 
+15:16:09   ├─ /tr/product/brewery-operations/index.html (+2ms) 
+15:16:09   ├─ /tr/product/platform-and-data/index.html (+3ms) 
+15:16:09   ├─ /tr/styleguide/index.html (+4ms) 
+15:16:09   ├─ /tr/technical-principles/methods/gravity-alcohol-colour/index.html (+2ms) 
+15:16:09   ├─ /tr/technical-principles/methods/hops-bitterness/index.html (+1ms) 
+15:16:09   ├─ /tr/technical-principles/methods/water-mash-ph/index.html (+1ms) 
+15:16:09   ├─ /tr/technical-principles/methods/yeast-carbonation/index.html (+1ms) 
+15:16:09   ├─ /tr/technical-principles/methods/mash-volumes/index.html (+1ms) 
+15:16:09   ├─ /tr/technical-principles/index.html (+3ms) 
+15:16:09   ├─ /tr/terms/index.html (+2ms) 
+15:16:09   ├─ /tr/index.html (+4ms) 
+15:16:09   ├─ /index.html (+3ms) 
+15:16:09 ✓ Completed in 276ms.
+
+15:16:09 [build] ✓ Completed in 864ms.
+15:16:09 [build] 92 page(s) built in 918ms
+15:16:09 [build] Complete!
+Static site validation: 25220 checks passed, 1 failures.
+FAIL: product directory copy establishes Business-first hierarchy and separate Homebrewers path
+
+--- WP-15 candidate 0 turn 7
+[]
+/index.html (+3ms) 
+15:16:19   ├─ /tr/how-it-works/homebrewers/index.html (+2ms) 
+15:16:19   ├─ /tr/how-it-works/index.html (+2ms) 
+15:16:19   ├─ /tr/legal/index.html (+2ms) 
+15:16:19   ├─ /tr/modules/index.html (+6ms) 
+15:16:19   ├─ /tr/pricing/index.html (+3ms) 
+15:16:19   ├─ /tr/privacy/index.html (+2ms) 
+15:16:19   ├─ /tr/product/recipes-and-process/index.html (+2ms) 
+15:16:19   ├─ /tr/product/brewing-and-fermentation/index.html (+2ms) 
+15:16:19   ├─ /tr/product/brewery-operations/index.html (+3ms) 
+15:16:19   ├─ /tr/product/platform-and-data/index.html (+2ms) 
+15:16:19   ├─ /tr/styleguide/index.html (+5ms) 
+15:16:19   ├─ /tr/technical-principles/methods/gravity-alcohol-colour/index.html (+2ms) 
+15:16:19   ├─ /tr/technical-principles/methods/hops-bitterness/index.html (+1ms) 
+15:16:19   ├─ /tr/technical-principles/methods/water-mash-ph/index.html (+1ms) 
+15:16:19   ├─ /tr/technical-principles/methods/yeast-carbonation/index.html (+1ms) 
+15:16:19   ├─ /tr/technical-principles/methods/mash-volumes/index.html (+1ms) 
+15:16:19   ├─ /tr/technical-principles/index.html (+3ms) 
+15:16:19   ├─ /tr/terms/index.html (+2ms) 
+15:16:19   ├─ /tr/index.html (+4ms) 
+15:16:19   ├─ /index.html (+4ms) 
+15:16:19 ✓ Completed in 300ms.
+
+15:16:19 [build] ✓ Completed in 920ms.
+15:16:19 [build] 92 page(s) built in 981ms
+15:16:19 [build] Complete!
+Static site validation: 25146 checks passed, 1 failures.
 FAIL: product directory copy establishes Business-first hierarchy and separate Homebrewers path
 
