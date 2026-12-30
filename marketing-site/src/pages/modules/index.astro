@@ -2,32 +2,162 @@
 import ProductScreens from "../../components/ProductScreens.astro";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Callout from "../../components/ui/Callout.astro";
+import Card from "../../components/ui/Card.astro";
+import Chip from "../../components/ui/Chip.astro";
+import CompareTable from "../../components/ui/CompareTable.astro";
+import CtaBand from "../../components/ui/CtaBand.astro";
+import Eyebrow from "../../components/ui/Eyebrow.astro";
+import Icon from "../../components/ui/Icon.astro";
+import SectionHeader from "../../components/ui/SectionHeader.astro";
 import { buildBreadcrumbList } from "../../data/breadcrumbs";
 import { features } from "../../data/features";
 import { modules } from "../../data/modules";
+import { moduleIcon } from "../../data/icons";
+import { coverageCopy } from "../../data/moduleStates";
 import "../../styles/global.css";
 import "../../styles/stitch-layout.css";
 import "../../styles/modules.css";
+
+const base = import.meta.env.BASE_URL;
+const canonicalUrl = new URL(`${base}modules/`, import.meta.env.SITE).href;
+const description = "Explore the GRISTORA product modules and how they differ between Home and Professional Brewery workspaces.";
+const breadcrumbItems = [
+  { name: "Home", url: new URL(base, import.meta.env.SITE).href },
+  { name: "Modules", url: canonicalUrl },
+];
+const breadcrumbData = buildBreadcrumbList(breadcrumbItems);
+const structuredData = {
+  "@context": "https://schema.org",
+  "@type": "CollectionPage",
+  name: "GRISTORA product modules",
+  description,
+  url: canonicalUrl,
+  inLanguage: "en",
+  isPartOf: { "@type": "WebSite", name: "GRISTORA", url: new URL(base, import.meta.env.SITE).href },
+};
+
 const featureTitles = new Map(features.map((feature) => [feature.slug, feature.title]));
-const base=import.meta.env.BASE_URL;
-const canonicalUrl=new URL(`${base}modules/`,import.meta.env.SITE).href;
-const description="Explore the GRISTORA product modules and how they differ between Home and Professional Brewery workspaces.";
-const breadcrumbItems=[{name:"Home",url:new URL(base,import.meta.env.SITE).href},{name:"Modules",url:canonicalUrl}];
-const breadcrumbData=buildBreadcrumbList(breadcrumbItems);
-const structuredData={"@context":"https://schema.org","@type":"CollectionPage",name:"GRISTORA product modules",description,url:canonicalUrl,inLanguage:"en",isPartOf:{"@type":"WebSite",name:"GRISTORA",url:new URL(base,import.meta.env.SITE).href}};
+const tableLabel = "Planned module coverage for the Home and Brewery workspaces";
+const tableHint = "The values describe the planned scope in the product plan. On a narrow screen, scroll the table sideways.";
+const scopeTitle = "Focused brewing operations, not a full ERP.";
+const scopeBody =
+  "GRISTORA does not cover sales, orders, customer management, shipping, invoicing, accounting, e-commerce or taproom point of sale. Keg and vessel tracking is limited to production records and QR-linked status; tracking kegs at customer sites and managing deposits are excluded. Finished-goods stock records that a product was produced and packaged, not its sale.";
 ---
+
 <BaseLayout
-title="Product Modules | GRISTORA"
-description={description}
-canonicalUrl={canonicalUrl}
-mainClass="shell modules-page"
-headerCurrent="modules"
-structuredData={[structuredData, breadcrumbData]}
-footerBackText="Explore features"
-footerBackHref={`${base}features/`}
+  title="Product Modules | GRISTORA"
+  description={description}
+  canonicalUrl={canonicalUrl}
+  mainClass="shell modules-page"
+  headerCurrent="modules"
+  structuredData={[structuredData, breadcrumbData]}
+  footerBackText="Explore features"
+  footerBackHref={`${base}features/`}
 >
-<Breadcrumbs items={breadcrumbItems}/><section class="modules-hero"><p class="eyebrow"><span class="eyebrow-line"></span> THE PRODUCT ARCHITECTURE</p><h1>Nine modules. Two <em>brewing paths.</em></h1><p class="modules-lede">Choose a module such as Quality, Production or Stock. See which workflows it covers and compare the planned scope for homebrewers and professional teams.</p></section>
-<section aria-labelledby="module-grid-title"><div class="section-heading"><p class="eyebrow">MODULE OVERVIEW</p><h2 id="module-grid-title">Which workflows does each <em>module cover?</em></h2><p>The labels describe planned scope. Follow the links in each module to explore its workflows.</p></div>
-<div class="module-matrix">{modules.map((module,index)=><article class="module-card" id={module.id}><p class="eyebrow">MODULE {String(index+1).padStart(2,"0")}</p><h2>{module.name}</h2><p>{module.description}</p><div><span class:list={["module-status",module.home==="Planned"?"planned":""]}>{module.home==="—"?"Home · Not included":`Home · ${module.home}`}</span><span class:list={["module-status",module.brewery==="Second release"?"planned":""]}>Brewery · {module.brewery}</span></div><p>{module.detail}</p><div class="module-links">{module.features.map(slug=><a href={`${base}features/${slug}/`}>{featureTitles.get(slug) ?? slug} <span aria-hidden="true">→</span></a>)}</div></article>)}</div></section>
-<section class="module-boundary" aria-labelledby="erp-boundary"><h2 id="erp-boundary">Focused brewing operations, not a <em>full ERP.</em></h2><p>GRISTORA does not cover sales, orders, customer management, shipping, invoicing, accounting, e-commerce or taproom point of sale. Keg and vessel tracking is limited to production records and QR-linked status; tracking kegs at customer sites and managing deposits are excluded. Finished-goods stock records that a product was produced and packaged, not its sale.</p></section><ProductScreens page="modules" lang="en" />
+  <Breadcrumbs items={breadcrumbItems} />
+
+  <section class="gr-section gr-section--tight" aria-labelledby="modules-title">
+    <div class="gr-stack gr-stack--s">
+      <Eyebrow text="THE PRODUCT ARCHITECTURE" line />
+      <h1 class="modules-title" id="modules-title">Nine modules. Two <em>brewing paths.</em></h1>
+      <p class="modules-lede">
+        Choose a module such as Quality, Production or Stock. See which workflows it covers and compare the planned scope for homebrewers and professional teams.
+      </p>
+    </div>
+  </section>
+
+  <section class="gr-section gr-section--tight gr-section--band" aria-labelledby="module-table-title">
+    <div class="gr-stack gr-stack--l">
+      <SectionHeader
+        id="module-table-title"
+        eyebrow="MODULE OVERVIEW"
+        heading="Which workflows does each module cover?"
+        emphasis="each module cover?"
+        lead="The labels describe planned scope. Follow the links in each module to explore its workflows."
+      />
+      <CompareTable label={tableLabel} columns={["Module", "Home", "Brewery", "Covers"]} hint={tableHint}>
+        {modules.map((module) => {
+          const home = coverageCopy[module.home];
+          const brewery = coverageCopy[module.brewery];
+          return (
+            <tr>
+              <th scope="row">
+                <span class="gr-table__row">
+                  <span class="gr-table__row-icon" aria-hidden="true"><Icon name={moduleIcon(module.id)} /></span>
+                  <a class="gr-table__row-link" href={`#${module.id}`}>{module.name}</a>
+                </span>
+              </th>
+              <td>
+                <Chip tone={home.tone}>
+                  <Icon name={home.icon} />
+                  {home.en}
+                </Chip>
+              </td>
+              <td>
+                <Chip tone={brewery.tone}>
+                  <Icon name={brewery.icon} />
+                  {brewery.en}
+                </Chip>
+              </td>
+              <td>
+                <ul class="gr-table__covers">
+                  {module.features.map((slug) => (
+                    <li><a href={`${base}features/${slug}/`}>{featureTitles.get(slug) ?? slug}</a></li>
+                  ))}
+                </ul>
+              </td>
+            </tr>
+          );
+        })}
+      </CompareTable>
+    </div>
+  </section>
+
+  <section class="gr-section gr-section--tight" aria-labelledby="module-grid-title">
+    <div class="gr-stack gr-stack--l">
+      <SectionHeader
+        id="module-grid-title"
+        eyebrow="MODULE DETAIL"
+        heading="Read one module at a time."
+        emphasis="one module at a time."
+        lead="Each module lists what it covers, how the two paths differ, and the feature pages behind it."
+      />
+      <ul class="gr-card-grid modules-grid">
+        {modules.map((module) => (
+          <Card icon={moduleIcon(module.id)} title={module.name} text={module.description} id={module.id} class="modules-card">
+            <p class="modules-card__detail">{module.detail}</p>
+            <p class="modules-card__links-title">Feature pages</p>
+            <ul class="modules-card__links">
+              {module.features.map((slug) => (
+                <li>
+                  <a href={`${base}features/${slug}/`}>
+                    {featureTitles.get(slug) ?? slug}
+                    <Icon name="arrow-right" />
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <ProductScreens page="modules" lang="en" />
+
+  <section class="gr-section gr-section--tight" aria-labelledby="erp-boundary">
+    <Callout variant="scope" title={scopeTitle} body={scopeBody} titleLevel={2} id="erp-boundary" />
+  </section>
+
+  <section class="gr-section gr-section--tight modules-cta">
+    <CtaBand
+      eyebrow="KEEP EXPLORING"
+      title="Compare the two paths, then read the module you need."
+      lead="The coverage table shows the planned scope for Home and Brewery. The feature pages hold the detail behind each module."
+    >
+      <a class="gr-button gr-button--primary" href={`${base}compare/`}>Compare the two paths</a>
+      <a class="gr-button gr-button--secondary" href={`${base}features/`}>Explore features</a>
+    </CtaBand>
+  </section>
 </BaseLayout>

@@ -25,16 +25,32 @@ interface Props {
   /** Chips rendered with the amber tone, for example a roadmap stage. */
   accentChips?: readonly string[] | undefined;
   class?: string | undefined;
+  /**
+   * Element id. Use it when a table or another page links to this card with an
+   * in-page anchor (WP-21 module cards keep their module id).
+   */
+  id?: string | undefined;
 }
 
-const { variant = "feature", icon, title, text, href, linkLabel, chips = [], accentChips = [], class: className } = Astro.props;
+const {
+  variant = "feature",
+  icon,
+  title,
+  text,
+  href,
+  linkLabel,
+  chips = [],
+  accentChips = [],
+  class: className,
+  id,
+} = Astro.props;
 
 const classes = ["gr-card", `gr-card--${variant}`, href ? "gr-card--link" : "", className]
   .filter(Boolean)
   .join(" ");
 ---
 {href ? (
-  <a class={classes} href={href}>
+  <a class={classes} href={href} id={id}>
     {icon && <span class="gr-card__icon"><Icon name={icon} size={24} /></span>}
     <h3 class="gr-card__title">{title}</h3>
     {text && <p class="gr-card__text">{text}</p>}
@@ -47,7 +63,7 @@ const classes = ["gr-card", `gr-card--${variant}`, href ? "gr-card--link" : "", 
     {linkLabel && <span class="gr-card__link">{linkLabel}<Icon name="arrow-right" /></span>}
   </a>
 ) : (
-  <article class={classes}>
+  <article class={classes} id={id}>
     {icon && <span class="gr-card__icon"><Icon name={icon} size={24} /></span>}
     <h3 class="gr-card__title">{title}</h3>
     {text && <p class="gr-card__text">{text}</p>}

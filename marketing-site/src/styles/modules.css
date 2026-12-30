@@ -1,1 +1,189 @@
-.modules-hero{padding:48px 0 28px}.modules-hero h1{max-width:850px}.modules-lede{max-width:760px;color:var(--muted);font-size:18px;line-height:1.7}.module-matrix{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:30px}.module-card{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:24px;box-shadow:var(--card-shadow)}.module-card h2{font-size:23px;margin:10px 0}.module-card p{color:var(--muted);line-height:1.65}.module-status{display:inline-flex;border-radius:999px;padding:6px 10px;background:var(--soft);font-size:12px;font-weight:700;margin:4px 4px 4px 0}.module-status.planned{background:var(--amber-tint)}.module-links{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}.module-links a{font-size:13px;font-weight:650;color:var(--forest);text-decoration:underline;text-underline-offset:3px}.module-boundary{margin:38px 0;padding:28px;border-radius:var(--radius-panel);background:var(--sx-band);color:var(--ink);border:1px solid var(--line)}.module-boundary h2{color:var(--ink)}.module-boundary h2 em{color:var(--amber)}.module-boundary p{color:var(--muted);line-height:1.7}.feature-module-tag{text-decoration:none}.feature-module-tag:hover{text-decoration:underline}@media(max-width:850px){.module-matrix{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:560px){.module-matrix{grid-template-columns:1fr}.modules-hero{padding-top:24px}.module-card{padding:20px}}
+/*
+ * WP-21 — /modules/ and /tr/modules/.
+ *
+ * Rules for this file:
+ * - No literal colour, radius, shadow, duration or type size. Every value comes from
+ *   src/styles/tokens.css (DS v2 section 1, audit rule).
+ * - Layout and text rhythm come from the shared `gr-` component classes in
+ *   src/styles/components.css. This file only adds the parts that are specific to the
+ *   module page: the hero, the coverage table cells and the module card list.
+ */
+
+/* 1. Hero. One rhythm class on the section; this block only sets the text width. */
+.modules-title {
+  max-width: var(--measure-lead);
+  margin: 0;
+  color: var(--forest-900);
+  font-family: var(--font-display);
+  font-size: var(--fs-h1);
+  font-weight: 650;
+  letter-spacing: -.03em;
+  line-height: 1.05;
+  text-wrap: balance;
+}
+
+.modules-lede {
+  max-width: var(--measure-lead);
+  margin: 0;
+  color: var(--slate-600);
+  font-size: var(--fs-lead);
+  line-height: var(--lh-lead);
+  text-wrap: pretty;
+}
+
+/* 2. Coverage table. The row header holds an icon and the module name. */
+.gr-table__row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.gr-table__row-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 28px;
+  block-size: 28px;
+  flex: 0 0 auto;
+  border-radius: var(--radius-icon);
+  background: var(--forest-100);
+  color: var(--forest-900);
+}
+
+.gr-table__row-link {
+  color: var(--forest-900);
+  font-weight: 650;
+  text-decoration: underline;
+  text-decoration-color: var(--stone-3);
+  text-underline-offset: 3px;
+}
+
+.gr-table__row-link:hover {
+  color: var(--amber-text);
+  text-decoration-color: currentColor;
+}
+
+/* The feature links of one module. The list stays short and scans fast. */
+.gr-table__covers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px var(--stack-s);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gr-table__covers a {
+  color: var(--slate-600);
+  text-decoration: underline;
+  text-decoration-color: var(--stone-3);
+  text-underline-offset: 3px;
+}
+
+.gr-table__covers a:hover {
+  color: var(--amber-text);
+  text-decoration-color: currentColor;
+}
+
+/* A chip carries one icon. The icon is smaller than the card icon (DS v2 section 7). */
+.gr-chip .gristora-icon {
+  inline-size: 14px;
+  block-size: 14px;
+}
+
+/* 3. Module cards. Three columns on desktop, two on tablet, one on a phone. */
+.modules-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.modules-card__detail {
+  margin: var(--stack-xs) 0 0;
+  color: var(--forest-900);
+  font-size: var(--fs-small);
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+
+.modules-card__links-title {
+  margin: var(--stack-s) 0 0;
+  color: var(--slate-600);
+  font-size: var(--fs-eyebrow);
+  font-weight: 650;
+  letter-spacing: .1em;
+  line-height: var(--lh-eyebrow);
+  text-transform: uppercase;
+}
+
+.modules-card__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px var(--stack-s);
+  margin: var(--stack-xs) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.modules-card__links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--amber-text);
+  font-size: var(--fs-small);
+  font-weight: 650;
+}
+
+.modules-card__links a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.modules-card__links .gristora-icon {
+  inline-size: 16px;
+  block-size: 16px;
+}
+
+/* An anchor from the coverage table lands on a card. Keep the top of the card visible. */
+.modules-card {
+  scroll-margin-top: var(--stack-m);
+}
+
+/* 4. Closing panel and scope note spacing inside the page column. */
+.modules-cta .gr-cta__actions {
+  margin-block-start: var(--stack-xs);
+}
+
+/* 5. Feature detail tag, kept for the feature pages that still use it. */
+.feature-module-tag {
+  text-decoration: none;
+}
+
+.feature-module-tag:hover {
+  text-decoration: underline;
+}
+
+/* 6. Responsive behaviour and forced colours. */
+@media (max-width: 1000px) {
+  .modules-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .modules-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (forced-colors: active) {
+  .gr-table__row-icon,
+  .modules-card,
+  .gr-callout {
+    border: 1px solid CanvasText;
+  }
+
+  .gr-table__row-link,
+  .gr-table__covers a,
+  .modules-card__links a {
+    text-decoration-color: CanvasText;
+  }
+}

@@ -2,53 +2,185 @@
 import ProductScreens from "../../../components/ProductScreens.astro";
 import BaseLayout from "../../../layouts/BaseLayout.astro";
 import Breadcrumbs from "../../../components/Breadcrumbs.astro";
+import Callout from "../../../components/ui/Callout.astro";
+import Card from "../../../components/ui/Card.astro";
+import Chip from "../../../components/ui/Chip.astro";
+import CompareTable from "../../../components/ui/CompareTable.astro";
+import CtaBand from "../../../components/ui/CtaBand.astro";
+import Eyebrow from "../../../components/ui/Eyebrow.astro";
+import Icon from "../../../components/ui/Icon.astro";
+import SectionHeader from "../../../components/ui/SectionHeader.astro";
 import { buildBreadcrumbList } from "../../../data/breadcrumbs";
 import { modules } from "../../../data/modules";
-import { featuresTr } from "../../../data/features.tr";
 import { moduleLabelsTr } from "../../../data/modules.tr";
+import { featuresTr } from "../../../data/features.tr";
+import { moduleIcon } from "../../../data/icons";
+import { coverageCopy } from "../../../data/moduleStates";
 import "../../../styles/global.css";
 import "../../../styles/stitch-layout.css";
 import "../../../styles/modules.css";
-const base=import.meta.env.BASE_URL;
-const canonicalUrl=new URL(`${base}tr/modules/`,import.meta.env.SITE).href;
-const description="GRISTORA ürün modüllerini ve Ev ile Profesyonel Bira Üreticisi çalışma alanları arasındaki farkları keşfedin.";
-const breadcrumbItems=[{name:"Ana sayfa",url:new URL(`${base}tr/`,import.meta.env.SITE).href},{name:"Modüller",url:canonicalUrl}];
-const breadcrumbData=buildBreadcrumbList(breadcrumbItems);
-const structuredData={"@context":"https://schema.org","@type":"CollectionPage",name:"GRISTORA ürün modülleri",description,url:canonicalUrl,inLanguage:"tr",isPartOf:{"@type":"WebSite",name:"GRISTORA",url:new URL(base,import.meta.env.SITE).href}};
-const homeLabel=(value:string)=>value==="—"?"Ev · Dahil değil":value==="Included"?"Ev · Dahil":value==="Simplified"?"Ev · Sade kapsam":value==="Planned"?"Ev · Planlanan":"Ev · İkinci sürüm";
-const businessLabel=(value:string)=>value==="—"?"İşletme · Dahil değil":value==="Included"?"İşletme · Dahil":"İşletme · İkinci sürüm";
-const featureTitle=(slug:string)=>featuresTr.find((feature)=>feature.slug===slug)?.title ?? slug.replaceAll("-"," ");
-const descriptions: Record<string,string> = {
-  core:"Reçeteler, bira hesaplamaları, stil rehberleri, demleme günü, fermantasyon, ölçümler ve bildirimler; içe/dışa aktarma biçimleri değerlendirme ve doğrulama aşamasındadır.",
-  devices:"Fermantasyon cihazlarından salt okunur veri bağlantıları planlanmaktadır. Belirli cihaz uyumluluğu ancak uygulama ve testlerden sonra doğrulanacaktır; profesyonel tank sensörleri daha sonraki bir yol haritası alanıdır.",
-  stock:"Malzemeler, lotlar, mal kabul, sayım, ayırma, düşük stok uyarıları, alışveriş listeleri ve temel satın alma.",
-  production:"Tanklar ve doluluk, transferler, üretim panosu, takvim, paketleme kayıtları, QR kap takibi, saha taraması ve ekipman bakımı.",
-  quality:"Spesifikasyonlar, laboratuvar sonuçları, serbest bırakma, CIP, maya nesilleri ve geri çağırma raporları.",
-  "cost-reports":"Parti ve litre maliyeti, ay sonu stok değerleme ve XLSX/CSV dışa aktarma.",
-  "tax-compliance":"TTB ve HMRC hesaplamaları, beyannameye hazır raporlar, saklama ve yasal tutma.",
-  team:"Roller, yetkiler, ortak cihazlar, onay akışları ve denetim kayıtları.",
-  connections:"İkinci sürüm için planlanmıştır: MCP üzerinden kendi ajanlarınızı bağlama ve açık API'yi kullanma."
-};
-const details: Record<string,string> = {
-  stock:"Ev yolunda sadeleştirilmiş kapsam. Tedarikçi faturaları, ödemeler ve muhasebe kapsam dışıdır.",
-  production:"Profesyonel üretim iş akışıdır. Bitmiş ürün satışı, sevkiyat, müşteride fıçı takibi ve depozito yönetimi kapsam dışıdır.",
-  "cost-reports":"Ev yolunda isteğe bağlı reçete maliyeti planlanıyor; parti/litre maliyeti ve stok değerleme profesyonel iş akışıdır. Muhasebe kaydı ve tedarikçi faturası yoktur.",
-  "tax-compliance":"Beyannamelerin otomatik gönderimi mevcut onaylı kapsamda değildir.",
-  connections:"Her iki yolda da ikinci sürüm için planlanmıştır; bugün var olan özellik gibi sunulmaz."
+
+const base = import.meta.env.BASE_URL;
+const canonicalUrl = new URL(`${base}tr/modules/`, import.meta.env.SITE).href;
+const description = "GRISTORA ürün modüllerini ve Ev ile Profesyonel Bira Üreticisi çalışma alanları arasındaki farkları keşfedin.";
+const breadcrumbItems = [
+  { name: "Ana sayfa", url: new URL(`${base}tr/`, import.meta.env.SITE).href },
+  { name: "Modüller", url: canonicalUrl },
+];
+const breadcrumbData = buildBreadcrumbList(breadcrumbItems);
+const structuredData = {
+  "@context": "https://schema.org",
+  "@type": "CollectionPage",
+  name: "GRISTORA ürün modülleri",
+  description,
+  url: canonicalUrl,
+  inLanguage: "tr",
+  isPartOf: { "@type": "WebSite", name: "GRISTORA", url: new URL(`${base}tr/`, import.meta.env.SITE).href },
 };
 
+const descriptions: Record<string, string> = {
+  core: "Reçeteler, bira hesaplamaları, stil rehberleri, demleme günü, fermantasyon, ölçümler ve bildirimler; içe/dışa aktarma biçimleri değerlendirme ve doğrulama aşamasındadır.",
+  devices: "Fermantasyon cihazlarından salt okunur veri bağlantıları planlanmaktadır. Belirli cihaz uyumluluğu ancak uygulama ve testlerden sonra doğrulanacaktır; profesyonel tank sensörleri daha sonraki bir yol haritası alanıdır.",
+  stock: "Malzemeler, lotlar, mal kabul, sayım, ayırma, düşük stok uyarıları, alışveriş listeleri ve temel satın alma.",
+  production: "Tanklar ve doluluk, transferler, üretim panosu, takvim, paketleme kayıtları, QR kap takibi, saha taraması ve ekipman bakımı.",
+  quality: "Spesifikasyonlar, laboratuvar sonuçları, serbest bırakma, CIP, maya nesilleri ve geri çağırma raporları.",
+  "cost-reports": "Parti ve litre maliyeti, ay sonu stok değerleme ve XLSX/CSV dışa aktarma.",
+  "tax-compliance": "TTB ve HMRC hesaplamaları, beyannameye hazır raporlar, saklama ve yasal tutma.",
+  team: "Roller, yetkiler, ortak cihazlar, onay akışları ve denetim kayıtları.",
+  connections: "İkinci sürüm için planlanmıştır: MCP üzerinden kendi ajanlarınızı bağlama ve açık API'yi kullanma.",
+};
+const details: Record<string, string> = {
+  stock: "Ev yolunda sadeleştirilmiş kapsam. Tedarikçi faturaları, ödemeler ve muhasebe kapsam dışıdır.",
+  production: "Profesyonel üretim iş akışıdır. Bitmiş ürün satışı, sevkiyat, müşteride fıçı takibi ve depozito yönetimi kapsam dışıdır.",
+  "cost-reports": "Ev yolunda isteğe bağlı reçete maliyeti planlanıyor; parti/litre maliyeti ve stok değerleme profesyonel iş akışıdır. Muhasebe kaydı ve tedarikçi faturası yoktur.",
+  "tax-compliance": "Beyannamelerin otomatik gönderimi mevcut onaylı kapsamda değildir.",
+  connections: "Her iki yolda da ikinci sürüm için planlanmıştır; bugün var olan özellik gibi sunulmaz.",
+};
+const defaultDetail = "Her iki çalışma alanı için ürün planında tanımlanmıştır.";
+
+const featureTitles = new Map(featuresTr.map((feature) => [feature.slug, feature.title]));
+const tableLabel = "Ev ve İşletme çalışma alanları için planlanan modül kapsamı";
+const tableHint = "Değerler ürün planındaki planned kapsamı gösterir. Dar ekranda tabloyu yatay kaydırın.";
+const scopeTitle = "Odaklı bira üretim operasyonları, tam kapsamlı ERP değil.";
+const scopeBody =
+  "GRISTORA satış, sipariş, müşteri yönetimi, sevkiyat, faturalama, muhasebe, e-ticaret veya taproom kasa/POS kapsamı sunmaz. Fıçı ve kap takibi üretim kayıtları ve QR bağlantılı durumla sınırlıdır; müşteride fıçı takibi ve depozito yönetimi kapsam dışıdır. Bitmiş ürün stoğu yalnızca ürünün üretildiğini ve ambalajlandığını kaydeder; satışını izlemez.";
 ---
+
 <BaseLayout
-language="tr"
-title="Ürün Modülleri | GRISTORA"
-description={description}
-canonicalUrl={canonicalUrl}
-mainClass="shell modules-page"
-headerCurrent="modules"
-skipLinkText="Ana içeriğe geç"
-structuredData={[structuredData, breadcrumbData]}
-footerBackText="Özellikleri keşfet"
-footerBackHref={`${base}tr/features/`}
+  language="tr"
+  title="Ürün Modülleri | GRISTORA"
+  description={description}
+  canonicalUrl={canonicalUrl}
+  mainClass="shell modules-page"
+  headerCurrent="modules"
+  skipLinkText="Ana içeriğe geç"
+  structuredData={[structuredData, breadcrumbData]}
+  footerBackText="Özellikleri keşfet"
+  footerBackHref={`${base}tr/features/`}
 >
-<Breadcrumbs lang="tr" items={breadcrumbItems}/><section class="modules-hero"><p class="eyebrow"><span class="eyebrow-line"></span> ÜRÜN MİMARİSİ</p><h1>Dokuz modül. İki <em>bira üretim</em> yolu.</h1><p class="modules-lede">Kalite, üretim veya stok gibi bir modül seçin. Hangi iş akışlarını kapsadığını ve ev biracıları ile profesyonel ekipler için nelerin planlandığını karşılaştırın.</p></section><section aria-labelledby="module-grid-title"><div class="section-heading"><p class="eyebrow">MODÜL GENEL BAKIŞI</p><h2 id="module-grid-title">Hangi iş hangi <em>modülde?</em></h2><p>Etiketler ürün planındaki kapsamı gösterir. İlgili iş akışına gitmek için modülün altındaki bağlantıları kullanın.</p></div><div class="module-matrix">{modules.map((module,index)=><article class="module-card" id={module.id}><p class="eyebrow">MODÜL {String(index+1).padStart(2,"0")}</p><h2>{moduleLabelsTr[module.id]}</h2><p>{descriptions[module.id]}</p><div><span class:list={["module-status",module.home==="Planned"?"planned":""]}>{homeLabel(module.home)}</span><span class:list={["module-status",module.brewery==="Second release"?"planned":""]}>{businessLabel(module.brewery)}</span></div><p>{details[module.id] || "Her iki çalışma alanı için ürün planında tanımlanmıştır."}</p><div class="module-links">{module.features.map(slug=><a href={`${base}tr/features/${slug}/`}>{featureTitle(slug)} <span aria-hidden="true">→</span></a>)}</div></article>)}</div></section><section class="module-boundary" aria-labelledby="erp-boundary"><h2 id="erp-boundary">Odaklı bira üretim operasyonları, tam kapsamlı <em>ERP değil.</em></h2><p>GRISTORA satış, sipariş, müşteri yönetimi, sevkiyat, faturalama, muhasebe, e-ticaret veya taproom kasa/POS kapsamı sunmaz. Fıçı ve kap takibi üretim kayıtları ve QR bağlantılı durumla sınırlıdır; müşteride fıçı takibi ve depozito yönetimi kapsam dışıdır. Bitmiş ürün stoğu yalnızca ürünün üretildiğini ve ambalajlandığını kaydeder; satışını izlemez.</p></section><ProductScreens page="modules" lang="tr" />
+  <Breadcrumbs lang="tr" items={breadcrumbItems} />
+
+  <section class="gr-section gr-section--tight" aria-labelledby="modules-title">
+    <div class="gr-stack gr-stack--s">
+      <Eyebrow text="ÜRÜN MİMARİSİ" line />
+      <h1 class="modules-title" id="modules-title">Dokuz modül. İki <em>bira üretimi</em> yolu.</h1>
+      <p class="modules-lede">
+        Kalite, üretim veya stok gibi bir modül seçin. Hangi iş akışlarını kapsadığını ve ev biracıları ile profesyonel ekipler için nelerin planlandığını karşılaştırın.
+      </p>
+    </div>
+  </section>
+
+  <section class="gr-section gr-section--tight gr-section--band" aria-labelledby="module-table-title">
+    <div class="gr-stack gr-stack--l">
+      <SectionHeader
+        id="module-table-title"
+        eyebrow="MODÜL GENEL BAKIŞI"
+        heading="Hangi iş hangi modülde?"
+        emphasis="hangi modülde?"
+        lead="Etiketler ürün planındaki kapsamı gösterir. İlgili iş akışına gitmek için modülün altındaki bağlantıları kullanın."
+      />
+      <CompareTable label={tableLabel} columns={["Modül", "Ev", "İşletme", "Kapsar"]} hint={tableHint}>
+        {modules.map((module) => {
+          const home = coverageCopy[module.home];
+          const brewery = coverageCopy[module.brewery];
+          return (
+            <tr>
+              <th scope="row">
+                <span class="gr-table__row">
+                  <span class="gr-table__row-icon" aria-hidden="true"><Icon name={moduleIcon(module.id)} /></span>
+                  <a class="gr-table__row-link" href={`#${module.id}`}>{moduleLabelsTr[module.id]}</a>
+                </span>
+              </th>
+              <td>
+                <Chip tone={home.tone}>
+                  <Icon name={home.icon} />
+                  {home.tr}
+                </Chip>
+              </td>
+              <td>
+                <Chip tone={brewery.tone}>
+                  <Icon name={brewery.icon} />
+                  {brewery.tr}
+                </Chip>
+              </td>
+              <td>
+                <ul class="gr-table__covers">
+                  {module.features.map((slug) => (
+                    <li><a href={`${base}tr/features/${slug}/`}>{featureTitles.get(slug) ?? slug.replaceAll("-", " ")}</a></li>
+                  ))}
+                </ul>
+              </td>
+            </tr>
+          );
+        })}
+      </CompareTable>
+    </div>
+  </section>
+
+  <section class="gr-section gr-section--tight" aria-labelledby="module-grid-title">
+    <div class="gr-stack gr-stack--l">
+      <SectionHeader
+        id="module-grid-title"
+        eyebrow="MODÜL AYRINTISI"
+        heading="Bir modülü tek tek okuyun."
+        emphasis="tek tek okuyun."
+        lead="Her modül; kapsadığı işi, iki yol arasındaki farkı ve arkasındaki özellik sayfalarını listeler."
+      />
+      <ul class="gr-card-grid modules-grid">
+        {modules.map((module) => (
+          <Card icon={moduleIcon(module.id)} title={moduleLabelsTr[module.id]} text={descriptions[module.id]} id={module.id} class="modules-card">
+            <p class="modules-card__detail">{details[module.id] ?? defaultDetail}</p>
+            <p class="modules-card__links-title">Özellik sayfaları</p>
+            <ul class="modules-card__links">
+              {module.features.map((slug) => (
+                <li>
+                  <a href={`${base}tr/features/${slug}/`}>
+                    {featureTitles.get(slug) ?? slug.replaceAll("-", " ")}
+                    <Icon name="arrow-right" />
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <ProductScreens page="modules" lang="tr" />
+
+  <section class="gr-section gr-section--tight" aria-labelledby="erp-boundary">
+    <Callout variant="scope" title={scopeTitle} body={scopeBody} titleLevel={2} id="erp-boundary" />
+  </section>
+
+  <section class="gr-section gr-section--tight modules-cta">
+    <CtaBand
+      eyebrow="KEŞFE DEVAM"
+      title="İki yolu karşılaştırın, sonra ihtiyaç duyduğunuz modülü okuyun."
+      lead="Kapsam tablosu Ev ve İşletme için planlanan kapsamı gösterir. Ayrıntı özellik sayfalarındadır."
+    >
+      <a class="gr-button gr-button--primary" href={`${base}tr/compare/`}>İki yolu karşılaştır</a>
+      <a class="gr-button gr-button--secondary" href={`${base}tr/features/`}>Özellikleri keşfet</a>
+    </CtaBand>
+  </section>
 </BaseLayout>
