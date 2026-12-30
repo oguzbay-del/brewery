@@ -570,7 +570,7 @@ Dört kap türü var: şişe, kutu, keg ve cask. Tür; karbonasyon yöntemini, a
 | --- | --- | --- | --- | --- | --- |
 | Şişe | 0,33 L, 0,5 L, 0,75 L; ABD 12 oz (355 mL), 22 oz | Şişede kondisyon (priming) veya karbonatlı dolum | Açık ("Şişele") | Açık | Tek kullanımlık ise ambalaj atığı (EPR) raporu; İngiltere depozito sisteminin camı kapsayıp kapsamadığı doğrulanacak |
 | Kutu | 0,33 L, 0,44 L, 0,5 L; ABD 12 oz, 16 oz (473 mL) | Karbonatlı dolum (BBT'den) | Kapalı | Açık | İngiltere depozito sistemi (1 Ekim 2027) ve EPR; dolumda çözünmüş oksijen ölçümü laboratuvar kaydında |
-| Keg | Ev: 19 L (corny). İşletme: 20, 30, 50 L; ABD 1/6 bbl (19,5 L), 1/4 bbl (29,3 L), 1/2 bbl (58,7 L) | Basınçla (zorla) veya priming | Açık ("Fıçıla") | Açık | İngiltere fıçı indirimi: 20 L ve üstü, pompa veya gazlı musluk; fıçı QR ile izlenir (Fıçılar, İşletme 2. sürüm); müşteride takip kapsam dışı |
+| Keg | Ev: 19 L (corny). İşletme: 20, 30, 50 L; ABD 1/6 bbl (19,5 L), 1/4 bbl (29,3 L), 1/2 bbl (58,7 L) | Basınçla (zorla) veya priming | Açık ("Fıçıla") | Açık | İngiltere fıçı indirimi: 20 L ve üstü, pompa veya gazlı musluk; fıçı QR ile izlenir (Fıçılar, İşletme 2. sürüm); müşteride takip Satış ve dağıtım modülünde |
 | Cask | Pin 20,5 L, firkin 40,9 L, kilderkin 81,8 L | Cask'ta priming ve durultucu (finings), düşük CO₂ | Kapalı | Açık (İngiltere) | İngiltere fıçı indirimine girer (el pompasıyla servis); pin sınırda, doğrulanacak |
 
 - **Tanım yeri:** Ayarlar › Ekipman ve tanklar › Kaplar. Her kap için tür, hacim, tek kullanımlık mi iade mi, malzeme ve boş ağırlık (EPR için) girilir; kullanıcı yeni boyut ekleyebilir.
@@ -578,7 +578,7 @@ Dört kap türü var: şişe, kutu, keg ve cask. Tür; karbonasyon yöntemini, a
 - **Ev modu:** fermantasyondaki "Şişele / fıçıla" eylemi yalnız şişe ve keg sunar; priming veya basınç kap türüne göre önerilir.
 - **Karbonasyon önerisi:** şişe → priming, kutu → karbonatlı dolum, keg → basınç, cask → cask priming. Kullanıcı değiştirebilir.
 - **Vergi ve raporlar:** fıçı indirimi uygunluğu kap türü ve hacminden; depozito ve EPR raporu kap sayısı, malzeme ve ağırlıktan gelir.
-- **Fıçı ve kap takibi (İşletme 2. sürüm):** iade edilen keg ve cask için seri numaralı QR etiket (PDF; yıkamaya dayanıklı etiket malzemesini kullanıcı seçer). iPhone'da Saha görünümüyle tarama: dolum (ambalaj kaydına bağlanır), temizlendi, dışarıda, geri döndü, bakım. Geri çağırmada lot → fıçı seri numaraları. Fıçının hangi müşteride olduğu, depozito ve geciken fıçı uyarısı kapsam dışı (ERP).
+- **Fıçı ve kap takibi (İşletme 2. sürüm):** iade edilen keg ve cask için seri numaralı QR etiket (PDF; yıkamaya dayanıklı etiket malzemesini kullanıcı seçer). iPhone'da Saha görünümüyle tarama: dolum (ambalaj kaydına bağlanır), temizlendi, dışarıda, geri döndü, bakım. Geri çağırmada lot → fıçı seri numaraları. Fıçının hangi müşteride olduğu, depozito ve geciken fıçı uyarısı Satış ve dağıtım modülündedir (30 Aralık 2026).
 
 ## Apple tasarım ilkeleri
 
@@ -838,6 +838,8 @@ ABD'deki butik bira üreticilerinin kullandığı yazılım ve cihazlar ile hede
 Kapsam dışı: distribütör satış verisi (VIP iDIG), CRM ve muhasebe. Bunlar ERP alanında kalıyor.
 
 **Not: vergi raporu ve satış verisi.** Ekos, Ollie, Beer30 ve Breww ile karşılaştırmadan sonra "ERP yok" kararı korundu: satış, sevkiyat, fatura ve muhasebe uygulamada olmayacak. Bunun sonucu olarak Mevzuat raporunda (ABD TTB, İngiltere HMRC) satış ve sevkiyat miktarları bizim sistemde doğmaz. Bu miktarlar elle girilir veya başka bir programdan dosya olarak alınır; rapor yalnız üretim ve ambalaj tarafını kendiliğinden doldurur. Rakipler bu raporu satış ve sevkiyat kayıtlarından otomatik dolduruyor; bu bilinen bir fark.
+
+**Güncelleme (30 Aralık 2026):** Satış ve sevkiyat artık Satış ve dağıtım modülündedir; muhasebe ve resmi e-belge gönderimi yine yoktur. Mevzuat raporu satış ve sevkiyat miktarlarını bu modülden alabilir.
 
 ### Cihaz entegrasyonu ilkeleri
 
