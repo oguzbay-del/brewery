@@ -17,7 +17,7 @@
   "s4-db": "pass",
   "s5-api": 0,
   "s5-db": "pass",
-  "s6-api": 0,
+  "s6-api": 1,
   "s6-db": "pass",
   "s7-db": "pass",
   "s8-db": "pass",
