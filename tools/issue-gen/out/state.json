@@ -1,6 +1,7 @@
 {
  "done": {
   "blend-api": "pass",
+  "blend-tests": "pass",
   "ferm-api": "pass",
   "ferm-tests": "pass",
   "panel-1": "pass",
