@@ -1,40 +1,4 @@
-ap/index.html: hreflang en points to the page itself
-FAIL: tr/roadmap/index.html: hreflang tr points to the page itself
-
---- WP-27 candidate 1 turn 0
-[]
-' implicitly has an 'any' type.
-
-[7m234[0m       const showError = (field, message) => {
-[7m   [0m [91m                         ~~~~~[0m
-[96msrc/pages/tr/early-access.astro[0m:[93m222[0m:[93m25[0m - [91merror[0m[90m ts(7006): [0mParameter 'field' implicitly has an 'any' type.
-
-[7m222[0m       const errorFor = (field) => {
-[7m   [0m [91m                        ~~~~~[0m
-[96msrc/pages/tr/early-access.astro[0m:[93m218[0m:[93m25[0m - [91merror[0m[90m ts(2339): [0mProperty 'dataset' does not exist on type 'Element'.
-
-[7m218[0m           delete status.dataset.state;
-[7m   [0m [91m                        ~~~~~~~[0m
-[96msrc/pages/tr/early-access.astro[0m:[93m216[0m:[93m18[0m - [91merror[0m[90m ts(2339): [0mProperty 'dataset' does not exist on type 'Element'.
-
-[7m216[0m           status.dataset.state = state;
-[7m   [0m [91m                 ~~~~~~~[0m
-[96msrc/pages/tr/early-access.astro[0m:[93m212[0m:[93m35[0m - [91merror[0m[90m ts(7006): [0mParameter 'state' implicitly has an 'any' type.
-
-[7m212[0m       const setStatus = (message, state) => {
-[7m   [0m [91m                                  ~~~~~[0m
-[96msrc/pages/tr/early-access.astro[0m:[93m212[0m:[93m26[0m - [91merror[0m[90m ts(7006): [0mParameter 'message' implicitly has an 'any' type.
-
-[7m212[0m       const setStatus = (message, state) => {
-[7m   [0m [91m                         ~~~~~~~[0m
-
-Result (138 files): 
-- 24 errors
-- 0 warnings
-- 0 hints
-
-
---- WP-27 candidate 1 turn 1
+7 candidate 1 turn 1
 []
 early-access/
 FAIL: early-access/index.html: Open Graph alternate locale names the other language
@@ -3472,4 +3436,28 @@ FAIL: product directory copy establishes Business-first hierarchy and separate H
 15:00:02 [build] Complete!
 Static site validation: 24710 checks passed, 1 failures.
 FAIL: product directory copy establishes Business-first hierarchy and separate Homebrewers path
+
+--- WP-25 candidate 0 turn 6
+["src/data/languageAlternates.ts: SEARCH text found 0 times:   { en: '/technical-principles/', tr: '/tr/technical-principles/' },"]
+ policy: /roadmap/
+FAIL: sitemap Turkish route follows production vs preview policy: /tr/roadmap/
+FAIL: sitemap inclusion follows production vs preview policy: /tr/roadmap/
+FAIL: roadmap/index.html: Open Graph alternate locale names the other language
+FAIL: roadmap/index.html: canonical URL is present
+FAIL: roadmap/index.html: breadcrumb URLs are absolute and stay on the site origin
+FAIL: roadmap/index.html: first breadcrumb points to the site home
+FAIL: roadmap/index.html: final breadcrumb points to the canonical page URL
+FAIL: tr/roadmap/index.html: Turkish page declares lang="tr"
+FAIL: tr/roadmap/index.html: Open Graph locale matches the page language
+FAIL: tr/roadmap/index.html: Open Graph alternate locale names the other language
+FAIL: tr/roadmap/index.html: language is declared
+FAIL: tr/roadmap/index.html: canonical URL is present
+FAIL: tr/roadmap/index.html: breadcrumb URLs are absolute and stay on the site origin
+FAIL: tr/roadmap/index.html: first breadcrumb points to the site home
+FAIL: tr/roadmap/index.html: final breadcrumb points to the canonical page URL
+FAIL: tr/roadmap/index.html: language switch points to equivalent route in the other language
+FAIL: tr/roadmap/index.html: Professional Breweries precedes Homebrewers in desktop navigation
+FAIL: tr/roadmap/index.html: broken local reference /tr/tr/roadmap/ -> tr/tr/roadmap/index.html
+FAIL: roadmap/index.html: hreflang en points to the page itself
+FAIL: tr/roadmap/index.html: hreflang tr points to the page itself
 
