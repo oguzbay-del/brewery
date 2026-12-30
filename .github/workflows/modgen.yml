@@ -16,43 +16,53 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  write:
+  r1:
     strategy:
       fail-fast: false
-      max-parallel: 1
       matrix:
-        shard: [1, 2, 3, 4, 5]
-    runs-on: ubuntu-latest
-    timeout-minutes: 355
-    steps:
-      - name: Check stop label
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          if gh api "repos/$GITHUB_REPOSITORY/issues/344" --jq '.labels[].name' | grep -qx 'loop:pause'; then
-            echo "::error::loop:pause"; exit 1
-          fi
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-        with:
-          ref: ${{ github.ref_name }}
-          fetch-depth: 0
-      - name: Free disk space and prepare the sandbox
-        run: |
-          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
-          docker build -q -t modgen-rust tools/module-gen
-          docker network create --internal modgen
-          docker pull -q postgres:17-alpine
-          docker pull -q redis:7-alpine
-          docker pull -q node:22
-          docker run -d --name pg --network modgen -e POSTGRES_USER=demleme \
-            -e POSTGRES_PASSWORD=demleme-ci -e POSTGRES_DB=demleme postgres:17-alpine -c max_connections=300
-          docker run -d --name redis --network modgen redis:7-alpine
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-      - name: Write the modules
-        env:
-          KAPTAN_API_KEY: ${{ secrets.KAPTAN_API_KEY }}
-          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
-          SHARD: ${{ matrix.shard }}
-        run: python3 -I tools/module-gen/run.py
+        group: [1, 2, 3]
+    uses: ./.github/workflows/modgen-shard.yml
+    with:
+      group: ${{ matrix.group }}
+    secrets:
+      KAPTAN_API_KEY: ${{ secrets.KAPTAN_API_KEY }}
+      DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+  r2:
+    needs: r1
+    if: ${{ !cancelled() }}
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [1, 2, 3]
+    uses: ./.github/workflows/modgen-shard.yml
+    with:
+      group: ${{ matrix.group }}
+    secrets:
+      KAPTAN_API_KEY: ${{ secrets.KAPTAN_API_KEY }}
+      DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+  r3:
+    needs: r2
+    if: ${{ !cancelled() }}
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [1, 2, 3]
+    uses: ./.github/workflows/modgen-shard.yml
+    with:
+      group: ${{ matrix.group }}
+    secrets:
+      KAPTAN_API_KEY: ${{ secrets.KAPTAN_API_KEY }}
+      DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+  r4:
+    needs: r3
+    if: ${{ !cancelled() }}
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [1, 2, 3]
+    uses: ./.github/workflows/modgen-shard.yml
+    with:
+      group: ${{ matrix.group }}
+    secrets:
+      KAPTAN_API_KEY: ${{ secrets.KAPTAN_API_KEY }}
+      DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}

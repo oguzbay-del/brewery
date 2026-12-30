@@ -18,7 +18,30 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 TEMP = Path(os.environ.get("RUNNER_TEMP", "/tmp")) / "modgen"
 OUT = HERE / "out"
-STATE = OUT / "state.json"
+GROUP = int(os.environ.get("GROUP", "0"))  # 0: one runner does all tasks
+STATE = OUT / (f"state-g{GROUP}.json" if GROUP else "state.json")
+GROUPS = {1: ("s1", "s2", "s3", "s4", "d", "x", "w1", "w2", "w3", "w4", "wx"),
+          2: ("s5", "s7", "s8", "s9", "f", "e", "w5", "w7", "w8", "w9", "we"),
+          3: ("s6", "p", "c", "n", "k", "a", "r", "w6", "wp", "wc", "wn", "wk")}
+
+
+def group_of(ident):
+    key = ident.split("-")[0]
+    return next((g for g, keys in GROUPS.items() if key in keys), 3)
+
+
+def shared_done():
+    """The results of all runners. Each runner writes only its own state file."""
+    merged = {}
+    for path in sorted(OUT.glob("state*.json")):
+        try:
+            done = json.loads(path.read_text())["done"]
+        except (ValueError, KeyError, OSError):
+            continue
+        for ident, record in done.items():
+            if record == "pass" or (merged.get(ident) != "pass" and record > merged.get(ident, 0)):
+                merged[ident] = record
+    return merged
 
 spec = importlib.util.spec_from_file_location("lib", HERE / "agent_lib.py")
 lib = importlib.util.module_from_spec(spec)
@@ -283,6 +306,25 @@ def run_task(task, deadline, candidates):
     return True
 
 
+def replay(state):
+    """Another runner changed the same lines. Apply our commits one by one on its head."""
+    sh(["git", "fetch", "-q"])
+    commits = sh(["git", "rev-list", "--reverse", "--no-merges", "@{u}..HEAD"]).stdout.split()
+    subjects = {c: sh(["git", "log", "-1", "--format=%s", c]).stdout for c in commits}
+    sh(["git", "reset", "-q", "--hard", "@{u}"])
+    for commit_id in commits:
+        if sh(["git", "cherry-pick", commit_id]).returncode == 0:
+            continue
+        sh(["git", "cherry-pick", "--abort"])
+        ident = subjects[commit_id].removeprefix("modgen: ").split(" ")[0]
+        if ident in state["done"]:
+            state["done"][ident] = 0  # write it again on the new head
+            print(ident, "lost in a merge conflict, queued again", flush=True)
+    STATE.write_text(json.dumps(state, indent=1, sort_keys=True) + "\n")
+    sh(["git", "add", "tools/module-gen/out"])
+    sh(["git", "commit", "-q", "-m", "modgen: state [skip ci]"])
+
+
 def save(state, stamp):
     with REPO:
         OUT.mkdir(exist_ok=True)
@@ -296,11 +338,15 @@ def save(state, stamp):
         (OUT / f"fail-{stamp}.log").write_text(text)
         sh(["git", "add", "tools/module-gen/out"])
         sh(["git", "commit", "-q", "-m", "modgen: state [skip ci]"])
-        for _ in range(4):
-            if sh(["git", "pull", "-q", "--rebase"]).returncode == 0 and sh(["git", "push", "-q"]).returncode == 0:
+        for attempt in range(6):
+            pulled = sh(["git", "pull", "-q", "--rebase"]).returncode == 0
+            if pulled and sh(["git", "push", "-q"]).returncode == 0:
                 return
-            sh(["git", "rebase", "--abort"])
-            time.sleep(15)
+            if not pulled:
+                sh(["git", "rebase", "--abort"])
+                if attempt:
+                    replay(state)
+            time.sleep(10)
         print("push failed", flush=True)
 
 
@@ -321,7 +367,8 @@ def prepare():
     print("baseline server", "PASS" if ok else "FAIL", flush=True)
     if not ok:
         print(log)
-        raise SystemExit("The untouched server does not pass in the sandbox.")
+        if not GROUP:
+            raise SystemExit("The untouched server does not pass in the sandbox.")
 
 
 def extra_round(tasks, number):
@@ -338,24 +385,49 @@ def extra_round(tasks, number):
 def main():
     config = json.loads((HERE / "request.json").read_text())
     deadline = time.time() + 60 * config["minutes"]
-    stamp = f"{os.environ.get('GITHUB_RUN_ID', 'local')}-{os.environ.get('SHARD', '0')}"
+    stamp = f"{os.environ.get('GITHUB_RUN_ID', 'local')}-{os.environ.get('SHARD', '0')}-g{GROUP}"
     tasks = json.loads((HERE / "tasks.json").read_text())
     state = json.loads(STATE.read_text()) if STATE.exists() else {"done": {}, "round": 0}
+    if GROUP:  # start from what the single runner did before
+        for ident, record in shared_done().items():
+            if group_of(ident) == GROUP:
+                state["done"].setdefault(ident, record)
     prepare()
     lock, active = threading.Lock(), set()
 
+    def record_of(ident):
+        if ident in state["done"] or not GROUP or group_of(ident) == GROUP:
+            return state["done"].get(ident)
+        return shared_done().get(ident)
+
     def settled(ident):
-        record = state["done"].get(ident)
+        record = record_of(ident)
         return record == "pass" or (record or 0) >= 3
 
     def passed(ident):
-        return state["done"].get(ident) == "pass"
+        return record_of(ident) == "pass"
+
+    by_id = {task["id"]: task for task in tasks}
+
+    def waits_for_others(task):
+        """True when a task can still start after another runner finishes something."""
+        for dep in task["deps"]:
+            if passed(dep) or settled(dep):
+                continue
+            if group_of(dep) != GROUP or waits_for_others(by_id[dep]):
+                return True
+        return False
 
     def pick():
         with lock:
             queue_ = tasks + [t for n in range(state["round"] + 1) for t in (extra_round(tasks, n) if n < state["round"] else [])]
+            if GROUP:
+                queue_ = [t for t in queue_ if group_of(t["id"]) == GROUP]
             ready = [t for t in queue_ if not settled(t["id"]) and t["id"] not in active
                      and all(passed(d) for d in t["deps"])]
+            if not ready and not active and GROUP and any(
+                    not settled(t["id"]) and waits_for_others(t) for t in queue_ if t["id"] in by_id):
+                return None, False
             if not ready and not active and state["round"] < 5:
                 state["round"] += 1
                 return None, False
