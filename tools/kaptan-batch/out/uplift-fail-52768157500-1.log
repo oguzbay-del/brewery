@@ -1,111 +1,4 @@
-AIL: tr/early-access/index.html: language is declared
-FAIL: tr/early-access/index.html: canonical URL is present
-FAIL: tr/early-access/index.html: BreadcrumbList structured data exists
-FAIL: tr/early-access/index.html: JSON-LD structured data exists
-FAIL: tr/early-access/index.html: no duplicate HTML IDs
-FAIL: tr/early-access/index.html: language switch points to equivalent route in the other language
-FAIL: tr/early-access/index.html: Professional Breweries precedes Homebrewers in desktop navigation
-FAIL: tr/early-access/index.html: broken local reference /tr/tr/early-access/ -> tr/tr/early-access/index.html
-FAIL: early-access/index.html: hreflang en points to the page itself
-FAIL: tr/early-access/index.html: hreflang tr points to the page itself
-
---- WP-12 candidate 0 turn 6
-[]
-L: tr/technical-principles/methods/hops-bitterness/index.html: Open Graph image has descriptive alt text in the page language
-FAIL: tr/technical-principles/methods/hops-bitterness/index.html: Twitter image has descriptive alt text in the page language
-FAIL: tr/technical-principles/methods/hops-bitterness/index.html: Open Graph image is the social card of the page language
-FAIL: tr/technical-principles/methods/mash-volumes/index.html: Open Graph image has descriptive alt text in the page language
-FAIL: tr/technical-principles/methods/mash-volumes/index.html: Twitter image has descriptive alt text in the page language
-FAIL: tr/technical-principles/methods/mash-volumes/index.html: Open Graph image is the social card of the page language
-FAIL: tr/technical-principles/methods/water-mash-ph/index.html: Open Graph image has descriptive alt text in the page language
-FAIL: tr/technical-principles/methods/water-mash-ph/index.html: Twitter image has descriptive alt text in the page language
-FAIL: tr/technical-principles/methods/water-mash-ph/index.html: Open Graph image is the social card of the page language
-FAIL: tr/technical-principles/methods/yeast-carbonation/index.html: Open Graph image has descriptive alt text in the page language
-FAIL: tr/technical-principles/methods/yeast-carbonation/index.html: Twitter image has descriptive alt text in the page language
-FAIL: tr/technical-principles/methods/yeast-carbonation/index.html: Open Graph image is the social card of the page language
-
---- WP-25 candidate 0 turn 6
-[]
-14:28:52 [types] Generated 70ms
-14:28:52 [check] Getting diagnostics for Astro files in /site...
-[96msrc/data/languageAlternates.ts[0m:[93m199[0m:[93m22[0m - [91merror[0m[90m ts(2322): [0mType 'string | undefined' is not assignable to type 'string'.
-  Type 'undefined' is not assignable to type 'string'.
-
-[7m199[0m   return hrefMatch ? hrefMatch[1] : '';
-[7m   [0m [91m                     ~~~~~~~~~~~~[0m
-
-Result (140 files): 
-- 1 error
-- 0 warnings
-- 0 hints
-
-
---- WP-12 candidate 1 turn 6
-[]
-9:15   ├─ /tr/legal/index.html (+2ms) 
-14:29:15   ├─ /tr/modules/index.html (+5ms) 
-14:29:15   ├─ /tr/pricing/index.html (+2ms) 
-14:29:15   ├─ /tr/privacy/index.html (+2ms) 
-14:29:15   ├─ /tr/product/recipes-and-process/index.html (+4ms) 
-14:29:15   ├─ /tr/product/brewing-and-fermentation/index.html (+2ms) 
-14:29:15   ├─ /tr/product/brewery-operations/index.html (+3ms) 
-14:29:15   ├─ /tr/product/platform-and-data/index.html (+2ms) 
-14:29:15   ├─ /tr/styleguide/index.html (+4ms) 
-14:29:15   ├─ /tr/technical-principles/methods/gravity-alcohol-colour/index.html (+2ms) 
-14:29:15   ├─ /tr/technical-principles/methods/hops-bitterness/index.html (+1ms) 
-14:29:15   ├─ /tr/technical-principles/methods/water-mash-ph/index.html (+1ms) 
-14:29:15   ├─ /tr/technical-principles/methods/yeast-carbonation/index.html (+1ms) 
-14:29:15   ├─ /tr/technical-principles/methods/mash-volumes/index.html (+2ms) 
-14:29:15   ├─ /tr/technical-principles/index.html (+3ms) 
-14:29:15   ├─ /tr/terms/index.html (+2ms) 
-14:29:15   ├─ /tr/index.html (+3ms) 
-14:29:15   ├─ /index.html (+3ms) 
-14:29:15 ✓ Completed in 249ms.
-
-14:29:15 [build] ✓ Completed in 848ms.
-14:29:15 [build] 86 page(s) built in 901ms
-14:29:15 [build] Complete!
-node:internal/url:818
-      href = bindingUrl.parse(input, base, true);
-                        ^
-
-TypeError: Invalid URL
-    at new URL (node:internal/url:818:25)
-    at file:///site/scripts/validate-site.mjs:541:12 {
-  code: 'ERR_INVALID_URL',
-  input: '/breweries/'
-}
-
-Node.js v22.24.0
-
---- WP-25 candidate 0 turn 7
-[]
-age
-FAIL: tr/features/water-mash-yeast/index.html: hreflang x-default points to the English page
-FAIL: tr/get-started/index.html: hreflang x-default points to the English page
-FAIL: tr/homebrewers/index.html: hreflang x-default points to the English page
-FAIL: tr/how-it-works/index.html: hreflang x-default points to the English page
-FAIL: tr/index.html: hreflang x-default points to the English page
-FAIL: tr/legal/index.html: hreflang x-default points to the English page
-FAIL: tr/modules/index.html: hreflang x-default points to the English page
-FAIL: tr/pricing/index.html: hreflang x-default points to the English page
-FAIL: tr/privacy/index.html: hreflang x-default points to the English page
-FAIL: tr/roadmap/index.html: hreflang x-default points to the English page
-FAIL: tr/technical-principles/index.html: hreflang x-default points to the English page
-FAIL: tr/technical-principles/methods/gravity-alcohol-colour/index.html: hreflang x-default points to the English page
-FAIL: tr/technical-principles/methods/hops-bitterness/index.html: hreflang x-default points to the English page
-FAIL: tr/technical-principles/methods/mash-volumes/index.html: hreflang x-default points to the English page
-FAIL: tr/technical-principles/methods/water-mash-ph/index.html: hreflang x-default points to the English page
-FAIL: tr/technical-principles/methods/yeast-carbonation/index.html: hreflang x-default points to the English page
-FAIL: tr/terms/index.html: hreflang x-default points to the English page
-
---- WP-27 candidate 0 turn 5
-[]
-14:29:45 [types] Generated 48ms
-14:29:45 [check] Getting diagnostics for Astro files in /site...
-[96msrc/pages/early-access.astro[0m:[93m15[0m:[93m48[0m - [91merror[0m[90m ts(2580): [0mCannot find name 'process'. Do you need to install type definitions for node? Try `npm i --save-dev @types/node`.
-
-[7m15[0m       const raw = fs.readFileSync(path.resolve(process.cwd(), file), 'utf8');
+(), file), 'utf8');
 [7m  [0m [91m                                               ~~~~~~~[0m
 [96msrc/pages/early-access.astro[0m:[93m3[0m:[93m18[0m - [91merror[0m[90m ts(2307): [0mCannot find module 'node:path' or its corresponding type declarations.
 
@@ -3550,6 +3443,202 @@ FAIL: product directory copy establishes Business-first hierarchy and separate H
 15:19:57 [build] ✓ Completed in 929ms.
 15:19:57 [build] 92 page(s) built in 990ms
 15:19:57 [build] Complete!
+Static site validation: 25146 checks passed, 1 failures.
+FAIL: product directory copy establishes Business-first hierarchy and separate Homebrewers path
+
+--- WP-31 candidate 1 turn 0
+['reports/WP-31-final-qa.md: this path is not writable']
+ash-volumes/index.html (+1ms) 
+15:20:06   ├─ /tr/technical-principles/index.html (+3ms) 
+15:20:06   ├─ /tr/terms/index.html (+2ms) 
+15:20:06   ├─ /tr/index.html (+4ms) 
+15:20:06   ├─ /index.html (+3ms) 
+15:20:06 ✓ Completed in 280ms.
+
+15:20:06 [build] ✓ Completed in 923ms.
+15:20:06 [build] 92 page(s) built in 978ms
+15:20:06 [build] Complete!
+Static site validation: 25163 checks passed, 0 failures.
+Routes, sitemap targets, GRISTORA brand, social metadata, local links, anchors and legacy-claim checks passed.
+  ...
+# Subtest: a bad Turkish source fails and leaves both cards unchanged
+ok 104 - a bad Turkish source fails and leaves both cards unchanged
+  ---
+  duration_ms: 47.426352
+  type: 'test'
+  ...
+# Subtest: reports a missing dist folder
+ok 105 - reports a missing dist folder
+  ---
+  duration_ms: 32.686561
+  type: 'test'
+  ...
+# Subtest: reports a missing sitemap without aborting other checks
+ok 106 - reports a missing sitemap without aborting other checks
+  ---
+  duration_ms: 38.009024
+  type: 'test'
+  ...
+# Subtest: reports an invalid first sitemap URL: not a URL
+ok 107 - reports an invalid first sitemap URL: not a URL
+  ---
+  duration_ms: 31.220977
+  type: 'test'
+  ...
+# Subtest: reports an invalid first sitemap URL: mailto:hello@example.com
+ok 108 - reports an invalid first sitemap URL: mailto:hello@example.com
+  ---
+  duration_ms: 33.334083
+  type: 'test'
+  ...
+1..108
+# tests 140
+# suites 6
+# pass 140
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 699.772932
+
+--- WP-31 candidate 0 turn 0
+['PERFORMANCE.md: this path is not writable']
+ash-volumes/index.html (+1ms) 
+15:20:18   ├─ /tr/technical-principles/index.html (+3ms) 
+15:20:18   ├─ /tr/terms/index.html (+2ms) 
+15:20:18   ├─ /tr/index.html (+4ms) 
+15:20:18   ├─ /index.html (+3ms) 
+15:20:18 ✓ Completed in 277ms.
+
+15:20:18 [build] ✓ Completed in 874ms.
+15:20:18 [build] 92 page(s) built in 930ms
+15:20:18 [build] Complete!
+Static site validation: 25163 checks passed, 0 failures.
+Routes, sitemap targets, GRISTORA brand, social metadata, local links, anchors and legacy-claim checks passed.
+  ...
+# Subtest: a bad Turkish source fails and leaves both cards unchanged
+ok 107 - a bad Turkish source fails and leaves both cards unchanged
+  ---
+  duration_ms: 47.151215
+  type: 'test'
+  ...
+# Subtest: reports a missing dist folder
+ok 108 - reports a missing dist folder
+  ---
+  duration_ms: 30.664606
+  type: 'test'
+  ...
+# Subtest: reports a missing sitemap without aborting other checks
+ok 109 - reports a missing sitemap without aborting other checks
+  ---
+  duration_ms: 36.189795
+  type: 'test'
+  ...
+# Subtest: reports an invalid first sitemap URL: not a URL
+ok 110 - reports an invalid first sitemap URL: not a URL
+  ---
+  duration_ms: 29.121653
+  type: 'test'
+  ...
+# Subtest: reports an invalid first sitemap URL: mailto:hello@example.com
+ok 111 - reports an invalid first sitemap URL: mailto:hello@example.com
+  ---
+  duration_ms: 30.568437
+  type: 'test'
+  ...
+1..111
+# tests 143
+# suites 6
+# pass 143
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 658.097059
+
+--- WP-31 candidate 0 turn 1
+['reports/PERFORMANCE.md: this path is not writable']
+ash-volumes/index.html (+1ms) 
+15:20:38   ├─ /tr/technical-principles/index.html (+3ms) 
+15:20:38   ├─ /tr/terms/index.html (+2ms) 
+15:20:38   ├─ /tr/index.html (+4ms) 
+15:20:38   ├─ /index.html (+3ms) 
+15:20:38 ✓ Completed in 271ms.
+
+15:20:38 [build] ✓ Completed in 835ms.
+15:20:38 [build] 92 page(s) built in 889ms
+15:20:38 [build] Complete!
+Static site validation: 25163 checks passed, 0 failures.
+Routes, sitemap targets, GRISTORA brand, social metadata, local links, anchors and legacy-claim checks passed.
+  ...
+# Subtest: a bad Turkish source fails and leaves both cards unchanged
+ok 107 - a bad Turkish source fails and leaves both cards unchanged
+  ---
+  duration_ms: 51.366973
+  type: 'test'
+  ...
+# Subtest: reports a missing dist folder
+ok 108 - reports a missing dist folder
+  ---
+  duration_ms: 34.104119
+  type: 'test'
+  ...
+# Subtest: reports a missing sitemap without aborting other checks
+ok 109 - reports a missing sitemap without aborting other checks
+  ---
+  duration_ms: 34.651821
+  type: 'test'
+  ...
+# Subtest: reports an invalid first sitemap URL: not a URL
+ok 110 - reports an invalid first sitemap URL: not a URL
+  ---
+  duration_ms: 38.410174
+  type: 'test'
+  ...
+# Subtest: reports an invalid first sitemap URL: mailto:hello@example.com
+ok 111 - reports an invalid first sitemap URL: mailto:hello@example.com
+  ---
+  duration_ms: 32.070974
+  type: 'test'
+  ...
+1..111
+# tests 143
+# suites 6
+# pass 143
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 756.466702
+
+--- WP-15 candidate 9 turn 1
+[]
+/index.html (+2ms) 
+15:22:02   ├─ /tr/how-it-works/homebrewers/index.html (+2ms) 
+15:22:02   ├─ /tr/how-it-works/index.html (+2ms) 
+15:22:02   ├─ /tr/legal/index.html (+2ms) 
+15:22:02   ├─ /tr/modules/index.html (+5ms) 
+15:22:02   ├─ /tr/pricing/index.html (+3ms) 
+15:22:02   ├─ /tr/privacy/index.html (+2ms) 
+15:22:02   ├─ /tr/product/recipes-and-process/index.html (+2ms) 
+15:22:02   ├─ /tr/product/brewing-and-fermentation/index.html (+2ms) 
+15:22:02   ├─ /tr/product/brewery-operations/index.html (+2ms) 
+15:22:02   ├─ /tr/product/platform-and-data/index.html (+2ms) 
+15:22:02   ├─ /tr/styleguide/index.html (+5ms) 
+15:22:02   ├─ /tr/technical-principles/methods/gravity-alcohol-colour/index.html (+2ms) 
+15:22:02   ├─ /tr/technical-principles/methods/hops-bitterness/index.html (+1ms) 
+15:22:02   ├─ /tr/technical-principles/methods/water-mash-ph/index.html (+1ms) 
+15:22:02   ├─ /tr/technical-principles/methods/yeast-carbonation/index.html (+1ms) 
+15:22:02   ├─ /tr/technical-principles/methods/mash-volumes/index.html (+1ms) 
+15:22:02   ├─ /tr/technical-principles/index.html (+3ms) 
+15:22:02   ├─ /tr/terms/index.html (+2ms) 
+15:22:02   ├─ /tr/index.html (+4ms) 
+15:22:02   ├─ /index.html (+3ms) 
+15:22:02 ✓ Completed in 274ms.
+
+15:22:02 [build] ✓ Completed in 881ms.
+15:22:02 [build] 92 page(s) built in 936ms
+15:22:02 [build] Complete!
 Static site validation: 25146 checks passed, 1 failures.
 FAIL: product directory copy establishes Business-first hierarchy and separate Homebrewers path
 
