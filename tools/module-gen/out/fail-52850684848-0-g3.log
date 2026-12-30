@@ -1377,3 +1377,107 @@ test result: FAILED. 16 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out;
 
 error: test failed, to rerun pass `-p api --test authz`
 
+--- s6-api deepseek turn 6
+[]
+pe":"/errors/internal"}
+  left: 500
+ right: 201
+
+---- blind_count_records_a_difference_and_refuses_a_negative_count stdout ----
+
+thread 'blind_count_records_a_difference_and_refuses_a_negative_count' (3501) panicked at crates/api/tests/finished_goods.rs:122:5:
+assertion `left == right` failed: {"code":"internal","request_id":"01a2c937ffe5708aa0d802fdf314e18c","status":500,"title":"Internal error","type":"/errors/internal"}
+  left: 500
+ right: 201
+
+---- blocked_lot_is_not_available stdout ----
+
+thread 'blocked_lot_is_not_available' (3502) panicked at crates/api/tests/finished_goods.rs:122:5:
+assertion `left == right` failed: {"code":"internal","request_id":"01a2c938000f7333bb33d6956ea15974","status":500,"title":"Internal error","type":"/errors/internal"}
+  left: 500
+ right: 201
+
+---- no_double_entry_for_one_packaging_run_line stdout ----
+
+thread 'no_double_entry_for_one_packaging_run_line' (3509) panicked at crates/api/tests/finished_goods.rs:343:5:
+assertion `left == right` failed: {"code":"not_found","request_id":"01a2c93816ae71abb84e641c61fba7d5","status":404,"title":"Not found","type":"/errors/not_found"}
+  left: 404
+ right: 201
+
+---- validation_and_permissions_shape_the_writes stdout ----
+
+thread 'validation_and_permissions_shape_the_writes' (3511) panicked at crates/api/tests/finished_goods.rs:122:5:
+assertion `left == right` failed: {"code":"internal","request_id":"01a2c9381746729491df76a8330ce0cc","status":500,"title":"Internal error","type":"/errors/internal"}
+  left: 500
+ right: 201
+
+
+failures:
+    blind_count_records_a_difference_and_refuses_a_negative_count
+    blocked_lot_is_not_available
+    fefo_orders_by_expiry_and_skips_blocked_and_destroyed
+    lot_list_pages_filters_and_trace_names_customers
+    no_double_entry_for_one_packaging_run_line
+    validation_and_permissions_shape_the_writes
+
+test result: FAILED. 0 passed; 6 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.47s
+
+error: test failed, to rerun pass `-p api --test finished_goods`
+
+--- k-api deepseek turn 6
+['sunucu/crates/api/src/checklists.rs: SEARCH found 0 times: const STEP_COPY_SQL: &str = "INSERT INTO checklist_run_steps (id, workspace_id, run_id, template_step_id, position, \\\n     kind, prompt, required, min_value, max_value, options, created_by, updated_by']
+error[E0428]: the name `STEP_COPY_SQL` is defined multiple times
+  --> crates/api/src/checklists.rs:89:1
+   |
+81 | / const STEP_COPY_SQL: &str = "INSERT INTO checklist_run_steps (id, workspace_id, run_id, template_step_id, position, \
+82 | |      kind, prompt, required, min_value, max_value, options, created_by, updated_by) \
+83 | |      SELECT $2, $1, $3, s.id, s.position, s.kind, s.prompt, s.required, s.min_value, \
+84 | |             s.max_value, s.options, $4, $4 \
+85 | |      FROM checklist_template_steps s \
+86 | |      WHERE s.workspace_id = $1 AND s.template_id = $5 AND s.deleted_at IS NULL";
+   | |________________________________________________________________________________- previous definition of the value `STEP_COPY_SQL` here
+...
+89 | / const STEP_COPY_SQL: &str = "INSERT INTO checklist_run_steps (id, workspace_id, run_id, template_step_id, position, \
+90 | |      kind, prompt, required, min_value, max_value, options, created_by, updated_by) \
+91 | |      SELECT $2, $1, $3, s.id, s.position, s.kind, s.prompt, s.required, s.min_value, \
+92 | |             s.max_value, s.options, $4, $4 \
+93 | |      FROM checklist_template_steps s \
+94 | |      WHERE s.workspace_id = $1 AND s.template_id = $5 AND s.deleted_at IS NULL";
+   | |________________________________________________________________________________^ `STEP_COPY_SQL` redefined here
+   |
+   = note: `STEP_COPY_SQL` must be defined only once in the value namespace of this module
+
+For more information about this error, try `rustc --explain E0428`.
+error: could not compile `api` (lib) due to 1 previous error
+error: could not compile `api` (lib test) due to 1 previous error
+
+--- r-authz deepseek turn 7
+[]
+("errorMissingColumn") }), 310)
+
+---- the_scans_detect_an_unprotected_partition_and_a_single_column_reference stdout ----
+
+thread 'the_scans_detect_an_unprotected_partition_and_a_single_column_reference' (1309) panicked at /cargo/registry/src/index.crates.io-1949cf8c6b5b557f/sqlx-core-0.9.0/src/testing/mod.rs:262:14:
+failed to apply migrations: ExecuteMigration(Database(PgDatabaseError { severity: Error, code: "42703", message: "column om.role_id does not exist", detail: None, hint: None, position: Some(Original(2316)), where: None, schema: None, table: None, column: None, data_type: None, constraint: None, file: Some("parse_relation.c"), line: Some(3716), routine: Some("errorMissingColumn") }), 310)
+
+---- workspace_references_use_composite_foreign_keys stdout ----
+
+thread 'workspace_references_use_composite_foreign_keys' (1311) panicked at /cargo/registry/src/index.crates.io-1949cf8c6b5b557f/sqlx-core-0.9.0/src/testing/mod.rs:262:14:
+failed to apply migrations: ExecuteMigration(Database(PgDatabaseError { severity: Error, code: "42703", message: "column om.role_id does not exist", detail: None, hint: None, position: Some(Original(2316)), where: None, schema: None, table: None, column: None, data_type: None, constraint: None, file: Some("parse_relation.c"), line: Some(3716), routine: Some("errorMissingColumn") }), 310)
+
+
+failures:
+    application_roles_hold_only_the_intended_rights
+    every_workspace_table_has_forced_rls_and_a_policy
+    measurement_partitions_exist_and_are_protected
+    mutable_tables_carry_the_common_columns
+    owner_policies_exist_only_where_a_definer_function_needs_them
+    references_to_shared_tables_are_checked_by_trigger
+    the_scan_detects_unprotected_tables
+    the_scans_detect_an_unprotected_partition_and_a_single_column_reference
+    workspace_references_use_composite_foreign_keys
+
+test result: FAILED. 0 passed; 9 failed; 0 ignored; 0 measured; 0 filtered out; finished in 16.25s
+
+error: test failed, to rerun pass `-p db --test catalog`
+
