@@ -465,3 +465,49 @@ ular"[39m
 [2m            [22m [2mlearn more: https://vitest.dev/guide/improving-performance#test-environments[22m
 
 
+--- ferm-api deepseek turn 4
+[]
+e default trigger offset.
+184 + /// `FermentationSchedule`: ramp durations, lagering suggestion and the default trigger offset.
+    |
+
+error: casting `f64` to `i64` may truncate the value
+   --> crates/api/src/tools_ferm.rs:267:67
+    |
+267 |         wide_limit_units: r.opt("wide_limit_units", None).map(|v| v as i64),
+    |                                                                   ^^^^^^^^
+    |
+    = help: if this is intentional allow the lint with `#[allow(clippy::cast_possible_truncation)]` ...
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#cast_possible_truncation
+    = note: `-D clippy::cast-possible-truncation` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(clippy::cast_possible_truncation)]`
+
+error: item in documentation is missing backticks
+   --> crates/api/src/tools_ferm.rs:296:5
+    |
+296 | /// CaskConditioning: priming sugar from remaining extract, finings dose and days.
+    |     ^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#doc_markdown
+help: try
+    |
+296 - /// CaskConditioning: priming sugar from remaining extract, finings dose and days.
+296 + /// `CaskConditioning`: priming sugar from remaining extract, finings dose and days.
+    |
+
+error: item in documentation is missing backticks
+   --> crates/api/src/tools_ferm.rs:355:5
+    |
+355 | /// NoChillIbu: the base IBU and the IBU with the no-chill extra standing time.
+    |     ^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#doc_markdown
+help: try
+    |
+355 - /// NoChillIbu: the base IBU and the IBU with the no-chill extra standing time.
+355 + /// `NoChillIbu`: the base IBU and the IBU with the no-chill extra standing time.
+    |
+
+error: could not compile `api` (lib) due to 5 previous errors
+error: could not compile `api` (lib test) due to 5 previous errors
+
