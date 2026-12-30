@@ -1573,3 +1573,105 @@ FAIL: tr/technical-principles/methods/yeast-carbonation/index.html: language swi
 FAIL: tr/technical-principles/methods/yeast-carbonation/index.html: Professional Breweries precedes Homebrewers in desktop navigation
 FAIL: tr/technical-principles/methods/yeast-carbonation/index.html: broken local reference /tr/tr/technical-principles/methods/yeast-carbonation/ -> tr/tr/technical-principles/methods/yeast-carbonation/index.html
 
+--- WP-22 candidate 1 turn 8
+[]
+ater-mash-ph/index.html: language switch points to equivalent route in the other language
+FAIL: tr/technical-principles/methods/water-mash-ph/index.html: Professional Breweries precedes Homebrewers in desktop navigation
+FAIL: tr/technical-principles/methods/water-mash-ph/index.html: broken local reference /tr/tr/technical-principles/methods/water-mash-ph/ -> tr/tr/technical-principles/methods/water-mash-ph/index.html
+FAIL: tr/technical-principles/methods/yeast-carbonation/index.html: Turkish page declares lang="tr"
+FAIL: tr/technical-principles/methods/yeast-carbonation/index.html: Open Graph locale matches the page language
+FAIL: tr/technical-principles/methods/yeast-carbonation/index.html: language is declared
+FAIL: tr/technical-principles/methods/yeast-carbonation/index.html: canonical URL is present
+FAIL: tr/technical-principles/methods/yeast-carbonation/index.html: BreadcrumbList structured data exists
+FAIL: tr/technical-principles/methods/yeast-carbonation/index.html: JSON-LD structured data exists
+FAIL: tr/technical-principles/methods/yeast-carbonation/index.html: language switch points to equivalent route in the other language
+FAIL: tr/technical-principles/methods/yeast-carbonation/index.html: Professional Breweries precedes Homebrewers in desktop navigation
+FAIL: tr/technical-principles/methods/yeast-carbonation/index.html: broken local reference /tr/tr/technical-principles/methods/yeast-carbonation/ -> tr/tr/technical-principles/methods/yeast-carbonation/index.html
+
+--- WP-23 candidate 2 turn 6
+[]
+tive = toggle.find((button) => button.getAttribute("aria-pressed") === "true");
+[7m   [0m [91m                          ~~~~[0m
+
+[96msrc/pages/tr/get-started.astro[0m:[93m291[0m:[93m22[0m - [91merror[0m[90m ts(2339): [0mProperty 'disabled' does not exist on type 'HTMLElement'.
+
+[7m291[0m       if (back) back.disabled = target === 1;
+[7m   [0m [91m                     ~~~~~~~~[0m
+[96msrc/pages/tr/get-started.astro[0m:[93m272[0m:[93m22[0m - [91merror[0m[90m ts(2322): [0mType 'string | undefined' is not assignable to type 'string | null'.
+  Type 'undefined' is not assignable to type 'string | null'.
+
+[7m272[0m       if (trialNote) trialNote.textContent = trialText[audience ?? "home"] ?? trialText.home;
+[7m   [0m [91m                     ~~~~~~~~~~~~~~~~~~~~~[0m
+
+[96msrc/pages/tr/pricing.astro[0m:[93m215[0m:[93m33[0m - [91merror[0m[90m ts(7006): [0mParameter 'button' implicitly has an 'any' type.
+
+[7m215[0m     const active = toggle.find((button) => button.getAttribute("aria-pressed") === "true");
+[7m   [0m [91m                                ~~~~~~[0m
+[96msrc/pages/tr/pricing.astro[0m:[93m215[0m:[93m27[0m - [91merror[0m[90m ts(2339): [0mProperty 'find' does not exist on type 'NodeListOf<HTMLButtonElement>'.
+
+[7m215[0m     const active = toggle.find((button) => button.getAttribute("aria-pressed") === "true");
+[7m   [0m [91m                          ~~~~[0m
+
+Result (130 files): 
+- 6 errors
+- 0 warnings
+- 0 hints
+
+
+--- WP-23 candidate 1 turn 8
+[]
+       [0m
+[96msrc/pages/tr/compare.astro[0m:[93m69[0m:[93m33[0m - [91merror[0m[90m astro: [0mExpected a function body but instead found '}'.
+
+[7m69[0m     : <Chip tone={toneFor(stage)}>{stage}</Chip>;
+[7m  [0m [91m                                ~[0m
+[96msrc/pages/tr/compare.astro[0m:[93m69[0m:[93m13[0m - [91merror[0m[90m astro: [0mexpected `>` but instead found `tone`
+
+[7m69[0m     : <Chip tone={toneFor(stage)}>{stage}</Chip>;
+[7m  [0m [91m            ~~~~[0m
+[96msrc/pages/tr/compare.astro[0m:[93m69[0m:[93m7[0m - [91merror[0m[90m astro: [0mInvalid assignment to `<Chip tone`
+
+[7m69[0m     : <Chip tone={toneFor(stage)}>{stage}</Chip>;
+[7m  [0m [91m      ~~~~~~~~~~[0m
+[96msrc/pages/tr/compare.astro[0m:[93m68[0m:[93m51[0m - [91merror[0m[90m astro: [0munterminated regex literal
+
+[7m68[0m     ? <span class="gr-table__muted">{stage}</span>
+[7m  [0m [91m                                                  [0m
+[96msrc/pages/tr/compare.astro[0m:[93m68[0m:[93m18[0m - [91merror[0m[90m astro: [0mexpected `{` but instead found `=`
+
+[7m68[0m     ? <span class="gr-table__muted">{stage}</span>
+[7m  [0m [91m                 ~[0m
+[96msrc/pages/tr/compare.astro[0m:[93m68[0m:[93m13[0m - [91merror[0m[90m astro: [0mexpected `>` but instead found `class`
+
+[7m68[0m     ? <span class="gr-table__muted">{stage}</span>
+[7m  [0m [91m            ~~~~~[0m
+
+Result (130 files): 
+- 14 errors
+- 0 warnings
+- 0 hints
+
+
+--- WP-23 candidate 2 turn 8
+[]
+/get-started/index.html: language is declared
+FAIL: tr/get-started/index.html: language switch points to equivalent route in the other language
+FAIL: tr/get-started/index.html: Professional Breweries precedes Homebrewers in desktop navigation
+FAIL: tr/get-started/index.html: input radio has an accessible name
+FAIL: tr/get-started/index.html: input radio has an accessible name
+FAIL: tr/get-started/index.html: input radio has an accessible name
+FAIL: tr/get-started/index.html: input radio has an accessible name
+FAIL: tr/get-started/index.html: input radio has an accessible name
+FAIL: tr/get-started/index.html: input radio has an accessible name
+FAIL: tr/get-started/index.html: input radio has an accessible name
+FAIL: tr/get-started/index.html: input radio has an accessible name
+FAIL: tr/get-started/index.html: input radio has an accessible name
+FAIL: tr/get-started/index.html: input radio has an accessible name
+FAIL: tr/get-started/index.html: broken local reference /tr/tr/get-started/ -> tr/tr/get-started/index.html
+FAIL: tr/pricing/index.html: Turkish page declares lang="tr"
+FAIL: tr/pricing/index.html: Open Graph locale matches the page language
+FAIL: tr/pricing/index.html: language is declared
+FAIL: tr/pricing/index.html: language switch points to equivalent route in the other language
+FAIL: tr/pricing/index.html: Professional Breweries precedes Homebrewers in desktop navigation
+FAIL: tr/pricing/index.html: broken local reference /tr/tr/pricing/ -> tr/tr/pricing/index.html
+
