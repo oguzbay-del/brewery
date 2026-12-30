@@ -6,12 +6,15 @@ SET LOCAL ROLE app_owner;
 -- purchase_items ---------------------------------------------------------------------------
 -- Satın alma kalemi kartı. `base_unit` kalemin temel birimidir; minimum stok bu birimdedir.
 -- Dönüşümler `purchase_item_units` tablosundadır (1 birim = factor × temel birim).
+-- `ingredient_id` doluysa kalem mevcut malzeme kartının satın alma yüzüdür; bir malzeme için
+-- ikinci kalem açılmaz. `ingredients` ortak olabilir, bu yüzden referansı tetikleyici denetler.
 CREATE TABLE purchase_items (
     id            uuid PRIMARY KEY,
     workspace_id  uuid NOT NULL REFERENCES workspaces (id) ON DELETE CASCADE,
     code          text NOT NULL CHECK (char_length(code) BETWEEN 1 AND 100),
     name          text NOT NULL CHECK (char_length(name) BETWEEN 1 AND 200),
     category      text CHECK (char_length(category) <= 100),
+    ingredient_id uuid REFERENCES ingredients (id),
     base_unit     text NOT NULL CHECK (char_length(base_unit) BETWEEN 1 AND 20),
     min_stock     numeric(19,4) NOT NULL DEFAULT 0 CHECK (min_stock >= 0),
     active        boolean NOT NULL DEFAULT true,
@@ -24,6 +27,12 @@ CREATE TABLE purchase_items (
     updated_by    uuid REFERENCES users (id),
     UNIQUE (workspace_id, id)
 );
+CREATE TRIGGER shared_ref_ingredient_id
+    BEFORE INSERT OR UPDATE OF ingredient_id, workspace_id ON purchase_items
+    FOR EACH ROW EXECUTE FUNCTION check_shared_ref('ingredients', 'ingredient_id');
+CREATE UNIQUE INDEX purchase_items_ingredient_idx
+    ON purchase_items (workspace_id, ingredient_id)
+    WHERE ingredient_id IS NOT NULL AND deleted_at IS NULL;
 CREATE UNIQUE INDEX purchase_items_code_idx
     ON purchase_items (workspace_id, lower(code)) WHERE deleted_at IS NULL;
 CREATE INDEX purchase_items_name_idx
@@ -130,6 +139,7 @@ CREATE TABLE finished_products (
     UNIQUE (workspace_id, id),
     CHECK ((deposit_amount IS NULL) = (deposit_currency IS NULL)),
     FOREIGN KEY (workspace_id, recipe_id) REFERENCES recipes (workspace_id, id)
+        ON DELETE SET NULL (recipe_id)
 );
 CREATE TRIGGER shared_ref_package_type_id
     BEFORE INSERT OR UPDATE OF package_type_id, workspace_id ON finished_products
@@ -147,6 +157,7 @@ CREATE INDEX finished_products_recipe_idx
 
 -- document_number_counters ------------------------------------------------------------------
 -- Çalışma alanı başına belge numarası sayacı: SA-YYYY-NNNNN, SS-YYYY-NNNNN, SVK-YYYY-NNNNN.
+-- Tekillik silinmiş satırı da kapsar: sayaç yeniden başlarsa aynı belge numarası iki kez verilir.
 CREATE TABLE document_number_counters (
     id            uuid PRIMARY KEY,
     workspace_id  uuid NOT NULL REFERENCES workspaces (id) ON DELETE CASCADE,
@@ -162,12 +173,14 @@ CREATE TABLE document_number_counters (
     UNIQUE (workspace_id, id)
 );
 CREATE UNIQUE INDEX document_number_counters_key_idx
-    ON document_number_counters (workspace_id, doc_type, period_year)
-    WHERE deleted_at IS NULL;
+    ON document_number_counters (workspace_id, doc_type, period_year);
 
 SELECT secure_workspace_table(t) FROM unnest(ARRAY[
-    'purchase_items', 'purchase_item_units', 'warehouses', 'warehouse_locations',
-    'finished_products', 'document_number_counters']) t;
+    'purchase_item_units', 'warehouse_locations']) t;
+-- Kartlar ve sayaçlar silinmez (pasifleştirilir ya da `deleted_at` alır): kalıcı silme fiyat
+-- geçmişini zincirleme siler, sayaç silme numarayı baştan başlatır.
+SELECT secure_workspace_table(t, 'standard', 'SELECT, INSERT, UPDATE') FROM unnest(ARRAY[
+    'purchase_items', 'warehouses', 'finished_products', 'document_number_counters']) t;
 
 -- Yeni ticaret yetkileri. Var olan permission CHECK ifadesi korunur ve yeni değerler eklenir;
 -- böylece önceki göçlerde eklenen izinler kaybolmaz.
@@ -211,7 +224,11 @@ END
 $$;
 
 -- Var olan çalışma alanlarının tam yetkili yönetici rolüne yeni ticaret yetkileri eklenir.
--- Kısıtlanmış yönetici rolleri değişmez.
+-- Kısıtlanmış yönetici rolleri değişmez. Tablo sahibi RLS'ten yalnız FORCE kapalıyken muaftır
+-- (0252 ile aynı düzen); kapatılmazsa sorgu hiçbir satır görmez.
+ALTER TABLE roles NO FORCE ROW LEVEL SECURITY;
+ALTER TABLE role_permissions NO FORCE ROW LEVEL SECURITY;
+
 INSERT INTO role_permissions (workspace_id, role_id, permission, created_by)
 SELECT r.workspace_id, r.id, p.code, r.created_by
 FROM roles r
@@ -240,5 +257,8 @@ WHERE r.template_key = 'admin'
       )
   )
 ON CONFLICT DO NOTHING;
+
+ALTER TABLE roles FORCE ROW LEVEL SECURITY;
+ALTER TABLE role_permissions FORCE ROW LEVEL SECURITY;
 
 RESET ROLE;
