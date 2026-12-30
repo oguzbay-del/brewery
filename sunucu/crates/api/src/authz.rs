@@ -337,7 +337,6 @@ pub const PRESETS: [PresetRole; 15] = [
             PackagingManage,
             PlanningView,
             ChecklistsView,
-            ChecklistsManage,
         ],
     },
     PresetRole {
@@ -386,7 +385,6 @@ pub const PRESETS: [PresetRole; 15] = [
             ComplaintsView,
             ComplaintsReturn,
             ChecklistsView,
-            ChecklistsManage,
         ],
     },
     PresetRole {
@@ -405,7 +403,6 @@ pub const PRESETS: [PresetRole; 15] = [
             ReportsExport,
             PlanningView,
             ChecklistsView,
-            ChecklistsManage,
         ],
     },
     PresetRole {
@@ -420,7 +417,6 @@ pub const PRESETS: [PresetRole; 15] = [
             SalesApprove,
             DeliveryPerform,
             ReportsExport,
-            CostView,
             FieldView,
             PackagingView,
             PlanningView,
@@ -430,7 +426,6 @@ pub const PRESETS: [PresetRole; 15] = [
             ComplaintsManage,
             ComplaintsReturn,
             ChecklistsView,
-            ChecklistsManage,
         ],
     },
     PresetRole {
@@ -444,14 +439,12 @@ pub const PRESETS: [PresetRole; 15] = [
             SalesManage,
             FieldView,
             ReportsExport,
-            CostView,
             ServiceView,
             ServiceManage,
             ComplaintsView,
             ComplaintsCreate,
             ComplaintsManage,
             ChecklistsView,
-            ChecklistsManage,
         ],
     },
     PresetRole {
@@ -467,7 +460,6 @@ pub const PRESETS: [PresetRole; 15] = [
             ContainerStatus,
             ComplaintsCreate,
             ChecklistsView,
-            ChecklistsManage,
         ],
     },
     PresetRole {
@@ -483,7 +475,6 @@ pub const PRESETS: [PresetRole; 15] = [
             ServiceManage,
             ComplaintsView,
             ChecklistsView,
-            ChecklistsManage,
         ],
     },
     PresetRole {
@@ -518,7 +509,7 @@ pub const PRESETS: [PresetRole; 15] = [
         landing_screen: "field",
         business: true,
         home: false,
-        permissions: &[FieldView, ContainerStatus, ChecklistsView, ChecklistsManage],
+        permissions: &[FieldView, ContainerStatus, ChecklistsView],
     },
     PresetRole {
         key: "share_editor",
