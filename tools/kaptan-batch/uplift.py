@@ -184,6 +184,8 @@ SYSTEM = """You are a senior Astro + CSS engineer and visual designer. You chang
 marketing-site/. Paths are relative to marketing-site/. You cannot run commands, add npm
 dependencies (@fontsource/newsreader is already in package.json), or open pull requests; a
 machine builds your files (astro check, astro build, validate-site, node tests).
+TypeScript is strict with exactOptionalPropertyTypes and noUnusedLocals: write optional props
+as `name?: T | undefined`, narrow string literals to their union types, leave no unused variable.
 Write files with these blocks only:
 === FILE: src/path/name.astro
 full new content
@@ -248,15 +250,21 @@ def pick_files(task):
     return "\n".join(shown)
 
 
-def candidate(ident, number, task, context, deadline, won):
+def candidate(ident, number, task, context, deadline, won, seed=None, near=None):
     messages = [{"role": "system", "content": SYSTEM},
                 {"role": "user", "content": f"{task}\n\nFILE TREE (bytes):\n{tree()}\n\n"
                                             f"CURRENT FILES:\n{context}"}]
     files = {}
-    for turn in range(8):
+    if seed:  # continue from the closest failed candidate
+        files = dict(seed["files"])
+        current = "\n".join(f"----- {p}\n{t}" for p, t in files.items())[:220000]
+        messages.append({"role": "assistant", "content": "I wrote the files below."})
+        messages.append({"role": "user", "content": "YOUR PRESENT FILES:\n" + current +
+                         "\n\nThe build still fails. Fix all errors.\nLOG:\n" + seed["log"]})
+    for turn in range(10):
         if time.time() > deadline or won.is_set():
             return None
-        reply, finish = ask(messages, think=turn < 2 or number == 0)
+        reply, finish = ask(messages)
         problems = apply(files, reply)
         messages.append({"role": "assistant", "content": reply or "(empty)"})
         more = finish == "length" or reply.rstrip().endswith("=== MORE")
@@ -276,6 +284,9 @@ def candidate(ident, number, task, context, deadline, won):
                 print(note, flush=True)
                 OUT.mkdir(exist_ok=True)
                 FAILS.append(note)
+                errors = re.search(r"- (\d+) errors?", log)
+                if near is not None:
+                    near.append({"score": int(errors[1]) if errors else 999, "files": dict(files), "log": log})
                 follow = ("The build failed or some blocks did not apply. Fix it. Send only the "
                           "files that change (full FILE blocks for files you wrote before).\n"
                           + "\n".join(problems[:8]) + "\n\nLOG:\n" + log)
@@ -354,10 +365,17 @@ def save(state, stamp):
 def run_package(ident, task, deadline, candidates):
     context = pick_files(task)
     won = threading.Event()
+    near = []
     with futures.ThreadPoolExecutor(candidates) as pool:
-        results = list(pool.map(lambda n: candidate(ident, n, task, context, deadline, won),
+        results = list(pool.map(lambda n: candidate(ident, n, task, context, deadline, won,
+                                                  near=near),
                                 range(candidates)))
     passing = [r for r in results if r and r["diff"]]
+    if not passing and near and time.time() < deadline - 900:
+        seed = min(reversed(near), key=lambda r: r["score"])
+        print(ident, "rescue from", seed["score"], "errors", flush=True)
+        rescued = candidate(ident, 9, task, context, deadline, threading.Event(), seed=seed)
+        passing = [rescued] if rescued and rescued["diff"] else []
     if not passing:
         return False
     best = passing[0]
