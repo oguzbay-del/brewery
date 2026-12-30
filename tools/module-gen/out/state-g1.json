@@ -4,7 +4,7 @@
   "s1-api": "pass",
   "s1-authz": "pass",
   "s1-db": "pass",
-  "s1-tests": 1,
+  "s1-tests": 2,
   "s2-api": 2,
   "s2-db": "pass",
   "s3-api": 2,
