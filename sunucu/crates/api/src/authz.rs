@@ -70,6 +70,8 @@ pub enum Permission {
     PurchasingManage,
     /// Approve purchasing orders.
     PurchasingApprove,
+    /// Create purchasing requests.
+    PurchasingRequest,
     /// View sales documents.
     SalesView,
     /// Create and edit sales documents.
@@ -80,19 +82,46 @@ pub enum Permission {
     DeliveryPerform,
     /// Manage warehouses and locations.
     WarehouseManage,
+    /// View packaging runs and finished lots.
+    PackagingView,
+    /// Create and edit packaging runs and finished lots.
+    PackagingManage,
+    /// View planning proposals and available stock.
+    PlanningView,
+    /// Create and edit planning proposals.
+    PlanningManage,
+    /// View service jobs and customer equipment.
+    ServiceView,
+    /// Create and edit service jobs and customer equipment.
+    ServiceManage,
+    /// View customer complaints and returns.
+    ComplaintsView,
+    /// Open a customer complaint.
+    ComplaintsCreate,
+    /// Manage customer complaints and returns.
+    ComplaintsManage,
+    /// Accept a customer return.
+    ComplaintsReturn,
+    /// View checklists and checklist tasks.
+    ChecklistsView,
+    /// Complete and manage checklists and checklist tasks.
+    ChecklistsManage,
 }
 
 use Permission::{
-    BatchCorrectClosed, BatchPlan, BatchRecord, BillingManage, ContainerManage, ContainerStatus,
-    CostView, DeliveryPerform, DevicesManage, FieldView, PurchasingApprove, PurchasingManage,
-    PurchasingView, QualityRecord, RecipeApprove, RecipeEdit, RecipeView, ReleaseApprove,
-    ReportsExport, SalesApprove, SalesManage, SalesView, SettingsEquipment, StockMove,
-    SupportGrant, UsersManage, WarehouseManage, WorkspaceManage,
+    BatchCorrectClosed, BatchPlan, BatchRecord, BillingManage, ChecklistsManage, ChecklistsView,
+    ComplaintsCreate, ComplaintsManage, ComplaintsReturn, ComplaintsView, ContainerManage,
+    ContainerStatus, CostView, DeliveryPerform, DevicesManage, FieldView, PackagingManage,
+    PackagingView, PlanningManage, PlanningView, PurchasingApprove, PurchasingManage,
+    PurchasingRequest, PurchasingView, QualityRecord, RecipeApprove, RecipeEdit, RecipeView,
+    ReleaseApprove, ReportsExport, SalesApprove, SalesManage, SalesView, ServiceManage,
+    ServiceView, SettingsEquipment, StockMove, SupportGrant, UsersManage, WarehouseManage,
+    WorkspaceManage,
 };
 
 impl Permission {
     /// Every permission, in the order of ADR-0009 rule 8.1.
-    pub const ALL: [Self; 28] = [
+    pub const ALL: [Self; 41] = [
         RecipeView,
         RecipeEdit,
         RecipeApprove,
@@ -116,11 +145,24 @@ impl Permission {
         PurchasingView,
         PurchasingManage,
         PurchasingApprove,
+        PurchasingRequest,
         SalesView,
         SalesManage,
         SalesApprove,
         DeliveryPerform,
         WarehouseManage,
+        PackagingView,
+        PackagingManage,
+        PlanningView,
+        PlanningManage,
+        ServiceView,
+        ServiceManage,
+        ComplaintsView,
+        ComplaintsCreate,
+        ComplaintsManage,
+        ComplaintsReturn,
+        ChecklistsView,
+        ChecklistsManage,
     ];
 
     /// The code stored in `role_permissions.permission` and sent to clients.
@@ -150,11 +192,24 @@ impl Permission {
             PurchasingView => "purchasing.view",
             PurchasingManage => "purchasing.manage",
             PurchasingApprove => "purchasing.approve",
+            PurchasingRequest => "purchasing.request",
             SalesView => "sales.view",
             SalesManage => "sales.manage",
             SalesApprove => "sales.approve",
             DeliveryPerform => "delivery.perform",
             WarehouseManage => "warehouse.manage",
+            PackagingView => "packaging.view",
+            PackagingManage => "packaging.manage",
+            PlanningView => "planning.view",
+            PlanningManage => "planning.manage",
+            ServiceView => "service.view",
+            ServiceManage => "service.manage",
+            ComplaintsView => "complaints.view",
+            ComplaintsCreate => "complaints.create",
+            ComplaintsManage => "complaints.manage",
+            ComplaintsReturn => "complaints.return",
+            ChecklistsView => "checklists.view",
+            ChecklistsManage => "checklists.manage",
         }
     }
 
@@ -174,8 +229,15 @@ impl Permission {
             QualityRecord | ReleaseApprove => "quality",
             StockMove | FieldView | ContainerStatus | ContainerManage | WarehouseManage => "stock",
             CostView => "cost",
-            PurchasingView | PurchasingManage | PurchasingApprove => "purchasing",
+            PurchasingView | PurchasingManage | PurchasingApprove | PurchasingRequest => {
+                "purchasing"
+            }
             SalesView | SalesManage | SalesApprove | DeliveryPerform => "sales",
+            PackagingView | PackagingManage => "packaging",
+            PlanningView | PlanningManage => "planning",
+            ServiceView | ServiceManage => "service",
+            ComplaintsView | ComplaintsCreate | ComplaintsManage | ComplaintsReturn => "complaints",
+            ChecklistsView | ChecklistsManage => "checklists",
             ReportsExport | SettingsEquipment | UsersManage | WorkspaceManage | BillingManage
             | SupportGrant | DevicesManage => "settings",
         }
@@ -211,7 +273,13 @@ pub struct PresetRole {
 }
 
 /// Preset roles (plan > Yetki matrisi). The administrator holds everything.
-pub const PRESETS: [PresetRole; 14] = [
+///
+/// The matrix of `tools/module-gen/spec/roles.md`: a row with `T` holds the view and the
+/// manage permission, `G` holds the view permission only, `K` (own records) holds the view and
+/// the manage permission and the owning module limits the records to those the caller owns.
+/// `driver`, `warehouse` and `operator` never hold `cost.view`: they see no cost or purchase
+/// price (a response with such fields leaves them out, see [`RequestContext::redact`]).
+pub const PRESETS: [PresetRole; 15] = [
     PresetRole {
         key: "admin",
         name: "Administrator",
@@ -241,6 +309,16 @@ pub const PRESETS: [PresetRole; 14] = [
             FieldView,
             ContainerStatus,
             ContainerManage,
+            SalesView,
+            PurchasingView,
+            PurchasingRequest,
+            PackagingView,
+            PackagingManage,
+            PlanningView,
+            PlanningManage,
+            ComplaintsView,
+            ChecklistsView,
+            ChecklistsManage,
         ],
     },
     PresetRole {
@@ -255,6 +333,13 @@ pub const PRESETS: [PresetRole; 14] = [
             QualityRecord,
             FieldView,
             ContainerStatus,
+            ContainerManage,
+            PurchasingRequest,
+            PackagingView,
+            PackagingManage,
+            PlanningView,
+            ChecklistsView,
+            ChecklistsManage,
         ],
     },
     PresetRole {
@@ -270,6 +355,15 @@ pub const PRESETS: [PresetRole; 14] = [
             ReleaseApprove,
             ReportsExport,
             FieldView,
+            SalesView,
+            PurchasingView,
+            PackagingView,
+            ComplaintsView,
+            ComplaintsCreate,
+            ComplaintsManage,
+            ComplaintsReturn,
+            ChecklistsView,
+            ChecklistsManage,
         ],
     },
     PresetRole {
@@ -281,7 +375,6 @@ pub const PRESETS: [PresetRole; 14] = [
         permissions: &[
             RecipeView,
             StockMove,
-            CostView,
             ReportsExport,
             FieldView,
             ContainerStatus,
@@ -289,6 +382,13 @@ pub const PRESETS: [PresetRole; 14] = [
             PurchasingView,
             DeliveryPerform,
             WarehouseManage,
+            SalesView,
+            PackagingView,
+            PackagingManage,
+            ComplaintsView,
+            ComplaintsReturn,
+            ChecklistsView,
+            ChecklistsManage,
         ],
     },
     PresetRole {
@@ -304,6 +404,9 @@ pub const PRESETS: [PresetRole; 14] = [
             WarehouseManage,
             CostView,
             ReportsExport,
+            PlanningView,
+            ChecklistsView,
+            ChecklistsManage,
         ],
     },
     PresetRole {
@@ -318,6 +421,17 @@ pub const PRESETS: [PresetRole; 14] = [
             SalesApprove,
             DeliveryPerform,
             ReportsExport,
+            CostView,
+            FieldView,
+            PackagingView,
+            PlanningView,
+            ServiceView,
+            ComplaintsView,
+            ComplaintsCreate,
+            ComplaintsManage,
+            ComplaintsReturn,
+            ChecklistsView,
+            ChecklistsManage,
         ],
     },
     PresetRole {
@@ -332,6 +446,14 @@ pub const PRESETS: [PresetRole; 14] = [
             DeliveryPerform,
             FieldView,
             ReportsExport,
+            CostView,
+            ServiceView,
+            ServiceManage,
+            ComplaintsView,
+            ComplaintsCreate,
+            ComplaintsManage,
+            ChecklistsView,
+            ChecklistsManage,
         ],
     },
     PresetRole {
@@ -340,7 +462,32 @@ pub const PRESETS: [PresetRole; 14] = [
         landing_screen: "deliveries",
         business: true,
         home: false,
-        permissions: &[SalesView, DeliveryPerform, FieldView],
+        permissions: &[
+            SalesView,
+            DeliveryPerform,
+            FieldView,
+            ContainerStatus,
+            ComplaintsCreate,
+            ChecklistsView,
+            ChecklistsManage,
+        ],
+    },
+    PresetRole {
+        key: "technical_service",
+        name: "Technical Service",
+        landing_screen: "service",
+        business: true,
+        home: false,
+        permissions: &[
+            SalesView,
+            FieldView,
+            PurchasingRequest,
+            ServiceView,
+            ServiceManage,
+            ComplaintsView,
+            ChecklistsView,
+            ChecklistsManage,
+        ],
     },
     PresetRole {
         key: "accounting",
@@ -356,7 +503,16 @@ pub const PRESETS: [PresetRole; 14] = [
         landing_screen: "recipes",
         business: true,
         home: false,
-        permissions: &[RecipeView, ReportsExport],
+        permissions: &[
+            RecipeView,
+            ReportsExport,
+            SalesView,
+            PackagingView,
+            PlanningView,
+            ServiceView,
+            ComplaintsView,
+            ChecklistsView,
+        ],
     },
     PresetRole {
         key: "saha",
@@ -364,7 +520,7 @@ pub const PRESETS: [PresetRole; 14] = [
         landing_screen: "field",
         business: true,
         home: false,
-        permissions: &[FieldView, ContainerStatus],
+        permissions: &[FieldView, ContainerStatus, ChecklistsView, ChecklistsManage],
     },
     PresetRole {
         key: "share_editor",
@@ -836,7 +992,8 @@ mod tests {
     #[test]
     fn permission_codes_round_trip_and_match_the_database_check() {
         let unique: BTreeSet<_> = Permission::ALL.iter().map(|p| p.as_str()).collect();
-        assert_eq!(unique.len(), 28);
+        assert_eq!(unique.len(), 41);
+        assert_eq!(Permission::ALL.len(), 41);
         for p in Permission::ALL {
             assert_eq!(Permission::parse(p.as_str()), Some(p));
         }
@@ -845,7 +1002,7 @@ mod tests {
 
     #[test]
     fn preset_roles_follow_the_plan_matrix() {
-        assert_eq!(preset("admin").unwrap().permissions.len(), 28);
+        assert_eq!(preset("admin").unwrap().permissions.len(), 41);
         // The matrix rows 1-13 for the six business roles (plan > Yetki matrisi).
         let matrix: [(Permission, &str); 13] = [
             (RecipeView, "abokdw"),
@@ -857,7 +1014,8 @@ mod tests {
             (QualityRecord, "aboK"),
             (ReleaseApprove, "ak"),
             (StockMove, "abd"),
-            (CostView, "abd"),
+            // Saha roles (driver, warehouse, operator) never hold `cost.view`.
+            (CostView, "ab"),
             (ReportsExport, "abkdw"),
             (SettingsEquipment, "ab"),
             (UsersManage, "a"),
@@ -899,6 +1057,119 @@ mod tests {
             [RecipeView, RecipeEdit, BatchRecord]
         );
         assert_eq!(preset("share_viewer").unwrap().permissions, [RecipeView]);
+    }
+
+    #[test]
+    fn driver_warehouse_and_operator_cannot_read_cost_or_purchase_prices() {
+        for key in ["driver", "warehouse", "operator"] {
+            let role = preset(key).unwrap();
+            assert!(
+                !role.permissions.contains(&CostView),
+                "{key} must not hold cost.view"
+            );
+            let caller = ctx(role.permissions, vec![]);
+            let mut body = json!({
+                "name": "Keg 30 L",
+                "unit_cost": 1.2,
+                "purchase_price": 4.5,
+                "cost_currency": "EUR",
+                "items": [{"price": 9.9, "quantity": 2, "name": "Keg"}]
+            });
+            caller.redact(&mut body);
+            assert_eq!(
+                body,
+                json!({"name": "Keg 30 L", "items": [{"quantity": 2, "name": "Keg"}]}),
+                "{key}"
+            );
+            assert!(
+                caller
+                    .reject_cost_writes(&json!({"purchase_price": 4.5}))
+                    .is_err(),
+                "{key}"
+            );
+        }
+        // A role that sets prices keeps `cost.view`.
+        assert!(
+            preset("sales_office")
+                .unwrap()
+                .permissions
+                .contains(&CostView)
+        );
+        assert!(preset("admin").unwrap().permissions.contains(&CostView));
+    }
+
+    #[test]
+    fn new_module_permissions_follow_the_matrix() {
+        let has = |key: &str, p: Permission| preset(key).unwrap().permissions.contains(&p);
+        // Satış: her alanda tam; satın alma ve planlama dışı.
+        for p in [
+            SalesView,
+            SalesManage,
+            CostView,
+            PackagingView,
+            PlanningView,
+            ServiceView,
+            ComplaintsView,
+            ComplaintsManage,
+            ComplaintsReturn,
+            ChecklistsManage,
+        ] {
+            assert!(has("sales_office", p), "sales_office x {}", p.as_str());
+        }
+        assert!(!has("sales_office", PurchasingView));
+        // Depo: paketleme tam, şikayet yalnız görüntüleme ve iade.
+        assert!(has("warehouse", PackagingManage));
+        assert!(has("warehouse", ComplaintsReturn));
+        assert!(!has("warehouse", ComplaintsManage));
+        assert!(!has("warehouse", PlanningView));
+        // Brewmaster: planlama ve paketleme tam, satın alma yalnız talep.
+        assert!(has("brewmaster", PlanningManage));
+        assert!(has("brewmaster", PackagingManage));
+        assert!(has("brewmaster", PurchasingRequest));
+        assert!(!has("brewmaster", PurchasingManage));
+        // Operatör: paketleme tam, planlama yalnız görüntüleme, servis yok.
+        assert!(has("operator", PackagingManage));
+        assert!(has("operator", PlanningView));
+        assert!(!has("operator", PlanningManage));
+        assert!(!has("operator", ServiceView));
+        // Teknik servis: servis tam, şikayet görüntüleme, satın alma talep.
+        assert!(has("technical_service", ServiceManage));
+        assert!(has("technical_service", ComplaintsView));
+        assert!(!has("technical_service", ComplaintsManage));
+        assert!(has("technical_service", PurchasingRequest));
+        assert!(!has("technical_service", PackagingView));
+        // Şoför: şikayet yalnız açar, kontrol listesi kendi kayıtları.
+        assert!(has("driver", ComplaintsCreate));
+        assert!(!has("driver", ComplaintsView));
+        assert!(has("driver", ChecklistsManage));
+        // İzleyici her yeni alanda yalnız görüntüleme.
+        for p in [
+            PackagingView,
+            PlanningView,
+            ServiceView,
+            ComplaintsView,
+            ChecklistsView,
+        ] {
+            assert!(has("viewer", p), "viewer x {}", p.as_str());
+        }
+        for p in [
+            PackagingManage,
+            PlanningManage,
+            ServiceManage,
+            ComplaintsCreate,
+            ComplaintsManage,
+            ComplaintsReturn,
+            ChecklistsManage,
+            PurchasingView,
+            CostView,
+        ] {
+            assert!(!has("viewer", p), "viewer x {}", p.as_str());
+        }
+        // Satın alma sorumlusu planlama görüntüler, paketleme ve servis görmez.
+        assert!(has("purchasing_manager", PlanningView));
+        assert!(!has("purchasing_manager", PlanningManage));
+        assert!(!has("purchasing_manager", PackagingView));
+        assert!(!has("purchasing_manager", ServiceView));
     }
 
     #[test]
