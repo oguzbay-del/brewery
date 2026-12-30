@@ -81,6 +81,9 @@ struct ScanView: View {
                     .frame(minHeight: UpliftLabels.minTap)
                     .accessibilityIdentifier("scan.batch_open")
             }
+            // Without a camera, the manual entry is the screen's action: the note comes after it,
+            // so that the entry stays on the screen at large text sizes in landscape.
+            if !DataScannerView.isAvailable { cameraArea }
         }
     }
 
@@ -90,10 +93,10 @@ struct ScanView: View {
             .font(.subheadline)
             .foregroundStyle(DemlemeColor.label2)
             .upliftTitleWrap()
-        camera
-            .frame(maxWidth: .infinity)
-            .frame(minHeight: cameraMinHeight, maxHeight: .infinity)
-        Spacer(minLength: DemlemeMetric.space4)
+        if DataScannerView.isAvailable {
+            cameraArea
+            Spacer(minLength: DemlemeMetric.space4)
+        }
         Text(UiText.text("scan.code_label"))
             .font(.subheadline)
             .foregroundStyle(DemlemeColor.label)
@@ -116,6 +119,12 @@ struct ScanView: View {
         .buttonStyle(.gristoraPrimary)
         .frame(minHeight: UpliftLabels.minTap)
         .accessibilityIdentifier("scan.resolve")
+    }
+
+    private var cameraArea: some View {
+        camera
+            .frame(maxWidth: .infinity)
+            .frame(minHeight: cameraMinHeight, maxHeight: .infinity)
     }
 
     @ViewBuilder
