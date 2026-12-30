@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ApiError } from '../api/errors';
+import { isStepUpRequired } from '../api/errors';
 import {
   deletePasskey,
   listIdentities,
@@ -17,10 +17,6 @@ import { Heading, List, ListItem } from '../kit/Elements/Elements';
 import { Button } from '../kit/Button/Button';
 
 type ListState<T> = { kind: 'loading' } | { kind: 'error' } | { kind: 'ready'; items: T[] };
-
-function stepUpError(error: unknown): boolean {
-  return error instanceof ApiError && error.code === 'step_up_required';
-}
 
 export interface SecurityScreenProps {
   workspaceId?: string;
@@ -79,7 +75,7 @@ export default function SecurityScreen(props: SecurityScreenProps) {
       await revokeSession(session.id);
       reload();
     } catch (error) {
-      setMessage(stepUpError(error) ? strings.stepUp : strings.error);
+      setMessage(isStepUpRequired(error) ? strings.stepUp : strings.error);
     }
   }
 
@@ -89,7 +85,7 @@ export default function SecurityScreen(props: SecurityScreenProps) {
       await unlinkIdentity(identity.id);
       reload();
     } catch (error) {
-      setMessage(stepUpError(error) ? strings.stepUp : strings.error);
+      setMessage(isStepUpRequired(error) ? strings.stepUp : strings.error);
     }
   }
 
@@ -99,7 +95,7 @@ export default function SecurityScreen(props: SecurityScreenProps) {
       await deletePasskey(passkey.id);
       reload();
     } catch (error) {
-      setMessage(stepUpError(error) ? strings.stepUp : strings.error);
+      setMessage(isStepUpRequired(error) ? strings.stepUp : strings.error);
     }
   }
 
