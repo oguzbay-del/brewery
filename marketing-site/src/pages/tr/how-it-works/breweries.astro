@@ -1,0 +1,88 @@
+---
+/**
+ * Profesyonel bira üreticileri yolu (WP-20): bir parti için altı adımlık öykü.
+ *
+ * Tüm öykü metni src/data/productTour.ts içinden okunur, bu sayfa yeni bir iddia eklemez.
+ * Ekran verisi, ScrollStory bileşeni aracılığıyla src/data/screenFrames.ts içinden okunur.
+ * Terimler TR-GLOSSARY.md dosyasına uygundur.
+ */
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+import Breadcrumbs from "../../../components/Breadcrumbs.astro";
+import Button from "../../../components/ui/Button.astro";
+import ScrollStory from "../../../components/ui/ScrollStory.astro";
+import { buildBreadcrumbList } from "../../../data/breadcrumbs";
+import { stripStepIndex, toStorySteps, type ScrollStoryText } from "../../../data/scrollStory";
+import { businessTour, tourText } from "../../../data/productTour";
+import "../../../styles/global.css";
+import "../../../styles/audience-pages.css";
+import "../../../styles/learning-pages.css";
+import "../../../styles/stitch-layout.css";
+import "../../../styles/workflow-paths.css";
+
+const base = import.meta.env.BASE_URL;
+/** Türkçe sayfalar /tr/ altında durur. BASE_URL "/tr/" ise bir kez eklenmiş olur. */
+const prefix = base.endsWith("/tr/") ? base : `${base}tr/`;
+/** İlk öğe ve WebSite bağlantısı sitenin Türkçe ana sayfasını gösterir. */
+const localeHome = new URL(prefix, import.meta.env.SITE).href;
+const canonicalUrl = new URL(`${prefix}how-it-works/breweries/`, import.meta.env.SITE).href;
+const howItWorksUrl = new URL(`${prefix}how-it-works/`, import.meta.env.SITE).href;
+
+const breadcrumbItems = [
+  { name: "Ana sayfa", url: localeHome },
+  { name: "Nasıl çalışır", url: howItWorksUrl },
+  { name: "Profesyonel bira üreticileri", url: canonicalUrl },
+];
+const structuredData = {
+  "@context": "https://schema.org",
+  "@type": "WebPage",
+  name: "Bir parti: plandan parti kaydına",
+  description: "Planlanan bir partiyi altı adımda izleyin: plan ve reçete hedefleri, demleme günü kayıtları, fermantasyon, kalite ve kapanan parti kaydı.",
+  url: canonicalUrl,
+  inLanguage: "tr",
+  isPartOf: { "@type": "WebSite", name: "GRISTORA", url: localeHome },
+};
+const breadcrumbData = buildBreadcrumbList(breadcrumbItems);
+
+const steps = toStorySteps(businessTour, "tr");
+const text: ScrollStoryText = {
+  eyebrow: stripStepIndex(tourText.tr.business.eyebrow),
+  heading: "Altı adım: plandan parti kaydına.",
+  emphasis: "parti kaydına.",
+  indexLabel: tourText.tr.business.indexLabel,
+  stepLabel: tourText.tr.stepLabel,
+  sampleLabel: tourText.tr.sampleLabel,
+};
+---
+<BaseLayout
+  language="tr"
+  title={"Bir Parti: Plandan Parti Kaydına | GRISTORA"}
+  description="Planlanan bir partiyi altı adımda izleyin: plan ve reçete hedefleri, demleme günü kayıtları, fermantasyon, kalite ve kapanan parti kaydı."
+  ogDescription="Profesyonel bira üreticileri için altı planlanmış adım: plan, hedef, demleme günü, fermantasyon, kalite ve kapanan parti kaydı."
+  canonicalUrl={canonicalUrl}
+  mainClass="how-page"
+  headerCurrent="how-it-works"
+  skipLinkText="Ana içeriğe geç"
+  structuredData={[structuredData, breadcrumbData]}
+>
+  <Breadcrumbs lang="tr" items={breadcrumbItems} />
+  <section class="shell explain-page-hero">
+    <p class="eyebrow"><span class="eyebrow-line"></span> {stripStepIndex(tourText.tr.business.eyebrow)}</p>
+    <h1>{tourText.tr.business.title} <em>{tourText.tr.business.titleEm}</em></h1>
+    <p>Bir partiyi plandan parti kaydına kadar izleyin. Her adım, biracının verdiği kararı ve bu kararın arkasındaki konsept ekranını gösterir.</p>
+  </section>
+
+  <ScrollStory id="brewery-workflow" lang="tr" hrefPrefix={prefix} text={text} steps={steps} class="gr-story--band" />
+
+  <section class="shell how-path-end">
+    <div class="how-path-end__inner">
+      <div class="how-path-scope">
+        <strong>{tourText.tr.business.scopeTitle}</strong>
+        <p>{tourText.tr.business.scope}</p>
+      </div>
+      <div class="how-path-links">
+        <Button href={`${prefix}breweries/`} variant="secondary">{tourText.tr.business.audienceLink}</Button>
+        <Button href={`${prefix}how-it-works/homebrewers/`} variant="ghost">{tourText.tr.business.homeJump}</Button>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

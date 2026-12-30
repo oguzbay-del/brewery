@@ -1,16 +1,37 @@
 ---
-import ProductTour from "../../components/ProductTour.astro";
-import PagePhoto from "../../components/PagePhoto.astro";
+/**
+ * Nasıl çalışır — yol seçme sayfası (WP-20).
+ *
+ * İki iş akışı /tr/how-it-works/breweries/ ve /tr/how-it-works/homebrewers/ sayfalarına taşındı.
+ * Bu sayfa giriş metnini, iki yol kartını ve yan yana karşılaştırmayı tutar. Bir ziyaretçi,
+ * tam öyküyü okumadan önce bir yol seçer.
+ *
+ * Kart id'leri "business-workflow" ve "home-workflow" olarak kalır: bu sayfadaki iki bölüme
+ * işaret eden eski bağlantılar çalışmaya devam eder.
+ *
+ * Öykü metni src/data/productTour.ts içinden okunur. Bu sayfa yeni bir iddia eklemez.
+ * Terimler TR-GLOSSARY.md dosyasına uygundur.
+ */
 import BaseLayout from "../../layouts/BaseLayout.astro";
-import "../../styles/global.css";
 import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import PagePhoto from "../../components/PagePhoto.astro";
+import SectionHeader from "../../components/ui/SectionHeader.astro";
 import { buildBreadcrumbList } from "../../data/breadcrumbs";
+import { stripStepIndex } from "../../data/scrollStory";
+import { businessTour, homeTour, tourText } from "../../data/productTour";
+import "../../styles/global.css";
 import "../../styles/audience-pages.css";
 import "../../styles/learning-pages.css";
 import "../../styles/stitch-layout.css";
+import "../../styles/workflow-paths.css";
 
 const base = import.meta.env.BASE_URL;
-const canonicalUrl = new URL(`${base}tr/how-it-works/`, import.meta.env.SITE).href;
+/** Türkçe sayfalar /tr/ altında durur. BASE_URL "/tr/" ise bir kez eklenmiş olur. */
+const prefix = base.endsWith("/tr/") ? base : `${base}tr/`;
+/** İlk öğe ve WebSite bağlantısı sitenin Türkçe ana sayfasını gösterir. */
+const localeHome = new URL(prefix, import.meta.env.SITE).href;
+const canonicalUrl = new URL(`${prefix}how-it-works/`, import.meta.env.SITE).href;
+
 const structuredData = {
   "@context": "https://schema.org",
   "@type": "WebPage",
@@ -18,14 +39,20 @@ const structuredData = {
   description: "Planlanan ürün yönü, profesyonel bira üreticisi iş akışlarını birincil ticari yol olarak ele alır; evde bira yapımı için ayrı bir yol tanımlar.",
   url: canonicalUrl,
   inLanguage: "tr",
-  isPartOf: { "@type": "WebSite", name: "GRISTORA", url: new URL(`${base}tr/`, import.meta.env.SITE).href },
+  isPartOf: { "@type": "WebSite", name: "GRISTORA", url: localeHome },
 };
-const breadcrumbItems = [{ name: "Ana sayfa", url: new URL(`${base}tr/`, import.meta.env.SITE).href }, { name: "Nasıl çalışır", url: canonicalUrl }];
+const breadcrumbItems = [
+  { name: "Ana sayfa", url: localeHome },
+  { name: "Nasıl çalışır", url: canonicalUrl },
+];
 const breadcrumbData = buildBreadcrumbList(breadcrumbItems);
+
+/** Adım sayısı gerçek bir sayıdır, bu yüzden kısa tek bir etiket taşır. */
+const stepCount = (count: number) => `${count} adım`;
 ---
 <BaseLayout
   language="tr"
-  title="Profesyonel Bira Üreticisi İş Akışları ve Evde Bira Yapımı | GRISTORA"
+  title={"Profesyonel Bira Üreticisi İş Akışları ve Evde Bira Yapımı | GRISTORA"}
   description="GRISTORA'nın planlanan profesyonel bira üreticisi iş akışını ve evde bira yapımı için ayrı planlanan yolunu keşfedin."
   ogDescription="Önce planlanan profesyonel bira üreticisi iş akışları, ardından ayrı bir planlanan evde bira yapımı yolu."
   canonicalUrl={canonicalUrl}
@@ -34,37 +61,66 @@ const breadcrumbData = buildBreadcrumbList(breadcrumbItems);
   skipLinkText="Ana içeriğe geç"
   structuredData={[structuredData, breadcrumbData]}
 >
-      <Breadcrumbs lang="tr" items={breadcrumbItems} />
-      <section class="shell explain-page-hero">
-        <p class="eyebrow"><span class="eyebrow-line"></span> İKİ KİTLE · İKİ İŞ AKIŞI</p>
-        <h1>Farklı demleme günleri. Daha <em>net bilgi.</em></h1>
-        <p>Bir partiyi plandan parti kaydına kadar izleyin. Her adım, biracının verdiği kararı ve bu kararın arkasındaki konsept ekranını gösterir. Önce profesyonel bira üreticisi ekipleri gelir; ev biracılarının yolu sayfanın devamındadır.</p>
-      </section>
-      <div class="page-photo-band"><PagePhoto name="how-it-works-hero" lang="tr" eager /></div>
-      <ProductTour lang="tr" />
-      <section class="audience-comparison-section section-pad" id="audience-comparison">
-        <div class="shell">
-          <div class="section-heading">
-            <p class="eyebrow"><span class="eyebrow-line"></span> İŞLETME VE EV · YAN YANA</p>
-            <h2>Tek ürün. İki ayrı <em>iş akışı.</em></h2>
-            <p>Bu karşılaştırma, farklı bilgi ihtiyaçlarını ve kayıtları açıklar.</p>
-          </div>
-          <p class="comparison-scroll-hint">Dar ekranlarda iki sütunu karşılaştırmak için yatay olarak kaydırın.</p>
-          <div class="role-table-wrap" role="region" aria-label="Profesyonel bira üreticisi ve ev biracısı iş akışlarının kaydırılabilir karşılaştırması" tabindex="0">
-            <table class="role-table audience-comparison-table">
-              <thead>
-                <tr><th scope="col">Boyut</th><th scope="col">Profesyonel bira üreticileri</th><th scope="col">Ev biracıları</th></tr>
-              </thead>
-              <tbody>
-                <tr><th scope="row">Birincil kullanıcı</th><td>Reçeteler, partiler, tanklar ve kalite kayıtları arasında ortak üretim bağlamına ihtiyaç duyan bira üretim ekipleri.</td><td>Kendi partilerini yapan, ölçen ve gözden geçiren bireysel bir biracı.</td></tr>
-                <tr><th scope="row">Temel iş birimi</th><td>Bir reçete sürümü ve ona başvuran üretim partisi.</td><td>Bir reçete ve ondan yapılan kişisel parti.</td></tr>
-                <tr><th scope="row">Tipik kayıtlar</th><td>Reçete sürümü, parti planı ve fiili değerler, malzeme lotları, tank olayları, kalite ve laboratuvar kayıtları.</td><td>Reçete ve hedefler, malzemeler ve su, demleme günü fiili değerleri, fermantasyon gözlemleri, tadım ve inceleme.</td></tr>
-                <tr><th scope="row">Ölçüm bağlamı</th><td>Üretim ölçümleri, tank gözlemleri ve laboratuvar sonuçları; yöntem, birim, kaynak ve operatör bağlamıyla.</td><td>Elle girilen okumalar temel alınır. Salt okunur cihaz girdileri uygulama, test ve doğrulamaya bağlı olarak planlanmaktadır; desteklenen okumaların kaynak, birim ve zaman damgasını koruması amaçlanır.</td></tr>
-                <tr><th scope="row">Ana soru</th><td>Bu parti boyunca ne oldu, fiili değerler nerede farklılaştı ve hangi kayıtlar sonucu açıklıyor?</td><td>Bu partide ne oldu ve bir dahaki sefere neyi değiştirebilirim?</td></tr>
-                <tr><th scope="row">Kapsam sınırı</th><td>Bira üretimine özgü kayıtlar; satış, sipariş, sevkiyat, CRM, muhasebe veya genel amaçlı ERP değil.</td><td>Kişisel bira yapımı ve öğrenme; profesyonel çok partili üretim operasyonları değil.</td></tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </section>
+  <Breadcrumbs lang="tr" items={breadcrumbItems} />
+  <section class="shell explain-page-hero">
+    <p class="eyebrow"><span class="eyebrow-line"></span> PLANLANAN İŞ AKIŞLARI · İKİ KİTLE</p>
+    <h1>Farklı demleme günleri. <em>Daha net bilgi.</em></h1>
+    <p>Bir partiyi plandan parti kaydına kadar izleyin. Her adım, biracının verdiği kararı ve bu kararın arkasındaki konsept ekranını gösterir. Önce profesyonel bira üreticisi ekipleri gelir; ev biracılarının ayrı bir yolu vardır.</p>
+  </section>
+  <div class="page-photo-band"><PagePhoto name="how-it-works-hero" lang="tr" eager /></div>
+
+  <section class="shell section-pad how-paths" id="choose-a-path">
+    <SectionHeader
+      eyebrow="BİR YOL SEÇİN"
+      heading="Bir partiyi iki şekilde izleyin."
+      emphasis="iki şekilde"
+      lead={tourText.tr.business.lead}
+    />
+    <div class="how-path-grid">
+      <a class="how-path-card" id="business-workflow" href={`${prefix}how-it-works/breweries/`}>
+        <span class="how-path-card__eyebrow">{stripStepIndex(tourText.tr.business.eyebrow)}</span>
+        <h3>{tourText.tr.business.title} <em>{tourText.tr.business.titleEm}</em></h3>
+        <p class="how-path-card__lead">{tourText.tr.business.lead}</p>
+        <p class="how-path-card__meta">{stepCount(businessTour.length)}</p>
+        <span class="how-path-card__cta">Adımları izleyin <span aria-hidden="true">→</span></span>
+      </a>
+      <a class="how-path-card" id="home-workflow" href={`${prefix}how-it-works/homebrewers/`}>
+        <span class="how-path-card__eyebrow">{stripStepIndex(tourText.tr.home.eyebrow)}</span>
+        <h3>{tourText.tr.home.title} <em>{tourText.tr.home.titleEm}</em></h3>
+        <p class="how-path-card__lead">{tourText.tr.home.lead}</p>
+        <p class="how-path-card__meta">{stepCount(homeTour.length)}</p>
+        <span class="how-path-card__cta">Adımları izleyin <span aria-hidden="true">→</span></span>
+      </a>
+    </div>
+    <div class="how-path-scope">
+      <strong>{tourText.tr.business.scopeTitle}</strong>
+      <p>{tourText.tr.business.scope}</p>
+    </div>
+  </section>
+
+  <section class="audience-comparison-section section-pad" id="audience-comparison">
+    <div class="shell">
+      <div class="section-heading">
+        <p class="eyebrow"><span class="eyebrow-line"></span> İŞLETME VE EV · YAN YANA</p>
+        <h2>Tek ürün. İki ayrı <em>iş akışı.</em></h2>
+        <p>Bu karşılaştırma, farklı bilgi ihtiyaçlarını ve kayıtları açıklar.</p>
+      </div>
+      <p class="comparison-scroll-hint">Dar ekranlarda iki sütunu karşılaştırmak için yatay olarak kaydırın.</p>
+      <div class="role-table-wrap" role="region" aria-label="Profesyonel bira üreticisi ve ev biracısı iş akışlarının kaydırılabilir karşılaştırması" tabindex="0">
+        <table class="role-table audience-comparison-table">
+          <thead>
+            <tr><th scope="col">Boyut</th><th scope="col">Profesyonel bira üreticileri</th><th scope="col">Ev biracıları</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">Birincil kullanıcı</th><td>Reçeteler, partiler, tanklar ve kalite kayıtları arasında ortak üretim bağlamına ihtiyaç duyan bira üretim ekipleri.</td><td>Kendi partilerini yapan, ölçen ve gözden geçiren bireysel bir biracı.</td></tr>
+            <tr><th scope="row">Temel iş birimi</th><td>Bir reçete sürümü ve ona başvuran üretim partisi.</td><td>Bir reçete ve ondan yapılan kişisel parti.</td></tr>
+            <tr><th scope="row">Tipik kayıtlar</th><td>Reçete sürümü, parti planı ve fiili değerler, malzeme lotları, tank olayları, kalite ve laboratuvar kayıtları.</td><td>Reçete ve hedefler, malzemeler ve su, demleme günü fiili değerleri, fermantasyon gözlemleri, tadım ve inceleme.</td></tr>
+            <tr><th scope="row">Ölçüm bağlamı</th><td>Üretim ölçümleri, tank gözlemleri ve laboratuvar sonuçları; yöntem, birim, kaynak ve operatör bağlamıyla.</td><td>Elle girilen okumalar temel alınır. Salt okunur cihaz girdileri uygulama, test ve doğrulamaya bağlı olarak planlanmaktadır; desteklenen okumaların kaynak, birim ve zaman damgasını koruması amaçlanır.</td></tr>
+            <tr><th scope="row">Ana soru</th><td>Bu parti boyunca ne oldu, fiili değerler nerede farklılaştı ve hangi kayıtlar sonucu açıklıyor?</td><td>Bu partide ne oldu ve bir dahaki sefere neyi değiştirebilirim?</td></tr>
+            <tr><th scope="row">Kapsam sınırı</th><td>Bira üretimine özgü kayıtlar; satış, sipariş, sevkiyat, CRM, muhasebe veya genel amaçlı ERP değil.</td><td>Kişisel bira yapımı ve öğrenme; profesyonel çok partili üretim operasyonları değil.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
 </BaseLayout>

@@ -1,0 +1,138 @@
+---
+/**
+ * ScrollStory (DS v2 section 3, WP-20): a sticky text column beside one product
+ * screen per step.
+ *
+ * The step numbers mark a real order, so they are allowed here (DS v2 section 6).
+ * Story copy is read from src/data/scrollStory.ts, which maps src/data/productTour.ts.
+ * Screen title, caption, size and frame labels are read from src/data/screenFrames.ts,
+ * so one screen keeps one identity on every page.
+ *
+ * This component uses no JavaScript. The sticky column and the anchor list work with
+ * the keyboard and with JavaScript switched off.
+ */
+import { isWideScreen, screenCaption, screenSize, screenFrame, screenSrc, screenTitle } from "../../data/screenFrames";
+import type { ScrollStoryStep, ScrollStoryText } from "../../data/scrollStory";
+import Eyebrow from "./Eyebrow.astro";
+import "../../styles/workflow-paths.css";
+
+interface Props {
+  /** Section id. It also prefixes the ids of the heading and of the scroll hints. */
+  id: string;
+  lang: "en" | "tr";
+  text: ScrollStoryText;
+  steps: readonly ScrollStoryStep[];
+  /** Base path plus the language folder, for example "/" or "/tr/". */
+  hrefPrefix: string;
+  class?: string | undefined;
+}
+
+const { id, lang, text, steps, hrefPrefix, class: className } = Astro.props;
+
+const base = import.meta.env.BASE_URL;
+const label = screenFrame[lang];
+const titleId = `${id}-title`;
+const classes = ["gr-story", className].filter(Boolean).join(" ");
+
+/** Only a real sequence gets a marker, so the number is padded to two digits. */
+const num = (index: number) => String(index + 1).padStart(2, "0");
+
+/**
+ * Split the heading around the emphasis phrase. Only that phrase becomes italic, and the
+ * rendered text stays identical to `heading`. When the phrase is missing, the heading stays
+ * plain, so a wrong value can never delete part of the heading.
+ */
+const splitHeading = (() => {
+  const emphasis = text.emphasis;
+  const heading = text.heading;
+  const at = emphasis ? heading.indexOf(emphasis) : -1;
+  if (!emphasis || at < 0) return { before: heading, mark: "", after: "" };
+  return { before: heading.slice(0, at), mark: emphasis, after: heading.slice(at + emphasis.length) };
+})();
+---
+
+<section class={classes} id={id} aria-labelledby={titleId}>
+  <div class="gr-story__inner">
+    <div class="gr-story__aside">
+      <Eyebrow text={text.eyebrow} />
+      <h2 class="gr-story__title" id={titleId}>
+        {splitHeading.before}
+        {splitHeading.mark && <em>{splitHeading.mark}</em>}
+        {splitHeading.after}
+      </h2>
+      {text.lead && <p class="gr-story__lead">{text.lead}</p>}
+      <nav class="gr-story__nav" aria-label={text.indexLabel}>
+        <ol>
+          {steps.map((step, index) => (
+            <li>
+              <a href={`#${step.id}`}>
+                <span class="gr-story__num"><span class="gr-story__vh">{text.stepLabel} </span>{num(index)}</span>
+                {step.kicker}
+              </a>
+            </li>
+          ))}
+        </ol>
+      </nav>
+    </div>
+
+    <ol class="gr-story__steps">
+      {steps.map((step, index) => {
+        const size = screenSize(step.screen);
+        const title = screenTitle(step.screen, lang);
+        const caption = screenCaption(step.screen, lang);
+        const src = screenSrc(step.screen, base);
+        const wide = isWideScreen(step.screen);
+        const hintId = `${id}-hint-${step.id}`;
+        return (
+          <li class="gr-story__step" id={step.id}>
+            <div class="gr-story__copy">
+              <p class="gr-story__kicker">
+                <span class="gr-story__num"><span class="gr-story__vh">{text.stepLabel} </span>{num(index)}</span>
+                {step.kicker}
+              </p>
+              <h3>{step.title}</h3>
+              <p class="gr-story__body">{step.body}</p>
+              {step.sample && (
+                <p class="gr-story__sample">
+                  <span>{text.sampleLabel}</span>
+                  {step.sample}
+                </p>
+              )}
+              <a class="gr-story__link" href={`${hrefPrefix}${step.href}`}>
+                {step.linkLabel} <span aria-hidden="true">→</span>
+              </a>
+            </div>
+
+            <figure class="gr-story__screen">
+              <div class="gr-story__frame">
+                <div class="gr-story__strip">
+                  <span class="gr-story__name">{title}</span>
+                  <span class="gr-story__chip">{label.concept}</span>
+                  {label.turkishInterface && (
+                    <span class="gr-story__chip gr-story__chip--quiet">{label.turkishInterface}</span>
+                  )}
+                </div>
+                {wide && <p class="gr-story__hint" id={hintId}>{label.scrollHint}</p>}
+                <div
+                  class:list={["gr-story__crop", { "gr-story__crop--wide": wide }]}
+                  tabindex={wide ? 0 : undefined}
+                  role={wide ? "region" : undefined}
+                  aria-label={wide ? title : undefined}
+                  aria-describedby={wide ? hintId : undefined}
+                >
+                  <img src={src} width={size.width} height={size.height} alt={title} loading="lazy" decoding="async" />
+                </div>
+              </div>
+              <figcaption>
+                <p class="gr-story__caption">{caption}</p>
+                <a class="gr-story__full" href={src} aria-label={label.openFullLabel(title)}>
+                  {label.openFull} <span aria-hidden="true">↗</span>
+                </a>
+              </figcaption>
+            </figure>
+          </li>
+        );
+      })}
+    </ol>
+  </div>
+</section>

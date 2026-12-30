@@ -1,0 +1,84 @@
+---
+/**
+ * Ev biracıları yolu (WP-20): ev ölçeğinde dört adımlık öykü.
+ *
+ * Bu kitle ikincil yol olarak kalır: sayfa, yol seçme sayfasına ve Profesyonel bira
+ * üreticileri öyküsüne geri bağlanır. Veri dosyasında olmayan hiçbir iddia taşımaz.
+ * Terimler TR-GLOSSARY.md dosyasına uygundur.
+ */
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+import Breadcrumbs from "../../../components/Breadcrumbs.astro";
+import Button from "../../../components/ui/Button.astro";
+import ScrollStory from "../../../components/ui/ScrollStory.astro";
+import { buildBreadcrumbList } from "../../../data/breadcrumbs";
+import { stripStepIndex, toStorySteps, type ScrollStoryText } from "../../../data/scrollStory";
+import { homeTour, tourText } from "../../../data/productTour";
+import "../../../styles/global.css";
+import "../../../styles/audience-pages.css";
+import "../../../styles/learning-pages.css";
+import "../../../styles/stitch-layout.css";
+import "../../../styles/workflow-paths.css";
+
+const base = import.meta.env.BASE_URL;
+/** Türkçe sayfalar /tr/ altında durur. BASE_URL "/tr/" ise bir kez eklenmiş olur. */
+const prefix = base.endsWith("/tr/") ? base : `${base}tr/`;
+/** İlk öğe ve WebSite bağlantısı sitenin Türkçe ana sayfasını gösterir. */
+const localeHome = new URL(prefix, import.meta.env.SITE).href;
+const canonicalUrl = new URL(`${prefix}how-it-works/homebrewers/`, import.meta.env.SITE).href;
+const howItWorksUrl = new URL(`${prefix}how-it-works/`, import.meta.env.SITE).href;
+
+const breadcrumbItems = [
+  { name: "Ana sayfa", url: localeHome },
+  { name: "Nasıl çalışır", url: howItWorksUrl },
+  { name: "Ev biracıları", url: canonicalUrl },
+];
+const structuredData = {
+  "@context": "https://schema.org",
+  "@type": "WebPage",
+  name: "Aynı kayıt, ev ölçeğinde",
+  description: "Bir ev biracısının partisini dört adımda izleyin: reçete ve demleme günü, parti incelemesi ve bir sonraki reçete sürümü.",
+  url: canonicalUrl,
+  inLanguage: "tr",
+  isPartOf: { "@type": "WebSite", name: "GRISTORA", url: localeHome },
+};
+const breadcrumbData = buildBreadcrumbList(breadcrumbItems);
+
+const steps = toStorySteps(homeTour, "tr");
+const text: ScrollStoryText = {
+  eyebrow: stripStepIndex(tourText.tr.home.eyebrow),
+  heading: "Dört adım: reçeteden bir sonraki bira yapımına.",
+  emphasis: "bira yapımına.",
+  indexLabel: tourText.tr.business.indexLabel,
+  stepLabel: tourText.tr.stepLabel,
+  sampleLabel: tourText.tr.sampleLabel,
+};
+---
+<BaseLayout
+  language="tr"
+  title={"Aynı Kayıt, Ev Ölçeğinde | GRISTORA"}
+  description="Bir ev biracısının partisini dört adımda izleyin: reçete ve demleme günü, parti incelemesi ve bir sonraki reçete sürümü."
+  ogDescription="Ev biracıları için dört planlanmış adım: reçete, demleme günü, parti incelemesi ve bir sonraki reçete sürümü."
+  canonicalUrl={canonicalUrl}
+  mainClass="how-page"
+  headerCurrent="how-it-works"
+  skipLinkText="Ana içeriğe geç"
+  structuredData={[structuredData, breadcrumbData]}
+>
+  <Breadcrumbs lang="tr" items={breadcrumbItems} />
+  <section class="shell explain-page-hero">
+    <p class="eyebrow"><span class="eyebrow-line"></span> {stripStepIndex(tourText.tr.home.eyebrow)}</p>
+    <h1>{tourText.tr.home.title} <em>{tourText.tr.home.titleEm}</em></h1>
+    <p>{tourText.tr.home.lead}</p>
+  </section>
+
+  <ScrollStory id="homebrew-workflow" lang="tr" hrefPrefix={prefix} text={text} steps={steps} />
+
+  <section class="shell how-path-end">
+    <div class="how-path-end__inner">
+      <div class="how-path-links">
+        <Button href={`${prefix}homebrewers/`} variant="secondary">{tourText.tr.home.audienceLink}</Button>
+        <Button href={`${prefix}how-it-works/breweries/`} variant="ghost">Profesyonel bira üreticileri yolu</Button>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

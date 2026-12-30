@@ -1,0 +1,342 @@
+/*
+ * WP-20 — How it works split: the two path cards on /how-it-works/ and the ScrollStory
+ * on /how-it-works/breweries/ and /how-it-works/homebrewers/.
+ *
+ * Tokens only (DS v2 sections 3, 4 and 8). This file holds no literal colour value.
+ * The old ProductTour rules in product-tour.css stay in place until that component is
+ * removed by a later task.
+ */
+
+/* ---------------------------------------------------------------- Anchor offset
+
+   Fragment links and story steps must clear the sticky site header, so one offset
+   is shared by the chooser cards, the sticky column and the story steps. The old
+   file used two different offsets, which let a fragment land under the header. */
+
+.how-page, .gr-story { --anchor-offset: clamp(72px, 12vh, 140px); }
+
+/* ---------------------------------------------------------------- Chooser cards */
+
+.how-path-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--stack-m); }
+
+.how-path-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--stack-s);
+  min-inline-size: 0;
+  padding: clamp(24px, 3vw, 40px);
+  /* Legacy links can land on a card, so the card uses the shared anchor offset. */
+  scroll-margin-top: var(--anchor-offset, clamp(72px, 12vh, 140px));
+  border: 1px solid var(--stone-2);
+  border-radius: var(--radius-panel);
+  background: var(--white);
+  box-shadow: var(--shadow-1);
+  color: var(--forest-900);
+  transition: box-shadow var(--dur-2) var(--ease-out), transform var(--dur-2) var(--ease-out);
+}
+.how-path-card:hover { box-shadow: var(--shadow-2); transform: translateY(-2px); }
+.how-path-card:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 3px; }
+
+.how-path-card__eyebrow {
+  color: var(--amber-text);
+  font-size: var(--fs-eyebrow);
+  font-weight: 650;
+  letter-spacing: .14em;
+  line-height: var(--lh-eyebrow);
+  text-transform: uppercase;
+}
+.how-path-card h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--fs-h3);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -.01em;
+  text-wrap: balance;
+}
+.how-path-card h3 em { font-family: var(--font-serif); font-style: italic; font-weight: 400; }
+.how-path-card__lead {
+  max-width: var(--measure-body);
+  margin: 0;
+  color: var(--slate-600);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  text-wrap: pretty;
+}
+.how-path-card__meta {
+  display: flex;
+  align-items: center;
+  gap: var(--stack-xs);
+  margin: auto 0 0;
+  padding-top: var(--stack-s);
+  border-top: 1px solid var(--stone-2);
+  color: var(--forest-900);
+  font-size: var(--fs-small);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.how-path-card__cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--amber-text);
+  font-size: var(--fs-small);
+  font-weight: 650;
+}
+
+/* Scope note under the two cards. It carries the existing scope sentence. */
+.how-path-scope {
+  margin: var(--stack-l) 0 0;
+  padding: var(--stack-m);
+  border: 1px solid var(--stone-2);
+  border-radius: var(--radius-panel);
+  background: var(--white);
+  box-shadow: var(--shadow-1);
+}
+.how-path-scope strong { display: block; margin-bottom: var(--stack-xs); font-size: var(--fs-body); font-weight: 650; }
+.how-path-scope p { max-width: var(--measure-body); margin: 0; color: var(--slate-600); font-size: var(--fs-body); line-height: var(--lh-body); text-wrap: pretty; }
+
+/* ---------------------------------------------------------------- End block of a story page */
+
+.how-path-end { padding-block: 0 var(--section-y-tight); }
+.how-path-end__inner { display: grid; gap: var(--stack-m); }
+.how-path-links { display: flex; flex-wrap: wrap; gap: var(--stack-s); }
+
+/* ---------------------------------------------------------------- ScrollStory */
+
+.gr-story { padding-block: var(--section-y); background: var(--page); }
+.gr-story--band { background: var(--stone-1); }
+
+.gr-story__inner {
+  width: min(var(--container), calc(100% - 2 * var(--gutter)));
+  margin-inline: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
+  gap: clamp(24px, 4vw, 64px);
+  align-items: start;
+}
+
+/* The sticky column also starts below the sticky site header, so its first line is never hidden. */
+.gr-story__aside { min-inline-size: 0; align-self: start; position: sticky; top: var(--anchor-offset, clamp(72px, 12vh, 140px)); }
+.gr-story__aside > * + * { margin-top: var(--stack-m); }
+.gr-story__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--fs-h2);
+  font-weight: 650;
+  line-height: 1.1;
+  letter-spacing: -.025em;
+  text-wrap: balance;
+}
+.gr-story__title em { font-family: var(--font-serif); font-style: italic; font-weight: 400; }
+.gr-story__lead {
+  max-width: var(--measure-lead);
+  margin: 0;
+  color: var(--slate-600);
+  font-size: var(--fs-lead);
+  line-height: var(--lh-lead);
+  text-wrap: pretty;
+}
+
+/* Step index. It is a real order, so the numbers stay (DS v2 section 6). */
+.gr-story__nav ol { display: flex; flex-wrap: wrap; gap: var(--stack-xs); margin: 0; padding: 0; list-style: none; }
+.gr-story__nav a {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--stack-xs);
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 1px solid var(--stone-3);
+  border-radius: var(--radius-pill);
+  background: var(--white);
+  color: var(--forest-900);
+  font-size: var(--fs-small);
+  font-weight: 600;
+  text-decoration: none;
+  transition: border-color var(--dur-1) var(--ease-out), color var(--dur-1) var(--ease-out);
+}
+.gr-story__nav a:hover { border-color: var(--border-strong); color: var(--amber-text); }
+.gr-story__nav a:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 3px; }
+
+.gr-story__num {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--amber-100);
+  color: var(--amber-text);
+  font-size: var(--fs-eyebrow);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .04em;
+}
+
+.gr-story__vh {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.gr-story__steps { display: grid; gap: var(--stack-xl); margin: 0; padding: 0; list-style: none; }
+.gr-story__step { display: grid; gap: var(--stack-m); scroll-margin-top: var(--anchor-offset, clamp(72px, 12vh, 140px)); min-inline-size: 0; }
+
+.gr-story__copy { min-inline-size: 0; }
+.gr-story__kicker {
+  display: flex;
+  align-items: center;
+  gap: var(--stack-xs);
+  margin: 0 0 var(--stack-xs);
+  color: var(--amber-text);
+  font-size: var(--fs-eyebrow);
+  font-weight: 650;
+  letter-spacing: .14em;
+  line-height: var(--lh-eyebrow);
+  text-transform: uppercase;
+}
+.gr-story__step h3 {
+  margin: 0 0 var(--stack-xs);
+  font-family: var(--font-display);
+  font-size: var(--fs-h3);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -.01em;
+  text-wrap: balance;
+}
+.gr-story__body { max-width: var(--measure-body); margin: 0 0 var(--stack-s); color: var(--slate-600); font-size: var(--fs-body); line-height: var(--lh-body); text-wrap: pretty; }
+
+.gr-story__sample {
+  max-width: var(--measure-body);
+  margin: 0 0 var(--stack-s);
+  padding: 12px 16px;
+  /* --stone-2 stays a visible tint on --page and on the --stone-1 band variant. */
+  border-inline-start: 3px solid var(--amber-500);
+  border-radius: var(--radius-sm);
+  background: var(--stone-2);
+  color: var(--forest-900);
+  font-size: var(--fs-small);
+  line-height: 1.5;
+}
+.gr-story__sample span {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--amber-text);
+  font-size: var(--fs-eyebrow);
+  font-weight: 700;
+  letter-spacing: .12em;
+  line-height: var(--lh-eyebrow);
+  text-transform: uppercase;
+}
+
+.gr-story__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  color: var(--forest-900);
+  font-size: var(--fs-small);
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.gr-story__link:hover { color: var(--amber-text); }
+.gr-story__link:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 3px; border-radius: var(--radius-sm); }
+
+/* Screen frame (DS v2 section 8): white box, panel radius, name strip, concept chip. */
+.gr-story__screen { min-inline-size: 0; margin: 0; }
+.gr-story__frame {
+  padding: 10px;
+  border: 1px solid var(--stone-2);
+  border-radius: var(--radius-panel);
+  background: var(--white);
+  box-shadow: var(--shadow-3);
+}
+.gr-story__strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--stack-xs) var(--stack-s);
+  min-height: 36px;
+  padding: 0 4px 8px;
+}
+.gr-story__name {
+  color: var(--forest-900);
+  font-family: var(--font-display);
+  font-size: var(--fs-small);
+  font-weight: 600;
+  line-height: 1.3;
+}
+.gr-story__chip {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  min-height: 22px;
+  padding: 2px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--amber-100);
+  color: var(--amber-text);
+  font-size: var(--fs-eyebrow);
+  font-weight: 650;
+  letter-spacing: .08em;
+  line-height: var(--lh-eyebrow);
+  text-transform: uppercase;
+}
+.gr-story__chip--quiet { background: var(--forest-100); color: var(--forest-900); }
+.gr-story__hint { margin: 0 0 8px; padding: 0 4px; color: var(--forest-900); font-size: var(--fs-small); line-height: 1.5; text-wrap: pretty; }
+
+.gr-story__crop { min-inline-size: 0; border-radius: var(--radius-sm); }
+.gr-story__crop img { display: block; width: 100%; height: auto; border-radius: var(--radius-sm); }
+/* A wide capture is never shrunk: it becomes one horizontally scrollable view. */
+.gr-story__crop--wide { overflow-x: auto; overscroll-behavior-x: contain; }
+.gr-story__crop--wide img { inline-size: max(100%, var(--screen-scroll-min, 880px)); max-inline-size: none; }
+.gr-story__crop:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+
+/* The caption sits outside the frame (DS v2 section 8, rule 5). */
+.gr-story__screen figcaption { display: grid; gap: var(--stack-xs); padding: var(--stack-s) 4px 0; }
+.gr-story__caption { max-width: var(--measure-body); margin: 0; color: var(--slate-600); font-size: var(--fs-small); line-height: 1.5; text-wrap: pretty; }
+.gr-story__full {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  min-height: 32px;
+  color: var(--forest-900);
+  font-size: var(--fs-small);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.gr-story__full:hover { color: var(--amber-text); }
+.gr-story__full:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; border-radius: var(--radius-sm); }
+
+/* ---------------------------------------------------------------- Responsive */
+
+@media (max-width: 1024px) {
+  .how-path-grid { grid-template-columns: 1fr; }
+  .gr-story__inner { grid-template-columns: minmax(0, 1fr); }
+  .gr-story__aside { position: static; }
+  .gr-story__lead { max-width: none; }
+}
+
+@media (max-width: 620px) {
+  .how-path-card { padding: var(--stack-m); }
+  .gr-story { padding-block: var(--section-y-tight); }
+  .gr-story__steps { gap: var(--stack-l); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .how-path-card, .gr-story__nav a { transition: none; }
+  .how-path-card:hover { transform: none; }
+}
+
+@media (forced-colors: active) {
+  .how-path-card, .how-path-scope, .gr-story__frame, .gr-story__nav a { border-color: CanvasText; }
+  .gr-story__sample { border-inline-start-color: CanvasText; }
+  .gr-story__chip { border: 1px solid CanvasText; }
+  .gr-story__crop--wide:focus-visible { outline: 3px solid CanvasText; }
+}

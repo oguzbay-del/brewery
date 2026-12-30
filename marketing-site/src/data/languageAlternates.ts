@@ -6,6 +6,8 @@
  * the single source for the page alternates and for the English sitemap.
  *
  * WP-12 adds the four category landing pages (`product/<id>/`).
+ * WP-20 adds the two "How it works" story pages (`how-it-works/breweries/` and
+ * `how-it-works/homebrewers/`), which split the old single tour page.
  *
  * The helper names below keep the interface that the middleware and the tests call:
  * `getPageLanguage`, `getLanguageAlternates`, `buildLanguageRoutes` and
@@ -44,6 +46,8 @@ const STATIC_PAIRS: readonly RoutePair[] = [
   { en: "features/", tr: "tr/features/" },
   { en: "modules/", tr: "tr/modules/" },
   { en: "how-it-works/", tr: "tr/how-it-works/" },
+  { en: "how-it-works/breweries/", tr: "tr/how-it-works/breweries/" },
+  { en: "how-it-works/homebrewers/", tr: "tr/how-it-works/homebrewers/" },
   { en: "breweries/", tr: "tr/breweries/" },
   { en: "homebrewers/", tr: "tr/homebrewers/" },
   { en: "pricing/", tr: "tr/pricing/" },

@@ -1,0 +1,76 @@
+---
+/**
+ * Homebrewers path (WP-20): the four step story at home scale.
+ *
+ * This audience stays the secondary path: the page links back to the chooser and to the
+ * Professional Breweries story, and it carries no claim that the data file does not hold.
+ */
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Button from "../../components/ui/Button.astro";
+import ScrollStory from "../../components/ui/ScrollStory.astro";
+import { buildBreadcrumbList } from "../../data/breadcrumbs";
+import { stripStepIndex, toStorySteps, type ScrollStoryText } from "../../data/scrollStory";
+import { homeTour, tourText } from "../../data/productTour";
+import "../../styles/global.css";
+import "../../styles/audience-pages.css";
+import "../../styles/learning-pages.css";
+import "../../styles/stitch-layout.css";
+import "../../styles/workflow-paths.css";
+
+const base = import.meta.env.BASE_URL;
+const canonicalUrl = new URL(`${base}how-it-works/homebrewers/`, import.meta.env.SITE).href;
+const howItWorksUrl = new URL(`${base}how-it-works/`, import.meta.env.SITE).href;
+const breadcrumbItems = [
+  { name: "Home", url: new URL(base, import.meta.env.SITE).href },
+  { name: "How it works", url: howItWorksUrl },
+  { name: "Homebrewers", url: canonicalUrl },
+];
+const structuredData = {
+  "@context": "https://schema.org",
+  "@type": "WebPage",
+  name: "The same record, at home scale",
+  description: "Follow one homebrew batch through four steps, from the recipe and the brew day to the batch review and the next recipe version.",
+  url: canonicalUrl,
+  inLanguage: "en",
+  isPartOf: { "@type": "WebSite", name: "GRISTORA", url: new URL(base, import.meta.env.SITE).href },
+};
+const breadcrumbData = buildBreadcrumbList(breadcrumbItems);
+
+const steps = toStorySteps(homeTour, "en");
+const text: ScrollStoryText = {
+  eyebrow: stripStepIndex(tourText.en.home.eyebrow),
+  heading: "Four steps, from recipe to the next brew.",
+  emphasis: "the next brew.",
+  indexLabel: tourText.en.business.indexLabel,
+  stepLabel: tourText.en.stepLabel,
+  sampleLabel: tourText.en.sampleLabel,
+};
+---
+<BaseLayout
+  title={"The Same Record, At Home Scale | GRISTORA"}
+  description="Follow one homebrew batch through four steps, from the recipe and the brew day to the batch review and the next recipe version."
+  ogDescription="Four planned steps for a homebrewer: recipe, brew day, batch review and the next recipe version."
+  canonicalUrl={canonicalUrl}
+  mainClass="how-page"
+  headerCurrent="how-it-works"
+  structuredData={[structuredData, breadcrumbData]}
+>
+  <Breadcrumbs items={breadcrumbItems} />
+  <section class="shell explain-page-hero">
+    <p class="eyebrow"><span class="eyebrow-line"></span> {stripStepIndex(tourText.en.home.eyebrow)}</p>
+    <h1>{tourText.en.home.title} <em>{tourText.en.home.titleEm}</em></h1>
+    <p>{tourText.en.home.lead}</p>
+  </section>
+
+  <ScrollStory id="homebrew-workflow" lang="en" hrefPrefix={base} text={text} steps={steps} />
+
+  <section class="shell how-path-end">
+    <div class="how-path-end__inner">
+      <div class="how-path-links">
+        <Button href={`${base}homebrewers/`} variant="secondary">{tourText.en.home.audienceLink}</Button>
+        <Button href={`${base}how-it-works/breweries/`} variant="ghost">Professional Breweries path</Button>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

@@ -1,0 +1,80 @@
+---
+/**
+ * Professional Breweries path (WP-20): the six step story for one batch.
+ *
+ * All story copy is read from src/data/productTour.ts, so this page adds no new claim.
+ * Screen data is read from src/data/screenFrames.ts through the ScrollStory component.
+ */
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Button from "../../components/ui/Button.astro";
+import ScrollStory from "../../components/ui/ScrollStory.astro";
+import { buildBreadcrumbList } from "../../data/breadcrumbs";
+import { stripStepIndex, toStorySteps, type ScrollStoryText } from "../../data/scrollStory";
+import { businessTour, tourText } from "../../data/productTour";
+import "../../styles/global.css";
+import "../../styles/audience-pages.css";
+import "../../styles/learning-pages.css";
+import "../../styles/stitch-layout.css";
+import "../../styles/workflow-paths.css";
+
+const base = import.meta.env.BASE_URL;
+const canonicalUrl = new URL(`${base}how-it-works/breweries/`, import.meta.env.SITE).href;
+const howItWorksUrl = new URL(`${base}how-it-works/`, import.meta.env.SITE).href;
+const breadcrumbItems = [
+  { name: "Home", url: new URL(base, import.meta.env.SITE).href },
+  { name: "How it works", url: howItWorksUrl },
+  { name: "Professional Breweries", url: canonicalUrl },
+];
+const structuredData = {
+  "@context": "https://schema.org",
+  "@type": "WebPage",
+  name: "One batch, from plan to batch record",
+  description: "Follow one planned batch through six steps, from the plan and the recipe targets to brew day records, fermentation, quality and the closed batch record.",
+  url: canonicalUrl,
+  inLanguage: "en",
+  isPartOf: { "@type": "WebSite", name: "GRISTORA", url: new URL(base, import.meta.env.SITE).href },
+};
+const breadcrumbData = buildBreadcrumbList(breadcrumbItems);
+
+const steps = toStorySteps(businessTour, "en");
+const text: ScrollStoryText = {
+  eyebrow: stripStepIndex(tourText.en.business.eyebrow),
+  heading: "Six steps, from plan to batch record.",
+  emphasis: "batch record.",
+  indexLabel: tourText.en.business.indexLabel,
+  stepLabel: tourText.en.stepLabel,
+  sampleLabel: tourText.en.sampleLabel,
+};
+---
+<BaseLayout
+  title={"One Batch, From Plan to Batch Record | GRISTORA"}
+  description="Follow one planned batch through six steps, from the plan and the recipe targets to brew day records, fermentation, quality and the closed batch record."
+  ogDescription="Six planned steps for a professional brewery: plan, target, brew day, fermentation, quality and the closed batch record."
+  canonicalUrl={canonicalUrl}
+  mainClass="how-page"
+  headerCurrent="how-it-works"
+  structuredData={[structuredData, breadcrumbData]}
+>
+  <Breadcrumbs items={breadcrumbItems} />
+  <section class="shell explain-page-hero">
+    <p class="eyebrow"><span class="eyebrow-line"></span> {stripStepIndex(tourText.en.business.eyebrow)}</p>
+    <h1>{tourText.en.business.title} <em>{tourText.en.business.titleEm}</em></h1>
+    <p>Follow one batch from the plan to the batch record. Each step shows the decision the brewer makes and the concept screen behind it.</p>
+  </section>
+
+  <ScrollStory id="brewery-workflow" lang="en" hrefPrefix={base} text={text} steps={steps} class="gr-story--band" />
+
+  <section class="shell how-path-end">
+    <div class="how-path-end__inner">
+      <div class="how-path-scope">
+        <strong>{tourText.en.business.scopeTitle}</strong>
+        <p>{tourText.en.business.scope}</p>
+      </div>
+      <div class="how-path-links">
+        <Button href={`${base}breweries/`} variant="secondary">{tourText.en.business.audienceLink}</Button>
+        <Button href={`${base}how-it-works/homebrewers/`} variant="ghost">{tourText.en.business.homeJump}</Button>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
