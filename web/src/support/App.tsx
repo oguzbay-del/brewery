@@ -14,22 +14,26 @@ export function SupportApp() {
       <header className="support-header">
         <div>
           <Heading level={1}>{translate(locale, 'app.title')}</Heading>
-          <p>{translate(locale, 'app.subtitle')}</p>
+          <p>{translate(locale, 'app.description')}</p>
         </div>
-        <div className="support-locale" aria-label={translate(locale, 'locale.label')}>
+        <div
+          className="support-locale"
+          role="group"
+          aria-label={translate(locale, 'app.localeGroup')}
+        >
           <Button
             size="sm"
             variant={locale === 'tr' ? 'primary' : 'secondary'}
             onPress={() => setLocale('tr')}
           >
-            {translate(locale, 'locale.tr')}
+            {translate(locale, 'app.locale.tr')}
           </Button>
           <Button
             size="sm"
             variant={locale === 'en' ? 'primary' : 'secondary'}
             onPress={() => setLocale('en')}
           >
-            {translate(locale, 'locale.en')}
+            {translate(locale, 'app.locale.en')}
           </Button>
         </div>
       </header>
@@ -46,7 +50,9 @@ export function SupportApp() {
         )}
       </main>
 
-      <footer className="support-footer">{translate(locale, 'app.footer')}</footer>
+      <footer className="support-footer">
+        <p>{translate(locale, 'app.footer')}</p>
+      </footer>
     </div>
   );
 }

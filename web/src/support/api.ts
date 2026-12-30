@@ -113,19 +113,10 @@ function reasonQuery(reason: string): string {
 
 function correctionPayload(input: CorrectionInput): Record<string, unknown> {
   if (input.kind === 'deletion_request') {
-    return {
-      kind: input.kind,
-      user_id: input.user_id,
-      reason: input.reason,
-    };
+    return { kind: input.kind, user_id: input.user_id, reason: input.reason };
   }
-  const payload: Record<string, unknown> = {
-    kind: input.kind,
-    reason: input.reason,
-  };
-  if (input.valid_until != null) {
-    payload.valid_until = input.valid_until;
-  }
+  const payload: Record<string, unknown> = { kind: input.kind, reason: input.reason };
+  if (input.valid_until != null) payload.valid_until = input.valid_until;
   return payload;
 }
 
@@ -231,9 +222,15 @@ export function openEmergencyAccess(ws: string, reason: string): Promise<Pending
   );
 }
 
-export function approveEmergencyAccess(ws: string, id: string): Promise<EmergencyApproval> {
+/** The second approval. The reason is sent in the body when it is known. */
+export function approveEmergencyAccess(
+  ws: string,
+  id: string,
+  reason?: string,
+): Promise<EmergencyApproval> {
   return request<EmergencyApproval>(
     'POST',
     `/internal/v1/workspaces/${encodeURIComponent(ws)}/emergency-access/${encodeURIComponent(id)}/approve`,
+    reason === undefined ? undefined : { reason },
   );
 }

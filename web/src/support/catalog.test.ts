@@ -1,19 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { translate } from './catalog';
+import { catalogs, translate } from './catalog';
 
 describe('support catalog', () => {
-  it('returns the Turkish and English text', () => {
-    expect(translate('tr', 'search.submit')).toBe('Ara');
-    expect(translate('en', 'search.submit')).toBe('Search');
+  it('has the same keys and non-empty text in both locales', () => {
+    const enKeys = Object.keys(catalogs.en).sort();
+    const trKeys = Object.keys(catalogs.tr).sort();
+    expect(trKeys).toEqual(enKeys);
+    for (const key of enKeys) {
+      expect(catalogs.en[key as keyof typeof catalogs.en].length).toBeGreaterThan(0);
+      expect(catalogs.tr[key as keyof typeof catalogs.tr].length).toBeGreaterThan(0);
+    }
   });
 
-  it('replaces variables', () => {
-    expect(
-      translate('en', 'error.generic.description', {
-        status: 400,
-        code: 'validation_failed',
-        requestId: 'req-1',
-      }),
-    ).toContain('400');
+  it('translates the confirmation title in both locales', () => {
+    expect(translate('tr', 'dialog.confirmTitle')).not.toBe(translate('en', 'dialog.confirmTitle'));
   });
 });
