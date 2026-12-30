@@ -1447,3 +1447,19 @@ FAIL: sitemap Turkish route follows production vs preview policy: /tr/terms/
 FAIL: sitemap inclusion follows production vs preview policy: /tr/terms/
 FAIL: audience comparison presents Professional Breweries first
 
+--- WP-19 candidate 0 turn 0
+[]
+13:44:31 [types] Generated 69ms
+13:44:31 [check] Getting diagnostics for Astro files in /site...
+[96msrc/pages/homebrewers.astro[0m:[93m134[0m:[93m9[0m - [91merror[0m[90m ts(2322): [0mType '{ children: any; class: string; variant: "note"; title: string; body: string; }' is not assignable to type 'IntrinsicAttributes & Props'.
+  Property 'class' does not exist on type 'IntrinsicAttributes & Props'.
+
+[7m134[0m         class="hb-calc-note"
+[7m   [0m [91m        ~~~~~[0m
+
+Result (129 files): 
+- 1 error
+- 0 warnings
+- 0 hints
+
+
