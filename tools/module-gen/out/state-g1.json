@@ -7,7 +7,7 @@
   "s1-tests": 2,
   "s2-api": 2,
   "s2-db": "pass",
-  "s3-api": 2,
+  "s3-api": 3,
   "s3-db": "pass",
   "s4-db": "pass",
   "w1": "pass",
