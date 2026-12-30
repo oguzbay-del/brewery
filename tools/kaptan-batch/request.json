@@ -1,1 +1,1 @@
-{"phase":"full","minutes":340,"workers":3,"start":3,"refine":true,"extra_html":{"max_tokens":32000},"extra_md":{"max_tokens":20000}}
+{"phase":"uplift","minutes":340,"candidates":3,"polish":200}
