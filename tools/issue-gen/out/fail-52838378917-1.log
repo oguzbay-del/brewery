@@ -1,0 +1,6 @@
+--- panel-1 deepseek turn 1
+[]
+src/support/App.tsx(3,25): error TS2307: Cannot find module '../kit/Elements' or its corresponding type declarations.
+src/support/SearchScreen.tsx(4,25): error TS2307: Cannot find module '../kit/Elements' or its corresponding type declarations.
+src/support/SummaryScreen.tsx(4,49): error TS2307: Cannot find module '../kit/Elements' or its corresponding type declarations.
+
