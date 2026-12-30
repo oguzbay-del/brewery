@@ -2,6 +2,7 @@
  "done": {
   "s1-authz": "pass",
   "s1-db": "pass",
+  "s10-db": "pass",
   "s2-db": "pass",
   "s3-db": "pass",
   "s4-db": "pass",
