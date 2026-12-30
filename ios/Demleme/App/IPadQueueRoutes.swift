@@ -45,7 +45,7 @@ struct IPadWorkspaceGate<Content: View>: View {
                 )
                 .accessibilityIdentifier("ipad_route.gate.failed")
             } else {
-                ProgressView()
+                ProgressView(UiText.text("daily.loading"))
             }
         }
         .task { await load() }

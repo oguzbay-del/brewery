@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { formatNumber, withUnit } from '../../i18n/numbers';
 import { Button } from '../../kit';
 import { ApiError } from '../../api/errors';
 import {
@@ -40,7 +41,9 @@ function amount(line: RecipeLine | undefined, kgUnit: string): string {
   if (!line) return '';
   for (const key of amountKeys) {
     const value = line[key];
-    if (typeof value === 'number') return key === 'amount_kg' ? `${value} ${kgUnit}` : `${value}`;
+    if (typeof value === 'number') {
+      return withUnit(formatNumber(value), key === 'amount_kg' ? kgUnit : undefined);
+    }
   }
   return '';
 }
@@ -297,7 +300,11 @@ function E47RouteContent({ workspaceId, versionId }: E47RouteProps) {
         lines={lines}
         summary={
           scaled
-            ? { label: text.summary, value: `${scaled.batch_volume_l}`, unit: text.volumeUnit }
+            ? {
+                label: text.summary,
+                value: formatNumber(scaled.batch_volume_l),
+                unit: text.volumeUnit,
+              }
             : undefined
         }
         emptyTitle={text.emptyTitle}
@@ -308,7 +315,7 @@ function E47RouteContent({ workspaceId, versionId }: E47RouteProps) {
             <p role="status">{text.targetNotReached}</p>
           )}
           {scaled && current?.version.status === 'draft' && (
-            <Button onPress={onApply} isDisabled={isApplying}>
+            <Button variant="secondary" onPress={onApply} isDisabled={isApplying}>
               {text.apply}
             </Button>
           )}

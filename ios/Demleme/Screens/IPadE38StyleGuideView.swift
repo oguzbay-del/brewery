@@ -4,9 +4,7 @@ struct IPadE38StyleGuideView: View {
     @State private var store: IPadE38StyleGuideStore
 
     private static let metricOrder = ["og", "fg", "abv", "ibu", "srm"]
-    private static let metricWidth: ClosedRange<CGFloat> = 110...150
-    private static let recipeWidth: ClosedRange<CGFloat> = 80...110
-    private static let guideWidth: ClosedRange<CGFloat> = 160...200
+    private static let columnWidth = DemlemeMetric.tapMin * 2...DemlemeMetric.sidebarMin
 
     init(store: IPadE38StyleGuideStore) {
         _store = State(initialValue: store)
@@ -39,10 +37,14 @@ struct IPadE38StyleGuideView: View {
 
     private var comparisonView: some View {
         ScrollView([.horizontal, .vertical]) {
-            Grid(alignment: .topLeading, horizontalSpacing: 20, verticalSpacing: 14) {
+            Grid(
+                alignment: .topLeading,
+                horizontalSpacing: DemlemeMetric.space5,
+                verticalSpacing: DemlemeMetric.space3
+            ) {
                 GridRow {
-                    headerCell(E38Key.metricHeader, Self.metricWidth)
-                    headerCell(E38Key.recipeHeader, Self.recipeWidth)
+                    headerCell(E38Key.metricHeader, Self.columnWidth)
+                    headerCell(E38Key.recipeHeader, Self.columnWidth)
                     guideHeader(store.left, side: .left)
                     guideHeader(store.right, side: .right)
                 }
@@ -50,18 +52,19 @@ struct IPadE38StyleGuideView: View {
                     GridRow {
                         Text(UiText.text(E38Key.metric(key)))
                             .font(.subheadline.weight(.semibold))
-                            .e38Column(Self.metricWidth)
+                            .e38Column(Self.columnWidth)
                         Text(recipeValue(key))
                             .font(.callout)
-                            .e38Column(Self.recipeWidth)
+                            .e38Column(Self.columnWidth)
                         guideCell(store.left?.fit, key: key)
                         guideCell(store.right?.fit, key: key)
                     }
                 }
             }
-            .padding(20)
+            .padding(DemlemeMetric.space5)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(DemlemeColor.bg)
     }
 
     private var metricKeys: [String] {
@@ -76,20 +79,20 @@ struct IPadE38StyleGuideView: View {
     private func headerCell(_ key: String, _ width: ClosedRange<CGFloat>) -> some View {
         Text(UiText.text(key))
             .font(.caption.weight(.semibold))
-            .foregroundStyle(.secondary)
+            .foregroundStyle(DemlemeColor.label2)
             .e38Column(width)
     }
 
     @ViewBuilder
     private func guideHeader(_ column: IPadStyleColumn?, side: IPadStyleSide) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: DemlemeMetric.space1) {
             if let column {
                 Text(column.selection.guideTitle)
                     .font(.subheadline.weight(.semibold))
                     .fixedSize(horizontal: false, vertical: true)
                 Text(column.selection.styleTitle)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(DemlemeColor.label2)
                     .fixedSize(horizontal: false, vertical: true)
                 Button {
                     store.clear(side: side)
@@ -108,11 +111,7 @@ struct IPadE38StyleGuideView: View {
                 .buttonStyle(.borderless)
             }
         }
-        .frame(
-            minWidth: Self.guideWidth.lowerBound,
-            maxWidth: Self.guideWidth.upperBound,
-            alignment: .leading
-        )
+        .e38Column(Self.columnWidth)
     }
 
     private func recipeValue(_ key: String) -> String {
@@ -126,34 +125,28 @@ struct IPadE38StyleGuideView: View {
 
     @ViewBuilder
     private func guideCell(_ fit: IPadStyleFit?, key: String) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: DemlemeMetric.space1) {
             if let metric = fit?.metrics.first(where: { $0.key == key }) {
                 statusBadge(metric.status)
                 Text(rangeText(metric))
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(DemlemeColor.label2)
                     .fixedSize(horizontal: false, vertical: true)
             } else {
                 Text(UiText.text(E38Key.missing))
                     .font(.callout)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(DemlemeColor.label2)
             }
         }
-        .frame(
-            minWidth: Self.guideWidth.lowerBound,
-            maxWidth: Self.guideWidth.upperBound,
-            alignment: .leading
-        )
+        .e38Column(Self.columnWidth)
     }
 
     private func statusBadge(_ status: IPadStyleFitStatus) -> some View {
-        Text(UiText.text(E38Key.status(status)))
-            .font(.caption.weight(.semibold))
-            .padding(.horizontal, 8)
-            .padding(.vertical, 4)
-            .background(tone(status).opacity(0.15), in: Capsule())
-            .foregroundStyle(tone(status))
-            .fixedSize(horizontal: false, vertical: true)
+        StatusBadge(
+            tone: Self.tone(status),
+            label: UiText.text(E38Key.status(status)),
+            systemImage: Self.systemImage(status)
+        )
     }
 
     private func rangeText(_ metric: IPadStyleFitMetric) -> String {
@@ -164,16 +157,20 @@ struct IPadE38StyleGuideView: View {
         value.formatted(.number.precision(.fractionLength(0...3)))
     }
 
-    private func tone(_ status: IPadStyleFitStatus) -> Color {
+    /// Color shows a deviation only. A value in the range stays neutral.
+    static func tone(_ status: IPadStyleFitStatus) -> GristoraTone {
         switch status {
-        case .below:
-            return .orange
-        case .within:
-            return .green
-        case .above:
-            return .red
-        case .unknown:
-            return .gray
+        case .below, .above: .warning
+        case .within, .unknown: .neutral
+        }
+    }
+
+    static func systemImage(_ status: IPadStyleFitStatus) -> String {
+        switch status {
+        case .below: "arrow.down.circle.fill"
+        case .within: "checkmark.circle"
+        case .above: "arrow.up.circle.fill"
+        case .unknown: "questionmark.circle"
         }
     }
 
@@ -184,19 +181,19 @@ struct IPadE38StyleGuideView: View {
             Section {
                 if guides.isEmpty {
                     Text(UiText.text(E38Key.emptyGuides))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(DemlemeColor.label2)
                 } else {
                     ForEach(guides) { guide in
                         Button {
                             Task { await store.openGuide(guide) }
                         } label: {
-                            VStack(alignment: .leading, spacing: 4) {
+                            VStack(alignment: .leading, spacing: DemlemeMetric.space1) {
                                 Text(guide.title)
                                     .font(.headline)
                                 if let detail = guide.detail {
                                     Text(detail)
                                         .font(.subheadline)
-                                        .foregroundStyle(.secondary)
+                                        .foregroundStyle(DemlemeColor.label2)
                                 }
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -223,18 +220,18 @@ struct IPadE38StyleGuideView: View {
             Section {
                 if detail.styles.isEmpty {
                     Text(UiText.text(E38Key.emptyStyles))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(DemlemeColor.label2)
                 } else {
                     ForEach(detail.styles) { style in
                         Button {
                             Task { await store.selectStyle(style) }
                         } label: {
-                            VStack(alignment: .leading, spacing: 2) {
+                            VStack(alignment: .leading, spacing: DemlemeMetric.space1) {
                                 Text(style.title)
                                 if let category = style.category {
                                     Text(category)
                                         .font(.caption)
-                                        .foregroundStyle(.secondary)
+                                        .foregroundStyle(DemlemeColor.label2)
                                 }
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -265,12 +262,12 @@ private extension IPadE38StyleGuideView {
     // MARK: State screens
 
     private var loadingView: some View {
-        ProgressView()
+        ProgressView(UiText.text("daily.loading"))
             .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     private func messageView(titleKey: String) -> some View {
-        VStack(spacing: 12) {
+        VStack(spacing: DemlemeMetric.space3) {
             Text(UiText.text(titleKey))
                 .font(.headline)
                 .multilineTextAlignment(.center)
@@ -280,9 +277,9 @@ private extension IPadE38StyleGuideView {
             } label: {
                 Text(UiText.text(E38Key.retry))
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(.gristoraPrimary)
         }
-        .padding()
+        .padding(DemlemeMetric.space4)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }

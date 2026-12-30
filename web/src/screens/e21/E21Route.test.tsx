@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../../api/errors';
+import { LOCALE_STORAGE_KEY } from '../../i18n/catalog';
 
 const api = vi.hoisted(() => ({
   getBatchQuality: vi.fn(),
@@ -77,6 +78,22 @@ describe('E21Route', () => {
     fireEvent.click(screen.getByRole('button', { name: text.labForm.save }));
     expect(await screen.findByText(text.labSaveForbidden)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: text.labForm.save })).not.toBeInTheDocument();
+  });
+
+  it('shows Turkish decimals and three gravity decimals', async () => {
+    window.localStorage.setItem(LOCALE_STORAGE_KEY, 'tr');
+    try {
+      batches.getBatch.mockResolvedValue(batch);
+      api.getBatchQuality.mockResolvedValue({
+        ...quality(),
+        limits: [{ parameter: 'og', min: 1.05, max: 1.056, unit: 'sg' }],
+      });
+      render(<E21Route workspaceId="w" batchId="b1" />);
+      expect(await screen.findByText('1,050')).toBeInTheDocument();
+      expect(screen.getByText('1,052\u00a0SG', { normalizer: (v) => v })).toBeInTheDocument();
+    } finally {
+      window.localStorage.removeItem(LOCALE_STORAGE_KEY);
+    }
   });
 
   it('shows the limits, results and the pending release of the batch', async () => {

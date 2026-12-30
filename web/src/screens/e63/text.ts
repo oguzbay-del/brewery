@@ -11,6 +11,7 @@ export interface E63RouteText {
   requestsEmptyDetail: string;
   newRequest: string;
   draftTitle: string;
+  kind: string;
   topic: string;
   message: string;
   access: string;
@@ -42,6 +43,7 @@ export interface E63RouteText {
   workspace: string;
   stepUp: { title: string; detail: string; action: string; failed: string };
   failure: Record<'403' | '409' | '429' | 'other', { title: string; detail: string }>;
+  kinds: Record<string, string>;
   topics: Record<string, string>;
   statuses: Record<string, string>;
 }
@@ -49,7 +51,7 @@ export interface E63RouteText {
 const text: Record<'tr' | 'en', E63RouteText> = {
   en: {
     title: 'Help and support',
-    description: 'Open a support request, follow the replies and control support access.',
+    description: 'Send feedback or ask for support, follow the replies and control support access.',
     helpTitle: 'Help',
     helpSearch: 'Search help',
     helpClear: 'Clear search',
@@ -59,7 +61,8 @@ const text: Record<'tr' | 'en', E63RouteText> = {
     requestsEmpty: 'No support requests yet',
     requestsEmptyDetail: 'Open a request when you need help.',
     newRequest: 'New request',
-    draftTitle: 'New support request',
+    draftTitle: 'Feedback',
+    kind: 'Type',
     topic: 'Topic',
     message: 'Message',
     access: 'Give support access for 72 hours',
@@ -67,7 +70,7 @@ const text: Record<'tr' | 'en', E63RouteText> = {
     noticeTitle: 'The start of the message becomes the title of the request.',
     noticeDetail: 'Do not write passwords or card numbers in the message.',
     cancel: 'Cancel',
-    send: 'Send request',
+    send: 'Send',
     reply: 'Reply',
     replySend: 'Send reply',
     resolve: 'Mark as resolved',
@@ -110,6 +113,7 @@ const text: Record<'tr' | 'en', E63RouteText> = {
       },
       other: { title: 'The support action failed', detail: 'Try the support action again.' },
     },
+    kinds: { question: 'Question', bug: 'Bug', improvement: 'Improvement', request: 'Request' },
     topics: {
       account: 'Account',
       subscription: 'Subscription',
@@ -121,7 +125,8 @@ const text: Record<'tr' | 'en', E63RouteText> = {
   },
   tr: {
     title: 'Yardım ve destek',
-    description: 'Destek talebi açın, yanıtları izleyin ve destek erişimini yönetin.',
+    description:
+      'Geri bildirim veya destek talebi gönderin, yanıtları izleyin, destek erişimini yönetin.',
     helpTitle: 'Yardım',
     helpSearch: 'Yardımda ara',
     helpClear: 'Aramayı temizle',
@@ -131,7 +136,8 @@ const text: Record<'tr' | 'en', E63RouteText> = {
     requestsEmpty: 'Henüz destek talebi yok',
     requestsEmptyDetail: 'Yardım gerektiğinde talep açın.',
     newRequest: 'Yeni talep',
-    draftTitle: 'Yeni destek talebi',
+    draftTitle: 'Geri bildirim',
+    kind: 'Tür',
     topic: 'Konu',
     message: 'Mesaj',
     access: '72 saat destek erişimi ver',
@@ -139,7 +145,7 @@ const text: Record<'tr' | 'en', E63RouteText> = {
     noticeTitle: 'Mesajın başı talebin başlığı olur.',
     noticeDetail: 'Mesaja şifre veya kart numarası yazmayın.',
     cancel: 'Vazgeç',
-    send: 'Talebi gönder',
+    send: 'Gönder',
     reply: 'Yanıt',
     replySend: 'Yanıtı gönder',
     resolve: 'Çözüldü olarak işaretle',
@@ -182,6 +188,7 @@ const text: Record<'tr' | 'en', E63RouteText> = {
       },
       other: { title: 'Destek işlemi başarısız oldu', detail: 'Destek işlemini tekrar deneyin.' },
     },
+    kinds: { question: 'Soru', bug: 'Hata', improvement: 'İyileştirme', request: 'İstek' },
     topics: {
       account: 'Hesap',
       subscription: 'Abonelik',

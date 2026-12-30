@@ -8,6 +8,8 @@ export { StatusBadge } from './StatusBadge/StatusBadge';
 export type { StatusBadgeProps, StatusTone } from './StatusBadge/StatusBadge';
 export { AlarmMark } from './AlarmMark/AlarmMark';
 export type { AlarmMarkProps } from './AlarmMark/AlarmMark';
+export { Icon, ICON_NAMES } from './Icon/Icon';
+export type { IconName, IconProps, IconSize } from './Icon/Icon';
 export { Button } from './Button/Button';
 export type { ButtonProps, ButtonSize, ButtonVariant } from './Button/Button';
 export { Toggle } from './Toggle/Toggle';

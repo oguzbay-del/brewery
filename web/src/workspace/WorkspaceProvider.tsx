@@ -11,6 +11,7 @@ import { apiFetch } from '../api/client';
 
 interface WorkspaceSummary {
   id: string;
+  name?: unknown;
   mode?: string;
   permissions?: unknown;
 }
@@ -28,6 +29,8 @@ export type WorkspaceState =
       status: 'ready';
       workspaceId: string;
       userId?: string;
+      /** The display name of the workspace. Missing when the session had none. */
+      name?: string;
       /** Missing when the session did not report a known mode. */
       mode?: WorkspaceMode;
       /** Permission keys of the user in this workspace. Missing when the session had none. */
@@ -100,6 +103,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         const mode = modeOf(selected);
         const permissions = permissionsOf(selected);
         if (mode) ready.mode = mode;
+        if (typeof selected.name === 'string' && selected.name) ready.name = selected.name;
         if (permissions) ready.permissions = permissions;
         setState(ready);
       },
@@ -127,6 +131,12 @@ export function useWorkspace(): WorkspaceState {
   const state = useContext(WorkspaceContext);
   if (!state) throw new Error('useWorkspace requires WorkspaceProvider');
   return state;
+}
+
+/** The name of the selected workspace. Without a provider, or before it loads, `undefined`. */
+export function useWorkspaceName(): string | undefined {
+  const state = useContext(WorkspaceContext);
+  return state?.status === 'ready' ? state.name : undefined;
 }
 
 /** Actions of the provider. Without a provider, `reload` does nothing. */

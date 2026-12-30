@@ -18,6 +18,8 @@ struct RecipeBatchRoute: View {
     @State private var showTemplates = false
     /// The compact recipe wizard (E01), on the iPhone in Home mode.
     @State private var showWizard = false
+    /// The blank recipe form (E01) on the iPad.
+    @State private var showBlankRecipe = false
     @State private var refreshCount = 0
 
     private enum Phase {
@@ -50,8 +52,10 @@ struct RecipeBatchRoute: View {
                 detail: batchSummary
             )
             .recipeListAction(recipeActions, refreshCount: refreshCount)
+            .accessibilityIdentifier("recipe_batch_route.list")
             .sheet(isPresented: $showTemplates) { templateSheet }
             .sheet(isPresented: $showWizard) { wizardSheet }
+            .sheet(isPresented: $showBlankRecipe, onDismiss: { refreshCount += 1 }, content: { blankRecipeSheet })
         case .noWorkspace:
             ContentUnavailableView(UiText.text("modules.empty"), systemImage: "tray")
                 .accessibilityIdentifier("recipe_batch_route.no_workspace")
@@ -142,8 +146,8 @@ struct RecipeBatchRoute: View {
 
     private var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
 
-    /// The toolbar actions of the recipe list: "start from template", and "new recipe" on the
-    /// iPhone.
+    /// The toolbar actions of the recipe list: "start from template", and "new recipe" (the
+    /// blank form on the iPad, the compact wizard on the iPhone).
     private var recipeActions: AnyView? {
         guard offersTemplates, live != nil else { return nil }
         return AnyView(
@@ -155,6 +159,14 @@ struct RecipeBatchRoute: View {
                         Label(UiText.text("recipe_wizard.title"), systemImage: "plus")
                     }
                     .accessibilityIdentifier("recipe_batch_route.new_recipe")
+                }
+                if isPad {
+                    Button {
+                        showBlankRecipe = true
+                    } label: {
+                        Label(UiText.text("daily.recipe_blank"), systemImage: "plus")
+                    }
+                    .accessibilityIdentifier("recipe_batch_route.blank_recipe")
                 }
                 Button {
                     showTemplates = true
@@ -170,6 +182,14 @@ struct RecipeBatchRoute: View {
     private var wizardSheet: some View {
         if let live {
             LivePhoneE01WizardView(api: live.api, workspace: live.workspace) { refreshCount += 1 }
+        }
+    }
+
+    @ViewBuilder
+    private var blankRecipeSheet: some View {
+        if let live {
+            BlankRecipeSheet(live: live)
+                .presentationSizing(.form)
         }
     }
 

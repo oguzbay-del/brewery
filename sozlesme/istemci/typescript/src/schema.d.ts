@@ -5495,11 +5495,23 @@ export interface components {
              */
             due_at?: string | null;
             /**
+             * Format: double
+             * @description Last specific gravity of the batch (unit `SG`), as stored. `null` when the batch has no
+             *     gravity measurement.
+             */
+            last_gravity_sg?: number | null;
+            /**
              * Format: date-time
              * @description Time of the last measurement of the batch (device, manual or paper). `null` when the
              *     batch has no measurement.
              */
             last_reading_at?: string | null;
+            /**
+             * Format: double
+             * @description Last temperature of the batch in °C, as stored. `null` when the batch has no temperature
+             *     measurement.
+             */
+            last_temperature_c?: number | null;
             /** @description Name of the next step. */
             next_step?: string | null;
             /**
@@ -8256,6 +8268,8 @@ export interface components {
             body: string;
             /** @description Diagnostic summary (app version and the like), without personal data. */
             diagnostics?: Record<string, never> | null;
+            /** @description `question` (default), `bug`, `improvement` or `request`. */
+            kind?: string | null;
             /**
              * Format: uuid
              * @description A closed request that this one continues.
@@ -9746,6 +9760,8 @@ export interface components {
                  * @description Identifier.
                  */
                 id: string;
+                /** @description `question`, `bug`, `improvement` or `request`. */
+                kind: string;
                 /**
                  * Format: uuid
                  * @description The closed request that this one continues.
@@ -11633,6 +11649,8 @@ export interface components {
              * @description Identifier.
              */
             id: string;
+            /** @description `question`, `bug`, `improvement` or `request`. */
+            kind: string;
             /**
              * Format: uuid
              * @description The closed request that this one continues.
@@ -37400,7 +37418,9 @@ export interface operations {
                      *               "batch_id": "0192f1c07a3b7000800000000000000c",
                      *               "day": 3,
                      *               "due_at": "2026-11-30T09:00:00Z",
+                     *               "last_gravity_sg": 1.02,
                      *               "last_reading_at": "2026-11-29T08:20:00Z",
+                     *               "last_temperature_c": 19.5,
                      *               "next_step": "Dry hop",
                      *               "reading_stale": true,
                      *               "recipe_name": "Pale Ale",
@@ -49110,6 +49130,7 @@ export interface operations {
                      *         {
                      *           "created_at": "2026-11-28T12:00:00Z",
                      *           "id": "0192f1c07a3b7000800000000000000b",
+                     *           "kind": "bug",
                      *           "previous_request_id": null,
                      *           "public_number": 4182,
                      *           "related_record_id": null,
@@ -49256,6 +49277,7 @@ export interface operations {
                      *       "request": {
                      *         "created_at": "2026-11-28T12:00:00Z",
                      *         "id": "0192f1c07a3b7000800000000000000b",
+                     *         "kind": "bug",
                      *         "previous_request_id": null,
                      *         "public_number": 4182,
                      *         "related_record_id": null,
@@ -49424,6 +49446,7 @@ export interface operations {
                      *       "request": {
                      *         "created_at": "2026-11-28T12:00:00Z",
                      *         "id": "0192f1c07a3b7000800000000000000b",
+                     *         "kind": "bug",
                      *         "previous_request_id": null,
                      *         "public_number": 4182,
                      *         "related_record_id": null,
@@ -50013,6 +50036,7 @@ export interface operations {
                      *       "request": {
                      *         "created_at": "2026-11-28T12:00:00Z",
                      *         "id": "0192f1c07a3b7000800000000000000b",
+                     *         "kind": "bug",
                      *         "previous_request_id": null,
                      *         "public_number": 4182,
                      *         "related_record_id": null,

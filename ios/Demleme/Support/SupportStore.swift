@@ -134,6 +134,7 @@ final class SupportStore {
                 id: current.request.id,
                 publicNumber: current.request.publicNumber,
                 topic: current.request.topic,
+                kind: current.request.kind,
                 title: current.request.title,
                 status: "open",
                 relatedRecordKind: current.request.relatedRecordKind,

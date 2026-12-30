@@ -194,7 +194,7 @@ struct NotificationInboxView: View {
             }
         } label: {
             if coordinator.pendingActionID == actionID {
-                ProgressView()
+                ProgressView(UiText.text("daily.loading"))
                     .controlSize(.small)
             } else if let image = action.systemImage {
                 Label(action.title, systemImage: image)
@@ -280,7 +280,7 @@ extension NotificationInboxView {
             }
         } label: {
             if coordinator.pendingActionID == callID {
-                ProgressView()
+                ProgressView(UiText.text("daily.loading"))
                     .controlSize(.small)
             } else {
                 Image(systemName: "envelope.open")

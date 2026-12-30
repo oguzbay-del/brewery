@@ -6,11 +6,13 @@ import {
   Callout,
   FieldGroup,
   SearchField,
+  SegmentedControl,
   SelectField,
   StatusBadge,
   TextField,
   Toggle,
   type SearchFieldProps,
+  type SegmentedControlProps,
   type SelectFieldProps,
   type StatusBadgeProps,
   type ToggleProps,
@@ -56,6 +58,7 @@ export type E63ScreenProps = {
       };
       draft?: {
         title: string;
+        kind?: SegmentedControlProps;
         topic: SelectFieldProps;
         relatedRecord?: SelectFieldProps;
         message: DraftMessage;
@@ -142,6 +145,8 @@ export function E63Screen(props: E63ScreenProps) {
             <Heading level={2}>{props.requests.title}</Heading>
             {props.requests.open && (
               <Button
+                // An open form or thread has the main action of the screen.
+                variant={props.draft || props.thread?.reply ? 'secondary' : 'primary'}
                 onPress={props.requests.open.onPress}
                 isDisabled={props.requests.open.disabled}
               >
@@ -169,6 +174,7 @@ export function E63Screen(props: E63ScreenProps) {
             <section className="e63-panel">
               <Heading level={2}>{props.draft.title}</Heading>
               <FieldGroup legend={props.draft.title}>
+                {props.draft.kind && <SegmentedControl {...props.draft.kind} />}
                 <SelectField {...props.draft.topic} />
                 {props.draft.relatedRecord && <SelectField {...props.draft.relatedRecord} />}
                 <TextField
@@ -243,6 +249,7 @@ export function E63Screen(props: E63ScreenProps) {
               <div className="e63-actions">
                 {props.thread.reply && (
                   <Button
+                    variant={props.draft ? 'secondary' : 'primary'}
                     onPress={props.thread.reply.submit.onPress}
                     isDisabled={props.thread.reply.submit.disabled}
                   >

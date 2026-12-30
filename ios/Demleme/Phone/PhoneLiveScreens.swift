@@ -30,24 +30,28 @@ struct PhoneLiveCompactDestination: View {
     private var content: some View {
         switch phase {
         case .loading:
-            ProgressView()
+            ProgressView(UiText.text("daily.loading"))
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .accessibilityIdentifier("phone.\(screen.rawValue).loading")
         case .failed:
-            Callout(
-                tone: .error,
-                title: PhoneMoreText.text("error"),
-                action: CalloutAction(title: PhoneMoreText.text("retry")) { attempt += 1 }
+            PhoneStateView(
+                content: PhoneStateContent(
+                    kind: .error,
+                    title: PhoneMoreText.text("error"),
+                    actionTitle: PhoneMoreText.text("retry")
+                ),
+                action: { attempt += 1 }
             )
-            .padding(DemlemeMetric.space4)
-            .frame(maxHeight: .infinity, alignment: .top)
             .accessibilityIdentifier("phone.\(screen.rawValue).error")
         case .ready(let presentation):
             if presentation.sections.isEmpty {
-                ContentUnavailableView(
-                    PhoneMoreText.text("empty_\(screen.rawValue)"),
-                    systemImage: "tray",
-                    description: Text(PhoneMoreText.text("empty_message"))
+                PhoneStateView(
+                    content: PhoneStateContent(
+                        kind: .empty,
+                        title: PhoneMoreText.text("empty_\(screen.rawValue)"),
+                        message: PhoneMoreText.text("empty_message")
+                    ),
+                    action: nil
                 )
                 .accessibilityIdentifier("phone.\(screen.rawValue).empty")
             } else {

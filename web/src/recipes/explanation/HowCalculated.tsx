@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { formatGravity, formatNumber, withUnit } from '../../i18n/numbers';
 import { ApiError } from '../../api/errors';
 import { Callout, StateView } from '../../kit';
 import { getRecipeVersionCalculation, type RecipeVersionCalculation } from './api';
@@ -48,15 +49,18 @@ type LoadState =
   | { key: string; status: 'error' | 'denied' };
 
 function display(value: unknown): string {
-  if (typeof value === 'number' && Number.isFinite(value)) return String(value);
+  if (typeof value === 'number' && Number.isFinite(value)) return formatNumber(value);
   if (typeof value === 'string' && value !== '') return value;
   return '–';
 }
 
-/** IBU and SRM show one decimal; every other server value stays as it is. */
+/** OG and FG show three decimals, IBU and SRM one, every other value at most three. */
 function displayResult(field: (typeof resultFields)[number], value: unknown): string {
-  if ((field === 'ibu' || field === 'color_srm') && typeof value === 'number') {
-    return display(Math.round(value * 10) / 10);
+  if (typeof value === 'number' && Number.isFinite(value)) {
+    if (field === 'og_sg' || field === 'fg_sg') return formatGravity(value);
+    if (field === 'ibu' || field === 'color_srm') {
+      return formatNumber(value, { maximumFractionDigits: 1 });
+    }
   }
   return display(value);
 }
@@ -123,17 +127,11 @@ export default function HowCalculated({
           <p>{labels.version(current.version.number)}</p>
           <DescList className="how-calculated__inputs">
             <Term>{labels.batchVolume}</Term>
-            <Detail>
-              {display(current.version.batch_volume_l)} {labels.volumeUnit}
-            </Detail>
+            <Detail>{withUnit(display(current.version.batch_volume_l), labels.volumeUnit)}</Detail>
             <Term>{labels.boilTime}</Term>
-            <Detail>
-              {display(current.version.boil_time_min)} {labels.timeUnit}
-            </Detail>
+            <Detail>{withUnit(display(current.version.boil_time_min), labels.timeUnit)}</Detail>
             <Term>{labels.efficiency}</Term>
-            <Detail>
-              {display(current.version.efficiency_pct)} {labels.percentUnit}
-            </Detail>
+            <Detail>{withUnit(display(current.version.efficiency_pct), labels.percentUnit)}</Detail>
           </DescList>
           <Heading level={3}>{labels.serverResult}</Heading>
           <DescList className="how-calculated__results">

@@ -45,7 +45,7 @@
 }
 @container (min-width: 40rem) {
   .batches__header {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr));
   }
   .batches__header h1 {
     grid-column: 1 / -1;
@@ -151,9 +151,6 @@
   gap: var(--space-4);
   min-inline-size: 0;
 }
-.batches__brew-day .brew-day button {
-  background: var(--tint-fill);
-}
 .batches__brew-day-nav {
   display: flex;
   flex-wrap: wrap;
@@ -234,4 +231,33 @@
   min-block-size: var(--tap-min);
   min-inline-size: 0;
   max-inline-size: 100%;
+}
+
+/* One grouped list: the rows share a card and a separator. */
+.batches__list {
+  border: 1px solid var(--sep);
+  border-radius: var(--radius-md);
+  background: var(--card);
+}
+
+.batches__list li + li {
+  border-block-start: 1px solid var(--sep);
+}
+
+.batches__list li button {
+  border: 0;
+  border-radius: 0;
+  background: none;
+  padding: var(--space-3);
+}
+
+.batches__code {
+  color: var(--label2);
+  font-variant-numeric: tabular-nums;
+}
+
+.batches__stage {
+  margin-inline-start: auto;
+  color: var(--label2);
+  font-size: var(--t-footnote-size);
 }

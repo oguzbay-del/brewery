@@ -133,14 +133,13 @@ struct PhoneQuickBatchView: View {
                             .fixedSize(horizontal: false, vertical: true)
                             .frame(maxWidth: .infinity, alignment: .center)
                     }
-                    .buttonStyle(.borderedProminent)
-                    .controlSize(.large)
+                    .buttonStyle(.gristoraPrimary)
                     .disabled(!canStart)
                     .accessibilityIdentifier("\(rootID).start")
 
                     if submission.isSubmitting {
-                        HStack(spacing: 8) {
-                            ProgressView()
+                        HStack(spacing: DemlemeMetric.space2) {
+                            ProgressView(UiText.text("daily.loading"))
                             Text(presentation.submittingMessage)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
@@ -149,7 +148,7 @@ struct PhoneQuickBatchView: View {
 
                     if submission.hasFailed {
                         Text(presentation.errorMessage)
-                            .foregroundStyle(.red)
+                            .foregroundStyle(DemlemeColor.red)
                             .fixedSize(horizontal: false, vertical: true)
                             .accessibilityIdentifier("\(rootID).error")
                     }

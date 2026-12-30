@@ -214,6 +214,17 @@ struct SupportStoreTests {
         }
     }
 
+    @Test func createKeepsTheFeedbackKindAndOnlyFeedbackShowsIt() async throws {
+        var draft = SupportTestData.draft
+        draft.kind = "bug"
+        let created = try await FixtureSupportService(requests: []).createRequest(draft)
+        let text = SupportScreenText.app(locale: .tr)
+
+        #expect(created.request.kind == "bug")
+        #expect(text.subject(kind: "bug", topic: "recipes") == "Hata · Tarif")
+        #expect(text.subject(kind: "question", topic: "recipes") == "Tarif")
+    }
+
     @Test func createRejectsInvalidDraftWithoutCallingTheAPI() async {
         let service = StubSupportService()
         let store = SupportStore(service: service)

@@ -96,7 +96,7 @@ struct ContentView: View {
                 .id(ObjectIdentifier(signInStore))
             } else if needsSignIn {
                 // The first task makes the sign-in store. Show no screen of a user until then.
-                ProgressView()
+                ProgressView(UiText.text("daily.loading"))
             } else if showsEquipmentStep, let live {
                 PhoneFirstLaunchEquipmentStep(
                     service: LivePhoneDeliveryService(api: live.api, workspace: live.workspace),
@@ -216,38 +216,14 @@ struct ContentView: View {
         } else {
             NavigationStack {
                 screen(for: tab)
-                    .navigationTitle(UiText.text(tab.titleKey))
-            }
-        }
-    }
-
-    /// Home: the app name and the scan screen. Scanning reads data only, so a read-only
-    /// module needs no banner here; the screen is hidden only when the module is off.
-    private var home: some View {
-        VStack(spacing: 0) {
-            Text(UiText.text("shell.app_name"))
-                .font(.largeTitle.bold())
-                .foregroundStyle(DemlemeColor.label)
-                .accessibilityIdentifier("app.title")
-            if store.access(for: "production") != .off {
-                ScanView(store: scanStore, batch: batchStore, modules: store)
-            }
-        }
-        .toolbar {
-            if !isPad, !fieldView, let live {
-                ToolbarItem(placement: .topBarTrailing) {
-                    NavigationLink {
-                        PhoneMoreView(live: live)
-                    } label: {
-                        Label(PhoneMoreText.text("title"), systemImage: "square.grid.2x2")
-                    }
-                    .accessibilityIdentifier("shell.phone_more")
-                }
-                if store.access(for: AppTab.batches.moduleID) != .off {
-                    ToolbarItem(placement: .topBarLeading) {
-                        PhoneQuickBatchLink(live: live)
-                    }
-                }
+                    .navigationTitle(
+                        UpliftTypography.showsNavigationTitle(for: tab)
+                            ? UiText.text(tab.titleKey)
+                            : ""
+                    )
+                    .navigationBarTitleDisplayMode(
+                        UpliftTypography.showsNavigationTitle(for: tab) ? .automatic : .inline
+                    )
             }
         }
     }
@@ -321,6 +297,60 @@ extension ContentView {
             ModulesSplitView(store: store, selection: $selectedModule)
                 .foregroundStyle(DemlemeColor.label)
         }
+    }
+
+    /// Home: the app wordmark and the scan screen. The tab navigation title is hidden so
+    /// "Ana sayfa" / "Home" does not compete with GRISTORA. Scanning reads data only, so a
+    /// read-only module needs no banner here; the screen is hidden only when the module is off.
+    fileprivate var home: some View {
+        VStack(spacing: 0) {
+            if UpliftTypography.homeShowsWordmark {
+                Text(UiText.text("shell.app_name"))
+                    .font(.largeTitle.bold())
+                    .multilineTextAlignment(.center)
+                    .upliftTitleWrap()
+                    .frame(maxWidth: .infinity)
+                    .padding(.horizontal, DemlemeMetric.space4)
+                    .padding(.top, DemlemeMetric.space4)
+                    .foregroundStyle(DemlemeColor.label)
+                    .accessibilityIdentifier(UpliftTypography.homeWordmarkAccessibilityID)
+                    .accessibilityAddTraits(.isHeader)
+            }
+            if store.access(for: "production") != .off {
+                ScanView(store: scanStore, batch: batchStore, modules: store)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                Spacer(minLength: 0)
+            }
+        }
+        .toolbar {
+            if !isPad, !fieldView, let live {
+                ToolbarItem(placement: .topBarTrailing) {
+                    NavigationLink {
+                        PhoneMoreView(live: live)
+                    } label: {
+                        Label(PhoneMoreText.text("title"), systemImage: "square.grid.2x2")
+                            .labelStyle(.titleAndIcon)
+                    }
+                    .frame(minWidth: UpliftLabels.minTap, minHeight: UpliftLabels.minTap)
+                    .accessibilityLabel(PhoneMoreText.text("title"))
+                    .accessibilityHint(Self.moreHint)
+                    .accessibilityIdentifier("shell.phone_more")
+                }
+                if store.access(for: AppTab.batches.moduleID) != .off {
+                    ToolbarItem(placement: .topBarLeading) {
+                        PhoneQuickBatchLink(live: live)
+                    }
+                }
+            }
+        }
+    }
+
+    /// Catalog has no hint key. TR/EN fallback stays in this view (#2187).
+    fileprivate static var moreHint: String {
+        KatalogLocale.device == .tr
+            ? "Diğer iPhone ekranlarını açar."
+            : "Opens the other iPhone screens."
     }
 }
 

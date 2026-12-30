@@ -118,7 +118,6 @@ export function PublishPanel({
           <Button
             variant="primary"
             type="button"
-            className="e02__primary"
             isDisabled={disabled}
             onClick={() => run('review')}
           >
@@ -127,9 +126,9 @@ export function PublishPanel({
         )}
         {steps.includes('publish') && (
           <Button
-            variant="primary"
+            // One primary action: the review step when the user has both.
+            variant={steps.includes('review') ? 'secondary' : 'primary'}
             type="button"
-            className={mode === 'business' ? undefined : 'e02__primary'}
             isDisabled={disabled}
             onClick={() => run('publish')}
           >

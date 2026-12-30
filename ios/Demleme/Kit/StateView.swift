@@ -17,11 +17,21 @@ struct StateView: View {
     var body: some View {
         Group {
             if kind == .loading {
-                ProgressView(title)
-                    .controlSize(.large)
+                ProgressView {
+                    Text(title)
+                        .foregroundStyle(DemlemeColor.label2)
+                }
+                .controlSize(.large)
+                .accessibilityLabel(title)
             } else {
                 ContentUnavailableView {
-                    Label(title, systemImage: systemImage)
+                    Label {
+                        Text(title)
+                            .foregroundStyle(DemlemeColor.label)
+                    } icon: {
+                        Image(systemName: systemImage)
+                            .foregroundStyle(DemlemeColor.label2)
+                    }
                 } description: {
                     if let message {
                         // The system description grey is below 4.5:1 on `bg`.

@@ -107,8 +107,10 @@ private struct WireBoard: Decodable {
                     id: batch.rowID,
                     vessel: batch.vessel?.name ?? "",
                     batch: batch.name,
-                    stage: DeliveryText(key: "production_board.batch_stage_\(column.stage)", fallback: column.stage)
-                        .localized(),
+                    stage: DeliveryText(
+                        key: "production_board.batch_stage_\(column.stage)",
+                        fallback: UiText.text("production_board.unknown_status")
+                    ).localized(),
                     values: [
                         DeliveryLabelValue(
                             id: "day",

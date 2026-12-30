@@ -151,12 +151,13 @@ describe('E63Route', () => {
     fireEvent.change(screen.getByRole('textbox', { name: text.message }), {
       target: { value: 'Brew day sync' },
     });
+    fireEvent.click(screen.getByRole('radio', { name: text.kinds.bug }));
     fireEvent.click(screen.getByRole('switch', { name: new RegExp(text.access) }));
     fireEvent.click(screen.getByRole('button', { name: text.send }));
     await waitFor(() =>
       expect(api.createSupportRequest).toHaveBeenCalledWith(
         'w',
-        { topic: 'other', title: 'Brew day sync', body: 'Brew day sync' },
+        { kind: 'bug', topic: 'other', title: 'Brew day sync', body: 'Brew day sync' },
         'key-1',
       ),
     );

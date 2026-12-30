@@ -82,6 +82,10 @@ describe('PublishPanel', () => {
       permissions: ['recipe.edit', 'recipe.approve'],
     });
 
+    // One primary action on the tab: the review step comes first.
+    const primary = document.querySelectorAll('[data-variant="primary"]');
+    expect(primary).toHaveLength(1);
+    expect(primary[0]).toHaveTextContent(text.submitReview);
     fireEvent.click(screen.getByRole('button', { name: text.approveAndPublish }));
 
     await vi.waitFor(() => expect(onDone).toHaveBeenCalledWith('approved'));

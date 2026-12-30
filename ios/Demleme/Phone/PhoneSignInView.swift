@@ -123,7 +123,7 @@ struct PhoneSignInView: View {
         systemImage: String? = nil
     ) -> some View {
         if coordinator.pendingActionID == actionID {
-            ProgressView()
+            ProgressView(UiText.text("daily.loading"))
                 .frame(maxWidth: .infinity)
         } else if let systemImage {
             Label(title, systemImage: systemImage)

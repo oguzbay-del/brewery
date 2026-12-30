@@ -1,4 +1,5 @@
 import { createRoot } from 'react-dom/client';
+import { formatGravity, formatNumber, withUnit } from '../../i18n/numbers';
 import ProductionBoard, { type ProductionBoardLabels } from './ProductionBoard';
 import '../../styles/tokens.css';
 import '../../styles/global.css';
@@ -25,6 +26,11 @@ const labels: ProductionBoardLabels =
         cleaningStatus: 'Kayıtlı yıkama durumu:',
         unknownStatus: 'Bilinmeyen',
         dataStale: (time) => `Veri eski · ${time}`,
+        gravity: (sg) => `SG ${formatGravity(sg, 'tr')}`,
+        temperature: (celsius) => withUnit(formatNumber(celsius, undefined, 'tr'), '°C'),
+        day: (day) => `${day}. gün`,
+        due: (time) => `Zamanı ${time}`,
+        emptyTank: 'Boş',
         batchStages: {
           fermenting: 'Fermantasyon',
           conditioning: 'Dinlendirme',
@@ -49,6 +55,11 @@ const labels: ProductionBoardLabels =
         cleaningStatus: 'Recorded cleaning status:',
         unknownStatus: 'Unknown',
         dataStale: (time) => `Data is old · ${time}`,
+        gravity: (sg) => `SG ${formatGravity(sg, 'en')}`,
+        temperature: (celsius) => withUnit(formatNumber(celsius, undefined, 'en'), '°C'),
+        day: (day) => `Day ${day}`,
+        due: (time) => `Due ${time}`,
+        emptyTank: 'Empty',
         batchStages: {
           fermenting: 'Fermenting',
           conditioning: 'Conditioning',

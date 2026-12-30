@@ -9,6 +9,7 @@ struct NewSupportRequestView: View {
     var onCreated: () -> Void = {}
 
     @Environment(\.dismiss) private var dismiss
+    @State private var kind = "question"
     @State private var topic = "recipes"
     @State private var title = ""
     @State private var messageBody = ""
@@ -19,6 +20,7 @@ struct NewSupportRequestView: View {
 
     private var draft: NewSupportRequest {
         NewSupportRequest(
+            kind: kind,
             topic: topic,
             title: title,
             body: messageBody,
@@ -30,6 +32,14 @@ struct NewSupportRequestView: View {
     var body: some View {
         NavigationStack {
             Form {
+                Picker(text.kindLabel, selection: $kind) {
+                    ForEach(["question", "bug", "improvement", "request"], id: \.self) { value in
+                        Text(text.kind(value)).tag(value)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .accessibilityLabel(text.kindLabel)
+                .accessibilityIdentifier("support.create.kind")
                 Picker(text.topicLabel, selection: $topic) {
                     ForEach(["account", "subscription", "recipes", "device", "other"], id: \.self) { value in
                         Text(text.topic(value)).tag(value)

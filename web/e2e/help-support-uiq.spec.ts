@@ -7,6 +7,7 @@ const at = '2026-12-01T08:00:00Z';
 const request = {
   id: 'req-1',
   public_number: 1042,
+  kind: 'question',
   topic: 'subscription',
   title: 'The yearly subscription shows the wrong renewal date in the workspace settings',
   status: 'answered',
@@ -39,14 +40,14 @@ const answers = {
 const copy = {
   en: {
     newRequest: 'New request',
-    draft: 'New support request',
+    draft: 'Feedback',
     reply: 'Send reply',
     search: 'Search help',
     article: 'How IBU is calculated',
   },
   tr: {
     newRequest: 'Yeni talep',
-    draft: 'Yeni destek talebi',
+    draft: 'Geri bildirim',
     reply: 'Yanıtı gönder',
     search: 'Yardımda ara',
     article: 'IBU nasıl hesaplanıyor',

@@ -99,6 +99,28 @@ describe('CalendarScreen', () => {
     expect(await screen.findByText('House IPA')).toBeInTheDocument();
     expect(screen.getByText('B-0001')).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Nov 28, 2026' })).toBeInTheDocument();
+    expect(screen.queryByText('2026-11-28')).not.toBeInTheDocument();
+  });
+
+  it('shows a Turkish calendar day and not the ISO date', async () => {
+    locale.value = 'tr';
+    api.listCalendar.mockResolvedValue({
+      items: [
+        {
+          batch_id: 'batch-tr',
+          code: 'B-TR',
+          name: 'Ev IPA',
+          planned_date: '2026-11-28',
+          stage: 'fermenting',
+          steps: [],
+        },
+      ],
+    });
+    render(<CalendarScreen workspaceId="ws-1" />);
+    expect(await screen.findByText('Ev IPA')).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: '28 Kas 2026' })).toBeInTheDocument();
+    expect(screen.queryByText('2026-11-28')).not.toBeInTheDocument();
+    expect(screen.queryByText('fermenting')).not.toBeInTheDocument();
   });
 
   it('displays the server calendar date without a timezone conversion', async () => {

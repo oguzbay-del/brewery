@@ -288,7 +288,7 @@ it('shows the planned step names in Turkish', () => {
       />,
     );
     expect(screen.getByRole('rowheader', { name: 'Ekipmanı hazırla' })).toBeInTheDocument();
-    expect(screen.getByRole('rowheader', { name: 'Mash adımı 1: 67 °C' })).toBeInTheDocument();
+    expect(screen.getByRole('rowheader', { name: 'Mash adımı 1: 67\u00a0°C' })).toBeInTheDocument();
   } finally {
     window.localStorage.removeItem('demleme.locale');
   }

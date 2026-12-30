@@ -15,8 +15,9 @@ extension SupportScreenText {
                 ? "Sorun sürüyorsa destek talebi aç."
                 : "If this does not solve the problem, open a support request.",
             requestsTitle: tr ? "Taleplerim" : "My requests",
-            newRequestTitle: tr ? "Yeni talep" : "New request",
+            newRequestTitle: tr ? "Geri bildirim" : "Feedback",
             newRequestButton: tr ? "Talep aç" : "New request",
+            kindLabel: tr ? "Tür" : "Type",
             topicLabel: tr ? "Konu" : "Topic",
             titleLabel: tr ? "Başlık" : "Title",
             titlePlaceholder: tr ? "Talep başlığı" : "Request title",
@@ -44,10 +45,23 @@ extension SupportScreenText {
                 : "This request is closed and takes no new message. If the problem continues, open a new request.",
             customerAuthor: tr ? "Sen" : "You",
             supportAuthor: tr ? "Destek" : "Support",
+            kind: { Self.kindName($0, turkish: tr) },
             topic: { Self.topicName($0, turkish: tr) },
             status: { Self.statusName($0, turkish: tr) },
             failure: { Self.failureText($0, turkish: tr) }
         )
+    }
+
+    /// The line under a request. A plain question needs no mark, so only feedback shows its kind.
+    func subject(kind value: String, topic name: String) -> String {
+        value == "question" ? topic(name) : "\(kind(value)) · \(topic(name))"
+    }
+
+    private static func kindName(_ value: String, turkish tr: Bool) -> String {
+        let values = tr
+            ? ["question": "Soru", "bug": "Hata", "improvement": "İyileştirme", "request": "İstek"]
+            : ["question": "Question", "bug": "Bug", "improvement": "Improvement", "request": "Request"]
+        return values[value] ?? value
     }
 
     private static func topicName(_ value: String, turkish tr: Bool) -> String {

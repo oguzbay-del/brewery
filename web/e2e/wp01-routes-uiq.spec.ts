@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
-import { collectGeometryFindings } from './visual/geometry';
+import { collectGeometryFindings } from './screen-geometry';
 
 const routes = [
   '#/recipes/v-1/boil',

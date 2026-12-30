@@ -1,0 +1,14 @@
+.home-summary {
+  container-type: inline-size;
+  min-inline-size: 0;
+}
+
+.home-summary__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 11rem), 1fr));
+  gap: var(--space-3);
+}
+
+.home-summary__grid > * {
+  align-content: start;
+}

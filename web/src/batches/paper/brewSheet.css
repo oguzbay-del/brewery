@@ -38,6 +38,16 @@
   min-inline-size: 0;
 }
 
+/* The kit table has the card colour of the theme. On paper it keeps the paper colours. */
+.brew-sheet__paper table {
+  background: Canvas;
+}
+
+.brew-sheet__paper th,
+.brew-sheet__paper td {
+  color: inherit;
+}
+
 .brew-sheet__paper h1,
 .brew-sheet__paper p,
 .brew-sheet__paper dd,

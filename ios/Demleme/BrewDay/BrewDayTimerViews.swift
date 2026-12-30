@@ -5,6 +5,9 @@ struct BrewDayTimerPanel: View {
     let store: BrewDayStore
     let large: Bool
 
+    @ScaledMetric(relativeTo: .largeTitle) private var compactRing: CGFloat = 180
+    @ScaledMetric(relativeTo: .largeTitle) private var largeRing: CGFloat = 240
+
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { context in
             VStack(alignment: .leading, spacing: DemlemeMetric.space3) {
@@ -19,7 +22,7 @@ struct BrewDayTimerPanel: View {
         }
     }
 
-    private var ringSize: CGFloat { large ? 240 : 180 }
+    private var ringSize: CGFloat { large ? largeRing : compactRing }
 
     private func ring(_ reading: BrewDayClock) -> some View {
         ZStack {
@@ -31,17 +34,21 @@ struct BrewDayTimerPanel: View {
                 .rotationEffect(.degrees(-90))
             VStack(spacing: DemlemeMetric.space1) {
                 Text(BrewDayTimerMath.format(reading.remaining))
-                    .font(.system(size: large ? 56 : 44, weight: .bold, design: .rounded).monospacedDigit())
+                    .font(.system(.largeTitle, design: .rounded, weight: .semibold))
+                    .monospacedDigit()
                     .foregroundStyle(reading.isOver ? DemlemeColor.red : DemlemeColor.label)
                     .minimumScaleFactor(0.5)
-                    .lineLimit(1)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
                 Text(reading.isPaused ? BrewDayText.paused : BrewDayText.ofTotal(reading.total))
                     .font(.footnote)
                     .foregroundStyle(DemlemeColor.label2)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             .padding(DemlemeMetric.space4)
         }
-        .frame(width: ringSize, height: ringSize)
+        .frame(minWidth: ringSize, minHeight: ringSize)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(BrewDayTimerMath.format(reading.remaining)) \(BrewDayText.remaining)")
         .accessibilityValue(reading.isPaused ? BrewDayText.paused : "")

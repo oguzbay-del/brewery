@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Heading } from '../Elements/Elements';
 import './Callout.css';
 
 export type CalloutTone = 'info' | 'success' | 'warning' | 'error';
@@ -8,6 +9,11 @@ export interface CalloutProps {
   title: string;
   children?: ReactNode;
   action?: ReactNode;
+  /** Renders the title as a heading of this level, with the id `titleId`. */
+  headingLevel?: 2 | 3;
+  titleId?: string;
+  /** `alert` for a message that must interrupt, such as a refused write. */
+  role?: 'status' | 'alert';
 }
 
 function ToneIcon({ tone }: { tone: CalloutTone }) {
@@ -44,13 +50,31 @@ function ToneIcon({ tone }: { tone: CalloutTone }) {
   );
 }
 
-export function Callout({ tone, title, children, action }: CalloutProps) {
+export function Callout({
+  tone,
+  title,
+  children,
+  action,
+  headingLevel,
+  titleId,
+  role = 'status',
+}: CalloutProps) {
   return (
     <div className="kit-callout" data-tone={tone}>
-      <div className="kit-callout-message" role="status" aria-live="polite">
+      <div
+        className="kit-callout-message"
+        role={role}
+        aria-live={role === 'alert' ? 'assertive' : 'polite'}
+      >
         <ToneIcon tone={tone} />
         <div className="kit-callout-text">
-          <strong>{title}</strong>
+          {headingLevel ? (
+            <Heading level={headingLevel} id={titleId} className="kit-callout-title">
+              {title}
+            </Heading>
+          ) : (
+            <strong id={titleId}>{title}</strong>
+          )}
           {children && <div>{children}</div>}
         </div>
       </div>

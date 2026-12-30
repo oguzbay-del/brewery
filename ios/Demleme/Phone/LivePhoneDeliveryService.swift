@@ -63,14 +63,13 @@ struct LivePhoneDeliveryService: PhoneDeliveryService {
 extension LivePhoneDeliveryService {
     private func loadFermentationProfiles() async throws -> [PhoneDeliveryRow] {
         let workspaceID = try await requiredWorkspaceID()
-        let capture = APIResponseCapture()
-        let output = try await APIClient.capturing(capture) {
-            try await api.client.fermentation_profiles_list(
+        let data = try await APIClient.captureData(orThrow: PhoneDeliveryServiceError.unreadableResponse) {
+            let output = try await api.client.fermentation_profiles_list(
                 .init(path: .init(workspace_id: workspaceID), query: .init())
             )
+            guard case .ok = output else { throw APIError.unexpected(status: 0) }
         }
-        guard case .ok = output else { throw APIError.unexpected(status: 0) }
-        let page: PhonePage<PhoneFermentationProfileDTO> = try decode(capture)
+        let page: PhonePage<PhoneFermentationProfileDTO> = try decode(data)
         return page.items.map {
             PhoneDeliveryRow(
                 id: $0.id,
@@ -83,14 +82,13 @@ extension LivePhoneDeliveryService {
 
     private func loadDevices() async throws -> [PhoneDeliveryRow] {
         let workspaceID = try await requiredWorkspaceID()
-        let capture = APIResponseCapture()
-        let output = try await APIClient.capturing(capture) {
-            try await api.client.device_list(
+        let data = try await APIClient.captureData(orThrow: PhoneDeliveryServiceError.unreadableResponse) {
+            let output = try await api.client.device_list(
                 .init(path: .init(workspace_id: workspaceID), query: .init())
             )
+            guard case .ok = output else { throw APIError.unexpected(status: 0) }
         }
-        guard case .ok = output else { throw APIError.unexpected(status: 0) }
-        let page: PhonePage<PhoneDeviceDTO> = try decode(capture)
+        let page: PhonePage<PhoneDeviceDTO> = try decode(data)
         return page.items.map {
             PhoneDeliveryRow(
                 id: $0.id,
@@ -103,14 +101,13 @@ extension LivePhoneDeliveryService {
 
     private func loadStockLots() async throws -> [PhoneDeliveryRow] {
         let workspaceID = try await requiredWorkspaceID()
-        let capture = APIResponseCapture()
-        let output = try await APIClient.capturing(capture) {
-            try await api.client.stock_lot_list(
+        let data = try await APIClient.captureData(orThrow: PhoneDeliveryServiceError.unreadableResponse) {
+            let output = try await api.client.stock_lot_list(
                 .init(path: .init(workspace_id: workspaceID), query: .init())
             )
+            guard case .ok = output else { throw APIError.unexpected(status: 0) }
         }
-        guard case .ok = output else { throw APIError.unexpected(status: 0) }
-        let page: PhonePage<PhoneStockLotDTO> = try decode(capture)
+        let page: PhonePage<PhoneStockLotDTO> = try decode(data)
         return page.items.map {
             PhoneDeliveryRow(
                 id: $0.id,
@@ -126,17 +123,16 @@ extension LivePhoneDeliveryService {
             throw PhoneDeliveryServiceError.missingCalendarRange
         }
         let workspaceID = try await requiredWorkspaceID()
-        let capture = APIResponseCapture()
-        let output = try await APIClient.capturing(capture) {
-            try await api.client.calendar_list(
+        let data = try await APIClient.captureData(orThrow: PhoneDeliveryServiceError.unreadableResponse) {
+            let output = try await api.client.calendar_list(
                 .init(
                     path: .init(workspace_id: workspaceID),
                     query: .init(from: request.from, to: request.to)
                 )
             )
+            guard case .ok = output else { throw APIError.unexpected(status: 0) }
         }
-        guard case .ok = output else { throw APIError.unexpected(status: 0) }
-        let page: PhonePage<PhoneCalendarDTO> = try decode(capture)
+        let page: PhonePage<PhoneCalendarDTO> = try decode(data)
         return page.items.map {
             PhoneDeliveryRow(
                 id: $0.batchId,
@@ -151,17 +147,16 @@ extension LivePhoneDeliveryService {
         _ request: PhoneDeliveryRequest
     ) async throws -> [PhoneDeliveryRow] {
         let workspaceID = try await requiredWorkspaceID()
-        let capture = APIResponseCapture()
-        let output = try await APIClient.capturing(capture) {
-            try await api.client.recipe_list(
+        let data = try await APIClient.captureData(orThrow: PhoneDeliveryServiceError.unreadableResponse) {
+            let output = try await api.client.recipe_list(
                 .init(
                     path: .init(workspace_id: workspaceID),
                     query: .init(kind: request.kind)
                 )
             )
+            guard case .ok = output else { throw APIError.unexpected(status: 0) }
         }
-        guard case .ok = output else { throw APIError.unexpected(status: 0) }
-        let page: PhonePage<PhoneRecipeDTO> = try decode(capture)
+        let page: PhonePage<PhoneRecipeDTO> = try decode(data)
         return page.items.compactMap {
             guard ["mead", "cider", "seltzer"].contains($0.kind ?? "") else { return nil }
             return PhoneDeliveryRow(
@@ -175,14 +170,13 @@ extension LivePhoneDeliveryService {
 
     private func loadSubscription() async throws -> [PhoneDeliveryRow] {
         let workspaceID = try await requiredWorkspaceID()
-        let capture = APIResponseCapture()
-        let output = try await APIClient.capturing(capture) {
-            try await api.client.subscription_get(
+        let data = try await APIClient.captureData(orThrow: PhoneDeliveryServiceError.unreadableResponse) {
+            let output = try await api.client.subscription_get(
                 .init(path: .init(ws: workspaceID))
             )
+            guard case .ok = output else { throw APIError.unexpected(status: 0) }
         }
-        guard case .ok = output else { throw APIError.unexpected(status: 0) }
-        let dto: PhoneSubscriptionDTO = try decode(capture)
+        let dto: PhoneSubscriptionDTO = try decode(data)
         var rows = [
             PhoneDeliveryRow(
                 id: "access",
@@ -204,17 +198,16 @@ extension LivePhoneDeliveryService {
 
     private func loadSearch(_ request: PhoneDeliveryRequest) async throws -> [PhoneDeliveryRow] {
         let workspaceID = try await requiredWorkspaceID()
-        let capture = APIResponseCapture()
-        let output = try await APIClient.capturing(capture) {
-            try await api.client.search(
+        let data = try await APIClient.captureData(orThrow: PhoneDeliveryServiceError.unreadableResponse) {
+            let output = try await api.client.search(
                 .init(
                     path: .init(workspace_id: workspaceID),
                     query: .init(q: request.query)
                 )
             )
+            guard case .ok = output else { throw APIError.unexpected(status: 0) }
         }
-        guard case .ok = output else { throw APIError.unexpected(status: 0) }
-        let results: PhoneSearchDTO = try decode(capture)
+        let results: PhoneSearchDTO = try decode(data)
         return results.items.map {
             PhoneDeliveryRow(
                 id: "\($0.type):\($0.id)",
@@ -322,10 +315,7 @@ extension LivePhoneDeliveryService {
         return id
     }
 
-    private func decode<Value: Decodable>(_ capture: APIResponseCapture) throws -> Value {
-        guard let data = capture.data else {
-            throw PhoneDeliveryServiceError.unreadableResponse
-        }
+    private func decode<Value: Decodable>(_ data: Data) throws -> Value {
         let decoder = JSONDecoder()
         decoder.keyDecodingStrategy = .convertFromSnakeCase
         do {

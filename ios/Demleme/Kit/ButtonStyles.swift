@@ -5,6 +5,7 @@ private struct GristoraButtonBody: View {
     let configuration: ButtonStyleConfiguration
     let fill: Color
     let ink: Color
+    var border: Color?
 
     @Environment(\.isEnabled) private var isEnabled
     @ScaledMetric(relativeTo: .body) private var minHeight = DemlemeMetric.controlHeight
@@ -23,6 +24,12 @@ private struct GristoraButtonBody: View {
                 isEnabled ? fill : DemlemeColor.fill,
                 in: RoundedRectangle(cornerRadius: DemlemeMetric.radiusMd, style: .continuous)
             )
+            .overlay {
+                if let border, isEnabled {
+                    RoundedRectangle(cornerRadius: DemlemeMetric.radiusMd, style: .continuous)
+                        .strokeBorder(border)
+                }
+            }
             .opacity(configuration.isPressed ? 0.7 : 1)
             .contentShape(RoundedRectangle(cornerRadius: DemlemeMetric.radiusMd, style: .continuous))
     }
@@ -45,7 +52,26 @@ struct GristoraSecondaryButtonStyle: ButtonStyle {
 /// An action that deletes or cannot be undone. The caller must ask for confirmation.
 struct GristoraDestructiveButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
-        GristoraButtonBody(configuration: configuration, fill: DemlemeColor.fill, ink: DemlemeColor.red)
+        // `red` on `fill` is below 4.5:1 in the dark theme. `fill2` equals `card` there, so a border keeps the shape.
+        GristoraButtonBody(
+            configuration: configuration,
+            fill: DemlemeColor.fill2,
+            ink: DemlemeColor.red,
+            border: DemlemeColor.red
+        )
+    }
+}
+
+/// The primary style for the one main action of a screen, the secondary style for the others.
+struct MainActionStyle: ViewModifier {
+    let isMain: Bool
+
+    func body(content: Content) -> some View {
+        if isMain {
+            content.buttonStyle(.gristoraPrimary)
+        } else {
+            content.buttonStyle(.gristoraSecondary)
+        }
     }
 }
 
@@ -68,6 +94,6 @@ extension ButtonStyle where Self == GristoraDestructiveButtonStyle {
         Button("Destructive") {}.buttonStyle(.gristoraDestructive)
         Button("Disabled") {}.buttonStyle(.gristoraPrimary).disabled(true)
     }
-    .padding()
+    .padding(DemlemeMetric.space4)
     .background(DemlemeColor.bg)
 }

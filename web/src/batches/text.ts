@@ -505,6 +505,29 @@ export function stageActionText(): StageActionText {
   return resolveLocale() === 'tr' ? stageActionTr : stageActionEn;
 }
 
+/** Sort control of the batch list (E11). */
+export interface BatchSortText {
+  label: string;
+  newest: string;
+  oldest: string;
+}
+
+const batchSortEn: BatchSortText = {
+  label: 'Sort',
+  newest: 'Newest first',
+  oldest: 'Oldest first',
+};
+
+const batchSortTr: BatchSortText = {
+  label: 'Sıralama',
+  newest: 'Önce en yeni',
+  oldest: 'Önce en eski',
+};
+
+export function batchSortText(): BatchSortText {
+  return resolveLocale() === 'tr' ? batchSortTr : batchSortEn;
+}
+
 /** "Move to fermentation" sheet at the yeast step (E04). */
 export interface HandoffText {
   open: string;

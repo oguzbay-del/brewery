@@ -202,6 +202,25 @@ fn apple_token_url() -> String {
         .unwrap_or_else(|| "http://127.0.0.1:8092/auth/token".to_owned())
 }
 
+/// Generates the Apple signing key, its PEM text, the provider token key and the token URL of the
+/// two authorization-code tests.
+fn apple_test_keys() -> (String, String, String) {
+    use ring::{
+        rand::SystemRandom,
+        signature::{self, EcdsaKeyPair},
+    };
+
+    let rng = SystemRandom::new();
+    let pkcs8 =
+        EcdsaKeyPair::generate_pkcs8(&signature::ECDSA_P256_SHA256_FIXED_SIGNING, &rng).unwrap();
+    let private_key = format!(
+        "-----BEGIN PRIVATE KEY-----\n{}\n-----END PRIVATE KEY-----",
+        STANDARD.encode(pkcs8.as_ref())
+    );
+    let token_key = STANDARD.encode([42_u8; 32]);
+    (private_key, token_key, apple_token_url())
+}
+
 fn apple_admin_url(path: &str) -> url::Url {
     url::Url::parse(&apple_token_url())
         .unwrap()
@@ -267,20 +286,7 @@ async fn assert_apple_mapping_hit(id: Uuid) {
 
 #[sqlx::test(migrations = "../../migrations")]
 async fn apple_authorization_code_is_exchanged_and_refresh_token_is_encrypted(pool: PgPool) {
-    use ring::{
-        rand::SystemRandom,
-        signature::{self, EcdsaKeyPair},
-    };
-
-    let rng = SystemRandom::new();
-    let pkcs8 =
-        EcdsaKeyPair::generate_pkcs8(&signature::ECDSA_P256_SHA256_FIXED_SIGNING, &rng).unwrap();
-    let private_key = format!(
-        "-----BEGIN PRIVATE KEY-----\n{}\n-----END PRIVATE KEY-----",
-        STANDARD.encode(pkcs8.as_ref())
-    );
-    let token_key = STANDARD.encode([42_u8; 32]);
-    let token_url = apple_token_url();
+    let (private_key, token_key, token_url) = apple_test_keys();
     let extra = [
         ("APPLE_TEAM_ID", "TEAM123"),
         ("APPLE_KEY_ID", "KEY456"),
@@ -321,20 +327,7 @@ async fn apple_authorization_code_is_exchanged_and_refresh_token_is_encrypted(po
 
 #[sqlx::test(migrations = "../../migrations")]
 async fn apple_authorization_code_rejects_mismatched_response_identity(pool: PgPool) {
-    use ring::{
-        rand::SystemRandom,
-        signature::{self, EcdsaKeyPair},
-    };
-
-    let rng = SystemRandom::new();
-    let pkcs8 =
-        EcdsaKeyPair::generate_pkcs8(&signature::ECDSA_P256_SHA256_FIXED_SIGNING, &rng).unwrap();
-    let private_key = format!(
-        "-----BEGIN PRIVATE KEY-----\n{}\n-----END PRIVATE KEY-----",
-        STANDARD.encode(pkcs8.as_ref())
-    );
-    let token_key = STANDARD.encode([42_u8; 32]);
-    let token_url = apple_token_url();
+    let (private_key, token_key, token_url) = apple_test_keys();
     let client_ids = format!("{APPLE_AUD},other.apple.client");
     let extra = [
         ("APPLE_CLIENT_IDS", client_ids.as_str()),

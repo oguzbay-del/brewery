@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { withUnit } from '../i18n/numbers';
 import { ApiError } from '../api/errors';
 import { resolveLocale } from '../i18n/catalog';
 import { Button, Callout, TextField } from '../kit';
@@ -187,7 +188,7 @@ function ActualRow({ workspaceId, batchId, line, actual, closed, text, onSaved }
 
   const deviation = [
     typeof deviationKg === 'number'
-      ? `${formatter(4, true).format(deviationKg)} ${line.unit}`
+      ? withUnit(formatter(4, true).format(deviationKg), line.unit)
       : null,
     typeof deviationPct === 'number' ? `${formatter(1, true).format(deviationPct)}%` : null,
   ]
@@ -200,7 +201,7 @@ function ActualRow({ workspaceId, batchId, line, actual, closed, text, onSaved }
         {line.name}
       </HeaderCell>
       <TableCell role="cell" data-label={text.planned}>
-        {planned === null ? '–' : `${formatter(4).format(planned)} ${line.unit}`}
+        {planned === null ? '–' : withUnit(formatter(4).format(planned), line.unit)}
       </TableCell>
       <TableCell role="cell" className="actuals__entry">
         <Form
@@ -299,7 +300,7 @@ function StockDeduction({
   return (
     <div className="actuals__deduction">
       <p className="actuals__hint">{text.deductHint}</p>
-      <Button isDisabled={state.kind === 'busy'} onPress={() => void deduct()}>
+      <Button variant="secondary" isDisabled={state.kind === 'busy'} onPress={() => void deduct()}>
         {text.deduct}
       </Button>
       {state.kind === 'busy' && <p role="status">{text.deducting}</p>}
@@ -311,8 +312,11 @@ function StockDeduction({
               <List>
                 {state.result.warnings.map((warning) => (
                   <ListItem key={`${warning.ingredient_id}-${warning.lot_id ?? ''}`}>
-                    {warning.ingredient_name}: {amount.format(warning.quantity)}{' '}
-                    {lineOf(warning.ingredient_id)?.stockUnit}
+                    {warning.ingredient_name}:{' '}
+                    {withUnit(
+                      amount.format(warning.quantity),
+                      lineOf(warning.ingredient_id)?.stockUnit,
+                    )}
                   </ListItem>
                 ))}
               </List>
@@ -328,7 +332,10 @@ function StockDeduction({
                 return (
                   <ListItem key={movement.id}>
                     {lot ? `${lot.ingredient_name} (${lot.lot_code})` : text.unknownIngredient}:{' '}
-                    {amount.format(movement.quantity)} {lot ? stockUnit(lot.unit) : ''}
+                    {withUnit(
+                      amount.format(movement.quantity),
+                      lot ? stockUnit(lot.unit) : undefined,
+                    )}
                   </ListItem>
                 );
               })}
@@ -342,8 +349,9 @@ function StockDeduction({
                   const line = lineOf(skipped.ingredient_id);
                   return (
                     <ListItem key={index}>
-                      {line?.name ?? text.unknownIngredient}: {amount.format(skipped.amount)}{' '}
-                      {line?.stockUnit} – {text.reasons[skipped.reason] ?? skipped.reason}
+                      {line?.name ?? text.unknownIngredient}:{' '}
+                      {withUnit(amount.format(skipped.amount), line?.stockUnit)} –{' '}
+                      {text.reasons[skipped.reason] ?? skipped.reason}
                     </ListItem>
                   );
                 })}

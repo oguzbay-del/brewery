@@ -41,21 +41,25 @@ struct IPadE15FollowUpView: View {
         }
     }
 
+    /// The next stage is the main action of the batch screen while the batch has one.
+    private var hasNextStage: Bool {
+        summary.version != nil && summary.stage.flatMap(IPadE15Stage.next(after:)) != nil
+    }
+
     private var brewAgain: some View {
         Button {
             startsBatch = true
         } label: {
             label("ipad.e15.brew_again", systemImage: "arrow.clockwise")
         }
-        .buttonStyle(.borderedProminent)
+        .modifier(MainActionStyle(isMain: !hasNextStage))
         .accessibilityIdentifier("e15.brew_again")
     }
 
     /// The title initializer: the label closure of `PhotosPicker` cannot read this view.
     private var addPhoto: some View {
         PhotosPicker(UiText.text("ipad.e15.add_photo"), selection: $photo, matching: .images)
-            .buttonStyle(.bordered)
-            .controlSize(.large)
+            .buttonStyle(.gristoraSecondary)
             .disabled(store.isBusy)
             .accessibilityIdentifier("e15.add_photo")
     }
@@ -66,7 +70,7 @@ struct IPadE15FollowUpView: View {
         } label: {
             label("ipad.e15.draft_change", systemImage: "square.and.pencil")
         }
-        .buttonStyle(.bordered)
+        .buttonStyle(.gristoraSecondary)
         .disabled(store.isBusy)
         .accessibilityIdentifier("e15.draft_change")
     }
@@ -74,7 +78,6 @@ struct IPadE15FollowUpView: View {
     private func label(_ key: String, systemImage: String) -> some View {
         Label(UiText.text(key), systemImage: systemImage)
             .fixedSize(horizontal: false, vertical: true)
-            .frame(minHeight: 44)
     }
 
     @ViewBuilder

@@ -576,13 +576,13 @@ export async function waitForBatchListScenario(
     });
     if (scenario === 'empty') {
       await screen.locator('.batches__list').waitFor({ state: 'detached' });
-      await screen.locator('p').last().waitFor({ state: 'visible' });
+      await screen.locator('.kit-state-view[data-kind="empty"]').waitFor({ state: 'visible' });
     } else {
       await screen.locator('.batches__list > li').first().waitFor({ state: 'visible' });
     }
   }
   if (scenario === 'read-only') {
-    await page.locator('.module-banner').waitFor({ state: 'visible' });
+    await page.locator('.module-gate .kit-callout').waitFor({ state: 'visible' });
   }
 }
 

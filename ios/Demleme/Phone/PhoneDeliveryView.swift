@@ -71,7 +71,7 @@ struct PhoneDeliveryView: View {
     private var content: some View {
         switch store.phase {
         case .idle, .loading:
-            ProgressView()
+            ProgressView(UiText.text("daily.loading"))
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .accessibilityIdentifier("phone.delivery.loading")
         case let .ready(snapshot):

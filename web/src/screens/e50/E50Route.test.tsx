@@ -54,6 +54,7 @@ describe('E50Route', () => {
     search('LOT-1');
     expect(await screen.findByText('K-001 · Keg 30 L')).toBeInTheDocument();
     expect(screen.getByText('30 L')).toBeInTheDocument();
+    expect(screen.queryByText('2026-11-26')).not.toBeInTheDocument();
     expect(api.getLotTrace).toHaveBeenCalledWith('w', 'l1');
   });
 

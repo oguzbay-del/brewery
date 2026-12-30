@@ -29,6 +29,8 @@ interface DataTableBaseProps<T extends { id: string | number }> {
   'aria-label': string;
   columns: DataTableColumn<T>[];
   rows: T[];
+  /** `compact` is for pointer use, where many rows must fit. The default is `regular`. */
+  density?: 'regular' | 'compact';
   sortDescriptor?: SortDescriptor;
   onSortChange?: (descriptor: SortDescriptor) => void;
   selectedKeys?: Selection;
@@ -60,6 +62,7 @@ export function DataTable<T extends { id: string | number }>({
   columns,
   rows,
   emptyState,
+  density = 'regular',
   ...props
 }: DataTableProps<T>) {
   const selectionMode = props.selectionMode ?? 'none';
@@ -74,6 +77,7 @@ export function DataTable<T extends { id: string | number }>({
       <Table
         aria-label={props['aria-label']}
         className="kit-data-table"
+        data-density={density}
         selectionMode={selectionMode}
         selectedKeys={props.selectedKeys}
         onSelectionChange={props.onSelectionChange}

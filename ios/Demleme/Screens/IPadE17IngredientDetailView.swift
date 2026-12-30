@@ -67,7 +67,7 @@ private extension IPadE17IngredientDetailView {
                 valueList(values)
             }
             .padding(DemlemeMetric.space4)
-            .frame(maxWidth: 720, alignment: .leading)
+            .frame(maxWidth: DemlemeMetric.formMax, alignment: .leading)
             .frame(maxWidth: .infinity)
         }
         .scrollDismissesKeyboard(.interactively)
@@ -115,11 +115,10 @@ private extension IPadE17IngredientDetailView {
                     Text(IPadE17Text.saveAction)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
+                .buttonStyle(.gristoraPrimary)
                 .disabled(!canSave)
                 if store.isSaving {
-                    ProgressView()
+                    ProgressView(UiText.text("daily.loading"))
                         .controlSize(.small)
                         .accessibilityLabel(IPadE17Text.saving)
                 }
@@ -138,7 +137,7 @@ private extension IPadE17IngredientDetailView {
     func measureGrid(_ fields: [IPadE17IngredientField]) -> some View {
         LazyVGrid(
             columns: [
-                GridItem(.adaptive(minimum: 180), spacing: DemlemeMetric.space3, alignment: .top)
+                GridItem(.adaptive(minimum: DemlemeMetric.sidebarMin), spacing: DemlemeMetric.space3, alignment: .top)
             ],
             alignment: .leading,
             spacing: DemlemeMetric.space3

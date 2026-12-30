@@ -39,7 +39,7 @@ describe('E38Route', () => {
     mockOk();
     view();
     expect(screen.getByText(text.loading)).toBeInTheDocument();
-    expect(await screen.findByText('1.045–1.06')).toBeInTheDocument();
+    expect(await screen.findByText('1.045–1.060')).toBeInTheDocument();
     expect(screen.getByText('1.044–1.056')).toBeInTheDocument();
     expect(api.listStyleMappings).toHaveBeenCalledWith('w', 'g1', 'g2', expect.anything());
   });
@@ -47,10 +47,10 @@ describe('E38Route', () => {
   it('leaves the second guide empty when a style has no mapping', async () => {
     mockOk();
     view();
-    await screen.findByText('1.045–1.06');
+    await screen.findByText('1.045–1.060');
     fireEvent.click(screen.getByRole('button', { name: new RegExp(text.style) }));
     fireEvent.click(await screen.findByRole('option', { name: 'Stout' }));
-    expect(await screen.findByText('1.05–1.07')).toBeInTheDocument();
+    expect(await screen.findByText('1.050–1.070')).toBeInTheDocument();
     expect(screen.queryByText('1.044–1.056')).toBeNull();
   });
 
@@ -68,7 +68,7 @@ describe('E38Route', () => {
     expect(await screen.findByText(text.errorTitle)).toBeInTheDocument();
     mockOk();
     fireEvent.click(screen.getByRole('button', { name: text.retry }));
-    await waitFor(() => expect(screen.getByText('1.045–1.06')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText('1.045–1.060')).toBeInTheDocument());
   });
 
   it('clears the old comparison and ignores a late response after a guide change', async () => {
@@ -88,19 +88,19 @@ describe('E38Route', () => {
     });
     api.listStyleMappings.mockResolvedValue({ items: [] });
     const { rerender } = view();
-    expect(await screen.findByText('1.045–1.06')).toBeInTheDocument();
+    expect(await screen.findByText('1.045–1.060')).toBeInTheDocument();
     rerender(<E38Route workspaceId="w" bjcpGuideId="pending" baGuideId="g2" />);
     expect(screen.getByText(text.loading)).toBeInTheDocument();
-    expect(screen.queryByText('1.045–1.06')).toBeNull();
+    expect(screen.queryByText('1.045–1.060')).toBeNull();
     rerender(<E38Route workspaceId="w" bjcpGuideId="g3" baGuideId="g2" />);
     expect(screen.getByText(text.loading)).toBeInTheDocument();
-    expect(await screen.findByText('1.1–1.2')).toBeInTheDocument();
+    expect(await screen.findByText('1.100–1.200')).toBeInTheDocument();
     await act(async () => {
       resolveOld(bjcp);
       await oldResponse;
     });
-    expect(screen.getByText('1.1–1.2')).toBeInTheDocument();
-    expect(screen.queryByText('1.045–1.06')).toBeNull();
+    expect(screen.getByText('1.100–1.200')).toBeInTheDocument();
+    expect(screen.queryByText('1.045–1.060')).toBeNull();
   });
 
   it('shows a forbidden state on 403', async () => {

@@ -42,6 +42,7 @@ type RequestRow = (
     String,
     String,
     String,
+    String,
     Option<Value>,
     Option<i64>,
     Option<String>,
@@ -61,11 +62,15 @@ type MessageRow = (
     bool,
 );
 
-/// Labels of an Issue: topic, mode and, while the customer must answer, the waiting label.
+/// Labels of an Issue: topic, mode, the kind of feedback (not for a question) and, while the
+/// customer must answer, the waiting label.
 #[must_use]
-pub fn labels(topic: &str, mode: &str, status: &str) -> Vec<String> {
+pub fn labels(topic: &str, kind: &str, mode: &str, status: &str) -> Vec<String> {
     let mode = if mode == "business" { "isletme" } else { "ev" };
     let mut labels = vec![format!("konu:{topic}"), format!("mod:{mode}")];
+    if kind != "question" {
+        labels.push(format!("tur:{kind}"));
+    }
     if status == "answered" {
         labels.push(WAITING_LABEL.to_owned());
     }
@@ -121,7 +126,7 @@ pub async fn sync_request(
     request_id: Uuid,
 ) -> Result<Outcome> {
     let row: Option<RequestRow> = sqlx::query_as(
-        "SELECT r.public_number, r.topic, r.title, r.status, r.diagnostics, r.github_issue_number::bigint,
+        "SELECT r.public_number, r.topic, r.kind, r.title, r.status, r.diagnostics, r.github_issue_number::bigint,
                 r.github_synced_status, w.mode, w.support_pseudonym
          FROM support_requests r JOIN workspaces w ON w.id = r.workspace_id
          WHERE r.id = $1 AND r.deleted_at IS NULL FOR UPDATE OF r",
@@ -129,8 +134,18 @@ pub async fn sync_request(
     .bind(request_id)
     .fetch_optional(&mut *conn)
     .await?;
-    let Some((number, topic, title, status, diagnostics, issue, mut synced_status, mode, alias)) =
-        row
+    let Some((
+        number,
+        topic,
+        kind,
+        title,
+        status,
+        diagnostics,
+        issue,
+        mut synced_status,
+        mode,
+        alias,
+    )) = row
     else {
         return Ok(Outcome::Synced);
     };
@@ -154,14 +169,14 @@ pub async fn sync_request(
         .fetch_one(&mut *conn)
         .await?;
         let body = format!(
-            "Talep: #{number}\nÇalışma alanı: {alias}\nKonu: {topic}\nMod: {mode}\n\
+            "Talep: #{number}\nÇalışma alanı: {alias}\nKonu: {topic}\nTür: {kind}\nMod: {mode}\n\
              Uygulama sürümü: {version}\nEk sayısı: {attachments}\n"
         );
         match gh
             .create_issue(
                 &format!("#{number} {title}"),
                 &body,
-                &labels(&topic, &mode, "open"),
+                &labels(&topic, &kind, &mode, "open"),
             )
             .await
         {
@@ -252,7 +267,7 @@ pub async fn sync_request(
     if synced_status.as_deref() != Some(status.as_str()) {
         let closed = matches!(status.as_str(), "resolved" | "closed");
         match gh
-            .update_issue(issue, closed, &labels(&topic, &mode, &status))
+            .update_issue(issue, closed, &labels(&topic, &kind, &mode, &status))
             .await
         {
             Ok(()) => {
@@ -464,25 +479,25 @@ mod tests {
 
     #[test]
     fn labels_business_mode_maps_to_isletme() {
-        let result = labels("fatura", "business", "open");
+        let result = labels("fatura", "question", "business", "open");
         assert_eq!(result, vec!["konu:fatura", "mod:isletme"]);
     }
 
     #[test]
     fn labels_other_mode_maps_to_ev() {
-        let result = labels("gizlilik", "personal", "open");
+        let result = labels("gizlilik", "question", "personal", "open");
         assert_eq!(result, vec!["konu:gizlilik", "mod:ev"]);
     }
 
     #[test]
     fn labels_answered_status_appends_waiting_label() {
-        let result = labels("fatura", "business", "answered");
+        let result = labels("fatura", "question", "business", "answered");
         assert_eq!(result, vec!["konu:fatura", "mod:isletme", WAITING_LABEL],);
     }
 
     #[test]
     fn labels_open_status_has_no_waiting_label() {
-        let result = labels("fatura", "ev", "open");
+        let result = labels("fatura", "question", "ev", "open");
         assert_eq!(result.len(), 2);
         assert!(!result.contains(&WAITING_LABEL.to_owned()));
     }

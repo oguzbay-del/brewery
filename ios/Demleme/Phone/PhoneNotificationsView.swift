@@ -52,7 +52,15 @@ struct PhoneNotificationsView: View {
             }
 
             if items.isEmpty {
-                ContentUnavailableView(text.emptyMessage, systemImage: "bell.slash")
+                // The list row grows with the title. A full-height frame clips the text
+                // at the accessibility Dynamic Type sizes.
+                PhoneStateView(
+                    content: PhoneStateContent(kind: .empty, title: text.emptyMessage),
+                    action: nil,
+                    fillsHeight: false
+                )
+                .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
             } else {
                 Section {
                     ForEach(items) { item in
@@ -111,7 +119,7 @@ struct PhoneNotificationsView: View {
             // The full width of the row: the text has room to grow and wrap (Dynamic Type).
             HStack(spacing: DemlemeMetric.space2) {
                 if coordinator.pendingActionID == actionID {
-                    ProgressView()
+                    ProgressView(UiText.text("daily.loading"))
                         .controlSize(.small)
                 } else {
                     if let image = action.systemImage {
@@ -320,7 +328,7 @@ struct PhoneNotificationPreferencesEditor: View {
                         .accessibilityIdentifier("phone.notifications.preferences.saved")
                 }
             } else if errorMessage == nil {
-                ProgressView()
+                ProgressView(UiText.text("daily.loading"))
                     .accessibilityIdentifier("phone.notifications.preferences.loading")
             } else {
                 Button(UiText.text("ipad_route.retry")) {

@@ -113,6 +113,7 @@ function AuditWorkspace({
       />
       {state === 'error' && (
         <Button
+          variant="secondary"
           onPress={() => {
             setActor('');
             setAction('');
@@ -126,7 +127,10 @@ function AuditWorkspace({
         <div>
           <Button onPress={apply}>{text.apply}</Button>
           {page?.next_cursor && (
-            <Button onPress={() => setQuery((value) => ({ ...value, cursor: page.next_cursor! }))}>
+            <Button
+              variant="secondary"
+              onPress={() => setQuery((value) => ({ ...value, cursor: page.next_cursor! }))}
+            >
               {text.next}
             </Button>
           )}

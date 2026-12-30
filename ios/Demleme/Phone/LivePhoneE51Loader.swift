@@ -48,7 +48,7 @@ struct PhoneE51Screen: View {
         Group {
             switch phase {
             case .loading:
-                ProgressView()
+                ProgressView(UiText.text("daily.loading"))
                     .accessibilityIdentifier("phone.e51.loading")
             case .failed:
                 PhoneStateView(content: failure, action: { Task { await load() } })

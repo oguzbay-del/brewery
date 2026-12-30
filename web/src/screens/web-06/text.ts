@@ -1,4 +1,5 @@
 import { resolveLocale, translate } from '../../i18n/catalog';
+import { withUnit } from '../../i18n/numbers';
 
 export type Web06Locale = 'tr' | 'en';
 
@@ -347,5 +348,5 @@ export function formatPercent(value: number, locale: Web06Locale = web06Locale()
 /** Formats a volume in litres for the active locale, with the catalog unit symbol. */
 export function formatLitres(value: number, locale: Web06Locale = web06Locale()): string {
   const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(value);
-  return `${number} ${translate('units.l.symbol', locale)}`;
+  return withUnit(number, translate('units.l.symbol', locale));
 }

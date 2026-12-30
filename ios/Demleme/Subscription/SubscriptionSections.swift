@@ -51,7 +51,7 @@ struct SubscriptionSections: View {
                 .accessibilityIdentifier("subscription.offer_note")
         }
         if store.offer == .loadingProducts || store.isBusy {
-            ProgressView()
+            ProgressView(UiText.text("daily.loading"))
                 .accessibilityLabel(UiText.text("subscription.pending"))
         }
         if store.offer == .purchase {
@@ -60,7 +60,7 @@ struct SubscriptionSections: View {
             }
             Text(UiText.text("subscription.renewal_note"))
                 .font(.footnote)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(DemlemeColor.label2)
         }
     }
 
@@ -76,7 +76,7 @@ struct SubscriptionSections: View {
                     Text(period).font(.footnote)
                 }
             }
-            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .frame(maxWidth: .infinity, minHeight: DemlemeMetric.tapMin, alignment: .leading)
         }
         .disabled(store.isBusy)
         .accessibilityLabel(
@@ -116,7 +116,7 @@ struct SubscriptionSections: View {
     private func actionButton(_ title: String, id: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title)
-                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                .frame(maxWidth: .infinity, minHeight: DemlemeMetric.tapMin, alignment: .leading)
         }
         .disabled(store.isBusy)
         .accessibilityIdentifier(id)

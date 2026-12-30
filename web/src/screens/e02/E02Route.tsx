@@ -1,5 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { withUnit } from '../../i18n/numbers';
 import { ApiError } from '../../api/errors';
+import { ExportAction } from '../../exports/ExportAction';
 import {
   recipeDraftEditorLabels,
   recipeVersionReaderLabels,
@@ -31,6 +33,7 @@ import {
 import { RecipeDetailLinks } from '../../shell/RecipeDetailLinks';
 import { getTotals } from '../../inventory/api';
 import { scaleHash, startBatchHash } from '../../shell/screenLinks';
+import { useShellLayout } from '../../shell/useShellLayout';
 
 const APPROVALS_HASH = '#/approvals';
 import { useWorkspace } from '../../workspace/useWorkspace';
@@ -42,6 +45,7 @@ import { e02Text, type E02Text } from './text';
 import './e02.css';
 import { DescList, Detail, Heading, Term, TextLink } from '../../kit/Elements/Elements';
 import { Button } from '../../kit/Button/Button';
+import { Tabs } from '../../kit/Tabs/Tabs';
 
 const RECIPE_KINDS = [
   'all_grain',
@@ -73,7 +77,7 @@ const VERSION_INPUT_KEYS = [
   'yeasts',
   'miscs',
   'water_additions',
-] as const;
+] as const satisfies readonly (keyof VersionInput)[];
 
 /** The editable part of a version, as `recipe_version_update` takes it. */
 export function versionInputOf(version: RecipeVersion): VersionInput {
@@ -190,14 +194,17 @@ function useReferenceOptions(workspaceId: string): RecipeReferenceOptions | unde
   }, [loaded, workspaceId]);
 }
 
-interface DraftPanelProps {
+interface DraftTabsProps {
   workspaceId: string;
   recipeId: string;
   text: E02Text;
+  /** The version details of the reader; `null` while they load. */
+  details: ReactNode;
   onChanged: () => void;
 }
 
-function DraftPanel({ workspaceId, recipeId, text, onChanged }: DraftPanelProps) {
+/** The tabs of the editor. They share one draft and its `ETag`. */
+function DraftTabs({ workspaceId, recipeId, text, details, onChanged }: DraftTabsProps) {
   const translate = useTranslate();
   const locale = useLocale();
   const referenceOptions = useReferenceOptions(workspaceId);
@@ -210,6 +217,7 @@ function DraftPanel({ workspaceId, recipeId, text, onChanged }: DraftPanelProps)
   const [creating, setCreating] = useState<'idle' | 'pending' | 'failed'>('idle');
   const [savedEtag, setSavedEtag] = useState<{ key: string; etag: string } | null>(null);
   const [outcome, setOutcome] = useState<PublishOutcome | null>(null);
+  const [editorSaves, setEditorSaves] = useState(0);
   const key = JSON.stringify([workspaceId, recipeId, token]);
 
   useEffect(() => {
@@ -254,6 +262,25 @@ function DraftPanel({ workspaceId, recipeId, text, onChanged }: DraftPanelProps)
     setToken((value) => value + 1);
   }
 
+  /**
+   * Reads the draft again after the adjust panel saved. The editor stays mounted: it takes the new
+   * version, or asks what to do when it has changes that are not saved. When this request fails,
+   * the old `ETag` stays and the server refuses the next save (412).
+   */
+  function refreshDraft(versionId: string): void {
+    getVersionWithEtag(workspaceId, versionId).then(
+      ({ version, etag }) => {
+        setSavedEtag(null);
+        setState((previous) =>
+          previous?.key === key && previous.draft.kind === 'ready'
+            ? { key, draft: { ...previous.draft, version, etag } }
+            : previous,
+        );
+      },
+      () => undefined,
+    );
+  }
+
   function startDraft(): void {
     if (creating === 'pending') return;
     setCreating('pending');
@@ -276,14 +303,146 @@ function DraftPanel({ workspaceId, recipeId, text, onChanged }: DraftPanelProps)
     );
   }
 
+  const loading = current.kind === 'loading' && <p role="status">{text.loadingDraft}</p>;
+  const etag =
+    savedEtag?.key === key ? savedEtag.etag : current.kind === 'ready' ? current.etag : '';
+
+  const recipeTab = (
+    <div className="e02__tab">
+      <section className="e02__draft" aria-label={text.editHeading}>
+        {loading}
+        {current.kind === 'no-draft' && (
+          <div className="e02__no-draft">
+            <p>{text.noDraft}</p>
+            {current.recipe.approved_version_id && (
+              <CostLine
+                workspaceId={workspaceId}
+                versionId={current.recipe.approved_version_id}
+                permissions={permissions}
+              />
+            )}
+            {creating === 'failed' && (
+              <Callout tone="error" title={text.newDraftFailed}>
+                {null}
+              </Callout>
+            )}
+            <Button
+              variant="primary"
+              type="button"
+              isDisabled={!canStartDraft || creating === 'pending'}
+              onClick={startDraft}
+            >
+              {creating === 'pending' ? text.creatingDraft : text.newDraft}
+            </Button>
+          </div>
+        )}
+        {current.kind === 'ready' && (
+          <>
+            <RecipeDraftEditor
+              key={`${current.version.id}-${token}`}
+              mode="edit"
+              workspaceId={workspaceId}
+              versionId={current.version.id}
+              etag={current.etag}
+              initialDraft={versionInputOf(current.version)}
+              moduleAccess={moduleAccess}
+              permission={permission}
+              labels={editorLabels}
+              referenceOptions={referenceOptions}
+              noReferenceLabel={translate('ui.recipe_wizard.review_empty_value')}
+              kindOptions={kindOptions}
+              renderLineSections={(draft, onChange, disabled) => (
+                <RecipeLineEditor
+                  workspaceId={workspaceId}
+                  draft={draft}
+                  disabled={disabled}
+                  text={lineEditorText(locale)}
+                  onChange={onChange}
+                />
+              )}
+              renderCalculation={(result) => (
+                <CalculationResult result={result} text={text} labels={readerText} />
+              )}
+              onSaved={(_body, savedAs) => {
+                setSavedEtag({ key, etag: savedAs });
+                setEditorSaves((value) => value + 1);
+                onChanged();
+              }}
+              onCancel={reload}
+            />
+            <CostLine
+              workspaceId={workspaceId}
+              versionId={current.version.id}
+              permissions={permissions}
+              refreshKey={etag}
+            />
+          </>
+        )}
+      </section>
+      {details}
+    </div>
+  );
+
+  const adjustTab = (
+    <div className="e02__tab">
+      {loading}
+      {current.kind === 'no-draft' && <p className="e02__hint">{text.adjustNeedsDraft}</p>}
+      {current.kind === 'ready' && (
+        <>
+          <p className="e02__hint">{text.adjustHint}</p>
+          <TargetAdjustPanel
+            // The panel holds the version that it loaded. A save in the editor makes that old. Its
+            // own save does not: the panel then reads the version itself and keeps its message.
+            key={`${current.version.id}-${token}-${editorSaves}`}
+            workspaceId={workspaceId}
+            versionId={current.version.id}
+            onSaved={() => {
+              refreshDraft(current.version.id);
+              onChanged();
+            }}
+          />
+        </>
+      )}
+    </div>
+  );
+
+  const finishTab = (
+    <div className="e02__tab">
+      {loading}
+      {current.kind === 'no-draft' && outcome === null && (
+        <p className="e02__hint">{text.approvalNeedsDraft}</p>
+      )}
+      {current.kind === 'ready' && (
+        <PublishPanel
+          workspaceId={workspaceId}
+          versionId={current.version.id}
+          etag={etag}
+          mode={mode}
+          permissions={permissions}
+          moduleAccess={moduleAccess}
+          text={text}
+          onDone={(result) => {
+            setOutcome(result);
+            reload();
+            onChanged();
+          }}
+          onReload={reload}
+        />
+      )}
+      <ExportAction workspaceId={workspaceId} scope="recipe" scopeId={recipeId} />
+    </div>
+  );
+
   return (
-    <section className="e02__draft" aria-label={text.editHeading}>
+    <div className="e02__sections">
       {outcome === 'approved' && (
         <Callout
           tone="success"
           title={text.published}
           action={
-            <TextLink href={startBatchHash(recipeId)}>{translate('ui.start_batch.title')}</TextLink>
+            <TextLink look="button" href={startBatchHash(recipeId)}>
+              {translate('ui.start_batch.title')}
+            </TextLink>
           }
         >
           {null}
@@ -293,12 +452,15 @@ function DraftPanel({ workspaceId, recipeId, text, onChanged }: DraftPanelProps)
         <Callout
           tone="info"
           title={text.inReview}
-          action={<TextLink href={APPROVALS_HASH}>{text.openApprovals}</TextLink>}
+          action={
+            <TextLink look="button" href={APPROVALS_HASH}>
+              {text.openApprovals}
+            </TextLink>
+          }
         >
           {null}
         </Callout>
       )}
-      {current.kind === 'loading' && <p role="status">{text.loadingDraft}</p>}
       {current.kind === 'failed' && (
         <div role="alert" className="e02__retry">
           <p>{text.draftLoadFailed}</p>
@@ -307,102 +469,17 @@ function DraftPanel({ workspaceId, recipeId, text, onChanged }: DraftPanelProps)
           </Button>
         </div>
       )}
-      {current.kind === 'no-draft' && (
-        <div className="e02__no-draft">
-          <p>{text.noDraft}</p>
-          {current.recipe.approved_version_id && (
-            <CostLine
-              workspaceId={workspaceId}
-              versionId={current.recipe.approved_version_id}
-              permissions={permissions}
-            />
-          )}
-          {creating === 'failed' && (
-            <Callout tone="error" title={text.newDraftFailed}>
-              {null}
-            </Callout>
-          )}
-          <Button
-            variant="secondary"
-            type="button"
-            isDisabled={!canStartDraft || creating === 'pending'}
-            onClick={startDraft}
-          >
-            {creating === 'pending' ? text.creatingDraft : text.newDraft}
-          </Button>
-        </div>
-      )}
-      {current.kind === 'ready' && (
-        <>
-          <RecipeDraftEditor
-            key={`${current.version.id}-${token}`}
-            mode="edit"
-            workspaceId={workspaceId}
-            versionId={current.version.id}
-            etag={current.etag}
-            initialDraft={versionInputOf(current.version)}
-            moduleAccess={moduleAccess}
-            permission={permission}
-            labels={editorLabels}
-            referenceOptions={referenceOptions}
-            noReferenceLabel={translate('ui.recipe_wizard.review_empty_value')}
-            kindOptions={kindOptions}
-            renderLineSections={(draft, onChange, disabled) => (
-              <RecipeLineEditor
-                workspaceId={workspaceId}
-                draft={draft}
-                disabled={disabled}
-                text={lineEditorText(locale)}
-                onChange={onChange}
-              />
-            )}
-            renderCalculation={(result) => (
-              <CalculationResult result={result} text={text} labels={readerText} />
-            )}
-            onSaved={(_body, etag) => {
-              setSavedEtag({ key, etag });
-              onChanged();
-            }}
-            onCancel={reload}
-          />
-          <CostLine
-            workspaceId={workspaceId}
-            versionId={current.version.id}
-            permissions={permissions}
-            refreshKey={savedEtag?.key === key ? savedEtag.etag : current.etag}
-          />
-          {permission === 'allowed' && (
-            <TargetAdjustPanel
-              // The panel holds the version that it loaded. A save in the editor makes that old.
-              key={savedEtag?.key === key ? savedEtag.etag : current.etag}
-              workspaceId={workspaceId}
-              versionId={current.version.id}
-              onSaved={() => {
-                // The panel saved new amounts in the draft: load the draft and its ETag again so
-                // that the next save does not get 412.
-                reload();
-                onChanged();
-              }}
-            />
-          )}
-          <PublishPanel
-            workspaceId={workspaceId}
-            versionId={current.version.id}
-            etag={savedEtag?.key === key ? savedEtag.etag : current.etag}
-            mode={mode}
-            permissions={permissions}
-            moduleAccess={moduleAccess}
-            text={text}
-            onDone={(result) => {
-              setOutcome(result);
-              reload();
-              onChanged();
-            }}
-            onReload={reload}
-          />
-        </>
-      )}
-    </section>
+      <Tabs
+        label={text.tabsLabel}
+        tabs={[
+          { id: 'recipe', label: text.tabRecipe, content: recipeTab },
+          ...(permission === 'allowed'
+            ? [{ id: 'adjust', label: text.tabAdjust, content: adjustTab }]
+            : []),
+          { id: 'finish', label: text.tabFinish, content: finishTab },
+        ]}
+      />
+    </div>
   );
 }
 
@@ -448,15 +525,15 @@ function readerLabels(base: RecipeVersionReaderLabels, text: E02Text): RecipeVer
   return {
     ...base,
     title: text.title,
-    scaleChip: (volumeL) => (volumeL == null ? text.scale : `${text.scale} · ${format(volumeL)} L`),
-    stockBadge: (amount, unit) =>
-      unit ? `${text.inStock}: ${format(amount)} ${unit}` : `${text.inStock}: ${format(amount)}`,
+    scaleChip: (volumeL) =>
+      volumeL == null ? text.scale : `${text.scale} · ${format(volumeL)}\u00a0L`,
+    stockBadge: (amount, unit) => `${text.inStock}: ${withUnit(format(amount), unit)}`,
   };
 }
 
 /**
- * E02 recipe editor (web): the version reader, the batch start link and the draft editor with
- * the ingredient lines. Every derived value comes from the server.
+ * E02 recipe editor (web): the recipe header, then tabs for the recipe and its draft editor, the
+ * target adjustment, and the export and approval. Every derived value comes from the server.
  */
 export function E02Route({ workspaceId, recipeId }: E02RouteProps) {
   const translate = useTranslate();
@@ -466,6 +543,7 @@ export function E02Route({ workspaceId, recipeId }: E02RouteProps) {
   const [selectedVersionId, setSelectedVersionId] = useState<string>();
   const [selectedVersionKey, setSelectedVersionKey] = useState('none');
   const stock = useStockByIngredient(workspaceId);
+  const layout = useShellLayout();
   return (
     <div className="e02">
       <RecipeActions
@@ -474,38 +552,49 @@ export function E02Route({ workspaceId, recipeId }: E02RouteProps) {
         refreshKey={refresh}
         onRenamed={() => setRefresh((value) => value + 1)}
       />
-      <RecipeVersionReader
-        key={refresh}
-        workspaceId={workspaceId}
-        recipeId={recipeId}
-        labels={labels}
-        onVersionSelect={(version) => {
-          setSelectedVersionId(version.id);
-          setSelectedVersionKey(versionKey(version));
-        }}
-        onScale={(version) => {
-          window.location.hash = scaleHash(version.id);
-        }}
-        stock={stock}
-      />
-      <RecipeDetailLinks
-        workspaceId={workspaceId}
-        recipeId={recipeId}
-        selectedVersionId={selectedVersionId}
-      />
-      <StyleRanges
-        workspaceId={workspaceId}
-        recipeId={recipeId}
-        refreshKey={`${selectedVersionKey}:${refresh}`}
-        text={text}
-        labels={labels}
-      />
-      <DraftPanel
-        workspaceId={workspaceId}
-        recipeId={recipeId}
-        text={text}
-        onChanged={() => setRefresh((value) => value + 1)}
-      />
+      <div className="e02__regions">
+        <div className="e02__main">
+          <RecipeVersionReader
+            refreshKey={refresh}
+            workspaceId={workspaceId}
+            recipeId={recipeId}
+            labels={labels}
+            onVersionSelect={(version) => {
+              setSelectedVersionId(version.id);
+              setSelectedVersionKey(versionKey(version));
+            }}
+            onScale={(version) => {
+              window.location.hash = scaleHash(version.id);
+            }}
+            stock={stock}
+          >
+            {(details) => (
+              <DraftTabs
+                workspaceId={workspaceId}
+                recipeId={recipeId}
+                text={text}
+                details={details}
+                onChanged={() => setRefresh((value) => value + 1)}
+              />
+            )}
+          </RecipeVersionReader>
+        </div>
+        <div className="e02__side">
+          <StyleRanges
+            workspaceId={workspaceId}
+            recipeId={recipeId}
+            refreshKey={`${selectedVersionKey}:${refresh}`}
+            text={text}
+            labels={labels}
+            mode={layout === 'compact' ? 'sheet' : 'persistent'}
+          />
+          <RecipeDetailLinks
+            workspaceId={workspaceId}
+            recipeId={recipeId}
+            selectedVersionId={selectedVersionId}
+          />
+        </div>
+      </div>
     </div>
   );
 }

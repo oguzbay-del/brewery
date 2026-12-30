@@ -34,7 +34,9 @@ const en: FermentationChartText = {
   summary: ({ gravity, temperature, count, from, to }) =>
     [
       gravity === null ? 'No gravity reading.' : `Latest gravity ${gravity}.`,
-      temperature === null ? 'No temperature reading.' : `Latest temperature ${temperature} °C.`,
+      temperature === null
+        ? 'No temperature reading.'
+        : `Latest temperature ${temperature}\u00a0°C.`,
       `${count} readings from ${from} to ${to}.`,
     ].join(' '),
 };
@@ -53,7 +55,7 @@ const tr: FermentationChartText = {
   summary: ({ gravity, temperature, count, from, to }) =>
     [
       gravity === null ? 'Yoğunluk ölçümü yok.' : `Son yoğunluk ${gravity}.`,
-      temperature === null ? 'Sıcaklık ölçümü yok.' : `Son sıcaklık ${temperature} °C.`,
+      temperature === null ? 'Sıcaklık ölçümü yok.' : `Son sıcaklık ${temperature}\u00a0°C.`,
       `${from} ile ${to} arasında ${count} ölçüm.`,
     ].join(' '),
 };

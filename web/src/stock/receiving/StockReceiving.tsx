@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useId, useState, type FormEvent } from 'react';
 import { ApiError, type ApiFieldIssue } from '../../api/errors';
 import { Button, Callout, StateView } from '../../kit';
 import {
@@ -10,6 +10,7 @@ import {
   type StockUnit,
   type StockWarning,
 } from './api';
+import { submitBlocked, useStockSubmit, type SubmitState } from './useStockSubmit';
 import './receiving.css';
 import {
   FieldSet,
@@ -79,25 +80,6 @@ type LotLoad =
   | { kind: 'loading' }
   | { kind: 'error' | 'staleWorkspace' | 'denied' | 'readOnly' }
   | { kind: 'ready'; lots: StockLot[] };
-
-type SubmitState =
-  | 'idle'
-  | 'submitting'
-  | 'error'
-  | 'validation'
-  | 'invalidQuantity'
-  | 'conflict'
-  | 'alreadyCommitted'
-  | 'staleWorkspace'
-  | 'denied'
-  | 'readOnly'
-  | 'success';
-
-interface Intent<T> {
-  signature: string;
-  body: T;
-  key: string;
-}
 
 export default function StockReceiving(props: StockReceivingProps) {
   return <StockReceivingInstance key={props.workspaceId} {...props} />;
@@ -228,84 +210,31 @@ function ReceiptForm({
   const [quantity, setQuantity] = useState('');
   const [unit, setUnit] = useState<StockUnit>('kg');
   const [lotCode, setLotCode] = useState('');
-  const [state, setState] = useState<SubmitState>('idle');
-  const [issues, setIssues] = useState<ApiFieldIssue[]>([]);
-  const [invalidQuantity, setInvalidQuantity] = useState(false);
-  const [result, setResult] = useState<StockMovementResult | null>(null);
-  const intent = useRef<Intent<Parameters<typeof receiveStock>[1]> | null>(null);
-  const inFlight = useRef(false);
-  const mounted = useRef(false);
+  const { state, issues, invalidQuantity, result, submit, changed, reset } = useStockSubmit<
+    Parameters<typeof receiveStock>[1]
+  >((body, key) => receiveStock(workspaceId, body, key), onSaved);
 
-  useEffect(() => {
-    mounted.current = true;
-    return () => {
-      mounted.current = false;
-    };
-  }, []);
-
-  async function submit(event: FormEvent<HTMLFormElement>) {
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!canWrite || inFlight.current || submitBlocked(state)) return;
-    const amount = Number(quantity);
-    if (!Number.isFinite(amount) || amount <= 0) {
-      setInvalidQuantity(true);
-      setState('invalidQuantity');
-      return;
-    }
-
-    const body = {
-      ingredient_id: ingredientId,
-      quantity: amount,
-      unit,
-      lot_code: lotCode.trim() || null,
-    };
-    const currentIntent = getIntent(intent, body);
-    if (!currentIntent) {
-      setState('alreadyCommitted');
-      return;
-    }
-    inFlight.current = true;
-    setState('submitting');
-    setIssues([]);
-    setInvalidQuantity(false);
-    let saved: StockMovementResult;
-    try {
-      saved = await receiveStock(workspaceId, currentIntent.body, currentIntent.key);
-    } catch (error) {
-      if (!mounted.current) {
-        inFlight.current = false;
-        return;
-      }
-      const failure = submitError(error);
-      if (isConfirmedValidationRejection(error)) intent.current = null;
-      setIssues(error instanceof ApiError ? error.errors : []);
-      setState(failure);
-      inFlight.current = false;
-      return;
-    }
-    inFlight.current = false;
-    if (!mounted.current) return;
-    setResult(saved);
-    setState('success');
-    onSaved(saved);
-  }
-
-  function changed() {
-    if (state === 'validation' || state === 'invalidQuantity') setState('idle');
-    setIssues([]);
-    setInvalidQuantity(false);
+    if (!canWrite) return;
+    void submit(() => {
+      const amount = Number(quantity);
+      if (!Number.isFinite(amount) || amount <= 0) return null;
+      return {
+        ingredient_id: ingredientId,
+        quantity: amount,
+        unit,
+        lot_code: lotCode.trim() || null,
+      };
+    });
   }
 
   function startNewOperation() {
-    intent.current = null;
+    reset();
     setIngredientId('');
     setQuantity('');
     setUnit('kg');
     setLotCode('');
-    setResult(null);
-    setIssues([]);
-    setInvalidQuantity(false);
-    setState('idle');
     onRefresh();
   }
 
@@ -314,7 +243,7 @@ function ReceiptForm({
       <Heading level={2} id={`${id}-title`}>
         {labels.receiptTitle}
       </Heading>
-      <Form onSubmit={(event) => void submit(event)}>
+      <Form onSubmit={handleSubmit}>
         <FieldSet disabled={!canWrite || fieldsLocked(state)}>
           <Label htmlFor={`${id}-ingredient`}>{labels.ingredient}</Label>
           <SelectBox
@@ -414,82 +343,26 @@ function CountForm({
   const id = useId();
   const [lotId, setLotId] = useState(lots[0]?.id ?? '');
   const [quantity, setQuantity] = useState('');
-  const [state, setState] = useState<SubmitState>('idle');
-  const [issues, setIssues] = useState<ApiFieldIssue[]>([]);
-  const [invalidQuantity, setInvalidQuantity] = useState(false);
-  const [result, setResult] = useState<StockMovementResult | null>(null);
-  const intent = useRef<Intent<{ lotId: string; quantity: number }> | null>(null);
-  const inFlight = useRef(false);
-  const mounted = useRef(false);
+  const { state, issues, invalidQuantity, result, submit, changed, reset } = useStockSubmit<{
+    lotId: string;
+    quantity: number;
+  }>((body, key) => countStock(workspaceId, body.lotId, body.quantity, key), onSaved);
   const selectedLot = lots.find((lot) => lot.id === lotId);
 
-  useEffect(() => {
-    mounted.current = true;
-    return () => {
-      mounted.current = false;
-    };
-  }, []);
-
-  async function submit(event: FormEvent<HTMLFormElement>) {
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!canWrite || inFlight.current || submitBlocked(state) || !selectedLot) return;
-    const amount = Number(quantity);
-    if (!Number.isFinite(amount) || amount < 0) {
-      setInvalidQuantity(true);
-      setState('invalidQuantity');
-      return;
-    }
-
-    const intentBody = { lotId: selectedLot.id, quantity: amount };
-    const currentIntent = getIntent(intent, intentBody);
-    if (!currentIntent) {
-      setState('alreadyCommitted');
-      return;
-    }
-    inFlight.current = true;
-    setState('submitting');
-    setIssues([]);
-    setInvalidQuantity(false);
-    let saved: StockMovementResult;
-    try {
-      saved = await countStock(
-        workspaceId,
-        currentIntent.body.lotId,
-        currentIntent.body.quantity,
-        currentIntent.key,
-      );
-    } catch (error) {
-      if (!mounted.current) {
-        inFlight.current = false;
-        return;
-      }
-      const failure = submitError(error);
-      if (isConfirmedValidationRejection(error)) intent.current = null;
-      setIssues(error instanceof ApiError ? error.errors : []);
-      setState(failure);
-      inFlight.current = false;
-      return;
-    }
-    inFlight.current = false;
-    if (!mounted.current) return;
-    setResult(saved);
-    setState('success');
-    onSaved(saved);
-  }
-
-  function changed() {
-    if (state === 'validation' || state === 'invalidQuantity') setState('idle');
-    setIssues([]);
-    setInvalidQuantity(false);
+    if (!canWrite || !selectedLot) return;
+    void submit(() => {
+      const amount = Number(quantity);
+      // A count of zero is valid: the lot is empty.
+      if (!Number.isFinite(amount) || amount < 0) return null;
+      return { lotId: selectedLot.id, quantity: amount };
+    });
   }
 
   function startNewOperation() {
-    intent.current = null;
+    reset();
     setQuantity('');
-    setResult(null);
-    setIssues([]);
-    setInvalidQuantity(false);
-    setState('idle');
     onRefresh();
   }
 
@@ -498,7 +371,7 @@ function CountForm({
       <Heading level={2} id={`${id}-title`}>
         {labels.countTitle}
       </Heading>
-      <Form onSubmit={(event) => void submit(event)}>
+      <Form onSubmit={handleSubmit}>
         <FieldSet disabled={!canWrite || fieldsLocked(state)}>
           <Label htmlFor={`${id}-lot`}>{labels.stockLot}</Label>
           <SelectBox
@@ -554,7 +427,7 @@ function CountForm({
           onWorkspaceStale={onWorkspaceStale}
         />
         <Button
-          variant="primary"
+          variant="secondary"
           type="submit"
           isDisabled={!canWrite || submitBlocked(state) || !selectedLot}
         >
@@ -656,15 +529,6 @@ function Feedback({
   return null;
 }
 
-function getIntent<T>(ref: { current: Intent<T> | null }, body: T): Intent<T> | null {
-  const signature = JSON.stringify(body);
-  if (ref.current === null) {
-    ref.current = { signature, body, key: crypto.randomUUID() };
-  }
-  if (ref.current.signature !== signature) return null;
-  return ref.current;
-}
-
 function loadError(
   error: unknown,
 ): Extract<LotLoad, { kind: 'error' | 'staleWorkspace' | 'denied' | 'readOnly' }>['kind'] {
@@ -679,62 +543,11 @@ function loadError(
   return 'error';
 }
 
-function submitError(
-  error: unknown,
-): Extract<
-  SubmitState,
-  | 'error'
-  | 'validation'
-  | 'conflict'
-  | 'alreadyCommitted'
-  | 'staleWorkspace'
-  | 'denied'
-  | 'readOnly'
-> {
-  if (error instanceof ApiError) {
-    if (error.status === 403) {
-      return error.code === 'entitlement_required' ? 'readOnly' : 'denied';
-    }
-    if (error.status === 422 && String(error.code) === 'validation_failed') return 'validation';
-    if (error.status === 422 && String(error.code) === 'idempotency_mismatch') {
-      return 'alreadyCommitted';
-    }
-    if (
-      error.status === 409 &&
-      error.errors.some(
-        (issue) => issue.field === 'Idempotency-Key' && issue.code === 'work_already_committed',
-      )
-    ) {
-      return 'alreadyCommitted';
-    }
-    if (error.status === 404 || error.status === 410 || error.status === 412) {
-      return 'staleWorkspace';
-    }
-    if (error.status === 409) return 'conflict';
-  }
-  return 'error';
-}
-
-function isConfirmedValidationRejection(error: unknown): boolean {
-  return error instanceof ApiError && error.status === 422 && error.code === 'validation_failed';
-}
-
 function fieldsLocked(state: SubmitState): boolean {
   return (
     state === 'submitting' ||
     state === 'error' ||
     state === 'conflict' ||
-    state === 'success' ||
-    state === 'alreadyCommitted' ||
-    state === 'staleWorkspace' ||
-    state === 'denied' ||
-    state === 'readOnly'
-  );
-}
-
-function submitBlocked(state: SubmitState): boolean {
-  return (
-    state === 'submitting' ||
     state === 'success' ||
     state === 'alreadyCommitted' ||
     state === 'staleWorkspace' ||

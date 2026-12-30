@@ -5,6 +5,15 @@ export type E02Locale = 'tr' | 'en';
 export interface E02Text {
   /** Screen heading while the recipe name is not known. */
   title: string;
+  /** Accessible name of the tab list. */
+  tabsLabel: string;
+  tabRecipe: string;
+  tabAdjust: string;
+  tabFinish: string;
+  /** Shown on the adjust and approval tabs of a recipe without a draft. */
+  adjustNeedsDraft: string;
+  approvalNeedsDraft: string;
+  adjustHint: string;
   editHeading: string;
   loadingDraft: string;
   draftLoadFailed: string;
@@ -53,6 +62,13 @@ export interface E02Text {
 const text: Record<E02Locale, E02Text> = {
   en: {
     title: 'Recipe',
+    tabsLabel: 'Recipe sections',
+    tabRecipe: 'Recipe',
+    tabAdjust: 'Adjust to target',
+    tabFinish: 'Export and approval',
+    adjustNeedsDraft: 'The adjustment needs an open draft. Start a new draft on the Recipe tab.',
+    approvalNeedsDraft: 'The approval needs an open draft. Start a new draft on the Recipe tab.',
+    adjustHint: 'The adjustment uses the saved draft. Save your changes on the Recipe tab first.',
     editHeading: 'Edit the recipe',
     loadingDraft: 'Loading the draft…',
     draftLoadFailed: 'The draft could not be loaded.',
@@ -98,6 +114,15 @@ const text: Record<E02Locale, E02Text> = {
   },
   tr: {
     title: 'Tarif',
+    tabsLabel: 'Tarif bölümleri',
+    tabRecipe: 'Tarif',
+    tabAdjust: 'Hedefle ayarla',
+    tabFinish: 'Dışa aktarma ve onay',
+    adjustNeedsDraft: 'Ayar için açık bir taslak gerekir. Tarif sekmesinde yeni bir taslak başlat.',
+    approvalNeedsDraft:
+      'Onay için açık bir taslak gerekir. Tarif sekmesinde yeni bir taslak başlat.',
+    adjustHint:
+      'Ayar, kaydedilen taslağı kullanır. Önce Tarif sekmesindeki değişikliklerini kaydet.',
     editHeading: 'Tarifi düzenle',
     loadingDraft: 'Taslak yükleniyor…',
     draftLoadFailed: 'Taslak yüklenemedi.',

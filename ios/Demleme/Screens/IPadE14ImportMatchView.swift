@@ -78,7 +78,7 @@ struct IPadE14ImportMatchView: View {
                 }
             }
             .padding(DemlemeMetric.space4)
-            .frame(maxWidth: 720, alignment: .leading)
+            .frame(maxWidth: DemlemeMetric.formMax, alignment: .leading)
             .frame(maxWidth: .infinity)
         }
     }
@@ -91,8 +91,7 @@ struct IPadE14ImportMatchView: View {
                 Label(E14Text.apply, systemImage: "checkmark.circle")
                     .frame(maxWidth: .infinity)
             }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.large)
+            .buttonStyle(.gristoraPrimary)
             .disabled(store.isApplying)
             .accessibilityLabel(E14Text.apply)
             .accessibilityHint(E14Text.applyHint)

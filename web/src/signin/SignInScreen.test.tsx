@@ -124,6 +124,7 @@ describe('SignInScreen', () => {
     render(<SignInScreen token="private-link-token" />);
 
     expect(await screen.findByText('google')).toBeInTheDocument();
+    expect(document.querySelectorAll('[data-variant="primary"]')).toHaveLength(1);
   });
 
   it('shows the passkey loading state after verification', async () => {

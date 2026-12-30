@@ -8,7 +8,7 @@ Kaynak türü HTML arayüz konseptidir. Kaynak dosya `arayuz/demleme-arayuz-kons
 |---|---|---|---|
 | `#pane-ed` | iPad / web | [ed.webp](../marketing-site/public/images/product/ed.webp) | /, /how-it-works/, /features/recipe-design/ |
 | `#pane-bd` | iPad | [bd.webp](../marketing-site/public/images/product/bd.webp) | /, /how-it-works/, /homebrewers/, /features/brew-day/ |
-| `#pane-fe` | iPad | [fe.webp](../marketing-site/public/images/product/fe.webp) | /how-it-works/, /features/fermentation-monitoring/ |
+| `#pane-fe` | iPad | [fe.webp](../marketing-site/public/images/product/fe.webp) | /, /how-it-works/, /features/fermentation-monitoring/ |
 | `#pane-bs` | iPad / web | [bs.webp](../marketing-site/public/images/product/bs.webp) | /, /how-it-works/, /features/production-management/ |
 | `#pane-pr` | iPad / web | [pr.webp](../marketing-site/public/images/product/pr.webp) | /breweries/, /modules/, /compare/, /features/production-management/ |
 | `#pane-tk` | iPad / web | [tk.webp](../marketing-site/public/images/product/tk.webp) | /breweries/, /features/production-management/ |

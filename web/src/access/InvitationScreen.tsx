@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react';
-import { ApiError } from '../api/errors';
+import { isForbidden, isStepUpRequired } from '../api/errors';
 import { Callout, StateView } from '../kit';
 import {
   createInvitation,
@@ -74,6 +74,11 @@ interface CreateIntent {
 
 function validEmail(value: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+}
+
+function failureState(error: unknown): 'step-up' | 'denied' | 'error' {
+  if (isStepUpRequired(error)) return 'step-up';
+  return isForbidden(error) ? 'denied' : 'error';
 }
 
 export function InvitationScreen(props: InvitationScreenProps) {
@@ -158,16 +163,7 @@ function InvitationScreenSession({
       setMessage(result.email_sent ? labels.sent : labels.sentNoMail);
       retry();
     } catch (error: unknown) {
-      if (error instanceof ApiError && error.status === 403) {
-        setSubmit(
-          error.code === 'step_up_required' ||
-            error.errors.some((issue) => issue.code === 'step_up_required')
-            ? 'step-up'
-            : 'denied',
-        );
-      } else {
-        setSubmit('error');
-      }
+      setSubmit(failureState(error));
     }
   }
 
@@ -188,16 +184,7 @@ function InvitationScreenSession({
       );
       setMessage(labels.revoked);
     } catch (error: unknown) {
-      if (error instanceof ApiError && error.status === 403) {
-        setSubmit(
-          error.code === 'step_up_required' ||
-            error.errors.some((issue) => issue.code === 'step_up_required')
-            ? 'step-up'
-            : 'denied',
-        );
-      } else {
-        setSubmit('error');
-      }
+      setSubmit(failureState(error));
     } finally {
       setRevokeId('');
     }

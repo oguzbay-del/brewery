@@ -1,5 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
-import { ApiError, apiErrorFromResponse, moduleErrorKind, StaleVersionError } from './errors';
+import {
+  ApiError,
+  apiErrorFromResponse,
+  isForbidden,
+  isStepUpRequired,
+  moduleErrorKind,
+  StaleVersionError,
+} from './errors';
 import type { ApiFieldIssue, ApiProblem } from './errors';
 
 vi.mock('./client', () => ({ apiFetch: vi.fn() }));
@@ -139,6 +146,34 @@ describe('apiErrorFromResponse', () => {
     expect(error).toBeInstanceOf(StaleVersionError);
     expect(error.status).toBe(412);
     expect(error.requestId).toBe('req-412');
+  });
+});
+
+describe('isForbidden and isStepUpRequired', () => {
+  const stepUpIssue = [{ field: '', code: 'step_up_required' }] as unknown as ApiFieldIssue[];
+
+  it.each([
+    ['403', new ApiError(403, makeProblem({ code: 'forbidden' })), true, false],
+    ['403 without a problem body', new ApiError(403, null), true, false],
+    ['403 step-up code', new ApiError(403, makeProblem({ code: 'step_up_required' })), true, true],
+    [
+      '403 step-up field issue',
+      new ApiError(403, makeProblem({ code: 'forbidden', errors: stepUpIssue })),
+      true,
+      true,
+    ],
+    ['412', new StaleVersionError(412, makeProblem({ code: 'stale_version' })), false, false],
+    [
+      'step-up code with another status',
+      new ApiError(401, makeProblem({ code: 'step_up_required' })),
+      false,
+      false,
+    ],
+    ['network error', new TypeError('Failed to fetch'), false, false],
+    ['no error value', null, false, false],
+  ])('classifies %s', (_name, error, forbidden, stepUp) => {
+    expect(isForbidden(error)).toBe(forbidden);
+    expect(isStepUpRequired(error)).toBe(stepUp);
   });
 });
 

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { formatNumber, withUnit } from '../i18n/numbers';
 import { ApiError } from '../api/errors';
 import { StatusBadge } from '../kit/StatusBadge/StatusBadge';
 import { listShoppingItems, updateShoppingItem, type ShoppingPage } from './shoppingListApi';
@@ -115,7 +116,7 @@ function ShoppingListContent({
               {current.page.items.map((item) => (
                 <ListItem key={item.id} data-checked={item.checked || undefined}>
                   <span className="shopping-list__item">
-                    {item.ingredient_name}: {item.quantity} {item.unit}
+                    {item.ingredient_name}: {withUnit(formatNumber(item.quantity), item.unit)}
                   </span>
                   <StatusBadge
                     tone={item.checked ? 'success' : 'neutral'}

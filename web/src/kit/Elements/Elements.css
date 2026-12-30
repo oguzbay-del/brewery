@@ -48,6 +48,10 @@
 
 .kit-input:focus-visible,
 .kit-select-box:focus-visible,
+.kit-link.kit-button {
+  text-decoration: none;
+}
+
 .kit-link:focus-visible {
   outline: var(--focus-ring-width) solid var(--blue);
   outline-offset: var(--focus-ring-offset);
@@ -55,7 +59,7 @@
 
 :where(.kit-label:has(.kit-input:not([type='checkbox'], [type='radio']), .kit-select-box)) {
   display: grid;
-  gap: var(--space-1);
+  gap: var(--density-label-gap);
   min-inline-size: 0;
 }
 
@@ -69,17 +73,17 @@
 :where(.kit-form[data-look]) {
   display: grid;
   justify-items: start;
-  gap: var(--space-3);
+  gap: var(--density-field-gap);
   min-inline-size: 0;
 }
 
 :where(.kit-fieldset[data-look]) {
   display: grid;
   justify-items: start;
-  gap: var(--space-3);
+  gap: var(--density-field-gap);
   min-inline-size: 0;
   margin: 0;
-  padding: var(--space-4);
+  padding: var(--density-group-gap);
   border: 1px solid var(--sep);
   border-radius: var(--radius-md);
 }
@@ -95,21 +99,27 @@
 }
 
 :where(h1.kit-heading) {
-  font-size: var(--t-title-1-size);
-  line-height: var(--t-title-1-line);
-  font-weight: var(--t-title-1-weight);
+  font-size: var(--w-title-1-size);
+  line-height: var(--w-title-1-line);
+  font-weight: var(--w-title-1-weight);
 }
 
 :where(h2.kit-heading) {
-  font-size: var(--t-title-3-size);
-  line-height: var(--t-title-3-line);
-  font-weight: var(--t-title-3-weight);
+  font-size: var(--w-title-2-size);
+  line-height: var(--w-title-2-line);
+  font-weight: var(--w-title-2-weight);
 }
 
-:where(h3.kit-heading, h4.kit-heading, h5.kit-heading, h6.kit-heading) {
-  font-size: var(--t-headline-size);
-  line-height: var(--t-headline-line);
-  font-weight: var(--t-headline-weight);
+:where(h3.kit-heading) {
+  font-size: var(--w-title-3-size);
+  line-height: var(--w-title-3-line);
+  font-weight: var(--w-title-3-weight);
+}
+
+:where(h4.kit-heading, h5.kit-heading, h6.kit-heading) {
+  font-size: var(--w-headline-size);
+  line-height: var(--w-headline-line);
+  font-weight: var(--w-headline-weight);
 }
 
 :where(.kit-list[data-look]) {
@@ -157,10 +167,13 @@
   border-radius: var(--radius-md);
   border-spacing: 0;
   background: var(--card);
+  font-size: var(--w-body-size);
+  line-height: var(--w-body-line);
+  font-variant-numeric: tabular-nums;
 }
 
 :where(.kit-table[data-look]) :where(th, td) {
-  padding: var(--space-2) var(--space-3);
+  padding: var(--density-row-block) var(--density-row-inline);
   border-block-end: 1px solid var(--sep);
   text-align: start;
   overflow-wrap: break-word;
@@ -168,8 +181,9 @@
 
 :where(.kit-table[data-look]) :where(th) {
   color: var(--label2);
-  font-size: var(--t-footnote-size);
-  font-weight: var(--t-headline-weight);
+  font-size: var(--w-footnote-size);
+  line-height: var(--w-footnote-line);
+  font-weight: var(--w-headline-weight);
 }
 
 :where(.kit-table[data-look]) :where(caption) {

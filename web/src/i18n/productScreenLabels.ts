@@ -1,4 +1,5 @@
 import type { InvitationLabels, SharedDeviceSwitchLabels } from '../access';
+import { formatGravity, formatNumber } from './numbers';
 import type { PaperTransferLabels } from '../batches/paper/PaperTransfer';
 import type { LotTraceabilityLabels } from '../production/traceability/LotTraceability';
 import type { BatchDeviationsLabels } from '../quality/deviations/BatchDeviations';
@@ -369,7 +370,19 @@ function ingredientUsageText(translate: Translate, usage: string): string {
   return translate(INGREDIENT_USAGE_KEYS[usage] ?? 'ui.recipe_reader.usage_unknown');
 }
 
-function recipeStyleValue(metric: StyleMetric, values: RecipeStyleValues): string {
+/** OG and FG show three decimals; the other style values show at most two. */
+function styleNumber(translate: Translate, metric: StyleMetric, value: number): string {
+  const locale = translate('ui.recipe_reader.number_locale');
+  return metric === 'og' || metric === 'fg'
+    ? formatGravity(value, locale)
+    : formatNumber(value, { maximumFractionDigits: 2 }, locale);
+}
+
+function recipeStyleValue(
+  translate: Translate,
+  metric: StyleMetric,
+  values: RecipeStyleValues,
+): string {
   const value = {
     og: values.og_sg,
     fg: values.fg_sg,
@@ -378,10 +391,10 @@ function recipeStyleValue(metric: StyleMetric, values: RecipeStyleValues): strin
     abv: values.abv_pct,
     co2: null,
   }[metric];
-  return value == null ? '' : String(value);
+  return value == null ? '' : styleNumber(translate, metric, value);
 }
 
-function styleRange(metric: StyleMetric, style: Style): string {
+function styleRange(translate: Translate, metric: StyleMetric, style: Style): string {
   const pair = {
     og: [style.og_min_sg, style.og_max_sg],
     fg: [style.fg_min_sg, style.fg_max_sg],
@@ -390,7 +403,9 @@ function styleRange(metric: StyleMetric, style: Style): string {
     abv: [style.abv_min_pct, style.abv_max_pct],
     co2: [style.co2_min_vols, style.co2_max_vols],
   }[metric];
-  return pair[0] == null || pair[1] == null ? '' : `${pair[0]}–${pair[1]}`;
+  return pair[0] == null || pair[1] == null
+    ? ''
+    : `${styleNumber(translate, metric, pair[0])}–${styleNumber(translate, metric, pair[1])}`;
 }
 
 export function recipeWizardLabels(translate: Translate): RecipeWizardLabels {
@@ -617,6 +632,7 @@ export function fermentationLabels(translate: Translate): FermentationLabels {
 }
 
 export function productionBoardLabels(translate: Translate): ProductionBoardLabels {
+  const locale = translate('ui.recipe_reader.number_locale');
   return {
     title: translate('ui.production_board.title'),
     limitation: translate('ui.production_board.limitation'),
@@ -632,6 +648,14 @@ export function productionBoardLabels(translate: Translate): ProductionBoardLabe
     cleaningStatus: translate('ui.production_board.cleaning_status'),
     unknownStatus: translate('ui.production_board.unknown_status'),
     dataStale: (time) => translate('ui.production_board.data_stale', { time }),
+    gravity: (sg) => translate('ui.production_board.gravity', { value: formatGravity(sg, locale) }),
+    temperature: (celsius) =>
+      translate('ui.production_board.temperature', {
+        value: formatNumber(celsius, { maximumFractionDigits: 1 }, locale),
+      }),
+    day: (day) => translate('ui.production_board.day', { day }),
+    due: (time) => translate('ui.production_board.due', { time }),
+    emptyTank: translate('ui.production_board.empty_tank'),
     batchStages: {
       planned: translate('ui.production_board.batch_stage_planned'),
       brewing: translate('ui.production_board.batch_stage_brewing'),
@@ -838,8 +862,8 @@ export function styleComparisonLabels(translate: Translate): StyleComparisonLabe
     guide: (guide) => `${guide.name} ${guide.year ?? ''}`.trim(),
     style: (style) => (style.code ? `${style.code} · ${style.name}` : style.name),
     metricName: (metric) => translate(METRIC_KEYS[metric]),
-    recipeValue: (metric, values) => recipeStyleValue(metric, values),
-    range: (metric, style) => styleRange(metric, style),
+    recipeValue: (metric, values) => recipeStyleValue(translate, metric, values),
+    range: (metric, style) => styleRange(translate, metric, style),
   };
 }
 

@@ -1,5 +1,5 @@
 ---
-import ProductScreens from "../../components/ProductScreens.astro";
+import HomeBatchStory from "../../components/HomeBatchStory.astro";
 import PagePhoto from "../../components/PagePhoto.astro";
 import FontPreload from "../../components/FontPreload.astro";
 import SiteHeader from "../../components/SiteHeader.astro";
@@ -81,38 +81,17 @@ const structuredData = buildHomeStructuredData({
         </div>
       </section>
 
-      <section class="sx-band section-pad" id="approach">
-        <div class="shell">
-          <div class="sx-heading">
-            <h2>Bir partinin üretim kaydı</h2>
-            <p>Planlanan iş akışını örnek bir parti üzerinden izleyin. Rakamlar bu senaryo için seçilmiştir.</p>
-          </div>
-          <ol class="sx-card-grid sx-cols-4 batch-example">
-            <li class="sx-card">
-              <h3>Reçete hedefi</h3>
-              <p>Açık renkli ale için hedef parti hacmi 500 litre.</p>
-              <a class="text-link" href={`${base}tr/features/recipe-design/`}>Reçete tasarımı</a>
-            </li>
-            <li class="sx-card">
-              <h3>Demleme günü</h3>
-              <p>Ekip, fermantöre aktarılan hacmi 490 litre olarak kaydeder.</p>
-              <a class="text-link" href={`${base}tr/features/brew-day/`}>Demleme günü kayıtları</a>
-            </li>
-            <li class="sx-card">
-              <h3>Fermantasyon</h3>
-              <p>İkinci gün aynı tankta ölçülen sıcaklık 19 °C.</p>
-              <a class="text-link" href={`${base}tr/features/fermentation-monitoring/`}>Fermantasyon takibi</a>
-            </li>
-            <li class="sx-card">
-              <h3>Parti özeti</h3>
-              <p>Üretici, 500 litrelik hedefi 490 litrelik aktarım kaydıyla karşılaştırır.</p>
-              <a class="text-link" href={`${base}tr/features/production-management/`}>Üretim yönetimi</a>
-            </li>
-          </ol>
-        </div>
-      </section>
-
-      <ProductScreens page="home" lang="tr" />
+      <HomeBatchStory
+        lang="tr"
+        heading="Bir partinin üretim kaydı"
+        intro="Planlanan iş akışını örnek bir parti üzerinden izleyin. Rakamlar bu senaryo için seçilmiştir."
+        steps={[
+          { key: "ed", title: "Reçete hedefi", body: "Açık renkli ale için hedef parti hacmi 500 litre.", href: `${base}tr/features/recipe-design/`, link: "Reçete tasarımı" },
+          { key: "bd", title: "Demleme günü", body: "Ekip, fermantöre aktarılan hacmi 490 litre olarak kaydeder.", href: `${base}tr/features/brew-day/`, link: "Demleme günü kayıtları" },
+          { key: "fe", title: "Fermantasyon", body: "İkinci gün aynı tankta ölçülen sıcaklık 19 °C.", href: `${base}tr/features/fermentation-monitoring/`, link: "Fermantasyon takibi" },
+          { key: "bs", title: "Parti özeti", body: "Üretici, 500 litrelik hedefi 490 litrelik aktarım kaydıyla karşılaştırır.", href: `${base}tr/features/production-management/`, link: "Üretim yönetimi" },
+        ]}
+      />
       <section class="sx-quote-wrap">
         <div class="shell">
           <div class="sx-quote">

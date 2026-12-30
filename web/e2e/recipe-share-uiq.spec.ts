@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
-import { collectGeometryFindings } from './visual/geometry';
+import { collectGeometryFindings } from './screen-geometry';
 
 const workspaceId = '12345678-1234-4234-8234-123456789abc';
 const recipeId = '0192f1c0-7a3b-7000-8000-000000000001';
@@ -57,14 +57,14 @@ for (const scenario of scenarios) {
         }),
       );
       await page.goto(`/#/recipes/${recipeId}`);
-      const reader = page.locator('.recipe-version-reader');
+      const reader = page.locator('.recipe-version-reader__content');
       await expect(reader.getByText(scenario.label, { exact: true })).toBeVisible();
       await expect(reader.getByText(scenario.value)).toBeVisible();
       await expect(reader.locator('.recipe-version-reader__share span')).toBeVisible();
 
       const geometry = await collectGeometryFindings(page);
       const axe = await new AxeBuilder({ page })
-        .include('.recipe-version-reader')
+        .include('.recipe-version-reader__content')
         .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
         .analyze();
       expect(geometry.findings).toEqual([]);

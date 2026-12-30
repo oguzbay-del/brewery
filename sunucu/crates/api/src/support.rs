@@ -31,6 +31,8 @@ use crate::{
 
 /// Topics of a request.
 pub const TOPICS: &[&str] = &["account", "subscription", "recipes", "device", "other"];
+/// Kinds of a request. `question` is the default for clients that send no kind.
+pub const KINDS: &[&str] = &["question", "bug", "improvement", "request"];
 /// Longest message, in characters.
 const MAX_BODY: usize = 20_000;
 
@@ -43,6 +45,8 @@ pub struct SupportRequest {
     pub public_number: i64,
     /// `account`, `subscription`, `recipes`, `device` or `other`.
     pub topic: String,
+    /// `question`, `bug`, `improvement` or `request`.
+    pub kind: String,
     /// Title.
     pub title: String,
     /// `open`, `answered`, `resolved` or `closed`.
@@ -61,7 +65,7 @@ pub struct SupportRequest {
     pub version: i64,
 }
 
-const REQUEST_COLUMNS: &str = "id, public_number, topic, title, status, related_record_kind, \
+const REQUEST_COLUMNS: &str = "id, public_number, topic, kind, title, status, related_record_kind, \
     related_record_id, previous_request_id, created_at, updated_at, version";
 
 /// A message of a request.
@@ -106,6 +110,8 @@ pub struct RequestDetail {
 pub struct NewRequest {
     /// Topic.
     pub topic: String,
+    /// `question` (default), `bug`, `improvement` or `request`.
+    pub kind: Option<String>,
     /// Title, 1..=200 characters.
     pub title: String,
     /// First message, 1..=20000 characters.
@@ -166,7 +172,7 @@ async fn sync(tx: &mut PgConnection, ws: Uuid, request: Uuid) -> ApiResult<()> {
 }
 
 fn request_example() -> Value {
-    json!({"id": "0192f1c07a3b7000800000000000000b", "public_number": 4182, "topic": "recipes",
+    json!({"id": "0192f1c07a3b7000800000000000000b", "public_number": 4182, "topic": "recipes", "kind": "bug",
         "title": "Cannot publish a version", "status": "open", "related_record_kind": null,
         "related_record_id": null, "previous_request_id": null,
         "created_at": "2026-11-28T12:00:00Z", "updated_at": "2026-11-28T12:00:00Z", "version": 1})
@@ -207,6 +213,10 @@ pub async fn supportrequest_create(
     if !TOPICS.contains(&new.topic.as_str()) {
         return Err(issue("/topic", "invalid_value"));
     }
+    let kind = new.kind.as_deref().unwrap_or("question");
+    if !KINDS.contains(&kind) {
+        return Err(issue("/kind", "invalid_value"));
+    }
     if !(1..=200).contains(&new.title.trim().chars().count()) {
         return Err(issue("/title", "length_out_of_range"));
     }
@@ -243,8 +253,8 @@ pub async fn supportrequest_create(
     let id = Uuid::now_v7();
     let sql = sqlx::AssertSqlSafe(format!(
         "INSERT INTO support_requests (id, workspace_id, topic, title, related_record_kind,
-             related_record_id, diagnostics, previous_request_id, created_by, updated_by)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $9) RETURNING {REQUEST_COLUMNS}"
+             related_record_id, diagnostics, previous_request_id, created_by, updated_by, kind)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $9, $10) RETURNING {REQUEST_COLUMNS}"
     ));
     let request: SupportRequest = sqlx::query_as(sql)
         .bind(id)
@@ -256,6 +266,7 @@ pub async fn supportrequest_create(
         .bind(&diagnostics)
         .bind(new.previous_request_id)
         .bind(user)
+        .bind(kind)
         .fetch_one(&mut *tx)
         .await
         .map_err(|e| {

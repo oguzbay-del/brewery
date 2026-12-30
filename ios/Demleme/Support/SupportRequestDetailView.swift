@@ -78,7 +78,7 @@ struct SupportRequestDetailView: View {
                     systemImage: SupportRequestRow.symbol(for: detail.request.status)
                 )
             }
-            Text(text.topic(detail.request.topic))
+            Text(text.subject(kind: detail.request.kind, topic: detail.request.topic))
                 .font(.subheadline)
                 .foregroundStyle(DemlemeColor.label2)
         }

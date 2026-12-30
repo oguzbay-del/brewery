@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { formatNumber, withUnit } from '../../i18n/numbers';
 import { ApiError } from '../../api/errors';
 import { Callout, StateView } from '../../kit';
 import { listActualAmounts, type ActualAmount, type ActualAmountPage } from './api';
@@ -46,7 +47,7 @@ type LoadState =
   | { key: string; status: 'error' | 'denied' };
 
 function value(value: number | null | undefined, unknown: string): string {
-  return typeof value === 'number' && Number.isFinite(value) ? String(value) : unknown;
+  return typeof value === 'number' && Number.isFinite(value) ? formatNumber(value) : unknown;
 }
 
 function hasDeviation(item: ActualAmount): boolean {
@@ -165,14 +166,23 @@ export default function BatchDeviations({
                     <TableRow key={item.id}>
                       <TableCell>{item.line_name ?? labels.unknown}</TableCell>
                       <TableCell>
-                        {value(item.planned_amount_kg, labels.unknown)} {amountUnit(item, labels)}
+                        {withUnit(
+                          value(item.planned_amount_kg, labels.unknown),
+                          amountUnit(item, labels),
+                        )}
                       </TableCell>
                       <TableCell>
-                        {value(item.actual_amount_kg, labels.unknown)} {amountUnit(item, labels)}
+                        {withUnit(
+                          value(item.actual_amount_kg, labels.unknown),
+                          amountUnit(item, labels),
+                        )}
                       </TableCell>
                       <TableCell>
-                        {value(item.deviation_kg, labels.unknown)} {amountUnit(item, labels)} /{' '}
-                        {value(item.deviation_pct, labels.unknown)} {labels.percentUnit}
+                        {withUnit(
+                          value(item.deviation_kg, labels.unknown),
+                          amountUnit(item, labels),
+                        )}{' '}
+                        / {withUnit(value(item.deviation_pct, labels.unknown), labels.percentUnit)}
                       </TableCell>
                       <TableCell>{item.notes ?? ''}</TableCell>
                     </TableRow>

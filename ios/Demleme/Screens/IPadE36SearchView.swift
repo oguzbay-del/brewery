@@ -36,9 +36,9 @@ struct IPadE36SearchView: View {
     }
 
     private var searchField: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: DemlemeMetric.space2) {
             Image(systemName: "magnifyingglass")
-                .foregroundStyle(.secondary)
+                .foregroundStyle(DemlemeColor.label2)
                 .accessibilityHidden(true)
             TextField(IPadSearchText.placeholder, text: $text)
                 .textInputAutocapitalization(.never)
@@ -53,14 +53,14 @@ struct IPadE36SearchView: View {
                     store.clear()
                 } label: {
                     Image(systemName: "xmark.circle.fill")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(DemlemeColor.label2)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(Text(IPadSearchText.clear))
             }
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 12)
+        .padding(.horizontal, DemlemeMetric.space4)
+        .padding(.vertical, DemlemeMetric.space3)
     }
 
     @ViewBuilder
@@ -69,7 +69,7 @@ struct IPadE36SearchView: View {
         case .idle:
             placeholder(IPadSearchText.hint)
         case .loading:
-            ProgressView()
+            ProgressView(UiText.text("daily.loading"))
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         case .empty:
             placeholder(IPadSearchText.noResults)
@@ -104,30 +104,30 @@ struct IPadE36SearchView: View {
     }
 
     private func resultText(_ record: IPadSearchRecord) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: DemlemeMetric.space1) {
             Text(record.title)
                 .font(.headline)
             if let summary = record.summary {
                 Text(summary)
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(DemlemeColor.label2)
             }
         }
-        .padding(.vertical, 4)
-        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+        .padding(.vertical, DemlemeMetric.space1)
+        .frame(maxWidth: .infinity, minHeight: DemlemeMetric.tapMin, alignment: .leading)
         .accessibilityElement(children: .combine)
     }
 
     private func placeholder(_ value: String) -> some View {
         Text(value)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(DemlemeColor.label2)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .padding()
+            .padding(DemlemeMetric.space4)
             .multilineTextAlignment(.center)
     }
 
     private var failedView: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: DemlemeMetric.space3) {
             Text(IPadSearchText.failed)
                 .multilineTextAlignment(.center)
             Button(IPadSearchText.retry) {
@@ -135,7 +135,7 @@ struct IPadE36SearchView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .padding()
+        .padding(DemlemeMetric.space4)
     }
 
     private func permissionMessage(_ failure: IPadScreenFailure) -> String {

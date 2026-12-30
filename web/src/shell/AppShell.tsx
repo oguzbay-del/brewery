@@ -3,16 +3,23 @@ import { setLocale, useLocale } from '../i18n/locale';
 import { useText, useTranslate } from '../i18n/useText';
 import { Dialog } from '../kit/Dialog/Dialog';
 import { Button } from '../kit/Button/Button';
+import { Icon } from '../kit/Icon/Icon';
+import { Popover } from '../kit/Popover/Popover';
+import { SelectField } from '../kit/SelectField/SelectField';
 import { Toolbar, type ToolbarAction } from '../kit/Toolbar/Toolbar';
 import { BrandSymbol } from './BrandSymbol';
+import { PrimaryActionProvider } from './PrimaryAction';
+import { useWorkspaceName } from '../workspace/WorkspaceProvider';
 import { useNavAccess, type NavEntryAccess } from './navAccess';
+import { navIcon } from './navIcons';
 import { currentNavTarget, type NavTarget } from './navCurrent';
 import { NAV_GROUPS, screenHash, type AppRoute, type NavEntry } from './navigation';
 import { useHashLocation } from './routes';
 import { useTheme, type ThemeChoice } from './ThemeProvider';
+import { useNavGroups } from './useNavGroups';
 import { useShellLayout } from './useShellLayout';
 import { useSidebarCollapsed } from './useSidebarCollapsed';
-import { Label, Option, SelectBox, TextLink } from '../kit/Elements/Elements';
+import { TextLink } from '../kit/Elements/Elements';
 
 export interface ShellLabels {
   appName: string;
@@ -104,13 +111,15 @@ function NavLink({
   shortcut?: string;
   onNavigate?: () => void;
 }) {
+  const icon = navIcon(entry);
   return (
     <TextLink
       href={entryHash(entry)}
       aria-current={current ? 'page' : undefined}
       onClick={onNavigate}
     >
-      {label}
+      {icon && <Icon name={icon} size={16} />}
+      <span className="app-shell__nav-label">{label}</span>
       {access === 'read_only' && <span className="app-shell__nav-mark"> ({readOnlyLabel})</span>}
       {shortcut && (
         <kbd className="app-shell__nav-shortcut" aria-hidden="true">
@@ -139,7 +148,11 @@ export function AppShell({ labels, children, returnStrip }: AppShellProps) {
   const english = useText('ui.shell.language_en');
   const [previousLayout, setPreviousLayout] = useState(layout);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [primarySlot, setPrimarySlot] = useState<HTMLElement | null>(null);
   const [collapsed, toggleSidebar] = useSidebarCollapsed();
+  const navGroups = useNavGroups();
+  const workspaceName = useWorkspaceName();
+  const profileLabel = useText('ui.shell.profile');
   const searchShortcut = searchShortcutLabel();
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -177,9 +190,27 @@ export function AppShell({ labels, children, returnStrip }: AppShellProps) {
       opensDialog: true,
     });
   }
+  // The page fills this slot. It is empty when the page has no primary action. On a narrow screen
+  // it comes after the navigation button, so the focus order follows the rows.
+  const primaryAction = <div className="app-shell__primary" ref={setPrimarySlot} />;
   const onNavigate = compact ? () => setSidebarOpen(false) : undefined;
+  // "Group › Screen" of the current sidebar entry. The page heading already names the screen
+  // for assistive technology.
+  const currentGroup = NAV_GROUPS.find((group) =>
+    group.entries.some((entry) => isCurrent(entry, target)),
+  );
+  const currentEntry = currentGroup?.entries.find((entry) => isCurrent(entry, target));
+  const breadcrumb =
+    currentGroup?.label && currentEntry
+      ? `${translate(currentGroup.label)} › ${
+          currentEntry.kind === 'route'
+            ? routeLabels[currentEntry.route]
+            : translate(currentEntry.label)
+        }`
+      : null;
   const navigation = (
     <nav className="app-shell__navigation" aria-label={labels.navigation}>
+      {workspaceName && <p className="app-shell__workspace">{workspaceName}</p>}
       {NAV_GROUPS.map((group) => {
         const items = group.entries.flatMap((entry) => {
           const access = navAccess(entry);
@@ -188,6 +219,9 @@ export function AppShell({ labels, children, returnStrip }: AppShellProps) {
         // A group without a visible entry shows no heading.
         if (items.length === 0) return null;
         const headingId = `app-shell-nav-${group.id}`;
+        const listId = `${headingId}-list`;
+        const holdsCurrent = items.some(({ entry }) => isCurrent(entry, target));
+        const open = !group.label || navGroups.isOpen(group.id, holdsCurrent);
         return (
           <div
             key={group.id}
@@ -196,22 +230,31 @@ export function AppShell({ labels, children, returnStrip }: AppShellProps) {
             aria-labelledby={group.label ? headingId : undefined}
           >
             {group.label && (
-              <p className="app-shell__nav-heading" id={headingId}>
-                {translate(group.label)}
-              </p>
+              <Button
+                variant="plain"
+                className="app-shell__nav-heading"
+                aria-expanded={open}
+                aria-controls={listId}
+                onPress={() => navGroups.setOpen(group.id, !open)}
+              >
+                <span id={headingId}>{translate(group.label)}</span>
+                <span className="app-shell__nav-chevron" aria-hidden="true" />
+              </Button>
             )}
-            {items.map(({ entry, access }) => (
-              <NavLink
-                key={entry.kind === 'route' ? entry.route : entry.key}
-                entry={entry}
-                label={entry.kind === 'route' ? routeLabels[entry.route] : translate(entry.label)}
-                access={access}
-                current={isCurrent(entry, target)}
-                readOnlyLabel={labels.readOnly}
-                shortcut={isSearchEntry(entry) ? searchShortcut : undefined}
-                onNavigate={onNavigate}
-              />
-            ))}
+            <div className="app-shell__nav-items" id={listId} hidden={!open}>
+              {items.map(({ entry, access }) => (
+                <NavLink
+                  key={entry.kind === 'route' ? entry.route : entry.key}
+                  entry={entry}
+                  label={entry.kind === 'route' ? routeLabels[entry.route] : translate(entry.label)}
+                  access={access}
+                  current={isCurrent(entry, target)}
+                  readOnlyLabel={labels.readOnly}
+                  shortcut={isSearchEntry(entry) ? searchShortcut : undefined}
+                  onNavigate={onNavigate}
+                />
+              ))}
+            </div>
           </div>
         );
       })}
@@ -255,33 +298,39 @@ export function AppShell({ labels, children, returnStrip }: AppShellProps) {
             <span className="app-shell__wordmark">{labels.appName}</span>
           </TextLink>
         </div>
-        <Label className="app-shell__theme-control">
-          <span>{labels.theme}</span>
-          <SelectBox
-            aria-label={labels.theme}
-            value={theme}
-            onChange={(event) => setTheme(event.currentTarget.value as ThemeChoice)}
-          >
-            <Option value="light">{labels.light}</Option>
-            <Option value="dark">{labels.dark}</Option>
-            <Option value="high-contrast">{labels.highContrast}</Option>
-          </SelectBox>
-        </Label>
-        <Label className="app-shell__language-control">
-          <span>{languageLabel}</span>
-          <SelectBox
-            aria-label={languageLabel}
-            value={locale}
-            onChange={(event) => setLocale(event.currentTarget.value === 'tr' ? 'tr' : 'en')}
-          >
-            <Option value="tr" lang="tr">
-              {turkish}
-            </Option>
-            <Option value="en" lang="en">
-              {english}
-            </Option>
-          </SelectBox>
-        </Label>
+        {breadcrumb && (
+          <p className="app-shell__breadcrumb" aria-hidden="true">
+            {breadcrumb}
+          </p>
+        )}
+        {!compact && primaryAction}
+        <div className="app-shell__profile">
+          <Popover trigger={<Icon name="profile" label={profileLabel} />} label={profileLabel}>
+            <div className="app-shell__preference">
+              <SelectField
+                label={labels.theme}
+                value={theme}
+                onChange={(value) => setTheme(value as ThemeChoice)}
+                options={[
+                  { value: 'light', label: labels.light },
+                  { value: 'dark', label: labels.dark },
+                  { value: 'high-contrast', label: labels.highContrast },
+                ]}
+              />
+            </div>
+            <div className="app-shell__preference">
+              <SelectField
+                label={languageLabel}
+                value={locale}
+                onChange={(value) => setLocale(value === 'tr' ? 'tr' : 'en')}
+                options={[
+                  { value: 'tr', label: turkish, lang: 'tr' },
+                  { value: 'en', label: english, lang: 'en' },
+                ]}
+              />
+            </div>
+          </Popover>
+        </div>
         {actions.length > 0 && (
           <div className="app-shell__actions">
             <Toolbar
@@ -292,6 +341,7 @@ export function AppShell({ labels, children, returnStrip }: AppShellProps) {
             />
           </div>
         )}
+        {compact && primaryAction}
       </header>
       {compact ? (
         <Dialog
@@ -310,7 +360,7 @@ export function AppShell({ labels, children, returnStrip }: AppShellProps) {
         </div>
       )}
       <main className="app-shell__main" id="main-content" tabIndex={-1}>
-        {children}
+        <PrimaryActionProvider slot={primarySlot}>{children}</PrimaryActionProvider>
         {(compact || sidebarHidden) && returnStrip}
       </main>
     </div>
