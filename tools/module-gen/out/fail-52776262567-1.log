@@ -1129,3 +1129,30 @@ error: unused variable: `item_id`
 For more information about this error, try `rustc --explain E0277`.
 error: could not compile `api` (test "suppliers") due to 2 previous errors
 
+--- s2-api kaptan turn 6
+[]
+error[E0277]: `support::Reply` doesn't implement `std::fmt::Display`
+   --> crates/api/tests/suppliers.rs:380:19
+    |
+380 |         &format!("{card}/prices"),
+    |                   ^^^^^^ `support::Reply` cannot be formatted with the default formatter
+    |
+help: the trait `std::fmt::Display` is not implemented for `support::Reply`
+   --> crates/api/tests/support/mod.rs:379:1
+    |
+379 | pub struct Reply {
+    | ^^^^^^^^^^^^^^^^
+    = note: in format strings you may be able to use `{:?}` (or {:#?} for pretty-print) instead
+
+error: unused variable: `item_id`
+  --> crates/api/tests/suppliers.rs:61:46
+   |
+61 | async fn price(w: &World, supplier_id: &str, item_id: Uuid, body: Value) -> support::Reply {
+   |                                              ^^^^^^^ help: if this is intentional, prefix it with an underscore: `_item_id`
+   |
+   = note: `-D unused-variables` implied by `-D warnings`
+   = help: to override `-D warnings` add `#[allow(unused_variables)]`
+
+For more information about this error, try `rustc --explain E0277`.
+error: could not compile `api` (test "suppliers") due to 2 previous errors
+
