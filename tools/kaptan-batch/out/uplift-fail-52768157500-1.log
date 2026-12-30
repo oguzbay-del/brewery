@@ -1,85 +1,4 @@
-duction vs preview policy: /tr/roadmap/
-FAIL: sitemap inclusion follows production vs preview policy: /tr/roadmap/
-FAIL: roadmap/index.html: Open Graph alternate locale names the other language
-FAIL: roadmap/index.html: canonical URL is present
-FAIL: roadmap/index.html: BreadcrumbList structured data exists
-FAIL: roadmap/index.html: JSON-LD structured data exists
-FAIL: tr/roadmap/index.html: Turkish page declares lang="tr"
-FAIL: tr/roadmap/index.html: Open Graph image has descriptive alt text in the page language
-FAIL: tr/roadmap/index.html: Twitter image has descriptive alt text in the page language
-FAIL: tr/roadmap/index.html: Open Graph image is the social card of the page language
-FAIL: tr/roadmap/index.html: Open Graph locale matches the page language
-FAIL: tr/roadmap/index.html: Open Graph alternate locale names the other language
-FAIL: tr/roadmap/index.html: language is declared
-FAIL: tr/roadmap/index.html: canonical URL is present
-FAIL: tr/roadmap/index.html: BreadcrumbList structured data exists
-FAIL: tr/roadmap/index.html: JSON-LD structured data exists
-FAIL: tr/roadmap/index.html: language switch points to equivalent route in the other language
-FAIL: tr/roadmap/index.html: Professional Breweries precedes Homebrewers in desktop navigation
-FAIL: tr/roadmap/index.html: broken local reference /tr/tr/roadmap/ -> tr/tr/roadmap/index.html
-FAIL: roadmap/index.html: hreflang en points to the page itself
-FAIL: tr/roadmap/index.html: hreflang tr points to the page itself
-
---- WP-27 candidate 1 turn 3
-[]
-ileNav" | "getFooterSitemap" | "getFooterText" | "navState" | "NAV_IDS" | "CORE_PATHS"'.
-
-[7m21[0m const probeNavigation: NavigationKeys = '__probe_navigation__';
-[7m  [0m [91m      ~~~~~~~~~~~~~~~[0m
-[96msrc/pages/early-access.astro[0m:[93m20[0m:[93m7[0m - [91merror[0m[90m ts(2322): [0mType '"__probe_breadcrumbs__"' is not assignable to type '"buildBreadcrumbList"'.
-
-[7m20[0m const probeBreadcrumbs: BreadcrumbsKeys = '__probe_breadcrumbs__';
-[7m  [0m [91m      ~~~~~~~~~~~~~~~~[0m
-[96msrc/pages/early-access.astro[0m:[93m19[0m:[93m7[0m - [91merror[0m[90m ts(2820): [0mType '"__probe_languageAlternates__"' is not assignable to type '"buildLanguageRoutes" | "routeFromPathname" | "getPageLanguage" | "getLanguageAlternates" | "renderLanguageAlternates" | "insertLanguageAlternates" | "staticEnglishRoutes" | "staticTurkishRoutes" | "languagePairOverrides"'. Did you mean '"getLanguageAlternates"'?
-
-[7m19[0m const probeLanguageAlternates: LanguageAlternatesKeys = '__probe_languageAlternates__';
-[7m  [0m [91m      ~~~~~~~~~~~~~~~~~~~~~~~[0m
-[96msrc/pages/early-access.astro[0m:[93m18[0m:[93m7[0m - [91merror[0m[90m ts(2322): [0mType '"__probe_headMetadata__"' is not assignable to type '"localizeHeadMetadata" | "ogLocales" | "socialCardFiles" | "socialCardAlt"'.
-
-[7m18[0m const probeHeadMetadata: HeadMetadataKeys = '__probe_headMetadata__';
-[7m  [0m [91m      ~~~~~~~~~~~~~~~~~[0m
-
-Result (138 files): 
-- 5 errors
-- 0 warnings
-- 0 hints
-
-
---- WP-23 candidate 1 turn 5
-[]
-components/ui/CompareTable.astro";
-[7m [0m [91m                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
-
-[96msrc/pages/tr/compare.astro[0m:[93m6[0m:[93m26[0m - [91merror[0m[90m ts(2306): [0mFile '/site/src/components/ui/CompareTable.astro' is not a module.
-
-[7m6[0m import CompareTable from "../../components/ui/CompareTable.astro";
-[7m [0m [91m                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
-
-[96msrc/pages/tr/pricing.astro[0m:[93m7[0m:[93m26[0m - [91merror[0m[90m ts(2306): [0mFile '/site/src/components/ui/CompareTable.astro' is not a module.
-
-[7m7[0m import CompareTable from "../../components/ui/CompareTable.astro";
-[7m [0m [91m                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
-
-[96msrc/pages/tr/styleguide.astro[0m:[93m11[0m:[93m26[0m - [91merror[0m[90m ts(2306): [0mFile '/site/src/components/ui/CompareTable.astro' is not a module.
-
-[7m11[0m import CompareTable from "../../components/ui/CompareTable.astro";
-[7m  [0m [91m                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
-
-[96msrc/pages/tr/modules/index.astro[0m:[93m8[0m:[93m26[0m - [91merror[0m[90m ts(2306): [0mFile '/site/src/components/ui/CompareTable.astro' is not a module.
-
-[7m8[0m import CompareTable from "../../../components/ui/CompareTable.astro";
-[7m [0m [91m                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
-
-Result (136 files): 
-- 43 errors
-- 0 warnings
-- 0 hints
-
-
---- WP-27 candidate 0 turn 2
-[]
-
-FAIL: early-access/index.html: indexing policy matches production vs preview host
+L: early-access/index.html: indexing policy matches production vs preview host
 FAIL: early-access/index.html: Open Graph image has descriptive alt text in the page language
 FAIL: early-access/index.html: Twitter image has descriptive alt text in the page language
 FAIL: early-access/index.html: no duplicate HTML IDs
@@ -3474,4 +3393,80 @@ structuredData.map is not a function
     at async handlePages (file:///site/dist/.prerender/prerender-entry.DoZf3D7V.mjs:1765:16)
     at async file:///site/dist/.prerender/chunks/_virtual_astro_middleware_D-hGrPQ1.mjs:10:19
     at async callMiddleware (file:///site/dist/.prerender/prerender-entry.DoZf3D7V.mjs:2651:9)
+
+--- WP-15 candidate 1 turn 4
+[]
+/index.html (+2ms) 
+15:11:26   ├─ /tr/how-it-works/homebrewers/index.html (+2ms) 
+15:11:26   ├─ /tr/how-it-works/index.html (+2ms) 
+15:11:26   ├─ /tr/legal/index.html (+2ms) 
+15:11:26   ├─ /tr/modules/index.html (+6ms) 
+15:11:26   ├─ /tr/pricing/index.html (+3ms) 
+15:11:26   ├─ /tr/privacy/index.html (+2ms) 
+15:11:26   ├─ /tr/product/recipes-and-process/index.html (+2ms) 
+15:11:26   ├─ /tr/product/brewing-and-fermentation/index.html (+2ms) 
+15:11:26   ├─ /tr/product/brewery-operations/index.html (+2ms) 
+15:11:26   ├─ /tr/product/platform-and-data/index.html (+2ms) 
+15:11:26   ├─ /tr/styleguide/index.html (+5ms) 
+15:11:26   ├─ /tr/technical-principles/methods/gravity-alcohol-colour/index.html (+2ms) 
+15:11:26   ├─ /tr/technical-principles/methods/hops-bitterness/index.html (+1ms) 
+15:11:26   ├─ /tr/technical-principles/methods/water-mash-ph/index.html (+1ms) 
+15:11:26   ├─ /tr/technical-principles/methods/yeast-carbonation/index.html (+1ms) 
+15:11:26   ├─ /tr/technical-principles/methods/mash-volumes/index.html (+1ms) 
+15:11:26   ├─ /tr/technical-principles/index.html (+3ms) 
+15:11:26   ├─ /tr/terms/index.html (+2ms) 
+15:11:26   ├─ /tr/index.html (+4ms) 
+15:11:26   ├─ /index.html (+3ms) 
+15:11:26 ✓ Completed in 277ms.
+
+15:11:26 [build] ✓ Completed in 935ms.
+15:11:26 [build] 90 page(s) built in 996ms
+15:11:26 [build] Complete!
+Static site validation: 24687 checks passed, 1 failures.
+FAIL: product directory copy establishes Business-first hierarchy and separate Homebrewers path
+
+--- WP-27 candidate 0 turn 2
+[]
+dex.html: primary header CTA leads to Professional Breweries
+FAIL: tr/privacy/index.html: primary header CTA leads to Professional Breweries
+FAIL: tr/product/brewery-operations/index.html: primary header CTA leads to Professional Breweries
+FAIL: tr/product/brewing-and-fermentation/index.html: primary header CTA leads to Professional Breweries
+FAIL: tr/product/platform-and-data/index.html: primary header CTA leads to Professional Breweries
+FAIL: tr/product/recipes-and-process/index.html: primary header CTA leads to Professional Breweries
+FAIL: tr/styleguide/index.html: primary header CTA leads to Professional Breweries
+FAIL: tr/technical-principles/index.html: primary header CTA leads to Professional Breweries
+FAIL: tr/technical-principles/methods/gravity-alcohol-colour/index.html: primary header CTA leads to Professional Breweries
+FAIL: tr/technical-principles/methods/hops-bitterness/index.html: primary header CTA leads to Professional Breweries
+FAIL: tr/technical-principles/methods/mash-volumes/index.html: primary header CTA leads to Professional Breweries
+FAIL: tr/technical-principles/methods/water-mash-ph/index.html: primary header CTA leads to Professional Breweries
+FAIL: tr/technical-principles/methods/yeast-carbonation/index.html: primary header CTA leads to Professional Breweries
+FAIL: tr/terms/index.html: primary header CTA leads to Professional Breweries
+FAIL: 404 page primary header CTA leads to Professional Breweries
+FAIL: Turkish 404 page header CTA stays in /tr/
+
+--- WP-25 candidate 9 turn 2
+[]
+recedes Homebrewers in desktop navigation");
+
+  const headerCta = html.match(/<a class=["']header-cta["'][^>]*href=["']([^"']+)["']/)?.[1];
+  if (pagePath !== "/breweries/") {
+    const headerCtaPath = headerCta ? new URL(headerCta, pageUrl).pathname : "";
+    assert(headerCtaPath.endsWith("/breweries/"), rel + ": primary header CTA leads to Professional Breweries");
+  }
+
+  if (pagePath === "/") {
+    const primaryCta = html.match(/<a class=["']button button-primary["'][^>]*href=["']([^"']+)["']/)?.[1];
+    const primaryCtaPath = primaryCta ? new URL(primaryCta, pageUrl
+DIAG_END
+  Stack trace:
+    at file:///site/dist/.prerender/chunks/roadmap_BJsVvPJB.mjs:55:8
+    at roadmap (file:///site/dist/.prerender/chunks/SiteFooter_DJSc5j_b.mjs:12:10)
+    at callComponentAsTemplateResultOrResponse (file:///site/dist/.prerender/chunks/server_BtKyJryu.mjs:2574:30)
+    at renderToString (file:///site/dist/.prerender/chunks/server_BtKyJryu.mjs:2564:31)
+    at renderPage (file:///site/dist/.prerender/chunks/server_BtKyJryu.mjs:3118:16)
+    at handlePages (file:///site/dist/.prerender/prerender-entry.DhNDLkRj.mjs:1769:22)
+    at async file:///site/dist/.prerender/chunks/_virtual_astro_middleware_C_FUXZop.mjs:10:19
+    at async callMiddleware (file:///site/dist/.prerender/prerender-entry.DhNDLkRj.mjs:2655:9)
+    at async handleMiddleware (file:///site/dist/.prerender/prerender-entry.DhNDLkRj.mjs:2736:14)
+    at async render (file:///site/dist/.prerender/prerender-entry.DhNDLkRj.mjs:4285:15)
 
