@@ -166,7 +166,9 @@ def context_of(task):
             if target.is_file():
                 shown.append(f"----- {path}\n{target.read_text(encoding='utf-8')[:60000]}")
         names = sh(["git", "ls-files", "sunucu/crates/api", "sunucu/migrations", "web/src/kit",
-                    "web/src/purchasing", "web/src/sales", "web/src/trade"]).stdout.split()
+                    "web/src/purchasing", "web/src/sales", "web/src/trade",
+                    "web/src/packaging", "web/src/complaints", "web/src/planning", "web/src/service",
+                    "web/src/checklists", "web/src/trade-export"]).stdout.split()
     listing = "\n".join(n for n in names if task["kind"] == "web" or "web/" not in n)
     return f"FILES IN THE REPOSITORY:\n{listing}\n\nCURRENT FILES:\n" + "\n".join(shown)
 
