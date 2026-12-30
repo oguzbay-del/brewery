@@ -1079,3 +1079,47 @@ FAIL: tr/homebrewers/index.html: missing anchor /tr/how-it-works/#home-workflow
 FAIL: tr/how-it-works/breweries/index.html: exactly one primary heading
 FAIL: tr/how-it-works/homebrewers/index.html: exactly one primary heading
 
+--- WP-20 candidate 1 turn 6
+[]
+ /index.html (+3ms) 
+13:31:09 ✓ Completed in 297ms.
+
+13:31:09 [build] ✓ Completed in 1.05s.
+13:31:09 [build] 82 page(s) built in 1.13s
+13:31:09 [build] Complete!
+Static site validation: 23054 checks passed, 16 failures.
+FAIL: sitemap inclusion follows production vs preview policy: /how-it-works/breweries/
+FAIL: sitemap inclusion follows production vs preview policy: /how-it-works/homebrewers/
+FAIL: sitemap Turkish route follows production vs preview policy: /tr/how-it-works/breweries/
+FAIL: sitemap inclusion follows production vs preview policy: /tr/how-it-works/breweries/
+FAIL: sitemap Turkish route follows production vs preview policy: /tr/how-it-works/homebrewers/
+FAIL: sitemap inclusion follows production vs preview policy: /tr/how-it-works/homebrewers/
+FAIL: breweries/index.html: missing anchor /how-it-works/#business-workflow
+FAIL: homebrewers/index.html: missing anchor /how-it-works/#home-workflow
+FAIL: how-it-works/breweries/index.html: exactly one primary heading
+FAIL: how-it-works/homebrewers/index.html: exactly one primary heading
+FAIL: How It Works presents Professional Breweries before Homebrewers
+FAIL: audience comparison presents Professional Breweries first
+FAIL: tr/breweries/index.html: missing anchor /tr/how-it-works/#business-workflow
+FAIL: tr/homebrewers/index.html: missing anchor /tr/how-it-works/#home-workflow
+FAIL: tr/how-it-works/breweries/index.html: exactly one primary heading
+FAIL: tr/how-it-works/homebrewers/index.html: exactly one primary heading
+
+--- WP-18 candidate 1 turn 1
+[]
+roduct/recipes-and-process/index.html
+FAIL: breweries/index.html: broken local reference /product/brewing-and-fermentation/ -> product/brewing-and-fermentation/index.html
+FAIL: breweries/index.html: broken local reference /product/brewery-operations/ -> product/brewery-operations/index.html
+FAIL: breweries/index.html: broken local reference /product/platform-and-data/ -> product/platform-and-data/index.html
+FAIL: tr/breweries/index.html: Turkish page declares lang="tr"
+FAIL: tr/breweries/index.html: Open Graph locale matches the page language
+FAIL: tr/breweries/index.html: language is declared
+FAIL: tr/breweries/index.html: first breadcrumb points to the site home
+FAIL: tr/breweries/index.html: language switch points to equivalent route in the other language
+FAIL: tr/breweries/index.html: Professional Breweries precedes Homebrewers in desktop navigation
+FAIL: tr/breweries/index.html: broken local reference /tr/tr/breweries/ -> tr/tr/breweries/index.html
+FAIL: tr/breweries/index.html: broken local reference /tr/product/recipes-and-process/ -> tr/product/recipes-and-process/index.html
+FAIL: tr/breweries/index.html: broken local reference /tr/product/brewing-and-fermentation/ -> tr/product/brewing-and-fermentation/index.html
+FAIL: tr/breweries/index.html: broken local reference /tr/product/brewery-operations/ -> tr/product/brewery-operations/index.html
+FAIL: tr/breweries/index.html: broken local reference /tr/product/platform-and-data/ -> tr/product/platform-and-data/index.html
+
