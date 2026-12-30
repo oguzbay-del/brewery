@@ -895,3 +895,245 @@ Result (140 files):
 - 0 hints
 
 
+--- WP-12 candidate 0 turn 5
+[]
+ge language
+FAIL: tr/technical-principles/methods/mash-volumes/index.html: Open Graph image is the social card of the page language
+FAIL: tr/technical-principles/methods/mash-volumes/index.html: exactly one Open Graph locale
+FAIL: tr/technical-principles/methods/mash-volumes/index.html: Open Graph locale matches the page language
+FAIL: tr/technical-principles/methods/water-mash-ph/index.html: Open Graph image has descriptive alt text in the page language
+FAIL: tr/technical-principles/methods/water-mash-ph/index.html: Twitter image has descriptive alt text in the page language
+FAIL: tr/technical-principles/methods/water-mash-ph/index.html: Open Graph image is the social card of the page language
+FAIL: tr/technical-principles/methods/water-mash-ph/index.html: exactly one Open Graph locale
+FAIL: tr/technical-principles/methods/water-mash-ph/index.html: Open Graph locale matches the page language
+FAIL: tr/technical-principles/methods/yeast-carbonation/index.html: Open Graph image has descriptive alt text in the page language
+FAIL: tr/technical-principles/methods/yeast-carbonation/index.html: Twitter image has descriptive alt text in the page language
+FAIL: tr/technical-principles/methods/yeast-carbonation/index.html: Open Graph image is the social card of the page language
+FAIL: tr/technical-principles/methods/yeast-carbonation/index.html: exactly one Open Graph locale
+FAIL: tr/technical-principles/methods/yeast-carbonation/index.html: Open Graph locale matches the page language
+
+--- WP-27 candidate 1 turn 8
+[]
+eBreadcrumbList: 1 = breadcrumbsModule.buildBreadcrumbList;
+[7m  [0m [91m      ~~~~~~~~~~~~~~~~~~~[0m
+[96msrc/pages/early-access.astro[0m:[93m17[0m:[93m7[0m - [91merror[0m[90m ts(2322): [0mType '(html: string, options: { language: SiteLanguage; hasPair: boolean; }) => string' is not assignable to type '1'.
+
+[7m17[0m const probeHead: 1 = headMetadataModule.localizeHeadMetadata;
+[7m  [0m [91m      ~~~~~~~~~[0m
+[96msrc/pages/early-access.astro[0m:[93m16[0m:[93m7[0m - [91merror[0m[90m ts(2322): [0mType '(_props: Record<string, any>) => any' is not assignable to type '1'.
+
+[7m16[0m const probeBreadcrumbs: 1 = Breadcrumbs;
+[7m  [0m [91m      ~~~~~~~~~~~~~~~~[0m
+[96msrc/pages/early-access.astro[0m:[93m15[0m:[93m7[0m - [91merror[0m[90m ts(2322): [0mType '(_props: Props) => any' is not assignable to type '1'.
+
+[7m15[0m const probeFooter: 1 = SiteFooter;
+[7m  [0m [91m      ~~~~~~~~~~~[0m
+[96msrc/pages/early-access.astro[0m:[93m14[0m:[93m7[0m - [91merror[0m[90m ts(2322): [0mType '(_props: Props) => any' is not assignable to type '1'.
+
+[7m14[0m const probeHeader: 1 = SiteHeader;
+[7m  [0m [91m      ~~~~~~~~~~~[0m
+[96msrc/pages/early-access.astro[0m:[93m13[0m:[93m7[0m - [91merror[0m[90m ts(2322): [0mType '(_props: Record<string, any>) => any' is not assignable to type '1'.
+
+[7m13[0m const probeLayout: 1 = BaseLayout;
+[7m  [0m [91m      ~~~~~~~~~~~[0m
+
+Result (138 files): 
+- 7 errors
+- 0 warnings
+- 0 hints
+
+
+--- WP-25 candidate 0 turn 4
+[]
+14:27:28 [types] Generated 66ms
+14:27:28 [check] Getting diagnostics for Astro files in /site...
+[96msrc/middleware.ts[0m:[93m29[0m:[93m88[0m - [91merror[0m[90m ts(2345): [0mArgument of type 'string' is not assignable to parameter of type '{ language: SiteLanguage; hasPair: boolean; }'.
+  Type 'string' is not assignable to type '{ language: SiteLanguage; hasPair: boolean; }'.
+
+[7m29[0m   return new Response(localizeHeadMetadata(insertLanguageAlternates(html, alternates), page), {
+[7m  [0m [91m                                                                                       ~~~~[0m
+[96msrc/middleware.ts[0m:[93m24[0m:[93m54[0m - [91merror[0m[90m ts(2554): [0mExpected 1 arguments, but got 2.
+
+[7m24[0m   const page = getPageLanguage(context.url.pathname, { base, routes });
+[7m  [0m [91m                                                     ~~~~~~~~~~~~~~~~[0m
+
+Result (140 files): 
+- 2 errors
+- 0 warnings
+- 0 hints
+
+
+--- WP-25 candidate 0 turn 5
+[]
+gn/index.html: hreflang tr points to the page itself
+FAIL: tr/features/team-notifications/index.html: hreflang tr points to the page itself
+FAIL: tr/features/water-mash-yeast/index.html: hreflang tr points to the page itself
+FAIL: tr/get-started/index.html: hreflang tr points to the page itself
+FAIL: tr/homebrewers/index.html: hreflang tr points to the page itself
+FAIL: tr/how-it-works/index.html: hreflang tr points to the page itself
+FAIL: tr/index.html: hreflang tr points to the page itself
+FAIL: tr/legal/index.html: hreflang tr points to the page itself
+FAIL: tr/modules/index.html: hreflang tr points to the page itself
+FAIL: tr/pricing/index.html: hreflang tr points to the page itself
+FAIL: tr/privacy/index.html: hreflang tr points to the page itself
+FAIL: tr/roadmap/index.html: hreflang tr points to the page itself
+FAIL: tr/technical-principles/index.html: hreflang tr points to the page itself
+FAIL: tr/technical-principles/methods/gravity-alcohol-colour/index.html: hreflang tr points to the page itself
+FAIL: tr/technical-principles/methods/hops-bitterness/index.html: hreflang tr points to the page itself
+FAIL: tr/technical-principles/methods/mash-volumes/index.html: hreflang tr points to the page itself
+FAIL: tr/technical-principles/methods/water-mash-ph/index.html: hreflang tr points to the page itself
+FAIL: tr/technical-principles/methods/yeast-carbonation/index.html: hreflang tr points to the page itself
+FAIL: tr/terms/index.html: hreflang tr points to the page itself
+
+--- WP-27 candidate 1 turn 9
+["src/pages/early-access.astro: SEARCH text found 0 times: ---\nimport BaseLayout from '../layouts/BaseLayout.astro';\nimport '../styles/early-access.css';\n\nconst endpoint = String(import.meta.env.PUBLIC_EARLY_ACCESS_ENDPOINT ?? '');\n---"]
+eBreadcrumbList: 1 = breadcrumbsModule.buildBreadcrumbList;
+[7m  [0m [91m      ~~~~~~~~~~~~~~~~~~~[0m
+[96msrc/pages/early-access.astro[0m:[93m17[0m:[93m7[0m - [91merror[0m[90m ts(2322): [0mType '(html: string, options: { language: SiteLanguage; hasPair: boolean; }) => string' is not assignable to type '1'.
+
+[7m17[0m const probeHead: 1 = headMetadataModule.localizeHeadMetadata;
+[7m  [0m [91m      ~~~~~~~~~[0m
+[96msrc/pages/early-access.astro[0m:[93m16[0m:[93m7[0m - [91merror[0m[90m ts(2322): [0mType '(_props: Record<string, any>) => any' is not assignable to type '1'.
+
+[7m16[0m const probeBreadcrumbs: 1 = Breadcrumbs;
+[7m  [0m [91m      ~~~~~~~~~~~~~~~~[0m
+[96msrc/pages/early-access.astro[0m:[93m15[0m:[93m7[0m - [91merror[0m[90m ts(2322): [0mType '(_props: Props) => any' is not assignable to type '1'.
+
+[7m15[0m const probeFooter: 1 = SiteFooter;
+[7m  [0m [91m      ~~~~~~~~~~~[0m
+[96msrc/pages/early-access.astro[0m:[93m14[0m:[93m7[0m - [91merror[0m[90m ts(2322): [0mType '(_props: Props) => any' is not assignable to type '1'.
+
+[7m14[0m const probeHeader: 1 = SiteHeader;
+[7m  [0m [91m      ~~~~~~~~~~~[0m
+[96msrc/pages/early-access.astro[0m:[93m13[0m:[93m7[0m - [91merror[0m[90m ts(2322): [0mType '(_props: Record<string, any>) => any' is not assignable to type '1'.
+
+[7m13[0m const probeLayout: 1 = BaseLayout;
+[7m  [0m [91m      ~~~~~~~~~~~[0m
+
+Result (138 files): 
+- 7 errors
+- 0 warnings
+- 0 hints
+
+
+--- WP-12 candidate 1 turn 5
+[]
+e: SiteLanguage; hasPair: boolean; }'.
+
+[7m29[0m   return new Response(localizeHeadMetadata(insertLanguageAlternates(html, alternates), page), {
+[7m  [0m [91m                                                                                       ~~~~[0m
+[96msrc/middleware.ts[0m:[93m24[0m:[93m54[0m - [91merror[0m[90m ts(2554): [0mExpected 1 arguments, but got 2.
+
+[7m24[0m   const page = getPageLanguage(context.url.pathname, { base, routes });
+[7m  [0m [91m                                                     ~~~~~~~~~~~~~~~~[0m
+
+[96msrc/data/languageAlternates.ts[0m:[93m108[0m:[93m10[0m - [91merror[0m[90m ts(6133): [0m'firstString' is declared but its value is never read.
+
+[7m108[0m function firstString(...args: readonly unknown[]): string | undefined {
+[7m   [0m [91m         ~~~~~~~~~~~[0m
+[96msrc/data/languageAlternates.ts[0m:[93m81[0m:[93m3[0m - [91merror[0m[90m ts(2375): [0mType '{ base: string | undefined; site: string | undefined; }' is not assignable to type '{ base?: string; site?: string; }' with 'exactOptionalPropertyTypes: true'. Consider adding 'undefined' to the types of the target's properties.
+  Types of property 'base' are incompatible.
+    Type 'string | undefined' is not assignable to type 'string'.
+      Type 'undefined' is not assignable to type 'string'.
+
+[7m81[0m   return { base: meta.env?.BASE_URL, site: meta.env?.SITE };
+[7m  [0m [91m  ~~~~~~[0m
+
+Result (140 files): 
+- 4 errors
+- 0 warnings
+- 0 hints
+
+
+--- WP-27 candidate 0 turn 4
+[]
+-access/index.html: canonical URL is present
+FAIL: early-access/index.html: BreadcrumbList structured data exists
+FAIL: early-access/index.html: JSON-LD structured data exists
+FAIL: early-access/index.html: no duplicate HTML IDs
+FAIL: tr/early-access/index.html: Turkish page declares lang="tr"
+FAIL: tr/early-access/index.html: Open Graph image has descriptive alt text in the page language
+FAIL: tr/early-access/index.html: Twitter image has descriptive alt text in the page language
+FAIL: tr/early-access/index.html: Open Graph image is the social card of the page language
+FAIL: tr/early-access/index.html: Open Graph locale matches the page language
+FAIL: tr/early-access/index.html: Open Graph alternate locale names the other language
+FAIL: tr/early-access/index.html: language is declared
+FAIL: tr/early-access/index.html: canonical URL is present
+FAIL: tr/early-access/index.html: BreadcrumbList structured data exists
+FAIL: tr/early-access/index.html: JSON-LD structured data exists
+FAIL: tr/early-access/index.html: no duplicate HTML IDs
+FAIL: tr/early-access/index.html: language switch points to equivalent route in the other language
+FAIL: tr/early-access/index.html: Professional Breweries precedes Homebrewers in desktop navigation
+FAIL: tr/early-access/index.html: broken local reference /tr/tr/early-access/ -> tr/tr/early-access/index.html
+FAIL: early-access/index.html: hreflang en points to the page itself
+FAIL: tr/early-access/index.html: hreflang tr points to the page itself
+
+--- WP-12 candidate 0 turn 6
+[]
+L: tr/technical-principles/methods/hops-bitterness/index.html: Open Graph image has descriptive alt text in the page language
+FAIL: tr/technical-principles/methods/hops-bitterness/index.html: Twitter image has descriptive alt text in the page language
+FAIL: tr/technical-principles/methods/hops-bitterness/index.html: Open Graph image is the social card of the page language
+FAIL: tr/technical-principles/methods/mash-volumes/index.html: Open Graph image has descriptive alt text in the page language
+FAIL: tr/technical-principles/methods/mash-volumes/index.html: Twitter image has descriptive alt text in the page language
+FAIL: tr/technical-principles/methods/mash-volumes/index.html: Open Graph image is the social card of the page language
+FAIL: tr/technical-principles/methods/water-mash-ph/index.html: Open Graph image has descriptive alt text in the page language
+FAIL: tr/technical-principles/methods/water-mash-ph/index.html: Twitter image has descriptive alt text in the page language
+FAIL: tr/technical-principles/methods/water-mash-ph/index.html: Open Graph image is the social card of the page language
+FAIL: tr/technical-principles/methods/yeast-carbonation/index.html: Open Graph image has descriptive alt text in the page language
+FAIL: tr/technical-principles/methods/yeast-carbonation/index.html: Twitter image has descriptive alt text in the page language
+FAIL: tr/technical-principles/methods/yeast-carbonation/index.html: Open Graph image is the social card of the page language
+
+--- WP-25 candidate 0 turn 6
+[]
+14:28:52 [types] Generated 70ms
+14:28:52 [check] Getting diagnostics for Astro files in /site...
+[96msrc/data/languageAlternates.ts[0m:[93m199[0m:[93m22[0m - [91merror[0m[90m ts(2322): [0mType 'string | undefined' is not assignable to type 'string'.
+  Type 'undefined' is not assignable to type 'string'.
+
+[7m199[0m   return hrefMatch ? hrefMatch[1] : '';
+[7m   [0m [91m                     ~~~~~~~~~~~~[0m
+
+Result (140 files): 
+- 1 error
+- 0 warnings
+- 0 hints
+
+
+--- WP-12 candidate 1 turn 6
+[]
+9:15   ├─ /tr/legal/index.html (+2ms) 
+14:29:15   ├─ /tr/modules/index.html (+5ms) 
+14:29:15   ├─ /tr/pricing/index.html (+2ms) 
+14:29:15   ├─ /tr/privacy/index.html (+2ms) 
+14:29:15   ├─ /tr/product/recipes-and-process/index.html (+4ms) 
+14:29:15   ├─ /tr/product/brewing-and-fermentation/index.html (+2ms) 
+14:29:15   ├─ /tr/product/brewery-operations/index.html (+3ms) 
+14:29:15   ├─ /tr/product/platform-and-data/index.html (+2ms) 
+14:29:15   ├─ /tr/styleguide/index.html (+4ms) 
+14:29:15   ├─ /tr/technical-principles/methods/gravity-alcohol-colour/index.html (+2ms) 
+14:29:15   ├─ /tr/technical-principles/methods/hops-bitterness/index.html (+1ms) 
+14:29:15   ├─ /tr/technical-principles/methods/water-mash-ph/index.html (+1ms) 
+14:29:15   ├─ /tr/technical-principles/methods/yeast-carbonation/index.html (+1ms) 
+14:29:15   ├─ /tr/technical-principles/methods/mash-volumes/index.html (+2ms) 
+14:29:15   ├─ /tr/technical-principles/index.html (+3ms) 
+14:29:15   ├─ /tr/terms/index.html (+2ms) 
+14:29:15   ├─ /tr/index.html (+3ms) 
+14:29:15   ├─ /index.html (+3ms) 
+14:29:15 ✓ Completed in 249ms.
+
+14:29:15 [build] ✓ Completed in 848ms.
+14:29:15 [build] 86 page(s) built in 901ms
+14:29:15 [build] Complete!
+node:internal/url:818
+      href = bindingUrl.parse(input, base, true);
+                        ^
+
+TypeError: Invalid URL
+    at new URL (node:internal/url:818:25)
+    at file:///site/scripts/validate-site.mjs:541:12 {
+  code: 'ERR_INVALID_URL',
+  input: '/breweries/'
+}
+
+Node.js v22.24.0
+
