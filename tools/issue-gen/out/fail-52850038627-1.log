@@ -813,3 +813,35 @@ For more information about this error, try `rustc --explain E0063`.
 error: could not compile `api` (lib) due to 1 previous error
 error: could not compile `api` (lib test) due to 1 previous error
 
+--- yeast-api deepseek turn 4
+['sunucu/crates/api/tests/tools_yeast.rs: SEARCH found 0 times:     // Negative SO2 is rejected by the engine (calculation_failed).\n    let r = post(\n        &w,\n        "/tools/wine-stabilizers",\n        json!({"ph": 3.4, "volume_l": 19.0, "free_so2_ppm": -1.0}),']
+
+running 174 tests
+....................................................................................... 87/174
+....................................................................................... 174/174
+
+test result: ok. 174 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.27s
+
+
+running 6 tests
+.... 4/6
+wine_stabilizers_invalid_input --- FAILED
+.
+failures:
+
+---- wine_stabilizers_invalid_input stdout ----
+
+thread 'wine_stabilizers_invalid_input' (3553) panicked at crates/api/tests/tools_yeast.rs:136:5:
+assertion `left == right` failed: {"engine_version":"0.1.4","kmeta_g":0.9894756846529295,"recommended_so2_ppm":5043015229.676244,"sorbate_g":6.274086243506025,"source":"engine"}
+  left: 200
+ right: 422
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    wine_stabilizers_invalid_input
+
+test result: FAILED. 5 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.12s
+
+error: test failed, to rerun pass `-p api --test tools_yeast`
+
