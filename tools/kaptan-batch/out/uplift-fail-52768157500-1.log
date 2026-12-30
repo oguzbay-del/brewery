@@ -352,3 +352,546 @@ const {
     at async handleMiddleware (file:///site/dist/.prerender/prerender-entry.u396t9Le.mjs:2724:14)
     at async render (file:///site/dist/.prerender/prerender-entry.u396t9Le.mjs:4273:15)
 
+--- WP-27 candidate 1 turn 2
+[]
+early-access/
+FAIL: early-access/index.html: Open Graph alternate locale names the other language
+FAIL: early-access/index.html: canonical URL is present
+FAIL: early-access/index.html: BreadcrumbList structured data exists
+FAIL: early-access/index.html: JSON-LD structured data exists
+FAIL: tr/early-access/index.html: Turkish page declares lang="tr"
+FAIL: tr/early-access/index.html: Open Graph image has descriptive alt text in the page language
+FAIL: tr/early-access/index.html: Twitter image has descriptive alt text in the page language
+FAIL: tr/early-access/index.html: Open Graph image is the social card of the page language
+FAIL: tr/early-access/index.html: Open Graph locale matches the page language
+FAIL: tr/early-access/index.html: Open Graph alternate locale names the other language
+FAIL: tr/early-access/index.html: language is declared
+FAIL: tr/early-access/index.html: canonical URL is present
+FAIL: tr/early-access/index.html: BreadcrumbList structured data exists
+FAIL: tr/early-access/index.html: JSON-LD structured data exists
+FAIL: tr/early-access/index.html: language switch points to equivalent route in the other language
+FAIL: tr/early-access/index.html: Professional Breweries precedes Homebrewers in desktop navigation
+FAIL: tr/early-access/index.html: broken local reference /tr/tr/early-access/ -> tr/tr/early-access/index.html
+FAIL: early-access/index.html: hreflang en points to the page itself
+FAIL: tr/early-access/index.html: hreflang tr points to the page itself
+
+--- WP-25 candidate 1 turn 7
+[]
+er-entry.CxIxeGcG.mjs:1757:22)
+    at async file:///site/dist/.prerender/chunks/_virtual_astro_middleware_B-DnGeL1.mjs:133:19
+    at async callMiddleware (file:///site/dist/.prerender/prerender-entry.CxIxeGcG.mjs:2643:9)
+    at async handleMiddleware (file:///site/dist/.prerender/prerender-entry.CxIxeGcG.mjs:2724:14)
+    at async render (file:///site/dist/.prerender/prerender-entry.CxIxeGcG.mjs:4273:15)
+14:22:38 [ERROR] [build] Caught error rendering /roadmap: Error: MISSING pages/faq.astro
+=====
+MISSING pages/tr/faq.astro
+MISSING pages/faq.astro
+=====
+MISSING pages/tr/faq.astro
+  Stack trace:
+    at file:///site/dist/.prerender/chunks/roadmap_T3FRoCjE.mjs:314:8
+    at roadmap (file:///site/dist/.prerender/chunks/compiler_B3ltJ76B.mjs:10:10)
+    at callComponentAsTemplateResultOrResponse (file:///site/dist/.prerender/chunks/server_BtKyJryu.mjs:2574:30)
+    at renderToString (file:///site/dist/.prerender/chunks/server_BtKyJryu.mjs:2564:31)
+    at renderPage (file:///site/dist/.prerender/chunks/server_BtKyJryu.mjs:3118:16)
+    at handlePages (file:///site/dist/.prerender/prerender-entry.CxIxeGcG.mjs:1757:22)
+    at async file:///site/dist/.prerender/chunks/_virtual_astro_middleware_B-DnGeL1.mjs:133:19
+    at async callMiddleware (file:///site/dist/.prerender/prerender-entry.CxIxeGcG.mjs:2643:9)
+    at async handleMiddleware (file:///site/dist/.prerender/prerender-entry.CxIxeGcG.mjs:2724:14)
+    at async render (file:///site/dist/.prerender/prerender-entry.CxIxeGcG.mjs:4273:15)
+
+--- WP-27 candidate 0 turn 1
+[]
+t radio has an accessible name
+FAIL: tr/early-access/index.html: Turkish page declares lang="tr"
+FAIL: tr/early-access/index.html: Open Graph image has descriptive alt text in the page language
+FAIL: tr/early-access/index.html: Twitter image has descriptive alt text in the page language
+FAIL: tr/early-access/index.html: Open Graph image is the social card of the page language
+FAIL: tr/early-access/index.html: Open Graph locale matches the page language
+FAIL: tr/early-access/index.html: Open Graph alternate locale names the other language
+FAIL: tr/early-access/index.html: language is declared
+FAIL: tr/early-access/index.html: canonical URL is present
+FAIL: tr/early-access/index.html: BreadcrumbList structured data exists
+FAIL: tr/early-access/index.html: JSON-LD structured data exists
+FAIL: tr/early-access/index.html: no duplicate HTML IDs
+FAIL: tr/early-access/index.html: exactly one main landmark
+FAIL: tr/early-access/index.html: language switch points to equivalent route in the other language
+FAIL: tr/early-access/index.html: Professional Breweries precedes Homebrewers in desktop navigation
+FAIL: tr/early-access/index.html: input radio has an accessible name
+FAIL: tr/early-access/index.html: input radio has an accessible name
+FAIL: tr/early-access/index.html: broken local reference /tr/tr/early-access/ -> tr/tr/early-access/index.html
+FAIL: early-access/index.html: hreflang en points to the page itself
+FAIL: tr/early-access/index.html: hreflang tr points to the page itself
+
+--- WP-25 candidate 1 turn 8
+[]
+roduction-data webhooks are planned for Business mode. For Homebrewers, the roadmap includes read-only fermentation data from Tilt, iSpindel and RAPT devices, plus webhook input through compatible bridges. No public API, webhook or device integration is currently available." },
+      { q: "Where can I read about methods and units?", a: "The Technical Principles page explains the approach to methods, units, measurements and validation." },
+    ],
+  },
+  {
+    title: "Your own AI agent",
+    items: [
+      { q: "Does GRISTORA have its own AI?", a: "No. In the second release you wi
+  Stack trace:
+    at file:///site/dist/.prerender/chunks/roadmap_Fqu7F5oF.mjs:314:8
+    at roadmap (file:///site/dist/.prerender/chunks/compiler_B3ltJ76B.mjs:10:10)
+    at callComponentAsTemplateResultOrResponse (file:///site/dist/.prerender/chunks/server_BtKyJryu.mjs:2574:30)
+    at renderToString (file:///site/dist/.prerender/chunks/server_BtKyJryu.mjs:2564:31)
+    at renderPage (file:///site/dist/.prerender/chunks/server_BtKyJryu.mjs:3118:16)
+    at handlePages (file:///site/dist/.prerender/prerender-entry.CiwclzND.mjs:1757:22)
+    at async file:///site/dist/.prerender/chunks/_virtual_astro_middleware_B-DnGeL1.mjs:133:19
+    at async callMiddleware (file:///site/dist/.prerender/prerender-entry.CiwclzND.mjs:2643:9)
+    at async handleMiddleware (file:///site/dist/.prerender/prerender-entry.CiwclzND.mjs:2724:14)
+    at async render (file:///site/dist/.prerender/prerender-entry.CiwclzND.mjs:4273:15)
+
+--- WP-12 candidate 1 turn 2
+[]
+ss/
+FAIL: product/brewery-operations/index.html: Open Graph alternate locale names the other language
+FAIL: product/brewing-and-fermentation/index.html: Open Graph alternate locale names the other language
+FAIL: product/platform-and-data/index.html: Open Graph alternate locale names the other language
+FAIL: product/recipes-and-process/index.html: Open Graph alternate locale names the other language
+FAIL: tr/product/brewery-operations/index.html: Open Graph alternate locale names the other language
+FAIL: tr/product/brewing-and-fermentation/index.html: Open Graph alternate locale names the other language
+FAIL: tr/product/platform-and-data/index.html: Open Graph alternate locale names the other language
+FAIL: tr/product/recipes-and-process/index.html: Open Graph alternate locale names the other language
+FAIL: product/brewery-operations/index.html: hreflang en points to the page itself
+FAIL: product/brewing-and-fermentation/index.html: hreflang en points to the page itself
+FAIL: product/platform-and-data/index.html: hreflang en points to the page itself
+FAIL: product/recipes-and-process/index.html: hreflang en points to the page itself
+FAIL: tr/product/brewery-operations/index.html: hreflang tr points to the page itself
+FAIL: tr/product/brewing-and-fermentation/index.html: hreflang tr points to the page itself
+FAIL: tr/product/platform-and-data/index.html: hreflang tr points to the page itself
+FAIL: tr/product/recipes-and-process/index.html: hreflang tr points to the page itself
+
+--- WP-25 candidate 1 turn 9
+[]
+dience-faq-item"><summary>{item.q}</summary><p>{item.a}</p></details>)}</div>
+              </section>
+            ))}
+          </div>
+          <aside class="faq-directory-aside"><p class="eyebrow"><span class="eyebrow-line"></span> HIZLI BAĞLAM</p><h2>Yöntemler ve birimler, <em>sadece açıklanmış.</em></h2><p>Teknik İlkeler, GRISTORA'nın yöntemleri, birimleri ve ölçümleri nasıl ele aldığını açıklar.</p><a class="text-link" href={`${base}tr/technical-principles/`}>Teknik ilkeleri okuyun <span aria-hidden="true">→</span></a></aside>
+        </div>
+      </section>
+</BaseLayout>
+
+  Stack trace:
+    at file:///site/dist/.prerender/chunks/roadmap_BYGVDTvy.mjs:313:8
+    at roadmap (file:///site/dist/.prerender/chunks/compiler_B3ltJ76B.mjs:10:10)
+    at callComponentAsTemplateResultOrResponse (file:///site/dist/.prerender/chunks/server_BtKyJryu.mjs:2574:30)
+    at renderToString (file:///site/dist/.prerender/chunks/server_BtKyJryu.mjs:2564:31)
+    at renderPage (file:///site/dist/.prerender/chunks/server_BtKyJryu.mjs:3118:16)
+    at handlePages (file:///site/dist/.prerender/prerender-entry.bH5aaDjn.mjs:1757:22)
+    at async file:///site/dist/.prerender/chunks/_virtual_astro_middleware_B-DnGeL1.mjs:133:19
+    at async callMiddleware (file:///site/dist/.prerender/prerender-entry.bH5aaDjn.mjs:2643:9)
+    at async handleMiddleware (file:///site/dist/.prerender/prerender-entry.bH5aaDjn.mjs:2724:14)
+    at async render (file:///site/dist/.prerender/prerender-entry.bH5aaDjn.mjs:4273:15)
+
+--- WP-12 candidate 0 turn 2
+[]
+[93m68[0m:[93m95[0m - [91merror[0m[90m ts(2345): [0mArgument of type 'string | undefined' is not assignable to parameter of type 'string'.
+  Type 'undefined' is not assignable to type 'string'.
+
+[7m68[0m     const toTurkishAlt = (content: string) => (content === socialCardAlt.en ? escapeAttribute(socialCardAlt.tr) : content);
+[7m  [0m [91m                                                                                              ~~~~~~~~~~~~~~~~[0m
+[96msrc/data/headMetadata.ts[0m:[93m9[0m:[93m15[0m - [91merror[0m[90m ts(2724): [0m'"./languageAlternates"' has no exported member named 'SiteLanguage'. Did you mean 'withLanguage'?
+
+[7m9[0m import type { SiteLanguage } from "./languageAlternates";
+[7m [0m [91m              ~~~~~~~~~~~~[0m
+
+[96msrc/layouts/BaseLayout.astro[0m:[93m18[0m:[93m15[0m - [91merror[0m[90m ts(2724): [0m'"../data/languageAlternates"' has no exported member named 'SiteLanguage'. Did you mean 'withLanguage'?
+
+[7m18[0m import type { SiteLanguage } from "../data/languageAlternates";
+[7m  [0m [91m              ~~~~~~~~~~~~[0m
+
+[96msrc/pages/sitemap.xml.ts[0m:[93m2[0m:[93m1[0m - [91merror[0m[90m ts(1109): [0mExpression expected.
+
+[7m2[0m import type { APIRoute } from "astro";
+[7m [0m [91m~~~~~~[0m
+[96msrc/pages/sitemap.xml.ts[0m:[93m1[0m:[93m3[0m - [91merror[0m[90m ts(1109): [0mExpression expected.
+
+[7m1[0m ---
+[7m [0m [91m  ~[0m
+
+Result (139 files): 
+- 9 errors
+- 0 warnings
+- 0 hints
+
+
+--- WP-25 candidate 0 turn 2
+[]
+ production vs preview policy: /tr/roadmap/
+FAIL: sitemap inclusion follows production vs preview policy: /tr/roadmap/
+FAIL: roadmap/index.html: Open Graph alternate locale names the other language
+FAIL: roadmap/index.html: canonical URL is present
+FAIL: roadmap/index.html: BreadcrumbList structured data exists
+FAIL: roadmap/index.html: JSON-LD structured data exists
+FAIL: tr/roadmap/index.html: Turkish page declares lang="tr"
+FAIL: tr/roadmap/index.html: Open Graph image has descriptive alt text in the page language
+FAIL: tr/roadmap/index.html: Twitter image has descriptive alt text in the page language
+FAIL: tr/roadmap/index.html: Open Graph image is the social card of the page language
+FAIL: tr/roadmap/index.html: Open Graph locale matches the page language
+FAIL: tr/roadmap/index.html: Open Graph alternate locale names the other language
+FAIL: tr/roadmap/index.html: language is declared
+FAIL: tr/roadmap/index.html: canonical URL is present
+FAIL: tr/roadmap/index.html: BreadcrumbList structured data exists
+FAIL: tr/roadmap/index.html: JSON-LD structured data exists
+FAIL: tr/roadmap/index.html: language switch points to equivalent route in the other language
+FAIL: tr/roadmap/index.html: Professional Breweries precedes Homebrewers in desktop navigation
+FAIL: tr/roadmap/index.html: broken local reference /tr/tr/roadmap/ -> tr/tr/roadmap/index.html
+FAIL: roadmap/index.html: hreflang en points to the page itself
+FAIL: tr/roadmap/index.html: hreflang tr points to the page itself
+
+--- WP-27 candidate 1 turn 3
+[]
+ileNav" | "getFooterSitemap" | "getFooterText" | "navState" | "NAV_IDS" | "CORE_PATHS"'.
+
+[7m21[0m const probeNavigation: NavigationKeys = '__probe_navigation__';
+[7m  [0m [91m      ~~~~~~~~~~~~~~~[0m
+[96msrc/pages/early-access.astro[0m:[93m20[0m:[93m7[0m - [91merror[0m[90m ts(2322): [0mType '"__probe_breadcrumbs__"' is not assignable to type '"buildBreadcrumbList"'.
+
+[7m20[0m const probeBreadcrumbs: BreadcrumbsKeys = '__probe_breadcrumbs__';
+[7m  [0m [91m      ~~~~~~~~~~~~~~~~[0m
+[96msrc/pages/early-access.astro[0m:[93m19[0m:[93m7[0m - [91merror[0m[90m ts(2820): [0mType '"__probe_languageAlternates__"' is not assignable to type '"buildLanguageRoutes" | "routeFromPathname" | "getPageLanguage" | "getLanguageAlternates" | "renderLanguageAlternates" | "insertLanguageAlternates" | "staticEnglishRoutes" | "staticTurkishRoutes" | "languagePairOverrides"'. Did you mean '"getLanguageAlternates"'?
+
+[7m19[0m const probeLanguageAlternates: LanguageAlternatesKeys = '__probe_languageAlternates__';
+[7m  [0m [91m      ~~~~~~~~~~~~~~~~~~~~~~~[0m
+[96msrc/pages/early-access.astro[0m:[93m18[0m:[93m7[0m - [91merror[0m[90m ts(2322): [0mType '"__probe_headMetadata__"' is not assignable to type '"localizeHeadMetadata" | "ogLocales" | "socialCardFiles" | "socialCardAlt"'.
+
+[7m18[0m const probeHeadMetadata: HeadMetadataKeys = '__probe_headMetadata__';
+[7m  [0m [91m      ~~~~~~~~~~~~~~~~~[0m
+
+Result (138 files): 
+- 5 errors
+- 0 warnings
+- 0 hints
+
+
+--- WP-23 candidate 1 turn 5
+[]
+components/ui/CompareTable.astro";
+[7m [0m [91m                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+
+[96msrc/pages/tr/compare.astro[0m:[93m6[0m:[93m26[0m - [91merror[0m[90m ts(2306): [0mFile '/site/src/components/ui/CompareTable.astro' is not a module.
+
+[7m6[0m import CompareTable from "../../components/ui/CompareTable.astro";
+[7m [0m [91m                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+
+[96msrc/pages/tr/pricing.astro[0m:[93m7[0m:[93m26[0m - [91merror[0m[90m ts(2306): [0mFile '/site/src/components/ui/CompareTable.astro' is not a module.
+
+[7m7[0m import CompareTable from "../../components/ui/CompareTable.astro";
+[7m [0m [91m                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+
+[96msrc/pages/tr/styleguide.astro[0m:[93m11[0m:[93m26[0m - [91merror[0m[90m ts(2306): [0mFile '/site/src/components/ui/CompareTable.astro' is not a module.
+
+[7m11[0m import CompareTable from "../../components/ui/CompareTable.astro";
+[7m  [0m [91m                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+
+[96msrc/pages/tr/modules/index.astro[0m:[93m8[0m:[93m26[0m - [91merror[0m[90m ts(2306): [0mFile '/site/src/components/ui/CompareTable.astro' is not a module.
+
+[7m8[0m import CompareTable from "../../../components/ui/CompareTable.astro";
+[7m [0m [91m                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+
+Result (136 files): 
+- 43 errors
+- 0 warnings
+- 0 hints
+
+
+--- WP-27 candidate 0 turn 2
+[]
+
+FAIL: early-access/index.html: indexing policy matches production vs preview host
+FAIL: early-access/index.html: Open Graph image has descriptive alt text in the page language
+FAIL: early-access/index.html: Twitter image has descriptive alt text in the page language
+FAIL: early-access/index.html: no duplicate HTML IDs
+FAIL: early-access/index.html: skip link targets main content
+FAIL: tr/early-access/index.html: indexing policy matches production vs preview host
+FAIL: tr/early-access/index.html: Open Graph image has descriptive alt text in the page language
+FAIL: tr/early-access/index.html: Twitter image has descriptive alt text in the page language
+FAIL: tr/early-access/index.html: Open Graph image is the social card of the page language
+FAIL: tr/early-access/index.html: Open Graph image target exists
+FAIL: tr/early-access/index.html: Twitter image target exists
+FAIL: tr/early-access/index.html: no duplicate HTML IDs
+FAIL: tr/early-access/index.html: skip link targets main content
+FAIL: tr/early-access/index.html: language switch points to equivalent route in the other language
+FAIL: tr/early-access/index.html: Professional Breweries precedes Homebrewers in desktop navigation
+FAIL: tr/early-access/index.html: broken local reference /tr/tr/early-access/ -> tr/tr/early-access/index.html
+FAIL: tr/early-access/index.html: inter Turkish subset is preloaded only on Turkish pages
+FAIL: tr/early-access/index.html: plus-jakarta-sans Turkish subset is preloaded only on Turkish pages
+
+--- WP-12 candidate 0 turn 3
+[]
+ points to the English page
+FAIL: tr/index.html: hreflang x-default points to the English page
+FAIL: tr/legal/index.html: hreflang x-default points to the English page
+FAIL: tr/modules/index.html: hreflang x-default points to the English page
+FAIL: tr/pricing/index.html: hreflang x-default points to the English page
+FAIL: tr/privacy/index.html: hreflang x-default points to the English page
+FAIL: tr/product/brewery-operations/index.html: hreflang x-default points to the English page
+FAIL: tr/product/brewing-and-fermentation/index.html: hreflang x-default points to the English page
+FAIL: tr/product/platform-and-data/index.html: hreflang x-default points to the English page
+FAIL: tr/product/recipes-and-process/index.html: hreflang x-default points to the English page
+FAIL: tr/technical-principles/index.html: hreflang x-default points to the English page
+FAIL: tr/technical-principles/methods/gravity-alcohol-colour/index.html: hreflang x-default points to the English page
+FAIL: tr/technical-principles/methods/hops-bitterness/index.html: hreflang x-default points to the English page
+FAIL: tr/technical-principles/methods/mash-volumes/index.html: hreflang x-default points to the English page
+FAIL: tr/technical-principles/methods/water-mash-ph/index.html: hreflang x-default points to the English page
+FAIL: tr/technical-principles/methods/yeast-carbonation/index.html: hreflang x-default points to the English page
+FAIL: tr/terms/index.html: hreflang x-default points to the English page
+
+--- WP-24 candidate 0 turn 3
+[]
+[0m'breadcrumbData' is declared but its value is never read.
+
+[7m30[0m const breadcrumbData = buildBreadcrumbList(breadcrumbItems);
+[7m  [0m [91m      ~~~~~~~~~~~~~~[0m
+[96msrc/pages/tr/contact.astro[0m:[93m17[0m:[93m7[0m - [91merror[0m[90m ts(6133): [0m'structuredData' is declared but its value is never read.
+
+[7m17[0m const structuredData = {
+[7m  [0m [91m      ~~~~~~~~~~~~~~[0m
+[96msrc/pages/tr/contact.astro[0m:[93m6[0m:[93m1[0m - [91merror[0m[90m ts(6133): [0m'Icon' is declared but its value is never read.
+
+[7m6[0m import Icon from "../../components/ui/Icon.astro";
+[7m [0m [91m~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[96msrc/pages/tr/contact.astro[0m:[93m5[0m:[93m1[0m - [91merror[0m[90m ts(6133): [0m'Breadcrumbs' is declared but its value is never read.
+
+[7m5[0m import Breadcrumbs from "../../components/Breadcrumbs.astro";
+[7m [0m [91m~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[96msrc/pages/tr/contact.astro[0m:[93m4[0m:[93m1[0m - [91merror[0m[90m ts(6133): [0m'BaseLayout' is declared but its value is never read.
+
+[7m4[0m import BaseLayout from "../../layouts/BaseLayout.astro";
+[7m [0m [91m~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[96msrc/pages/tr/contact.astro[0m:[93m31[0m:[93m1[0m - [91merror[0m[90m astro: [0mexpected `---` but instead the file ends
+
+[7m31[0m 
+[7m  [0m [91m[0m
+
+Result (138 files): 
+- 12 errors
+- 0 warnings
+- 0 hints
+
+
+--- WP-27 candidate 1 turn 4
+["src/data/languageAlternates.ts: SEARCH text found 0 times:   '/tr/contact/',"]
+[91merror[0m[90m ts(2345): [0mArgument of type 'string' is not assignable to parameter of type '{ language: SiteLanguage; hasPair: boolean; }'.
+  Type 'string' is not assignable to type '{ language: SiteLanguage; hasPair: boolean; }'.
+
+[7m29[0m   return new Response(localizeHeadMetadata(insertLanguageAlternates(html, alternates), page), {
+[7m  [0m [91m                                                                                       ~~~~[0m
+[96msrc/middleware.ts[0m:[93m24[0m:[93m54[0m - [91merror[0m[90m ts(2345): [0mArgument of type '{ base: string; routes: readonly string[]; }' is not assignable to parameter of type 'string'.
+
+[7m24[0m   const page = getPageLanguage(context.url.pathname, { base, routes });
+[7m  [0m [91m                                                     ~~~~~~~~~~~~~~~~[0m
+[96msrc/middleware.ts[0m:[93m13[0m:[93m3[0m - [91merror[0m[90m ts(2554): [0mExpected 0 arguments, but got 4.
+
+[7m13[0m   features.map((feature) => feature.slug),
+[7m  [0m [91m  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[7m14[0m   featuresTr.map((feature) => feature.slug),
+[7m  [0m [91m~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[7m15[0m   methodFamilies.map((family) => family.slug),
+[7m  [0m [91m~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[7m16[0m   methodFamiliesTr.map((family) => family.slug),
+[7m  [0m [91m~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+
+Result (138 files): 
+- 3 errors
+- 0 warnings
+- 0 hints
+
+
+--- WP-12 candidate 0 turn 4
+[]
+ge language
+FAIL: tr/technical-principles/methods/mash-volumes/index.html: Open Graph image is the social card of the page language
+FAIL: tr/technical-principles/methods/mash-volumes/index.html: exactly one Open Graph locale
+FAIL: tr/technical-principles/methods/mash-volumes/index.html: Open Graph locale matches the page language
+FAIL: tr/technical-principles/methods/water-mash-ph/index.html: Open Graph image has descriptive alt text in the page language
+FAIL: tr/technical-principles/methods/water-mash-ph/index.html: Twitter image has descriptive alt text in the page language
+FAIL: tr/technical-principles/methods/water-mash-ph/index.html: Open Graph image is the social card of the page language
+FAIL: tr/technical-principles/methods/water-mash-ph/index.html: exactly one Open Graph locale
+FAIL: tr/technical-principles/methods/water-mash-ph/index.html: Open Graph locale matches the page language
+FAIL: tr/technical-principles/methods/yeast-carbonation/index.html: Open Graph image has descriptive alt text in the page language
+FAIL: tr/technical-principles/methods/yeast-carbonation/index.html: Twitter image has descriptive alt text in the page language
+FAIL: tr/technical-principles/methods/yeast-carbonation/index.html: Open Graph image is the social card of the page language
+FAIL: tr/technical-principles/methods/yeast-carbonation/index.html: exactly one Open Graph locale
+FAIL: tr/technical-principles/methods/yeast-carbonation/index.html: Open Graph locale matches the page language
+
+--- WP-24 candidate 2 turn 3
+['src/components/LegalDocument.astro: SEARCH text found 0 times:       <section class="shell explain-page-hero">\n        <p class="eyebrow"><span class="eyebrow-line"></span> {eyebrow}</p>\n        <h1>{heading}</h1>\n        <p>{intro}</p>\n      </section>\n      <se']
+ethods/mash-volumes/index.html (+1ms) 
+14:25:25   ├─ /tr/technical-principles/index.html (+3ms) 
+14:25:25   ├─ /tr/terms/index.html (+2ms) 
+14:25:25   ├─ /tr/index.html (+3ms) 
+14:25:25   ├─ /index.html (+2ms) 
+14:25:25 ✓ Completed in 229ms.
+
+14:25:25 [build] ✓ Completed in 782ms.
+14:25:25 [build] 78 page(s) built in 835ms
+14:25:25 [build] Complete!
+Static site validation: 22104 checks passed, 0 failures.
+Routes, sitemap targets, GRISTORA brand, social metadata, local links, anchors and legacy-claim checks passed.
+  ...
+# Subtest: a bad Turkish source fails and leaves both cards unchanged
+ok 85 - a bad Turkish source fails and leaves both cards unchanged
+  ---
+  duration_ms: 47.731704
+  type: 'test'
+  ...
+# Subtest: reports a missing dist folder
+ok 86 - reports a missing dist folder
+  ---
+  duration_ms: 35.716845
+  type: 'test'
+  ...
+# Subtest: reports a missing sitemap without aborting other checks
+ok 87 - reports a missing sitemap without aborting other checks
+  ---
+  duration_ms: 33.800749
+  type: 'test'
+  ...
+# Subtest: reports an invalid first sitemap URL: not a URL
+ok 88 - reports an invalid first sitemap URL: not a URL
+  ---
+  duration_ms: 28.58985
+  type: 'test'
+  ...
+# Subtest: reports an invalid first sitemap URL: mailto:hello@example.com
+ok 89 - reports an invalid first sitemap URL: mailto:hello@example.com
+  ---
+  duration_ms: 37.068883
+  type: 'test'
+  ...
+1..89
+# tests 121
+# suites 6
+# pass 121
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 658.03126
+
+--- WP-25 candidate 0 turn 3
+[]
+stead?
+
+[7m7[0m import { buildLanguageRoutes, getLanguageAlternates, getPageLanguage, insertLanguageAlternates } from "./data/languageAlternates";
+[7m [0m [91m         ~~~~~~~~~~~~~~~~~~~[0m
+
+[96msrc/data/headMetadata.ts[0m:[93m68[0m:[93m95[0m - [91merror[0m[90m ts(2345): [0mArgument of type 'string | undefined' is not assignable to parameter of type 'string'.
+  Type 'undefined' is not assignable to type 'string'.
+
+[7m68[0m     const toTurkishAlt = (content: string) => (content === socialCardAlt.en ? escapeAttribute(socialCardAlt.tr) : content);
+[7m  [0m [91m                                                                                              ~~~~~~~~~~~~~~~~[0m
+[96msrc/data/headMetadata.ts[0m:[93m9[0m:[93m15[0m - [91merror[0m[90m ts(2614): [0mModule '"./languageAlternates"' has no exported member 'SiteLanguage'. Did you mean to use 'import SiteLanguage from "./languageAlternates"' instead?
+
+[7m9[0m import type { SiteLanguage } from "./languageAlternates";
+[7m [0m [91m              ~~~~~~~~~~~~[0m
+
+[96msrc/layouts/BaseLayout.astro[0m:[93m18[0m:[93m15[0m - [91merror[0m[90m ts(2614): [0mModule '"../data/languageAlternates"' has no exported member 'SiteLanguage'. Did you mean to use 'import SiteLanguage from "../data/languageAlternates"' instead?
+
+[7m18[0m import type { SiteLanguage } from "../data/languageAlternates";
+[7m  [0m [91m              ~~~~~~~~~~~~[0m
+
+Result (140 files): 
+- 7 errors
+- 0 warnings
+- 0 hints
+
+
+--- WP-27 candidate 1 turn 5
+[]
+14:26:08 [types] Generated 63ms
+14:26:08 [check] Getting diagnostics for Astro files in /site...
+[96msrc/middleware.ts[0m:[93m27[0m:[93m74[0m - [91merror[0m[90m ts(2353): [0mObject literal may only specify known properties, and 'site' does not exist in type 'LanguagePage | LanguageRouteOptions'.
+
+[7m27[0m   const alternates = getLanguageAlternates(context.url.pathname, { base, site: import.meta.env.SITE, routes });
+[7m  [0m [91m                                                                         ~~~~[0m
+
+Result (138 files): 
+- 1 error
+- 0 warnings
+- 0 hints
+
+
+--- WP-27 candidate 1 turn 6
+[]
+s/team-notifications/index.html: hreflang x-default points to the English page
+FAIL: tr/features/water-mash-yeast/index.html: hreflang x-default points to the English page
+FAIL: tr/get-started/index.html: hreflang x-default points to the English page
+FAIL: tr/homebrewers/index.html: hreflang x-default points to the English page
+FAIL: tr/how-it-works/index.html: hreflang x-default points to the English page
+FAIL: tr/index.html: hreflang x-default points to the English page
+FAIL: tr/legal/index.html: hreflang x-default points to the English page
+FAIL: tr/modules/index.html: hreflang x-default points to the English page
+FAIL: tr/pricing/index.html: hreflang x-default points to the English page
+FAIL: tr/privacy/index.html: hreflang x-default points to the English page
+FAIL: tr/technical-principles/index.html: hreflang x-default points to the English page
+FAIL: tr/technical-principles/methods/gravity-alcohol-colour/index.html: hreflang x-default points to the English page
+FAIL: tr/technical-principles/methods/hops-bitterness/index.html: hreflang x-default points to the English page
+FAIL: tr/technical-principles/methods/mash-volumes/index.html: hreflang x-default points to the English page
+FAIL: tr/technical-principles/methods/water-mash-ph/index.html: hreflang x-default points to the English page
+FAIL: tr/technical-principles/methods/yeast-carbonation/index.html: hreflang x-default points to the English page
+FAIL: tr/terms/index.html: hreflang x-default points to the English page
+
+--- WP-27 candidate 1 turn 7
+[]
+6:36   ├─ /tr/technical-principles/index.html (+3ms) 
+14:26:36   ├─ /tr/terms/index.html (+2ms) 
+14:26:36   ├─ /tr/index.html (+3ms) 
+14:26:36   ├─ /index.html (+2ms) 
+14:26:36 ✓ Completed in 255ms.
+
+14:26:36 [build] ✓ Completed in 823ms.
+14:26:36 [build] 80 page(s) built in 876ms
+14:26:36 [build] Complete!
+Static site validation: 22567 checks passed, 15 failures.
+FAIL: sitemap inclusion follows production vs preview policy: /early-access/
+FAIL: sitemap Turkish route follows production vs preview policy: /tr/early-access/
+FAIL: sitemap inclusion follows production vs preview policy: /tr/early-access/
+FAIL: early-access/index.html: canonical URL is present
+FAIL: early-access/index.html: BreadcrumbList structured data exists
+FAIL: early-access/index.html: JSON-LD structured data exists
+FAIL: tr/early-access/index.html: Turkish page declares lang="tr"
+FAIL: tr/early-access/index.html: Open Graph locale matches the page language
+FAIL: tr/early-access/index.html: language is declared
+FAIL: tr/early-access/index.html: canonical URL is present
+FAIL: tr/early-access/index.html: BreadcrumbList structured data exists
+FAIL: tr/early-access/index.html: JSON-LD structured data exists
+FAIL: tr/early-access/index.html: language switch points to equivalent route in the other language
+FAIL: tr/early-access/index.html: Professional Breweries precedes Homebrewers in desktop navigation
+FAIL: tr/early-access/index.html: broken local reference /tr/tr/early-access/ -> tr/tr/early-access/index.html
+
+--- WP-12 candidate 1 turn 4
+[]
+m
+[96msrc/middleware.ts[0m:[93m7[0m:[93m10[0m - [91merror[0m[90m ts(2305): [0mModule '"./data/languageAlternates"' has no exported member 'buildLanguageRoutes'.
+
+[7m7[0m import { buildLanguageRoutes, getLanguageAlternates, getPageLanguage, insertLanguageAlternates } from "./data/languageAlternates";
+[7m [0m [91m         ~~~~~~~~~~~~~~~~~~~[0m
+
+[96msrc/data/headMetadata.ts[0m:[93m68[0m:[93m95[0m - [91merror[0m[90m ts(2345): [0mArgument of type 'string | undefined' is not assignable to parameter of type 'string'.
+  Type 'undefined' is not assignable to type 'string'.
+
+[7m68[0m     const toTurkishAlt = (content: string) => (content === socialCardAlt.en ? escapeAttribute(socialCardAlt.tr) : content);
+[7m  [0m [91m                                                                                              ~~~~~~~~~~~~~~~~[0m
+[96msrc/data/headMetadata.ts[0m:[93m9[0m:[93m15[0m - [91merror[0m[90m ts(2305): [0mModule '"./languageAlternates"' has no exported member 'SiteLanguage'.
+
+[7m9[0m import type { SiteLanguage } from "./languageAlternates";
+[7m [0m [91m              ~~~~~~~~~~~~[0m
+
+[96msrc/layouts/BaseLayout.astro[0m:[93m18[0m:[93m15[0m - [91merror[0m[90m ts(2305): [0mModule '"../data/languageAlternates"' has no exported member 'SiteLanguage'.
+
+[7m18[0m import type { SiteLanguage } from "../data/languageAlternates";
+[7m  [0m [91m              ~~~~~~~~~~~~[0m
+
+Result (140 files): 
+- 7 errors
+- 0 warnings
+- 0 hints
+
+
