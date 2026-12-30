@@ -1,0 +1,216 @@
+/*
+ * WP-17 — Home page v2 (design system v2).
+ *
+ * Rules for this file:
+ * - No literal colour, radius, shadow or duration. Spacing uses the `--stack-*` tokens.
+ *   The few literal sizes left are tap targets and glyph geometry, and no token covers
+ *   them.
+ * - Every class starts with `home2-` so it cannot change another page.
+ * - This file loads after global.css, home-hero-refinement.css and stitch-layout.css.
+ * - Motion, forced colours and reduced motion are handled in the blocks at the end.
+ */
+
+/* 1. Hero: one extra route under the two buttons. */
+/* The shared paragraph rule keeps the top margin at zero but not the bottom one,
+   so the wrapper needs an explicit reset before the status bar. */
+.home2-hero-jump-wrap { margin: 0; }
+.sx-home-hero .home2-hero-jump {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--stack-xs);
+  min-block-size: 44px;
+  margin: var(--stack-m) 0 0;
+  padding: 10px 0;
+  border-block-end: 1px solid var(--edge-on-dark);
+  color: var(--stone-0);
+  font-size: var(--fs-small);
+  font-weight: 650;
+  text-decoration: none;
+  transition: border-color var(--dur-2) var(--ease-out), color var(--dur-2) var(--ease-out);
+}
+.sx-home-hero .home2-hero-jump:hover {
+  border-color: var(--amber-500);
+  color: var(--amber-500);
+}
+/* The blue focus ring fails on the dark hero panel, so this link names the
+   on-dark token directly instead of redefining a custom property here.
+   The amber fallback keeps a visible ring if the on-dark token is not set. An
+   unknown token would drop the whole outline, so the fallback is not optional. */
+.sx-home-hero .home2-hero-jump:focus-visible {
+  outline: 3px solid var(--focus-ring-on-dark, var(--amber-500));
+  outline-offset: 3px;
+  border-radius: var(--radius-sm);
+}
+
+/* 2. "Designed for" facts strip. */
+.home2-facts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--stack-s);
+  margin: var(--stack-m) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.home2-facts li {
+  padding: var(--stack-s) var(--stack-m);
+  border: 1px solid var(--stone-2);
+  border-radius: var(--radius-card);
+  background: var(--white);
+  box-shadow: var(--shadow-1);
+  color: var(--forest-900);
+  font-size: var(--fs-small);
+  font-weight: 600;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+/* 3. Feature cards: one icon per card, no numbers (DS v2 sections 2.6 and 2.7). */
+.home2-features {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--stack-m);
+  margin: var(--stack-l) 0 0;
+}
+.home2-more {
+  margin: var(--stack-l) 0 0;
+}
+/* `.text-link` is inline by default, so a min-block-size on it is dropped. Set the box
+   type here so the 44 pixel target and the arrow gap really apply. */
+.home2-more .text-link,
+.home2-compare .text-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--stack-xs);
+  min-block-size: 44px;
+}
+.home2-compare {
+  margin: var(--stack-l) 0 0;
+  text-align: center;
+}
+
+/* 4. Product areas bento. */
+.home2-bento {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--stack-m);
+  margin: var(--stack-l) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.home2-bento > li {
+  display: grid;
+  min-inline-size: 0;
+}
+.home2-bento .home2-bento-card {
+  block-size: 100%;
+}
+
+/* 5. Technical approach action. */
+.home2-approach-action {
+  margin-block-start: var(--stack-m);
+}
+
+/* 6. Audience split: professional breweries first, homebrewers second. */
+.home2-audience {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--stack-m);
+  margin-block-start: var(--stack-l);
+}
+.home2-audience-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--stack-s);
+  min-inline-size: 0;
+  padding: var(--stack-l);
+  border: 1px solid var(--stone-2);
+  border-radius: var(--radius-panel);
+  background: var(--white);
+  box-shadow: var(--shadow-1);
+}
+.home2-audience-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--stack-xs);
+  margin: 0;
+}
+.home2-audience-card h3 {
+  margin: 0;
+  color: var(--forest-900);
+}
+.home2-audience-text {
+  max-width: var(--measure-lead);
+  margin: 0;
+  color: var(--slate-600);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  text-wrap: pretty;
+}
+.home2-checks {
+  display: grid;
+  gap: var(--stack-xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--forest-900);
+  font-size: var(--fs-body);
+}
+.home2-checks li {
+  position: relative;
+  padding-inline-start: 26px;
+}
+.home2-checks li::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 2px;
+  inset-block-start: .5em;
+  inline-size: 12px;
+  block-size: 7px;
+  border-inline-start: 2px solid var(--forest-700);
+  border-block-end: 2px solid var(--forest-700);
+  transform: rotate(-45deg);
+}
+.home2-audience-action {
+  margin-block-start: auto;
+}
+
+/* 7. Responsive columns: 12 / 8 / 4 (DS v2 section 3). */
+@media (max-width: 1050px) {
+  .home2-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .home2-features { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 860px) {
+  .home2-bento { grid-template-columns: minmax(0, 1fr); }
+  .home2-audience { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 560px) {
+  .home2-facts { grid-template-columns: minmax(0, 1fr); }
+  .home2-features { grid-template-columns: minmax(0, 1fr); }
+  .home2-audience-card { padding: var(--stack-m); }
+}
+
+/* 8. Motion and forced colours. */
+@media (prefers-reduced-motion: reduce) {
+  .sx-home-hero .home2-hero-jump {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .home2-facts li,
+  .home2-audience-card {
+    border: 1px solid CanvasText !important;
+    box-shadow: none !important;
+    background: Canvas !important;
+  }
+  .home2-checks li::before {
+    border-color: CanvasText !important;
+  }
+  .sx-home-hero .home2-hero-jump {
+    color: LinkText !important;
+    border-color: LinkText !important;
+    text-decoration: underline;
+  }
+}
