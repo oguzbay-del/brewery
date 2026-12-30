@@ -454,6 +454,9 @@ class Batch:
                     self.stop_reason = "40 failures in a row"
                     self.stop.set()
             return
+        if result[1] == "length" and job["ext"] == "html" and not job.get("extra"):
+            self.add({**job, "extra": {"chat_template_kwargs": {"enable_thinking": False}}})
+            return
         text, complete = clean(result[0], job["ext"])
         complete = complete and result[1] == "stop" and bool(text)
         name = job["id"] + ("" if complete else ".eksik") + "." + job["ext"]
@@ -473,11 +476,11 @@ class Batch:
                 group[match[2].upper()] = text[:30000]
                 ready = dict(group) if len(group) == 3 else None
             if ready:
-                self.add({"id": match[1].replace("tasarim/", "juri/"), "ext": "md", "prio": 50,
+                self.add({"id": match[1].replace("tasarim/", "juri/"), "ext": "md", "prio": 200000,
                           "system": JUDGE_SYSTEM, "user": "\n\n".join(
                               f"TASLAK {k}:\n{v}" for k, v in sorted(ready.items()))})
         if complete and job.get("refine") and self.config.get("refine", True):
-            self.add({"id": job["id"] + "-v2", "ext": "html", "prio": job["prio"] + 30,
+            self.add({"id": job["id"] + "-v2", "ext": "html", "prio": job["prio"] + 100000,
                       "system": REFINE_SYSTEM, "user": job["user"][:9000] + "\n\nTASLAK:\n" + text})
 
     def flush(self, final=False):
@@ -521,6 +524,31 @@ class Batch:
             if run("pull", "-q", "--rebase") == 0 and run("push", "-q") == 0:
                 return
             time.sleep(10)
+
+
+def interleave(jobs):
+    """Tier 1 mixes all three areas, because time (3 parallel calls) is the limit."""
+    seen = {}
+    for job in jobs:
+        ident = job["id"]
+        if ident.startswith("tasarim/") and ident.endswith("-a"):
+            tier, group, step = 1, "design", 6
+        elif ident.startswith("site/metin/"):
+            tier, group, step = 1, "text", 8
+        elif re.match(r"inceleme/(web|ios|site)/", ident):
+            tier, group, step = 1, "review", 1
+        elif ident.startswith("site/sayfa/") and ident.endswith("-1"):
+            tier, group, step = 2, "page", 4
+        elif ident.startswith("tasarim/") and ident[-2:] in ("-b", "-c"):
+            tier, group, step = 2, "design2", 1
+        elif ident.startswith("inceleme/"):
+            tier, group, step = 3, "server", 1
+        elif ident.startswith("inceleme-"):
+            tier, group, step = 4, "lens", 1
+        else:
+            tier, group, step = 3, "more", 1
+        seen[group] = seen.get(group, -1) + 1
+        job["prio"] = tier * 100000 + seen[group] * step
 
 
 def pilot_jobs(jobs):
@@ -593,6 +621,7 @@ def main():
     if config["phase"] == "dry":
         print(len(jobs), "jobs", sum(len(j["system"]) + len(j["user"]) for j in jobs), "chars")
         return
+    interleave(jobs)
     skip = set(config.get("skip") or [])
     for done in (HERE / "out").glob("done-*.txt"):
         skip |= set(done.read_text().split())
