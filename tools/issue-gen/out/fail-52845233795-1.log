@@ -97,3 +97,334 @@ error: expected item, found `==`
 
 Error writing files: failed to resolve mod `tools_water`: cannot parse /repo/sunucu/crates/api/src/tools_water.rs
 
+--- ferm-tests deepseek turn 0
+[]
+
+running 174 tests
+....................................................................................... 87/174
+....................................................................................... 174/174
+
+test result: ok. 174 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.86s
+
+
+running 5 tests
+.... 4/5
+spunding_tools --- FAILED
+
+failures:
+
+---- spunding_tools stdout ----
+
+thread 'spunding_tools' (6546) panicked at crates/api/tests/tools_ferm.rs:192:5:
+assertion `left == right` failed
+  left: Bool(true)
+ right: Bool(false)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    spunding_tools
+
+test result: FAILED. 4 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.31s
+
+error: test failed, to rerun pass `-p api --test tools_ferm`
+
+--- mash-api deepseek turn 0
+[]
+                   ^^^^^^^ not found in this scope
+    |
+help: consider importing this struct
+    |
+  9 + use crate::error::ApiJson;
+    |
+
+error[E0531]: cannot find tuple struct or tuple variant `ApiJson` in this scope
+   --> crates/api/src/tools_mash.rs:186:5
+    |
+186 |     ApiJson(body): ApiJson<Value>,
+    |     ^^^^^^^ not found in this scope
+    |
+help: consider importing this tuple struct
+    |
+  9 + use crate::error::ApiJson;
+    |
+
+error[E0425]: cannot find type `ApiJson` in this scope
+   --> crates/api/src/tools_mash.rs:186:20
+    |
+186 |     ApiJson(body): ApiJson<Value>,
+    |                    ^^^^^^^ not found in this scope
+    |
+help: consider importing this struct
+    |
+  9 + use crate::error::ApiJson;
+    |
+
+error[E0531]: cannot find tuple struct or tuple variant `ApiJson` in this scope
+   --> crates/api/src/tools_mash.rs:229:5
+    |
+229 |     ApiJson(body): ApiJson<Value>,
+    |     ^^^^^^^ not found in this scope
+    |
+help: consider importing this tuple struct
+    |
+  9 + use crate::error::ApiJson;
+    |
+
+error[E0425]: cannot find type `ApiJson` in this scope
+   --> crates/api/src/tools_mash.rs:229:20
+    |
+229 |     ApiJson(body): ApiJson<Value>,
+    |                    ^^^^^^^ not found in this scope
+    |
+help: consider importing this struct
+    |
+  9 + use crate::error::ApiJson;
+    |
+
+error: unused imports: `THICK` and `spec::CALC`
+  --> crates/api/src/tools_mash.rs:17:31
+   |
+17 |     tools::{MASS, STEP, TEMP, THICK, VOL, enum_name, parse_enum, read, run, spec::CALC, tun},
+   |                               ^^^^^                                         ^^^^^^^^^^
+   |
+   = note: `-D unused-imports` implied by `-D warnings`
+   = help: to override `-D warnings` add `#[allow(unused_imports)]`
+
+Some errors have detailed explanations: E0425, E0531.
+For more information about an error, try `rustc --explain E0425`.
+error: could not compile `api` (lib) due to 10 previous errors
+error: could not compile `api` (lib test) due to 10 previous errors
+
+--- cost-api deepseek turn 0
+['sunucu/crates/api/src/tools_cost.rs: SEARCH found 0 times: /// The operations of this module, for the `OpenAPI` registry.\npub(crate) use crate::openapi::OperationSpec;\n\n```']
+error[E0425]: cannot find value `MODULE` in module `crate::tools_cost`
+  --> crates/api/src/modules.rs:58:24
+   |
+58 |     crate::tools_cost::MODULE,
+   |                        ^^^^^^ not found in `crate::tools_cost`
+   |
+help: consider importing one of these constants
+   |
+ 8 + use crate::account_deletion::MODULE;
+   |
+ 8 + use crate::api_gaps::MODULE;
+   |
+ 8 + use crate::auth::access::MODULE;
+   |
+ 8 + use crate::auth::handlers::MODULE;
+   |
+   = and 40 other candidates
+help: if you import `MODULE`, refer to it directly
+   |
+58 -     crate::tools_cost::MODULE,
+58 +     MODULE,
+   |
+
+error[E0425]: cannot find type `TaxInputRoundingKind` in module `proto`
+    --> crates/api/src/tools_cost.rs:116:24
+     |
+ 116 |     parse_enum!(proto::TaxInputRoundingKind, "KIND_")(s)
+     |                        ^^^^^^^^^^^^^^^^^^^^
+     |
+    ::: /target/debug/build/engine-client-e23c528cd57be4a1/out/demleme.engine.v1.rs:6076:1
+     |
+6076 | pub struct TaxInputRounding {
+     | --------------------------- similarly named struct `TaxInputRounding` defined here
+     |
+help: a struct with a similar name exists
+     |
+ 116 -     parse_enum!(proto::TaxInputRoundingKind, "KIND_")(s)
+ 116 +     parse_enum!(proto::TaxInputRounding, "KIND_")(s)
+     |
+
+For more information about this error, try `rustc --explain E0425`.
+error: could not compile `api` (lib) due to 2 previous errors
+error: could not compile `api` (lib test) due to 2 previous errors
+
+--- sensor-api deepseek turn 1
+[]
+error[E0425]: cannot find value `MODULE` in module `crate::tools_sensor`
+  --> crates/api/src/modules.rs:60:26
+   |
+60 |     crate::tools_sensor::MODULE,
+   |                          ^^^^^^ not found in `crate::tools_sensor`
+   |
+help: consider importing one of these constants
+   |
+ 8 + use crate::account_deletion::MODULE;
+   |
+ 8 + use crate::api_gaps::MODULE;
+   |
+ 8 + use crate::auth::access::MODULE;
+   |
+ 8 + use crate::auth::handlers::MODULE;
+   |
+   = and 40 other candidates
+help: if you import `MODULE`, refer to it directly
+   |
+60 -     crate::tools_sensor::MODULE,
+60 +     MODULE,
+   |
+
+error: long literal lacking separators
+   --> crates/api/src/tools_sensor.rs:156:59
+    |
+156 |         example = json!({"coefficients": [0.977, 0.00053, 0.000015],
+    |                                                           ^^^^^^^^ help: consider: `0.000_015`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#unreadable_literal
+    = note: `-D clippy::unreadable-literal` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(clippy::unreadable_literal)]`
+
+error: long literal lacking separators
+   --> crates/api/src/tools_sensor.rs:202:9
+    |
+202 |         0.000015], "angle_min_deg": 25.0, "angle_max_deg": 66.5,
+    |         ^^^^^^^^ help: consider: `0.000_015`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#unreadable_literal
+
+For more information about this error, try `rustc --explain E0425`.
+error: could not compile `api` (lib) due to 3 previous errors
+error: could not compile `api` (lib test) due to 3 previous errors
+
+--- yeast-api deepseek turn 1
+[]
+error[E0425]: cannot find function `setup` in module `support`
+  --> crates/api/tests/tools_yeast.rs:12:25
+   |
+12 |     let pool = support::setup().await;
+   |                         ^^^^^ not found in `support`
+
+error[E0425]: cannot find function `setup` in module `support`
+  --> crates/api/tests/tools_yeast.rs:35:25
+   |
+35 |     let pool = support::setup().await;
+   |                         ^^^^^ not found in `support`
+
+error[E0425]: cannot find function `setup` in module `support`
+  --> crates/api/tests/tools_yeast.rs:51:25
+   |
+51 |     let pool = support::setup().await;
+   |                         ^^^^^ not found in `support`
+
+error[E0425]: cannot find function `setup` in module `support`
+  --> crates/api/tests/tools_yeast.rs:72:25
+   |
+72 |     let pool = support::setup().await;
+   |                         ^^^^^ not found in `support`
+
+error[E0425]: cannot find function `setup` in module `support`
+  --> crates/api/tests/tools_yeast.rs:88:25
+   |
+88 |     let pool = support::setup().await;
+   |                         ^^^^^ not found in `support`
+
+error[E0425]: cannot find function `setup` in module `support`
+   --> crates/api/tests/tools_yeast.rs:110:25
+    |
+110 |     let pool = support::setup().await;
+    |                         ^^^^^ not found in `support`
+
+For more information about this error, try `rustc --explain E0425`.
+error: could not compile `api` (test "tools_yeast") due to 6 previous errors
+
+--- blend-tests deepseek turn 1
+[]
+
+running 174 tests
+....................................................................................... 87/174
+....................................................................................... 174/174
+
+test result: ok. 174 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.79s
+
+
+running 12 tests
+blend_refuses_out_of_range_and_missing_components --- FAILED
+...........
+failures:
+
+---- blend_refuses_out_of_range_and_missing_components stdout ----
+
+thread 'blend_refuses_out_of_range_and_missing_components' (1465) panicked at crates/api/tests/tools_blend.rs:80:5:
+["invalid_type", "required", "required", "required", "required", "required", "required", "required", "required", "required"]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    blend_refuses_out_of_range_and_missing_components
+
+test result: FAILED. 11 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.51s
+
+error: test failed, to rerun pass `-p api --test tools_blend`
+
+--- water-api deepseek turn 1
+[]
+rs::MODULE;
+   |
+   = and 40 other candidates
+help: if you import `MODULE`, refer to it directly
+   |
+56 -     crate::tools_water::MODULE,
+56 +     MODULE,
+   |
+
+error[E0531]: cannot find tuple struct or tuple variant `ApiJson` in this scope
+  --> crates/api/src/tools_water.rs:81:5
+   |
+81 |     ApiJson(body): ApiJson<Value>,
+   |     ^^^^^^^ not found in this scope
+   |
+help: consider importing this tuple struct
+   |
+11 + use crate::error::ApiJson;
+   |
+
+error[E0425]: cannot find type `ApiJson` in this scope
+  --> crates/api/src/tools_water.rs:81:20
+   |
+81 |     ApiJson(body): ApiJson<Value>,
+   |                    ^^^^^^^ not found in this scope
+   |
+help: consider importing this struct
+   |
+11 + use crate::error::ApiJson;
+   |
+
+error[E0531]: cannot find tuple struct or tuple variant `ApiJson` in this scope
+   --> crates/api/src/tools_water.rs:136:5
+    |
+136 |     ApiJson(body): ApiJson<Value>,
+    |     ^^^^^^^ not found in this scope
+    |
+help: consider importing this tuple struct
+    |
+ 11 + use crate::error::ApiJson;
+    |
+
+error[E0425]: cannot find type `ApiJson` in this scope
+   --> crates/api/src/tools_water.rs:136:20
+    |
+136 |     ApiJson(body): ApiJson<Value>,
+    |                    ^^^^^^^ not found in this scope
+    |
+help: consider importing this struct
+    |
+ 11 + use crate::error::ApiJson;
+    |
+
+error: unused import: `spec::CALC`
+  --> crates/api/src/tools_water.rs:20:77
+   |
+20 |         Reader, VOL, ions_json, ions_of, parse_enum, read, run, salts_json, spec::CALC, stats_json,
+   |                                                                             ^^^^^^^^^^
+   |
+   = note: `-D unused-imports` implied by `-D warnings`
+   = help: to override `-D warnings` add `#[allow(unused_imports)]`
+
+Some errors have detailed explanations: E0425, E0531.
+For more information about an error, try `rustc --explain E0425`.
+error: could not compile `api` (lib) due to 6 previous errors
+error: could not compile `api` (lib test) due to 6 previous errors
+
