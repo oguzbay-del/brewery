@@ -52,12 +52,18 @@ function loadScript(): Promise<PaddleApi> {
   loading = new Promise((resolve, reject) => {
     const existing = document.querySelector<HTMLScriptElement>(`script[src="${SCRIPT_SRC}"]`);
     const script = existing ?? document.createElement('script');
+    // Forget a failed load, so that the next try loads the script again.
+    const fail = (message: string) => {
+      loading = null;
+      script.remove();
+      reject(new Error(message));
+    };
     const done = () => {
       if (window.Paddle) resolve(window.Paddle);
-      else reject(new Error('Paddle.js did not load'));
+      else fail('Paddle.js did not load');
     };
     script.addEventListener('load', done);
-    script.addEventListener('error', () => reject(new Error('Paddle.js failed to load')));
+    script.addEventListener('error', () => fail('Paddle.js failed to load'));
     if (!existing) {
       script.src = SCRIPT_SRC;
       script.async = true;
@@ -67,6 +73,16 @@ function loadScript(): Promise<PaddleApi> {
     }
   });
   return loading;
+}
+
+/**
+ * Removes `_ptxn` from the page address. Paddle.js opens that transaction on its own when it
+ * loads, and a reload must not open it again.
+ */
+export function removeTransactionFromAddress(): void {
+  const url = new URL(window.location.href);
+  url.searchParams.delete('_ptxn');
+  window.history.replaceState(window.history.state, '', url);
 }
 
 /** Loads Paddle.js once and opens the checkout overlay for `transactionId`. */

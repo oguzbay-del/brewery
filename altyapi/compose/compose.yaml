@@ -292,6 +292,8 @@ services:
     image: demleme/web:dev
     environment:
       WEB_PORT: "8080"
+      # Public token; it adds the Paddle checkout hosts to the content security policy.
+      PADDLE_CLIENT_TOKEN: ${PADDLE_CLIENT_TOKEN:-}
     healthcheck:
       test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/$${WEB_PORT}; printf 'GET / HTTP/1.0\\r\\n\\r\\n' >&3; head -n1 <&3 | grep -q ' 200 '"]
       <<: *http-health

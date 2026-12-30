@@ -32,6 +32,10 @@ spec:
             - name: S3_ENDPOINT
               valueFrom:
                 configMapKeyRef: { name: demleme-config, key: S3_ENDPOINT, optional: true }
+            # Açık istemci anahtarı; Paddle ödeme alan adlarını CSP'ye ekler.
+            - name: PADDLE_CLIENT_TOKEN
+              valueFrom:
+                secretKeyRef: { name: demleme-dis-servisler, key: PADDLE_CLIENT_TOKEN, optional: true }
           readinessProbe:
             httpGet: { path: /, port: http }
             periodSeconds: 5

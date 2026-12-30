@@ -279,6 +279,14 @@ impl PaddleJs {
         } else {
             return None;
         };
+        // A token of one Paddle environment does not work with the API of the other one.
+        let base = lookup("PADDLE_API_BASE").unwrap_or_default();
+        let base = base.trim();
+        if (environment == "production" && base.contains("sandbox-api.paddle.com"))
+            || (environment == "sandbox" && base.starts_with("https://api.paddle.com"))
+        {
+            return None;
+        }
         let ok = token.len() >= 8
             && token.len() <= 200
             && token
@@ -770,6 +778,21 @@ mod paddle_js_tests {
         })
         .expect("live token");
         assert_eq!(js.environment, "production");
+    }
+
+    #[test]
+    fn token_of_the_other_environment_is_rejected() {
+        for (token, base) in [
+            ("live_exampletoken", "https://sandbox-api.paddle.com"),
+            ("test_exampletoken", "https://api.paddle.com"),
+        ] {
+            let js = PaddleJs::from_lookup(|name| match name {
+                "PADDLE_CLIENT_TOKEN" => Some(token.to_owned()),
+                "PADDLE_API_BASE" => Some(base.to_owned()),
+                _ => None,
+            });
+            assert!(js.is_none(), "{token} {base}");
+        }
     }
 
     #[test]

@@ -54,4 +54,19 @@ describe('openPaddleCheckout', () => {
       openPaddleCheckout('txn_01abc', { token: 'pdl_sdbx_key', environment: 'sandbox' }),
     ).rejects.toThrow(/token/);
   });
+
+  it('loads the script again after a failed load', async () => {
+    const script = () => document.head.querySelector('script');
+    const config = { token: 'test_example', environment: 'sandbox' } as const;
+
+    const first = openPaddleCheckout('txn_01abc', config);
+    script()?.dispatchEvent(new Event('error'));
+    await expect(first).rejects.toThrow(/failed to load/);
+    expect(script()).toBeNull();
+
+    const second = openPaddleCheckout('txn_01abc', config);
+    expect(script()).not.toBeNull();
+    script()?.dispatchEvent(new Event('error'));
+    await expect(second).rejects.toThrow(/failed to load/);
+  });
 });

@@ -104,37 +104,87 @@ impl ObjectStoreOrigin {
     }
 }
 
+/// The Paddle environment of the web checkout. It selects the extra hosts of the policy.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PaddleCsp {
+    Sandbox,
+    Live,
+}
+
+impl PaddleCsp {
+    /// Reads `PADDLE_CLIENT_TOKEN` with the same checks as the api service. Without a valid
+    /// token the policy stays closed to other hosts.
+    pub fn from_lookup(lookup: impl Fn(&str) -> Option<String>) -> Option<Self> {
+        let token = lookup("PADDLE_CLIENT_TOKEN")?;
+        let token = token.trim();
+        let environment = if token.starts_with("test_") {
+            Self::Sandbox
+        } else if token.starts_with("live_") {
+            Self::Live
+        } else {
+            return None;
+        };
+        let ok = token.len() >= 8
+            && token.len() <= 200
+            && token
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b == b'_');
+        ok.then_some(environment)
+    }
+}
+
 /// The content security policy. `blob:` pictures are the previews of uploaded files.
-/// Paddle.js loads from the Paddle CDN and opens checkout in a frame.
-fn content_security_policy(object_store: Option<&ObjectStoreOrigin>) -> String {
+/// With `paddle`, Paddle.js loads from the Paddle CDN and opens checkout in a frame.
+fn content_security_policy(
+    object_store: Option<&ObjectStoreOrigin>,
+    paddle: Option<PaddleCsp>,
+) -> String {
     let store = object_store.map_or_else(String::new, |o| format!(" {}", o.0));
+    let Some(paddle) = paddle else {
+        return format!(
+            "default-src 'self'; connect-src 'self'{store}; img-src 'self' blob:; \
+             frame-ancestors 'none'; base-uri 'self'; object-src 'none'"
+        );
+    };
+    let (cdn, api, service, buy) = match paddle {
+        PaddleCsp::Sandbox => (
+            "https://cdn.paddle.com https://sandbox-cdn.paddle.com",
+            "https://sandbox-api.paddle.com",
+            "https://sandbox-checkout-service.paddle.com",
+            "https://sandbox-buy.paddle.com",
+        ),
+        PaddleCsp::Live => (
+            "https://cdn.paddle.com",
+            "https://api.paddle.com",
+            "https://checkout-service.paddle.com",
+            "https://buy.paddle.com",
+        ),
+    };
     format!(
-        "default-src 'self'; \
-         script-src 'self' https://cdn.paddle.com; \
-         style-src 'self' 'unsafe-inline' https://cdn.paddle.com https://sandbox-cdn.paddle.com; \
-         connect-src 'self'{store} https://cdn.paddle.com https://sandbox-cdn.paddle.com \
-         https://api.paddle.com https://sandbox-api.paddle.com \
-         https://checkout-service.paddle.com https://sandbox-checkout-service.paddle.com; \
-         img-src 'self' blob: https://cdn.paddle.com https://sandbox-cdn.paddle.com; \
-         frame-src https://buy.paddle.com https://sandbox-buy.paddle.com; \
+        "default-src 'self'; script-src 'self' https://cdn.paddle.com; \
+         style-src 'self' 'unsafe-inline' {cdn}; \
+         connect-src 'self'{store} {cdn} {api} {service}; \
+         img-src 'self' blob: {cdn}; frame-src {buy}; \
          frame-ancestors 'none'; base-uri 'self'; object-src 'none'"
     )
 }
 
 /// Builds the router that serves `root`, without an app association and an object store.
 pub fn router(root: impl Into<PathBuf>) -> Router {
-    router_with(root, None, None)
+    router_with(root, None, None, None)
 }
 
 /// Builds the router that serves `root`. With `app_links`, it also serves the Apple app
 /// site association file; without it, that path is `404`. With `object_store`, the content
-/// security policy lets the page send files to that origin.
+/// security policy lets the page send files to that origin. With `paddle`, it lets the page
+/// open the Paddle checkout.
 pub fn router_with(
     root: impl Into<PathBuf>,
     app_links: Option<AppLinks>,
     object_store: Option<&ObjectStoreOrigin>,
+    paddle: Option<PaddleCsp>,
 ) -> Router {
-    let csp = HeaderValue::from_str(&content_security_policy(object_store))
+    let csp = HeaderValue::from_str(&content_security_policy(object_store, paddle))
         // Not reached: an `ObjectStoreOrigin` has only characters that a header value allows.
         .unwrap_or(HeaderValue::from_static("default-src 'self'"));
     let site = Site {
@@ -458,15 +508,8 @@ mod tests {
             let r = get(&fx, uri).await;
             assert_eq!(
                 hdr(&r, "content-security-policy"),
-                "default-src 'self'; \
-         script-src 'self' https://cdn.paddle.com; \
-         style-src 'self' 'unsafe-inline' https://cdn.paddle.com https://sandbox-cdn.paddle.com; \
-         connect-src 'self' https://cdn.paddle.com https://sandbox-cdn.paddle.com \
-         https://api.paddle.com https://sandbox-api.paddle.com \
-         https://checkout-service.paddle.com https://sandbox-checkout-service.paddle.com; \
-         img-src 'self' blob: https://cdn.paddle.com https://sandbox-cdn.paddle.com; \
-         frame-src https://buy.paddle.com https://sandbox-buy.paddle.com; \
-         frame-ancestors 'none'; base-uri 'self'; object-src 'none'",
+                "default-src 'self'; connect-src 'self'; img-src 'self' blob:; \
+                 frame-ancestors 'none'; base-uri 'self'; object-src 'none'",
                 "{uri}"
             );
             assert_eq!(hdr(&r, "strict-transport-security"), HSTS, "{uri}");
@@ -483,10 +526,10 @@ mod tests {
     async fn csp_lets_the_page_upload_to_the_object_store() {
         let fx = Fixture::new("csp");
         let store = ObjectStoreOrigin::new("https://files.example.com/base").unwrap();
-        let r = get_with(router_with(&fx.0, None, Some(&store)), "/").await;
+        let r = get_with(router_with(&fx.0, None, Some(&store), None), "/").await;
         let csp = hdr(&r, "content-security-policy");
         assert!(
-            csp.contains("connect-src 'self' https://files.example.com https://cdn.paddle.com"),
+            csp.contains("; connect-src 'self' https://files.example.com; img-src 'self' blob:;"),
             "{csp}"
         );
     }
@@ -565,7 +608,7 @@ mod tests {
     async fn app_site_association_is_served_when_configured() {
         let fx = Fixture::new("aasa");
         let links = AppLinks::new("ABCDE12345", "app.demleme.Demleme").unwrap();
-        let r = get_with(router_with(&fx.0, Some(links), None), AASA_PATH).await;
+        let r = get_with(router_with(&fx.0, Some(links), None, None), AASA_PATH).await;
         assert_eq!(r.status(), StatusCode::OK);
         assert_eq!(hdr(&r, "content-type"), "application/json");
         assert_eq!(hdr(&r, "x-content-type-options"), "nosniff");
@@ -612,5 +655,25 @@ mod tests {
             AppLinks::from_lookup(both),
             AppLinks::new("ABCDE12345", "app.demleme.Demleme")
         );
+    }
+
+    #[tokio::test]
+    async fn paddle_hosts_follow_the_client_token() {
+        let csp_of = |token: &str| {
+            let token = token.to_owned();
+            content_security_policy(None, PaddleCsp::from_lookup(move |_| Some(token.clone())))
+        };
+        let closed = content_security_policy(None, None);
+        assert!(!closed.contains("paddle"), "{closed}");
+        assert_eq!(csp_of("pdl_sdbx_apikey_example"), closed);
+        let sandbox = csp_of("test_exampletoken");
+        assert!(
+            sandbox.contains("frame-src https://sandbox-buy.paddle.com;"),
+            "{sandbox}"
+        );
+        assert!(!sandbox.contains("https://buy.paddle.com"), "{sandbox}");
+        let live = csp_of("live_exampletoken");
+        assert!(live.contains("frame-src https://buy.paddle.com;"), "{live}");
+        assert!(!live.contains("sandbox"), "{live}");
     }
 }

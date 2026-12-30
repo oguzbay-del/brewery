@@ -28,6 +28,7 @@
     { "id": "apns-key-id", "secret": "demleme-dis-servisler", "anahtar": "APNS_KEY_ID", "zorunlu": false },
     { "id": "apns-team-id", "secret": "demleme-dis-servisler", "anahtar": "APNS_TEAM_ID", "zorunlu": false },
     { "id": "paddle-api-key", "secret": "demleme-dis-servisler", "anahtar": "PADDLE_API_KEY", "zorunlu": false },
+    { "id": "paddle-client-token", "secret": "demleme-dis-servisler", "anahtar": "PADDLE_CLIENT_TOKEN", "zorunlu": false },
     { "id": "paddle-api-base", "secret": "demleme-dis-servisler", "anahtar": "PADDLE_API_BASE", "zorunlu": false },
     { "id": "paddle-price-home", "secret": "demleme-dis-servisler", "anahtar": "PADDLE_PRICE_HOME", "zorunlu": false },
     { "id": "paddle-price-business", "secret": "demleme-dis-servisler", "anahtar": "PADDLE_PRICE_BUSINESS", "zorunlu": false },

@@ -147,7 +147,7 @@ describe('useBillingActions', () => {
     expect(result.current.denied).toBe(false);
   });
 
-  it('does not open checkout when the Paddle.js token is missing', async () => {
+  it('opens the payment link as an address when the Paddle.js token is missing', async () => {
     checkout.mockResolvedValue(checkoutResult());
 
     const { result } = renderHook(() => useBillingActions('ws-1', 'csrf-1'));
@@ -157,8 +157,8 @@ describe('useBillingActions', () => {
     });
 
     expect(openCheckout).not.toHaveBeenCalled();
-    expect(assign).not.toHaveBeenCalled();
-    expect(result.current.problem).toBe('unknown');
+    expect(assign).toHaveBeenCalledWith(checkoutUrl);
+    expect(result.current.problem).toBeNull();
   });
 
   it('does not open an address that is not https', async () => {

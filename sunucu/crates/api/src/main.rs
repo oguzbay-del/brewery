@@ -93,7 +93,9 @@ async fn main() -> common::Result<()> {
     if let Some(paddle_js) = api::billing_api::PaddleJs::from_env() {
         state = state.with_paddle_js(paddle_js);
     } else {
-        tracing::warn!("PADDLE_CLIENT_TOKEN is not set; the web checkout overlay cannot open");
+        tracing::warn!(
+            "PADDLE_CLIENT_TOKEN is missing or invalid; the web checkout overlay cannot open"
+        );
     }
     // The StoreKit transaction sync needs the bundle id (the same settings as the webhook).
     match billing::apple_sync::AppleSyncSettings::from_lookup(|name| std::env::var(name).ok()) {

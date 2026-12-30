@@ -27,8 +27,8 @@ export function useBillingActions(
       const url = new URL(href);
       if (url.protocol !== 'https:') throw new Error('Invalid billing URL');
       const transactionId = transactionIdFromCheckoutUrl(href);
-      if (transactionId) {
-        if (!paddle) throw new Error('Paddle.js is not configured');
+      // Without a client token the payment link of the server still works as a normal address.
+      if (transactionId && paddle) {
         await openPaddleCheckout(transactionId, paddle);
         return;
       }
