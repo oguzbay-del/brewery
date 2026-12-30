@@ -351,7 +351,16 @@ Decision (Oğuz, 2026-12-30): write the two modules. Plan: `belgeler/modul-satin
 | PS7 | Sales orders | #2269 |
 | PS8 | Shipment and delivery | #2270 |
 | PS9 | Keg tracking and returns | #2271 |
-| PS10 | Invoice match and reports | #2272 |
+| PS10 | Accounting export and reports (no invoice match, v2) | #2272 |
+| PS11 | Packaging and finished lots | see GitHub |
+| PS12 | Complaints and returns | see GitHub |
+| PS13 | Demand and production planning | see GitHub |
+| PS14 | Customer equipment and tap service | see GitHub |
+| PS15 | Work instructions and checklists | see GitHub |
+| PS16 | New roles, approvals, alerts, search, settings | see GitHub |
+| PS17 | Agent and public API extension | see GitHub |
+
+Scope: `belgeler/urun-kapsami-v2.md` (owner, 2026-12-30). Write order: PS16 roles first, then the differences in PS1-PS10, then PS11, PS12, PS13, PS14, PS15 and PS17. GitHub issues hold the live state.
 
 ## Tasks for Oğuz (parallel)
 
