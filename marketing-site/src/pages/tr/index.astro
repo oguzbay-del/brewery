@@ -115,9 +115,9 @@ const structuredData = buildHomeStructuredData({
     hrefPrefix={`${base}tr/`}
   />
 
-  <section class="section section--tight" aria-label="Şunlar için tasarlandı">
+  <section class="section section--tight" aria-label="Neler için tasarlandı">
     <div class="gr-shell">
-      <Eyebrow text="Şunlar için tasarlandı" />
+      <Eyebrow text="Neler için tasarlandı" />
       <ul class="home2-facts">
         {plannedFacts.map((fact) => <li>{fact}</li>)}
       </ul>
@@ -131,7 +131,7 @@ const structuredData = buildHomeStructuredData({
         eyebrow="Ürün, ayrıntılarıyla"
         heading="Reçetelerden fazlası. Birbirine bağlı bir bira üretim iş akışı."
         emphasis="Birbirine bağlı"
-        lead="Önce üretim, kalite ve malzemeleri kapsayan işletme yeteneklerini, ardından ortak reçete ve bira üretim iş akışlarını keşfedin."
+        lead="Önce üretim, kalite ve malzemeleri kapsayan planlanan işletme yeteneklerini, ardından ortak reçete ve bira üretim iş akışlarını keşfedin."
         align="split"
       />
       <div class="home2-features">
@@ -142,7 +142,7 @@ const structuredData = buildHomeStructuredData({
             title={feature.title}
             text={feature.summary}
             href={`${base}tr/features/${feature.slug}/`}
-            linkLabel="Keşfedin"
+            linkLabel={`${feature.title} özelliğini keşfedin`}
           />
         ))}
       </div>
@@ -183,7 +183,7 @@ const structuredData = buildHomeStructuredData({
         id="technical-approach-title"
         eyebrow="Teknik yaklaşım"
         heading="Sayılar yalnızca gösterilmemeli, anlaşılmalı."
-        emphasis="anlaşılmalı."
+        emphasis="anlaşılmalı"
         lead="Bira hesaplamalarında terimler net, birimler tutarlı olmalı ve her sonucun nasıl çıktığı açıklanmalı. GRISTORA bu standardı esas alır."
       />
       <Button href={`${base}tr/technical-principles/`} variant="secondary" icon="arrow-right" class="home2-approach-action">GRISTORA yaklaşımını keşfedin</Button>
@@ -196,7 +196,7 @@ const structuredData = buildHomeStructuredData({
         id="audience-paths-title"
         eyebrow="Bira yapmanın iki yolu"
         heading="Profesyonel bira üretimine göre tasarlandı. Her biracıya açık."
-        emphasis="Her biracıya açık."
+        emphasis="Her biracıya açık"
         lead="Tesisinizin üretim ihtiyaçlarıyla başlayın ya da ayrı Ev biracıları yolunu inceleyin."
         align="center"
       />
@@ -226,9 +226,9 @@ const structuredData = buildHomeStructuredData({
 
   <section class="section" id="get-started">
     <div class="gr-shell">
-      <CtaBand title="Planları inceleyin" lead="Ev biracıları ve profesyonel ekipler için planlanan kapsamı karşılaştırın.">
+      <CtaBand title="Planları inceleyin" lead="Ev biracıları ve profesyonel bira üreticileri için planlanan kapsamı karşılaştırın.">
         <Button href={`${base}tr/pricing/`} icon="arrow-right">Plan seçeneklerini görün</Button>
-        <Button href={`${base}tr/compare/`} variant="on-dark">Plan kapsamlarını karşılaştırın</Button>
+        <Button href={`${base}tr/compare/`} variant="on-dark">Plan özelliklerini karşılaştırın</Button>
       </CtaBand>
     </div>
   </section>

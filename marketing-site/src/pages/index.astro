@@ -128,7 +128,7 @@ const structuredData = buildHomeStructuredData({
         id="product-depth-title"
         eyebrow="The product, in depth"
         heading="More than recipes. A connected brewing workflow, designed for brewing teams."
-        emphasis="brewing workflow,"
+        emphasis="brewing workflow"
         lead="Explore the planned Business areas first, including production, quality and materials, followed by shared recipe and brewing workflows."
         align="split"
       />
@@ -140,7 +140,7 @@ const structuredData = buildHomeStructuredData({
             title={feature.title}
             text={feature.summary}
             href={`${base}features/${feature.slug}/`}
-            linkLabel="Explore"
+            linkLabel={`Explore ${feature.title}`}
           />
         ))}
       </div>
@@ -181,7 +181,7 @@ const structuredData = buildHomeStructuredData({
         id="technical-approach-title"
         eyebrow="A technical approach"
         heading="Numbers should be understood, not just displayed."
-        emphasis="understood,"
+        emphasis="understood"
         lead="Brewing calculations deserve clear terminology, consistent units and an explanation of what sits behind the result. That is the standard GRISTORA is designed to follow."
       />
       <Button href={`${base}technical-principles/`} variant="secondary" icon="arrow-right" class="home2-approach-action">Discover the GRISTORA approach</Button>
@@ -194,7 +194,7 @@ const structuredData = buildHomeStructuredData({
         id="audience-paths-title"
         eyebrow="Two ways to brew"
         heading="Built around professional brewing. Open to every brewer."
-        emphasis="every brewer."
+        emphasis="every brewer"
         lead="Start with the operational needs of your brewery, or explore the separate Homebrewers path."
         align="center"
       />
