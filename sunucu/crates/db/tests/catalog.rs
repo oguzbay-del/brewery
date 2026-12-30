@@ -379,6 +379,14 @@ async fn application_roles_hold_only_the_intended_rights(pool: PgPool) -> sqlx::
         ("finished_goods_movements", "app_api", "INSERT", true),
         ("finished_goods_movements", "app_api", "UPDATE", false),
         ("finished_goods_movements", "app_worker", "DELETE", false),
+        // Complaint state log and return holding ledger (0306): append-only, a wrong row is
+        // answered by a new row.
+        ("complaint_events", "app_api", "INSERT", true),
+        ("complaint_events", "app_api", "UPDATE", false),
+        ("complaint_events", "app_worker", "DELETE", false),
+        ("return_holding_movements", "app_api", "INSERT", true),
+        ("return_holding_movements", "app_api", "UPDATE", false),
+        ("return_holding_movements", "app_worker", "DELETE", false),
         // Keg to lot scan links (0305): append-only, a wrong scan is reversed by a new row.
         ("container_lot_links", "app_api", "INSERT", true),
         ("container_lot_links", "app_api", "UPDATE", false),
