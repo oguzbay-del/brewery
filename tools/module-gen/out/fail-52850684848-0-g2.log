@@ -1121,3 +1121,167 @@ test result: FAILED. 0 passed; 6 failed; 0 ignored; 0 measured; 0 filtered out; 
 
 error: test failed, to rerun pass `-p api --test customers`
 
+--- s5-api kaptan turn 3
+[]
+tatic str`, not all `&str` like the compiler error may suggest
+help: the trait `sqlx::SqlSafeStr` is implemented for `&str`
+   --> /cargo/registry/src/index.crates.io-1949cf8c6b5b557f/sqlx-core-0.9.0/src/sql_str.rs:52:1
+    |
+ 52 | impl SqlSafeStr for &'static str {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+note: required by a bound in `sqlx::query`
+   --> /cargo/registry/src/index.crates.io-1949cf8c6b5b557f/sqlx-core-0.9.0/src/query.rs:653:32
+    |
+653 | pub fn query<'a, DB>(sql: impl SqlSafeStr) -> Query<'a, DB, <DB as Database>::Arguments>
+    |                                ^^^^^^^^^^ required by this bound in `query`
+
+error[E0277]: dynamic SQL strings should be audited for possible injections
+   --> crates/api/src/customers.rs:625:27
+    |
+625 |       let row = sqlx::query(&format!(
+    |  _______________-----------_^
+    | |               |
+    | |               required by a bound introduced by this call
+626 | |         "SELECT {CUSTOMER_COLUMNS} FROM customers c \
+627 | |          WHERE c.workspace_id = $1 AND c.id = $2"
+628 | |     ))
+    | |_____^ dynamic SQL string
+    |
+    = help: the trait `sqlx::SqlSafeStr` is not implemented for `&std::string::String`
+    = note: prefer literal SQL strings with bind parameters or `QueryBuilder` to add dynamic data to a query.
+            
+            To bypass this error, manually audit for potential injection vulnerabilities and wrap with `AssertSqlSafe()`.
+            For details, see the docs for `SqlSafeStr`.
+            
+    = note: this trait is only implemented for `&'static str`, not all `&str` like the compiler error may suggest
+help: the trait `sqlx::SqlSafeStr` is implemented for `&str`
+   --> /cargo/registry/src/index.crates.io-1949cf8c6b5b557f/sqlx-core-0.9.0/src/sql_str.rs:52:1
+    |
+ 52 | impl SqlSafeStr for &'static str {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+note: required by a bound in `sqlx::query`
+   --> /cargo/registry/src/index.crates.io-1949cf8c6b5b557f/sqlx-core-0.9.0/src/query.rs:653:32
+    |
+
+--- s5-api deepseek turn 7
+[]
+error[E0308]: mismatched types
+   --> crates/api/src/customers.rs:128:18
+    |
+128 |     let row = if sqlx::query(sqlx::AssertSqlSafe(sql)).bind(ws).bind(id) {
+    |                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ expected `bool`, found `Query<'_, Postgres, PgArguments>`
+    |
+    = note: expected type `bool`
+             found struct `sqlx::query::Query<'_, sqlx::Postgres, sqlx::sqlx_postgres::PgArguments>`
+
+error: unreachable statement
+   --> crates/api/src/customers.rs:134:5
+    |
+130 |         unreachable!()
+    |         -------------- any code following this expression is unreachable
+...
+134 |     let _ = (&mut tx, &row);
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^ unreachable statement
+    |
+    = note: `-D unreachable-code` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(unreachable_code)]`
+
+For more information about this error, try `rustc --explain E0308`.
+error: could not compile `api` (lib) due to 2 previous errors
+error: could not compile `api` (lib test) due to 2 previous errors
+
+--- s5-api deepseek turn 8
+[]
+lt_and_unique_code stdout ----
+
+thread 'delivery_points_default_and_unique_code' (3497) panicked at crates/api/tests/customers.rs:239:5:
+assertion `left == right` failed: {"code":"internal","request_id":"01a2c92a7c9272c099d548b4f7273009","status":500,"title":"Internal error","type":"/errors/internal"}
+  left: 500
+ right: 201
+
+---- price_resolution_walks_customer_then_type_then_general stdout ----
+
+thread 'price_resolution_walks_customer_then_type_then_general' (3499) panicked at crates/api/tests/customers.rs:344:5:
+assertion `left == right` failed: {"code":"internal","request_id":"01a2c92a7cc6772684342475741a7c40","status":500,"title":"Internal error","type":"/errors/internal"}
+  left: 500
+ right: 201
+
+---- tier_selection_uses_the_largest_min_quantity_not_above_the_request stdout ----
+
+thread 'tier_selection_uses_the_largest_min_quantity_not_above_the_request' (3504) panicked at crates/api/tests/customers.rs:521:5:
+assertion `left == right` failed: {"code":"internal","request_id":"01a2c92a935d7434b74010744c2571d6","status":500,"title":"Internal error","type":"/errors/internal"}
+  left: 500
+ right: 201
+
+---- visitors_and_currency_and_module_gate_and_idempotency stdout ----
+
+thread 'visitors_and_currency_and_module_gate_and_idempotency' (3506) panicked at crates/api/tests/customers.rs:587:5:
+assertion `left == right` failed: {"code":"internal","request_id":"01a2c92a938d710fba8d2be55c4adabc","status":500,"title":"Internal error","type":"/errors/internal"}
+  left: 500
+ right: 201
+
+
+failures:
+    customer_crud_validation_and_tax_number_uniqueness
+    delivery_points_default_and_unique_code
+    expired_licence_flags_the_customer
+    price_resolution_walks_customer_then_type_then_general
+    tier_selection_uses_the_largest_min_quantity_not_above_the_request
+    visitors_and_currency_and_module_gate_and_idempotency
+
+test result: FAILED. 0 passed; 6 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.00s
+
+error: test failed, to rerun pass `-p api --test customers`
+
+--- s5-api kaptan turn 4
+[]
+                                                    required by a bound introduced by this call
+     |
+     = note: expected function signature `fn(sqlx::Error) -> _`
+                found function signature `fn(&dyn std::fmt::Display) -> _`
+note: required by a bound in `std::result::Result::<T, E>::map_err`
+    --> /rustc/2d8144b7880597b6e6d3dfd63a9a9efae3f533d3/library/core/src/result.rs:962:4
+help: consider wrapping the function in a closure
+     |
+1547 |             let unit_price: f64 = r.try_get("unit_price").map_err(|arg0: sqlx::Error| internal(/* &dyn std::fmt::Display */))?;
+     |                                                                   +++++++++++++++++++         ++++++++++++++++++++++++++++++
+
+error[E0631]: type mismatch in function arguments
+    --> crates/api/src/customers.rs:1548:71
+     |
+ 300 | fn internal(error: &dyn std::fmt::Display) -> ApiError {
+     | ------------------------------------------------------ found signature defined here
+...
+1548 |             let min_quantity: f64 = r.try_get("min_quantity").map_err(internal)?;
+     |                                                               ------- ^^^^^^^^ expected due to this
+     |                                                               |
+     |                                                               required by a bound introduced by this call
+     |
+     = note: expected function signature `fn(sqlx::Error) -> _`
+                found function signature `fn(&dyn std::fmt::Display) -> _`
+note: required by a bound in `std::result::Result::<T, E>::map_err`
+    --> /rustc/2d8144b7880597b6e6d3dfd63a9a9efae3f533d3/library/core/src/result.rs:962:4
+help: consider wrapping the function in a closure
+     |
+1548 |             let min_quantity: f64 = r.try_get("min_quantity").map_err(|arg0: sqlx::Error| internal(/* &dyn std::fmt::Display */))?;
+     |                                                                       +++++++++++++++++++         ++++++++++++++++++++++++++++++
+
+
+--- s5-api deepseek turn 9
+[]
+x7fb9ed7337d5 - <rustc_hir_typeck[38cc56ea197c7e5c]::fn_ctxt::FnCtxt>::check_expr_with_expectation_and_args
+  31:     0x7fb9ed7601ed - <rustc_hir_typeck[38cc56ea197c7e5c]::fn_ctxt::FnCtxt>::check_expr_call
+  32:     0x7fb9ed73381c - <rustc_hir_typeck[38cc56ea197c7e5c]::fn_ctxt::FnCtxt>::check_expr_with_expectation_and_args
+  33:     0x7fb9ed70e002 - <rustc_hir_typeck[38cc56ea197c7e5c]::fn_ctxt::FnCtxt>::check_decl
+  34:     0x7fb9ed718ede - <rustc_hir_typeck[38cc56ea197c7e5c]::fn_ctxt::FnCtxt>::check_expr_block
+  35:     0x7fb9ed7337ad - <rustc_hir_typeck[38cc56ea197c7e5c]::fn_ctxt::FnCtxt>::check_expr_with_expectation_and_args
+  36:     0x7fb9ed702b1c - rustc_hir_typeck[38cc56ea197c7e5c]::check::check_fn
+  37:     0x7fb9ed69384e - rustc_hir_typeck[38cc56ea197c7e5c]::typeck_with_inspect::{closure#0}
+  38:     0x7fb9ed691f0c - rustc_query_impl[638dd5a7204c6e14]::query_impl::typeck_root::invoke_provider_fn::__rust_begin_short_backtrace
+  39:     0x7fb9ed638464 - rustc_query_impl[638dd5a7204c6e14]::execution::try_execute_query::<rustc_data_structures[7187a00eef228421]::vec_cache::VecCache<rustc_span[65025c6bf86db73e]::def_id::LocalDefId, rustc_middle[25780c505e10ac51]::query::erase::ErasedData<[u8; 8usize]>, rustc_middle[25780c505e10ac51]::dep_graph::graph::DepNodeIndex>, true>
+  40:     0x7fb9ed6376f2 - rustc_query_impl[638dd5a7204c6e14]::query_impl::typeck_root::execute_query_incr::__rust_end_short_backtrace
+  41:     0x7fb9ed6ab6d4 - <rustc_middle[25780c505e10ac51]::ty::context::TyCtxt>::par_hir_body_owners::<rustc_hir_analysis[542d6dde348014ee]::check_crate::{closure#1}>::{closure#0}
+  42:     0x7fb9ed6ab0aa - rustc_hir_analysis[542d6dde348014ee]::check_crate
+  43:     0x7fb9ed6af6b3 - rustc_interface[5fbed0baa56756ee]::passes::analysis
+  44:     0x7fb9ee52abf5 - rustc_query_impl[638dd5a7204c6e14]::execution::try_execute_query::<rustc_middle[25780c505e10ac51]::query::caches::SingleCache<rustc_middle[25780c505e10ac51]::query::erase::ErasedData<[u8; 0usize]>>, true>
+
