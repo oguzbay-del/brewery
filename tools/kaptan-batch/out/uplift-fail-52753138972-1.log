@@ -1307,3 +1307,125 @@ FAIL: tr/breweries/index.html: hreflang x-default points to the English page
 FAIL: tr/breweries/index.html: inter Turkish subset is preloaded only on Turkish pages
 FAIL: tr/breweries/index.html: plus-jakarta-sans Turkish subset is preloaded only on Turkish pages
 
+--- WP-18 candidate 1 turn 7
+[]
+36   ├─ /tr/privacy/index.html (+2ms) 
+13:38:36   ├─ /tr/styleguide/index.html (+4ms) 
+13:38:36   ├─ /tr/technical-principles/methods/gravity-alcohol-colour/index.html (+2ms) 
+13:38:36   ├─ /tr/technical-principles/methods/hops-bitterness/index.html (+2ms) 
+13:38:36   ├─ /tr/technical-principles/methods/water-mash-ph/index.html (+2ms) 
+13:38:36   ├─ /tr/technical-principles/methods/yeast-carbonation/index.html (+2ms) 
+13:38:36   ├─ /tr/technical-principles/methods/mash-volumes/index.html (+2ms) 
+13:38:36   ├─ /tr/technical-principles/index.html (+3ms) 
+13:38:36   ├─ /tr/terms/index.html (+3ms) 
+13:38:36   ├─ /tr/index.html (+5ms) 
+13:38:36   ├─ /index.html (+3ms) 
+13:38:36 ✓ Completed in 281ms.
+
+13:38:36 [build] ✓ Completed in 1.06s.
+13:38:36 [build] 78 page(s) built in 1.14s
+13:38:36 [build] Complete!
+Static site validation: 21947 checks passed, 8 failures.
+FAIL: tr/breweries/index.html: Turkish page declares lang="tr"
+FAIL: tr/breweries/index.html: Open Graph locale matches the page language
+FAIL: tr/breweries/index.html: language is declared
+FAIL: tr/breweries/index.html: canonical URL matches page path
+FAIL: tr/breweries/index.html: final breadcrumb points to the canonical page URL
+FAIL: tr/breweries/index.html: language switch points to equivalent route in the other language
+FAIL: tr/breweries/index.html: Professional Breweries precedes Homebrewers in desktop navigation
+FAIL: tr/breweries/index.html: broken local reference /tr/tr/breweries/ -> tr/tr/breweries/index.html
+
+--- WP-18 candidate 2 turn 8
+[]
+13:38:39 [types] Generated 70ms
+13:38:39 [check] Getting diagnostics for Astro files in /site...
+[96msrc/components/pages/BreweriesPage.astro[0m:[93m110[0m:[93m63[0m - [91merror[0m[90m ts(2339): [0mProperty 'langNavLabel' does not exist on type 'BreweriesCopy'.
+
+[7m110[0m         <nav class="bq-lang-nav lang-switch" aria-label={copy.langNavLabel}>
+[7m   [0m [91m                                                              ~~~~~~~~~~~~[0m
+
+Result (132 files): 
+- 1 error
+- 0 warnings
+- 0 hints
+
+
+--- WP-18 candidate 2 turn 9
+[]
+13:39:05 [types] Generated 87ms
+13:39:05 [check] Getting diagnostics for Astro files in /site...
+[96msrc/components/pages/BreweriesPage.astro[0m:[93m110[0m:[93m63[0m - [91merror[0m[90m ts(2339): [0mProperty 'langNavLabel' does not exist on type 'BreweriesCopy'.
+
+[7m110[0m         <nav class="bq-lang-nav lang-switch" aria-label={copy.langNavLabel}>
+[7m   [0m [91m                                                              ~~~~~~~~~~~~[0m
+
+Result (132 files): 
+- 1 error
+- 0 warnings
+- 0 hints
+
+
+--- WP-18 candidate 1 turn 9
+[]
+ms) 
+13:39:23   ├─ /tr/legal/index.html (+2ms) 
+13:39:23   ├─ /tr/modules/index.html (+3ms) 
+13:39:23   ├─ /tr/pricing/index.html (+2ms) 
+13:39:23   ├─ /tr/privacy/index.html (+2ms) 
+13:39:23   ├─ /tr/styleguide/index.html (+5ms) 
+13:39:23   ├─ /tr/technical-principles/methods/gravity-alcohol-colour/index.html (+2ms) 
+13:39:23   ├─ /tr/technical-principles/methods/hops-bitterness/index.html (+2ms) 
+13:39:23   ├─ /tr/technical-principles/methods/water-mash-ph/index.html (+2ms) 
+13:39:23   ├─ /tr/technical-principles/methods/yeast-carbonation/index.html (+2ms) 
+13:39:23   ├─ /tr/technical-principles/methods/mash-volumes/index.html (+2ms) 
+13:39:23   ├─ /tr/technical-principles/index.html (+3ms) 
+13:39:23   ├─ /tr/terms/index.html (+3ms) 
+13:39:23   ├─ /tr/index.html (+4ms) 
+13:39:23   ├─ /index.html (+3ms) 
+13:39:23 ✓ Completed in 280ms.
+
+13:39:23 [build] ✓ Completed in 1.02s.
+13:39:23 [build] 78 page(s) built in 1.09s
+13:39:23 [build] Complete!
+Static site validation: 21949 checks passed, 6 failures.
+FAIL: tr/breweries/index.html: Turkish page declares lang="tr"
+FAIL: tr/breweries/index.html: Open Graph locale matches the page language
+FAIL: tr/breweries/index.html: language is declared
+FAIL: tr/breweries/index.html: language switch points to equivalent route in the other language
+FAIL: tr/breweries/index.html: Professional Breweries precedes Homebrewers in desktop navigation
+FAIL: tr/breweries/index.html: broken local reference /tr/tr/breweries/ -> tr/tr/breweries/index.html
+
+--- WP-20 candidate 9 turn 5
+[]
+13:39:34 [types] Generated 69ms
+13:39:34 [check] Getting diagnostics for Astro files in /site...
+[96msrc/pages/sitemap.xml.ts[0m:[93m22[0m:[93m9[0m - [91merror[0m[90m ts(2322): [0mType 'object' is not assignable to type 'Record<string, unknown>'.
+  Index signature for type 'string' is missing in type '{}'.
+
+[7m22[0m   const record: Record<string, unknown> = value;
+[7m  [0m [91m        ~~~~~~[0m
+
+Result (135 files): 
+- 1 error
+- 0 warnings
+- 0 hints
+
+
+--- WP-20 candidate 9 turn 6
+[]
+tion vs preview policy: /tr/technical-principles/
+FAIL: sitemap inclusion follows production vs preview policy: /tr/technical-principles/
+FAIL: sitemap Turkish route follows production vs preview policy: /tr/technical-principles/methods/gravity-alcohol-colour/
+FAIL: sitemap inclusion follows production vs preview policy: /tr/technical-principles/methods/gravity-alcohol-colour/
+FAIL: sitemap Turkish route follows production vs preview policy: /tr/technical-principles/methods/hops-bitterness/
+FAIL: sitemap inclusion follows production vs preview policy: /tr/technical-principles/methods/hops-bitterness/
+FAIL: sitemap Turkish route follows production vs preview policy: /tr/technical-principles/methods/mash-volumes/
+FAIL: sitemap inclusion follows production vs preview policy: /tr/technical-principles/methods/mash-volumes/
+FAIL: sitemap Turkish route follows production vs preview policy: /tr/technical-principles/methods/water-mash-ph/
+FAIL: sitemap inclusion follows production vs preview policy: /tr/technical-principles/methods/water-mash-ph/
+FAIL: sitemap Turkish route follows production vs preview policy: /tr/technical-principles/methods/yeast-carbonation/
+FAIL: sitemap inclusion follows production vs preview policy: /tr/technical-principles/methods/yeast-carbonation/
+FAIL: sitemap Turkish route follows production vs preview policy: /tr/terms/
+FAIL: sitemap inclusion follows production vs preview policy: /tr/terms/
+FAIL: audience comparison presents Professional Breweries first
+
