@@ -5,10 +5,23 @@
  * capabilities, the Business/Home difference, the full scope in a native
  * <details>, then the related module and the next feature to read.
  * Styles live in src/styles/feature-detail.css.
+ *
+ * WP-08: screen titles, captions, sizes and frame labels come from
+ * src/data/screenFrames.ts only. This page never declares its own screen text,
+ * width or height.
  */
 import PagePhoto from "./PagePhoto.astro";
 import { featurePhoto } from "../data/photos";
-import { placements, screens } from "../data/productScreens";
+import { placements } from "../data/productScreens";
+import {
+  isWideScreen,
+  screenCaption as screenCaptionOf,
+  screenFrame,
+  screenSize,
+  screenSrc as screenSrcOf,
+  screenTitle as screenTitleOf,
+  type ScreenKey,
+} from "../data/screenFrames";
 import { moduleLabels } from "../data/modules";
 import { moduleLabelsTr } from "../data/modules.tr";
 import { audienceLabelTr } from "../data/features.tr";
@@ -25,13 +38,8 @@ const t = tr
       lead: feature.summary,
       questionLabel: "Üreticinin sorusu",
       module: "Modül",
-      screenEyebrow: "ÜRÜN TASARIMINDAN",
-      screenTitle: "Ekranda iş akışı",
-      screenNote: "Konsept önizlemesi · Türkçe arayüz",
-      panHint: "Ayrıntılar için ekranı yatay kaydırın.",
-      openFull: "Tam boy aç",
-      truncated: "Kaynak görselin alt bölümü eksik.",
-      moreScreens: "Diğer konsept ekranlar:",
+      // Screen eyebrow, title, caption and frame labels come from
+      // src/data/screenFrames.ts (WP-08), so this page cannot drift away from them.
       capsEyebrow: "ANA YETENEKLER",
       capsTitle: "Size neyi kolaylaştırır",
       modesEyebrow: "İŞLETME VE EV",
@@ -69,13 +77,8 @@ const t = tr
       lead: `Planned scope: ${feature.summary}`,
       questionLabel: "The brewer's question",
       module: "Module",
-      screenEyebrow: "FROM THE PRODUCT DESIGN",
-      screenTitle: "The workflow on screen",
-      screenNote: "Concept preview · Turkish interface",
-      panHint: "Scroll the screen horizontally for details.",
-      openFull: "Open full size",
-      truncated: "The source image is cut off at the bottom.",
-      moreScreens: "More concept screens:",
+      // Screen eyebrow, title, caption and frame labels come from
+      // src/data/screenFrames.ts (WP-08), so this page cannot drift away from them.
       capsEyebrow: "KEY CAPABILITIES",
       capsTitle: "What it helps you do",
       modesEyebrow: "BUSINESS AND HOME",
@@ -114,13 +117,16 @@ const labels = tr ? moduleLabelsTr : moduleLabels;
 const audiences = feature.audiences.map((audience) => (tr ? audienceLabelTr[audience] : audience));
 const photo = featurePhoto(feature.slug);
 
-const screenKeys = placements[`features/${feature.slug}`] ?? [];
+// The placement map is read-only. Keep this list read-only too.
+const screenKeys: readonly ScreenKey[] = placements[`features/${feature.slug}`] ?? [];
 const [primaryKey, ...moreKeys] = screenKeys;
-const screenSrc = (key: string) => `${base}images/product/${key}.webp`;
-const primary = primaryKey ? screens[primaryKey] : undefined;
-const [screenTitle, screenCaption] = primary ? primary[lang] : ["", ""];
-const wide = primary ? primary.width > 1500 : false;
-const truncated = primaryKey === "inv" || primaryKey === "fe" || primaryKey === "hw";
+const label = screenFrame[lang];
+// One screen, one size, one title, one caption. The page never declares its own values.
+const screenSrc = (key: ScreenKey) => screenSrcOf(key, base);
+const primary = primaryKey ? screenSize(primaryKey) : undefined;
+const screenTitle = primaryKey ? screenTitleOf(primaryKey, lang) : "";
+const screenCaption = primaryKey ? screenCaptionOf(primaryKey, lang) : "";
+const wide = primaryKey ? isWideScreen(primaryKey) : false;
 
 const itemCount = feature.sections.reduce((sum, section) => sum + section.items.length, 0);
 const next = features.find((candidate) => candidate.slug === feature.next)!;
@@ -143,31 +149,33 @@ const agent = feature.agent;
 {primary && primaryKey && (
   <section id="product-screens" class="fd-screen fd-wrap" aria-labelledby="fd-screen-title">
     <div class="fd-head">
-      <p class="eyebrow"><span class="eyebrow-line"></span> {t.screenEyebrow}</p>
-      <h2 id="fd-screen-title">{t.screenTitle}</h2>
+      <p class="eyebrow"><span class="eyebrow-line"></span> {label.galleryEyebrow}</p>
+      <h2 id="fd-screen-title">{label.galleryTitle}</h2>
     </div>
     <figure class="fd-screen-figure">
       <div class="fd-screen-frame">
-        <p class="fd-screen-note">{t.screenNote}</p>
-        {wide && <p class="fd-pan-hint">{t.panHint}</p>}
-        <div class:list={["fd-screen-crop", { "fd-wide": wide }]} tabindex={wide ? 0 : undefined} role={wide ? "region" : undefined} aria-label={wide ? screenTitle : undefined}>
+        <div class="fd-screen-meta">
+          <span class="fd-chip">{label.concept}</span>
+          <span class="fd-chip fd-chip-quiet">{label.turkishInterface}</span>
+        </div>
+        {wide && <p class="fd-pan-hint" id="fd-screen-hint">{label.scrollHint}</p>}
+        <div class:list={["fd-screen-crop", { "fd-wide": wide }]} tabindex={wide ? 0 : undefined} role={wide ? "region" : undefined} aria-label={wide ? screenTitle : undefined} aria-describedby={wide ? "fd-screen-hint" : undefined}>
           <img src={screenSrc(primaryKey)} width={primary.width} height={primary.height} alt={screenTitle} loading="lazy" decoding="async" />
         </div>
       </div>
       <figcaption>
         <strong>{screenTitle}</strong>
         <p>{screenCaption}</p>
-        {truncated && <p class="fd-screen-note">{t.truncated}</p>}
-        <a href={screenSrc(primaryKey)} aria-label={`${screenTitle} · ${t.openFull}`}>{t.openFull} <span aria-hidden="true">↗</span></a>
+        <a href={screenSrc(primaryKey)} aria-label={label.openFullLabel(screenTitle)}>{label.openFull} <span aria-hidden="true">↗</span></a>
       </figcaption>
     </figure>
     {moreKeys.length > 0 && (
       <p class="fd-more-screens">
-        {t.moreScreens}{" "}
+        {label.moreScreens}{" "}
         {moreKeys.map((key, index) => (
           <>
             {index > 0 && <span aria-hidden="true"> · </span>}
-            <a href={screenSrc(key)}>{screens[key][lang][0]}</a>
+            <a href={screenSrc(key)}>{screenTitleOf(key, lang)}</a>
           </>
         ))}
       </p>

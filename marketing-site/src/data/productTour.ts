@@ -1,18 +1,40 @@
 // Product tour for /how-it-works/ and /tr/how-it-works/.
 // Story source: web-stratejisi/51-site-hikayesi.md. Screen choice: web-stratejisi/52 and 53.
 // The sample batch (500 L target, 490 L transferred) is the same scenario as the homepage.
-// The concept screens carry their own example data, so captions describe the screen itself.
+//
+// WP-08: this file holds story copy only. Screen titles, captions, sizes and frame
+// labels come from src/data/productScreens.ts through src/data/screenFrames.ts, so
+// one screen keeps one title, one caption and one size on every page in every
+// language. A tour step never repeats screen data of its own: earlier captions
+// restated the numbers inside a capture and drift away from the screen register.
+// The sample numbers below belong to the tour scenario, not to a capture.
+
+import { screens } from "./productScreens";
 
 export type TourLang = "en" | "tr";
-export type TourScreen = "cal" | "ed" | "bd" | "fe" | "qa" | "bs" | "wiz" | "cmp";
+
+const tourKeys = ["cal", "ed", "bd", "fe", "qa", "bs", "wiz", "cmp"] as const;
+
+export type TourScreen = (typeof tourKeys)[number];
+
+/** Sizes are read from the screen register. A page cannot declare a second size for one key. */
+export const tourScreens: Record<TourScreen, { width: number; height: number }> = {
+  cal: { width: screens.cal.width, height: screens.cal.height },
+  ed: { width: screens.ed.width, height: screens.ed.height },
+  bd: { width: screens.bd.width, height: screens.bd.height },
+  fe: { width: screens.fe.width, height: screens.fe.height },
+  qa: { width: screens.qa.width, height: screens.qa.height },
+  bs: { width: screens.bs.width, height: screens.bs.height },
+  wiz: { width: screens.wiz.width, height: screens.wiz.height },
+  cmp: { width: screens.cmp.width, height: screens.cmp.height },
+};
 
 interface Copy {
   kicker: string;
   title: string;
   body: string;
+  /** One line of the tour scenario. It describes the sample batch, not a capture. */
   sample?: string;
-  screenTitle: string;
-  caption: string;
   link: string;
 }
 
@@ -20,22 +42,11 @@ export interface TourStep {
   id: string;
   screen: TourScreen;
   href: string;
-  /** Focus area for the mobile crop (see product-tour.css). */
+  /** Focus area for the mobile crop of a card frame (see product-tour.css). */
   focus: "top-left" | "top-right" | "upper-center" | "center";
   en: Copy;
   tr: Copy;
 }
-
-export const tourScreens: Record<TourScreen, { width: number; height: number; truncated?: boolean }> = {
-  cal: { width: 1209, height: 764 },
-  ed: { width: 1209, height: 842 },
-  bd: { width: 1209, height: 842 },
-  fe: { width: 1209, height: 842, truncated: true },
-  qa: { width: 1716, height: 1017 },
-  bs: { width: 1209, height: 929 },
-  wiz: { width: 1209, height: 842 },
-  cmp: { width: 1716, height: 677 },
-};
 
 export const businessTour: readonly TourStep[] = [
   {
@@ -48,8 +59,6 @@ export const businessTour: readonly TourStep[] = [
       title: "Plan back from the ready date",
       body: "The team picks the recipe and the day the beer must be ready. The planned workflow counts back to brew day, dry hop, cold crash and packaging.",
       sample: "A pale ale with a 500-litre target.",
-      screenTitle: "Backward planning",
-      caption: "In this concept, an IPA that must be ready on 20 November gets its brew day on 10 November.",
       link: "Planning & scheduling",
     },
     tr: {
@@ -57,8 +66,6 @@ export const businessTour: readonly TourStep[] = [
       title: "Hazır olma tarihinden geriye planlayın",
       body: "Ekip reçeteyi ve biranın hazır olması gereken günü seçer. Planlanan iş akışı demleme gününü, kuru şerbetçiotu eklemeyi, soğutmayı ve paketlemeyi bu tarihten geriye doğru sıralar.",
       sample: "Hedefi 500 litre olan açık renkli bir ale.",
-      screenTitle: "Geriye planlama",
-      caption: "Bu konseptte 20 Kasım'da hazır olması gereken bir IPA için demleme günü 10 Kasım'a düşüyor.",
       link: "Planlama ve çizelgeleme",
     },
   },
@@ -72,8 +79,6 @@ export const businessTour: readonly TourStep[] = [
       title: "Set the target in the recipe version",
       body: "Before brewing, the brewer checks the recipe targets against the style range. The batch then refers to this recipe version.",
       sample: "The target is 500 litres.",
-      screenTitle: "Recipe editor",
-      caption: "The concept example is version 3 of a 23-litre Citra Pale Ale: OG 1.052, 38 IBU, 7 SRM.",
       link: "Recipe design",
     },
     tr: {
@@ -81,8 +86,6 @@ export const businessTour: readonly TourStep[] = [
       title: "Hedefi reçete sürümünde belirleyin",
       body: "Biracı üretime başlamadan önce reçete hedeflerini stil aralığıyla karşılaştırır. Parti bundan sonra bu reçete sürümüne bağlı kalır.",
       sample: "Hedef hacim 500 litre.",
-      screenTitle: "Reçete editörü",
-      caption: "Konsept örneği, 23 litrelik bir Citra Pale Ale reçetesinin 3. sürümü: OG 1.052, 38 IBU, 7 SRM.",
       link: "Reçete tasarımı",
     },
   },
@@ -96,8 +99,6 @@ export const businessTour: readonly TourStep[] = [
       title: "Record what actually happened",
       body: "The operator works through the steps on the iPad and records actual volumes and readings next to the plan.",
       sample: "The team records 490 litres transferred to the fermenter.",
-      screenTitle: "Brew day",
-      caption: "The concept shows the boil step with its timer, the next hop addition and the pre-boil readings.",
       link: "Brew-day records",
     },
     tr: {
@@ -105,8 +106,6 @@ export const businessTour: readonly TourStep[] = [
       title: "Gerçekleşeni kaydedin",
       body: "Operatör iPad'de adımları sırayla izler. Fiili hacimleri ve ölçümleri planın yanına kaydeder.",
       sample: "Ekip, fermantöre aktarılan hacmi 490 litre olarak kaydeder.",
-      screenTitle: "Demleme günü",
-      caption: "Konsept, kaynatma adımını zamanlayıcıyla, sıradaki şerbetçiotu eklemesini ve kaynatma öncesi ölçümleri birlikte gösteriyor.",
       link: "Demleme günü kayıtları",
     },
   },
@@ -119,16 +118,12 @@ export const businessTour: readonly TourStep[] = [
       kicker: "Fermentation",
       title: "Hand the tank over to the next shift",
       body: "The next shift finds the gravity and temperature readings in the same batch record, together with the next task.",
-      screenTitle: "Fermentation overview",
-      caption: "In this concept, five days of gravity and temperature readings sit above the next task: dry hop.",
       link: "Fermentation",
     },
     tr: {
       kicker: "Fermantasyon",
       title: "Tankı sonraki vardiyaya devredin",
       body: "Sonraki vardiya yoğunluk ve sıcaklık ölçümlerini aynı parti kaydında, sıradaki işle birlikte bulur.",
-      screenTitle: "Fermantasyon özeti",
-      caption: "Bu konseptte beş günlük yoğunluk ve sıcaklık ölçümlerinin altında sıradaki iş görünüyor: kuru şerbetçiotu ekleme.",
       link: "Fermantasyon takibi",
     },
   },
@@ -141,16 +136,12 @@ export const businessTour: readonly TourStep[] = [
       kicker: "Quality decision",
       title: "Decide on release with the specification in view",
       body: "Before packaging, the quality team compares each measurement with its specification. A result outside the range needs a deviation record and a decision.",
-      screenTitle: "Quality control",
-      caption: "In this concept, dissolved oxygen is outside the specification, so the release button stays locked until a decision is recorded.",
       link: "Quality & laboratory",
     },
     tr: {
       kicker: "Kalite kararı",
       title: "Serbest bırakma kararını spesifikasyonla verin",
       body: "Paketlemeden önce kalite ekibi her ölçümü kendi spesifikasyonuyla karşılaştırır. Aralık dışındaki bir sonuç için sapma kaydı ve karar gerekir.",
-      screenTitle: "Kalite kontrolü",
-      caption: "Bu konseptte çözünmüş oksijen spesifikasyon dışında. Karar kaydedilene kadar serbest bırakma düğmesi kapalı kalıyor.",
       link: "Kalite ve laboratuvar",
     },
   },
@@ -164,8 +155,6 @@ export const businessTour: readonly TourStep[] = [
       title: "Close the batch against the plan",
       body: "At closeout, the brewer compares the targets with the recorded results. Deviations and tasting notes stay with the batch for the next brew.",
       sample: "The 500-litre target sits next to the 490 litres transferred.",
-      screenTitle: "Batch summary",
-      caption: "The concept compares plan and actual for a completed 23-litre batch, with its deviations and tasting note.",
       link: "Production management",
     },
     tr: {
@@ -173,8 +162,6 @@ export const businessTour: readonly TourStep[] = [
       title: "Partiyi planla karşılaştırarak kapatın",
       body: "Kapanışta biracı hedefleri kaydedilen sonuçlarla karşılaştırır. Sapmalar ve tadım notları bir sonraki üretim için partinin kaydında kalır.",
       sample: "500 litrelik hedef, aktarılan 490 litrenin yanında durur.",
-      screenTitle: "Parti özeti",
-      caption: "Konsept, tamamlanmış 23 litrelik bir partide plan ile gerçekleşeni, sapmaları ve tadım notunu karşılaştırıyor.",
       link: "Üretim yönetimi",
     },
   },
@@ -190,16 +177,12 @@ export const homeTour: readonly TourStep[] = [
       kicker: "Recipe",
       title: "Start a recipe from the style",
       body: "The wizard starts the targets from the style average. The brewer then adjusts them for their own equipment.",
-      screenTitle: "Recipe wizard",
-      caption: "Concept targets for a 23-litre batch: OG 1.052, 38 IBU, 7 SRM.",
       link: "Recipe design",
     },
     tr: {
       kicker: "Reçete",
       title: "Reçeteyi stilden başlatın",
       body: "Sihirbaz hedefleri stil ortalamasından başlatır. Biracı bunları kendi ekipmanına göre değiştirir.",
-      screenTitle: "Reçete sihirbazı",
-      caption: "23 litrelik bir parti için konsept hedefleri: OG 1.052, 38 IBU, 7 SRM.",
       link: "Reçete tasarımı",
     },
   },
@@ -212,16 +195,12 @@ export const homeTour: readonly TourStep[] = [
       kicker: "Brew day",
       title: "Follow brew day step by step",
       body: "The timer and the readings share one screen. Measured values are recorded next to the plan.",
-      screenTitle: "Brew day",
-      caption: "The same brew-day screen serves a home batch.",
       link: "Brew-day records",
     },
     tr: {
       kicker: "Demleme günü",
       title: "Demleme gününü adım adım izleyin",
       body: "Zamanlayıcı ve ölçümler aynı ekranda durur. Ölçülen değerler planın yanına kaydedilir.",
-      screenTitle: "Demleme günü",
-      caption: "Aynı demleme günü ekranı ev partisinde de kullanılır.",
       link: "Demleme günü kayıtları",
     },
   },
@@ -234,16 +213,12 @@ export const homeTour: readonly TourStep[] = [
       kicker: "Batch review",
       title: "Close the batch",
       body: "Plan and actual sit side by side, and the tasting note stays with the batch.",
-      screenTitle: "Batch summary",
-      caption: "In this concept, 23 litres were planned and 22.6 litres reached the fermenter.",
       link: "Batch insights",
     },
     tr: {
       kicker: "Parti incelemesi",
       title: "Partiyi kapatın",
       body: "Plan ile gerçekleşen yan yana durur; tadım notu partinin kaydında kalır.",
-      screenTitle: "Parti özeti",
-      caption: "Bu konseptte 23 litre planlanmış, fermantöre 22,6 litre aktarılmış.",
       link: "Parti içgörüleri",
     },
   },
@@ -256,16 +231,12 @@ export const homeTour: readonly TourStep[] = [
       kicker: "Next brew",
       title: "Compare the next version",
       body: "The differences between two recipe versions and the result of each batch appear in one table.",
-      screenTitle: "Recipe comparison",
-      caption: "In this concept, version 3 uses less crystal malt than version 2 and adds Munich.",
       link: "Recipe versions",
     },
     tr: {
       kicker: "Sonraki üretim",
       title: "Sonraki sürümü karşılaştırın",
       body: "İki reçete sürümü arasındaki farklar ve her sürümün parti sonucu tek tabloda görünür.",
-      screenTitle: "Reçete karşılaştırma",
-      caption: "Bu konseptte 3. sürüm, 2. sürüme göre daha az crystal malt kullanıyor ve Munich ekliyor.",
       link: "Reçete sürümleri",
     },
   },
@@ -273,9 +244,6 @@ export const homeTour: readonly TourStep[] = [
 
 export const tourText = {
   en: {
-    conceptLabel: "Concept preview",
-    truncated: "The source image is cut off at the bottom.",
-    openFull: "Open full size",
     sampleLabel: "Sample batch",
     stepLabel: "Step",
     business: {
@@ -298,9 +266,6 @@ export const tourText = {
     },
   },
   tr: {
-    conceptLabel: "Konsept önizlemesi",
-    truncated: "Kaynak görselin alt bölümü eksik.",
-    openFull: "Tam boy aç",
     sampleLabel: "Örnek parti",
     stepLabel: "Adım",
     business: {

@@ -81,6 +81,7 @@
   font-weight: 700;
   line-height: 1.15;
   letter-spacing: -.01em;
+  text-wrap: balance;
 }
 .tour-copy > p:not(.tour-kicker):not(.tour-sample) { max-width: 46ch; margin: 0 0 20px; color: var(--muted); font-size: 17px; line-height: 1.7; }
 
@@ -96,7 +97,7 @@
   line-height: 1.6;
 }
 .tour-home .tour-sample { background: var(--band); }
-.tour-sample-label { display: block; margin-bottom: 2px; color: var(--amber); font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+.tour-sample-label { display: block; margin-bottom: 2px; color: var(--amber); font-size: var(--fs-eyebrow); font-weight: 700; letter-spacing: .12em; line-height: var(--lh-eyebrow); text-transform: uppercase; }
 
 /* Concept screen frame */
 .tour-screen { min-inline-size: 0; margin: 0; }
@@ -107,28 +108,56 @@
   background: var(--surface);
   box-shadow: var(--card-shadow);
 }
-.tour-note { margin: 0 0 8px; color: var(--muted); font-size: 13px; font-weight: 600; }
+/* Frame labels: concept and Turkish interface. Token values only (DS v2 section 8). */
+.tour-meta { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
+.tour-chip {
+  display: inline-flex; align-items: center; min-height: 22px; padding: 2px 10px;
+  border-radius: var(--radius-pill); background: var(--amber-100); color: var(--amber-text);
+  font-size: var(--fs-eyebrow); font-weight: 650; letter-spacing: .08em; line-height: var(--lh-eyebrow); text-transform: uppercase;
+}
+.tour-chip-quiet { background: var(--forest-100); color: var(--forest-900); }
+/* The hint text and its colour match the same hint in ProductScreens.astro and
+   HomeBatchStory.astro: one screen keeps one look on every page. */
+.tour-scroll-hint { margin: 0 0 8px; color: var(--ink); font-size: var(--fs-small); line-height: 1.5; text-wrap: pretty; }
 .tour-crop { border-radius: 10px; }
 .tour-crop img { display: block; width: 100%; height: auto; border-radius: 10px; }
+/* Same treatment as the full-size link in ProductScreens.astro and FeatureDetail.astro,
+   so one screen keeps one look on every page. */
 .tour-full {
   display: block;
   width: fit-content;
   margin: 8px 0 0 auto;
   padding-block: 4px;
-  color: var(--ink);
+  color: var(--forest);
   font-size: 14px;
+  font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 .tour-full:hover { color: var(--amber); }
+.tour-full:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
 .tour-screen figcaption { padding: 12px 4px 0; color: var(--muted); font-size: 15px; line-height: 1.6; }
 .tour-screen figcaption strong { display: block; margin-bottom: 2px; color: var(--ink); font-size: 16px; }
+.tour-screen figcaption span { text-wrap: pretty; }
 
-/* Cropped screens keep the decision area in view; the full image stays one link away. */
-.tour-crop-card,
-.tour-crop-card img { aspect-ratio: 16 / 10; }
-.tour-crop-card { overflow: hidden; }
-.tour-crop-card img { height: 100%; object-fit: cover; }
+/* Wide captures are never shrunk and never cropped: they become one horizontally
+   scrollable detail view (DS v2 section 2.8). The hint is rendered only for wide screens. */
+.tour-crop-wide { overflow-x: auto; overscroll-behavior-x: contain; border-radius: 10px; }
+.tour-crop-wide img { inline-size: max(100%, var(--screen-scroll-min, 880px)); max-inline-size: none; }
+.tour-crop-wide:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+
+/* Card captures keep the decision area in view. The cut is a conscious one: the bottom
+   48px fades into the frame colour, and the full image stays one link away. */
+.tour-crop-card:not(.tour-crop-wide) { position: relative; aspect-ratio: 16 / 10; overflow: hidden; }
+.tour-crop-card:not(.tour-crop-wide) img { height: 100%; object-fit: cover; }
+.tour-crop-card:not(.tour-crop-wide)::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 48px;
+  pointer-events: none;
+  background: linear-gradient(180deg, transparent, var(--surface));
+}
 .tour-crop[data-focus="top-left"] img { object-position: 0 0; }
 .tour-crop[data-focus="top-right"] img { object-position: 100% 0; }
 .tour-crop[data-focus="upper-center"] img { object-position: 50% 30%; }
@@ -158,8 +187,6 @@
 }
 
 @media (max-width: 620px) {
-  .tour-crop:not(.tour-crop-card) { aspect-ratio: 4 / 3; overflow: hidden; }
-  .tour-crop:not(.tour-crop-card) img { height: 100%; object-fit: cover; }
   .tour-card { padding: var(--space-16); }
   .tour-copy > p:not(.tour-kicker):not(.tour-sample) { font-size: 16px; }
 }
@@ -171,4 +198,9 @@
 @media (forced-colors: active) {
   .tour-frame, .tour-card, .tour-index a { border-color: CanvasText; }
   .tour-sample { border-inline-start-color: CanvasText; }
+  /* Keep the two frame labels apart when system colours remove their backgrounds.
+     Same rule as .screen-chip in ProductScreens.astro and HomeBatchStory.astro. */
+  .tour-chip { border: 1px solid CanvasText; }
+  .tour-crop-card:not(.tour-crop-wide)::after { display: none; }
+  .tour-crop-wide:focus-visible { outline: 3px solid CanvasText; }
 }

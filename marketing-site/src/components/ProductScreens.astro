@@ -1,31 +1,44 @@
 ---
-import { placements, screens } from "../data/productScreens";
+/**
+ * Product screen gallery for the pages that list captures (WP-08).
+ * Titles, captions and sizes come from src/data/screenFrames.ts. Every frame
+ * carries the concept chip, the Turkish interface chip, the scroll hint for a
+ * wide capture and the full-size link.
+ */
+import { placements } from "../data/productScreens";
+import { isWideScreen, screenCaption, screenFrame, screenSize, screenSrc, screenTitle } from "../data/screenFrames";
 
 interface Props { page: string; lang: "en" | "tr" }
 const { page, lang } = Astro.props;
 const keys = placements[page] ?? [];
-const tr = lang === "tr";
+const label = screenFrame[lang];
+const base = import.meta.env.BASE_URL;
 ---
 {keys.length > 0 && <section id="product-screens" class="shell gallery" aria-labelledby="screen-title">
   <div class="intro">
-    <p class="eyebrow">{tr ? "ÜRÜN TASARIMINDAN" : "FROM THE PRODUCT DESIGN"}</p>
-    <h2 id="screen-title">{tr ? "Ekranlarda iş akışı" : "The workflow on screen"}</h2>
-    <p class="screen-intro-note">{tr ? "Konsept önizlemesi · Türkçe arayüz" : "Concept preview · Turkish interface"}</p>
+    <p class="eyebrow"><span class="eyebrow-line"></span> {label.galleryEyebrow}</p>
+    <h2 id="screen-title">{label.galleryTitle}</h2>
+    <p class="screen-intro-note">{label.galleryIntro}</p>
   </div>
   <div class="frames">
     {keys.map(key => {
-      const screen = screens[key];
-      const [title, caption] = screen[lang];
-      const src = import.meta.env.BASE_URL + "images/product/" + key + ".webp";
-      const wide = screen.width > 1500;
-      const truncated = key === "inv" || key === "fe" || key === "hw";
+      const size = screenSize(key);
+      const title = screenTitle(key, lang);
+      const caption = screenCaption(key, lang);
+      const src = screenSrc(key, base);
+      const wide = isWideScreen(key);
+      const hintId = `screen-hint-${key}`;
       return <figure>
         <div class="screen-frame">
-          {wide && <p class="pan-hint">{tr ? "Ayrıntılar için ekranı yatay kaydırın." : "Scroll the screen horizontally for details."}</p>}
-          <div class:list={["screen-crop", { "wide-screen": wide }]} tabindex={wide ? 0 : undefined} role={wide ? "region" : undefined} aria-label={wide ? title : undefined}><img src={src} width={screen.width} height={screen.height} alt={title} loading="lazy" decoding="async" /></div>
-          <a href={src} aria-label={tr ? title + " · Tam boy aç" : title + " · Open full size"}>{tr ? "Tam boy aç" : "Open full size"} ↗</a>
+          <div class="screen-meta">
+            <span class="screen-chip">{label.concept}</span>
+            <span class="screen-chip screen-chip-quiet">{label.turkishInterface}</span>
+          </div>
+          {wide && <p class="pan-hint" id={hintId}>{label.scrollHint}</p>}
+          <div class:list={["screen-crop", { "wide-screen": wide }]} tabindex={wide ? 0 : undefined} role={wide ? "region" : undefined} aria-label={wide ? title : undefined} aria-describedby={wide ? hintId : undefined}><img src={src} width={size.width} height={size.height} alt={title} loading="lazy" decoding="async" /></div>
+          <a href={src} aria-label={label.openFullLabel(title)}>{label.openFull} <span aria-hidden="true">↗</span></a>
         </div>
-        <figcaption><strong>{title}</strong><p>{caption}</p>{truncated && <p class="screen-note">{tr ? "Kaynak görselin alt bölümü eksik." : "The source image is cut off at the bottom."}</p>}</figcaption>
+        <figcaption><strong>{title}</strong><p>{caption}</p></figcaption>
       </figure>;
     })}
   </div>
@@ -35,22 +48,29 @@ const tr = lang === "tr";
   .intro { margin-bottom: 1.4rem; }
   .frames { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr)); gap:clamp(1rem,2vw,2rem); }
   figure { margin:0; min-width:0; display:grid; grid-row:span 2; grid-template-rows:subgrid; row-gap:0; }
-  .screen-frame { display:flex; flex-direction:column; min-inline-size:0; border-radius:var(--radius-card); background:#e7e8e1; padding:12px; }
-  img { width:100%; height:auto; display:block; border-radius:10px; }
-  .screen-frame a { display:block; width:fit-content; margin:auto 0 0 auto; padding-top:.5rem; color:#233a30; text-decoration:underline; font-size:.87rem; }
-  .screen-intro-note { margin:.4rem 0 0; color:var(--muted); font-size:.95rem; }
-  .screen-note, .pan-hint { margin:0 0 .5rem; color:var(--ink); font-size:.87rem; }
-  .pan-hint { display:none; }
-  .screen-crop:focus-visible { outline:3px solid var(--focus-ring, #0066cc); outline-offset:2px; }
+  .screen-frame { display:flex; flex-direction:column; min-inline-size:0; border-radius:var(--radius-card); background:var(--screen-frame-bg); padding:12px; }
+  .screen-crop { min-inline-size:0; }
+  img { width:100%; height:auto; display:block; border-radius:var(--radius-sm, 10px); }
+  .screen-frame a { display:block; width:fit-content; margin:auto 0 0 auto; padding-top:.5rem; color:var(--forest); text-decoration:underline; text-underline-offset:3px; font-size:.875rem; }
+  .screen-intro-note { margin:.4rem 0 0; color:var(--muted); font-size:.95rem; text-wrap:pretty; }
+  .screen-meta { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 10px; }
+  .screen-chip { display:inline-flex; align-items:center; min-height:22px; padding:2px 10px; border-radius:var(--radius-pill); background:var(--amber-100); color:var(--amber-text); font-size:var(--fs-eyebrow); font-weight:650; letter-spacing:.08em; line-height:var(--lh-eyebrow); text-transform:uppercase; }
+  .screen-chip-quiet { background:var(--forest-100); color:var(--forest-900); }
+  /* A wide capture is a detail view: it scrolls at a readable width instead of shrinking. */
+  .pan-hint { margin:0 0 .5rem; color:var(--ink); font-size:var(--fs-small); line-height:1.5; text-wrap:pretty; }
+  /* Same rounding as .wide-screen in HomeBatchStory.astro. */
+  .wide-screen { overflow-x:auto; overscroll-behavior-x:contain; border-radius:var(--radius-sm, 10px); }
+  .wide-screen img { inline-size:max(100%,var(--screen-scroll-min,880px)); max-inline-size:none; }
+  .screen-crop:focus-visible { outline:3px solid var(--focus-ring); outline-offset:2px; }
   figcaption { padding:.8rem .1rem; }
   figcaption strong { font-size:1.15rem; color:var(--ink); }
   figcaption p { margin:.35rem 0 0; }
   @media(max-width:600px) {
     .frames { grid-template-columns:1fr; }
-    .screen-crop { min-inline-size:0; }
-    .screen-crop img { max-inline-size:100%; }
-    .wide-screen { overflow-x:auto; }
-    .wide-screen img { inline-size:860px; max-inline-size:none; }
-    .pan-hint { display:block; }
+  }
+  @media (forced-colors: active) {
+    .screen-frame { border:1px solid CanvasText; }
+    .screen-chip { border:1px solid CanvasText; }
+    .wide-screen:focus-visible { outline:3px solid CanvasText; }
   }
 </style>

@@ -10,7 +10,7 @@
 .feature-detail-page .fd-head .eyebrow { margin-bottom: 14px; }
 .feature-detail-page .fd-head h2 {
   margin: 0; color: var(--forest); font-family: var(--display); font-size: clamp(26px, 3vw, 36px);
-  font-weight: 700; letter-spacing: -.02em; line-height: 1.2;
+  font-weight: 700; letter-spacing: -.02em; line-height: 1.2; text-wrap: balance;
 }
 
 /* Hero */
@@ -27,7 +27,7 @@
 }
 .feature-detail-page .fd-question-label {
   display: block; margin-bottom: 8px; color: var(--amber); font-family: var(--sans);
-  font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase;
+  font-size: var(--fs-eyebrow); font-weight: 700; letter-spacing: .12em; line-height: var(--lh-eyebrow); text-transform: uppercase;
 }
 .feature-detail-page .fd-lead { max-width: 768px; margin: 0 0 32px; color: var(--muted); font-size: 18px; line-height: 1.7; }
 
@@ -36,17 +36,26 @@
   display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: clamp(20px, 3vw, 40px); align-items: center; margin: 0;
 }
 .feature-detail-page .fd-screen-frame {
-  min-inline-size: 0; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius-panel); background: #e7e8e1;
+  min-inline-size: 0; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius-panel); background: var(--screen-frame-bg);
 }
 .feature-detail-page .fd-screen-crop img { display: block; width: 100%; height: auto; border-radius: 12px; }
 .feature-detail-page .fd-screen-crop:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
-.feature-detail-page .fd-screen-note,
-.feature-detail-page .fd-pan-hint { margin: 0 0 10px; color: var(--ink); font-size: 14px; line-height: 1.5; }
-.feature-detail-page .fd-pan-hint { display: none; }
+/* Frame labels: concept and Turkish interface. Token values only (DS v2 section 8). */
+.feature-detail-page .fd-screen-meta { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 10px; }
+.feature-detail-page .fd-chip {
+  display: inline-flex; align-items: center; min-height: 22px; padding: 2px 10px; border-radius: var(--radius-pill);
+  background: var(--amber-100); color: var(--amber-text); font-size: var(--fs-eyebrow); font-weight: 650;
+  letter-spacing: .08em; line-height: var(--lh-eyebrow); text-transform: uppercase;
+}
+.feature-detail-page .fd-chip-quiet { background: var(--forest-100); color: var(--forest-900); }
+.feature-detail-page .fd-pan-hint { margin: 0 0 10px; color: var(--ink); font-size: var(--fs-small); line-height: 1.5; text-wrap: pretty; }
+/* A wide capture is a detail view: it scrolls at a readable width instead of shrinking
+   into an unreadable screenshot (DS v2 section 2.8). The hint is rendered only for wide screens. */
+.feature-detail-page .fd-wide { overflow-x: auto; overscroll-behavior-x: contain; border-radius: 12px; }
+.feature-detail-page .fd-wide img { inline-size: max(100%, var(--screen-scroll-min, 880px)); max-inline-size: none; }
 .feature-detail-page .fd-screen-figure figcaption { display: flex; flex-direction: column; gap: 12px; }
-.feature-detail-page .fd-screen-figure figcaption strong { color: var(--forest); font-family: var(--display); font-size: 22px; line-height: 1.3; }
-.feature-detail-page .fd-screen-figure figcaption p { margin: 0; color: var(--muted); font-size: 16px; line-height: 1.65; }
-.feature-detail-page .fd-screen-figure figcaption .fd-screen-note { color: var(--ink); font-size: 14px; }
+.feature-detail-page .fd-screen-figure figcaption strong { color: var(--forest); font-family: var(--display); font-size: 22px; line-height: 1.3; text-wrap: balance; overflow-wrap: anywhere; }
+.feature-detail-page .fd-screen-figure figcaption p { margin: 0; color: var(--muted); font-size: 16px; line-height: 1.65; text-wrap: pretty; }
 .feature-detail-page .fd-screen-figure figcaption a { width: fit-content; color: var(--forest); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 .feature-detail-page .fd-more-screens { margin: 20px 0 0; color: var(--muted); font-size: 15px; }
 .feature-detail-page .fd-more-screens a { color: var(--forest); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
@@ -159,17 +168,17 @@
   .feature-detail-page .fd-next-actions .button { width: 100%; justify-content: center; text-align: center; }
 }
 
-@media (max-width: 600px) {
-  .feature-detail-page .fd-wide { overflow-x: auto; }
-  .feature-detail-page .fd-wide img { inline-size: 860px; max-inline-size: none; }
-  .feature-detail-page .fd-pan-hint { display: block; }
+@media (forced-colors: active) {
+  .feature-detail-page .fd-screen-frame { border-color: CanvasText; }
+  .feature-detail-page .fd-chip { border: 1px solid CanvasText; }
+  .feature-detail-page .fd-wide:focus-visible { outline: 3px solid CanvasText; }
 }
 
 /* "Connect your AI agent": example conversation, limits, steps and controls. */
 .fd-example-label { margin: 12px 0 0; font-weight: 600; color: var(--amber); }
 .fd-chat { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; max-width: 860px; }
 .fd-chat > div { padding: clamp(18px, 3vw, 28px); border: 1px solid var(--line); border-radius: var(--radius-panel); background: var(--surface); }
-.fd-chat > .fd-chat-ask { justify-self: end; max-width: 620px; background: var(--forest); color: #fff; border-color: var(--forest); }
+.fd-chat > .fd-chat-ask { justify-self: end; max-width: 620px; background: var(--forest); color: var(--white); border-color: var(--forest); }
 .fd-chat p { margin: 0 0 12px; line-height: 1.7; }
 .fd-chat p:last-child { margin-bottom: 0; }
 .fd-chat .fd-chat-who { margin-bottom: 6px; font-size: 12px; font-weight: 700; letter-spacing: .08em; }

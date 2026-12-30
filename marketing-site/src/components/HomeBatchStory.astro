@@ -1,5 +1,12 @@
 ---
+/**
+ * Homepage batch story (EN and TR).
+ * Screen titles, captions, sizes and frame labels come from src/data/screenFrames.ts,
+ * so the homepage shows the same capture, title and caption as every other page.
+ * The step numbers are a real sequence: the order of one batch record.
+ */
 import { screens } from "../data/productScreens";
+import { isWideScreen, screenCaption, screenFrame, screenSize, screenSrc, screenTitle } from "../data/screenFrames";
 
 interface Step {
   key: keyof typeof screens;
@@ -17,22 +24,24 @@ interface Props {
 }
 
 const { lang, heading, intro, steps } = Astro.props;
-const tr = lang === "tr";
 const base = import.meta.env.BASE_URL;
+const label = screenFrame[lang];
 ---
 <section class="sx-band section-pad" id="approach" aria-labelledby="approach-title">
   <div class="shell">
     <div class="sx-heading">
       <h2 id="approach-title">{heading}</h2>
       <p>{intro}</p>
-      <p class="screen-intro-note">{tr ? "Konsept önizlemesi · Türkçe arayüz" : "Concept preview · Turkish interface"}</p>
+      <p class="screen-intro-note">{label.galleryIntro}</p>
     </div>
     <ol class="home-story" id="product-screens">
       {steps.map((step, index) => {
-        const screen = screens[step.key];
-        const [screenTitle, caption] = screen[lang];
-        const src = `${base}images/product/${step.key}.webp`;
-        const truncated = step.key === "fe";
+        const size = screenSize(step.key);
+        const title = screenTitle(step.key, lang);
+        const caption = screenCaption(step.key, lang);
+        const src = screenSrc(step.key, base);
+        const wide = isWideScreen(step.key);
+        const hintId = `home-story-hint-${step.key}`;
         return (
           <li class="home-story-step">
             <div class="home-story-copy">
@@ -43,13 +52,19 @@ const base = import.meta.env.BASE_URL;
             </div>
             <figure class="home-story-screen">
               <div class="screen-frame">
-                <img src={src} width={screen.width} height={screen.height} alt={screenTitle} loading="lazy" decoding="async" />
-                <a href={src} aria-label={tr ? `${screenTitle} · Tam boy aç` : `${screenTitle} · Open full size`}>{tr ? "Tam boy aç" : "Open full size"} ↗</a>
+                <div class="screen-meta">
+                  <span class="screen-chip">{label.concept}</span>
+                  <span class="screen-chip screen-chip-quiet">{label.turkishInterface}</span>
+                </div>
+                {wide && <p class="screen-hint" id={hintId}>{label.scrollHint}</p>}
+                <div class:list={["screen-crop", { "wide-screen": wide }]} tabindex={wide ? 0 : undefined} role={wide ? "region" : undefined} aria-label={wide ? title : undefined} aria-describedby={wide ? hintId : undefined}>
+                  <img src={src} width={size.width} height={size.height} alt={title} loading="lazy" decoding="async" />
+                </div>
+                <a class="screen-open" href={src} aria-label={label.openFullLabel(title)}>{label.openFull} <span aria-hidden="true">↗</span></a>
               </div>
               <figcaption>
-                <strong>{screenTitle}</strong>
+                <strong>{title}</strong>
                 <p>{caption}</p>
-                {truncated && <p class="screen-note">{tr ? "Kaynak görselin alt bölümü eksik." : "The source image is cut off at the bottom."}</p>}
               </figcaption>
             </figure>
           </li>
@@ -58,3 +73,34 @@ const base = import.meta.env.BASE_URL;
     </ol>
   </div>
 </section>
+<style>
+  /* Frame labels: concept and Turkish interface. Token values only (DS v2 section 8). */
+  .screen-meta { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 10px; }
+  .screen-chip {
+    display: inline-flex; align-items: center; min-height: 22px; padding: 2px 10px; border-radius: var(--radius-pill);
+    background: var(--amber-100); color: var(--amber-text); font-size: var(--fs-eyebrow); font-weight: 650;
+    letter-spacing: .08em; line-height: var(--lh-eyebrow); text-transform: uppercase;
+  }
+  .screen-chip-quiet { background: var(--forest-100); color: var(--forest-900); }
+  .screen-hint { margin: 0 0 .5rem; color: var(--ink); font-size: var(--fs-small); line-height: 1.5; text-wrap: pretty; }
+  /* The intro note was used here without a rule, so the "Concept preview" line was
+     unstyled on the homepage and styled on every other page. */
+  .screen-intro-note { margin: .6rem 0 0; color: var(--muted); font-size: .95rem; text-wrap: pretty; }
+  .screen-crop { min-inline-size: 0; }
+  .screen-crop img { display: block; width: 100%; height: auto; border-radius: var(--radius-sm, 10px); }
+  /* A wide capture scrolls at a readable width instead of shrinking. */
+  .wide-screen { overflow-x: auto; overscroll-behavior-x: contain; border-radius: var(--radius-sm, 10px); }
+  .wide-screen img { inline-size: max(100%, var(--screen-scroll-min, 880px)); max-inline-size: none; }
+  .screen-crop:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+  .screen-open {
+    display: block; width: fit-content; margin: .5rem 0 0 auto; color: var(--forest); font-size: .875rem; font-weight: 600;
+    text-decoration: underline; text-underline-offset: 3px;
+  }
+  @media (forced-colors: active) {
+    .screen-frame { border: 1px solid CanvasText; }
+    .screen-chip { border: 1px solid CanvasText; }
+    /* Keep the focus ring on the scroll region when system colours remove the outline
+       colour. Same rule as .wide-screen here and .tour-crop-wide in product-tour.css. */
+    .wide-screen:focus-visible { outline: 3px solid CanvasText; }
+  }
+</style>

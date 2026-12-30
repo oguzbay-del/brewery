@@ -1,5 +1,13 @@
 ---
-import { businessTour, homeTour, tourScreens, tourText, type TourLang, type TourStep } from "../data/productTour";
+/**
+ * Product tour for /how-it-works/ and /tr/how-it-works/.
+ * Story copy comes from src/data/productTour.ts. Screen title, caption, size and
+ * frame labels come from src/data/screenFrames.ts, so a capture keeps one identity
+ * on every page. A wide capture is a scrollable detail view; a card capture is
+ * cropped on purpose and fades at the bottom (DS v2 section 2.8).
+ */
+import { businessTour, homeTour, tourText, type TourLang, type TourStep } from "../data/productTour";
+import { isWideScreen, screenCaption, screenSize, screenFrame, screenSrc, screenTitle } from "../data/screenFrames";
 import "../styles/product-tour.css";
 
 interface Props { lang: TourLang }
@@ -7,8 +15,9 @@ const { lang } = Astro.props;
 const base = import.meta.env.BASE_URL;
 const prefix = lang === "tr" ? `${base}tr/` : base;
 const text = tourText[lang];
+const label = screenFrame[lang];
 const num = (index: number) => String(index + 1).padStart(2, "0");
-const screenSrc = (step: TourStep) => `${base}images/product/${step.screen}.webp`;
+const screenSrcOf = (step: TourStep) => screenSrc(step.screen, base);
 ---
 <section class="tour tour-business section-pad" id="business-workflow" aria-labelledby="tour-business-title">
   <div class="shell">
@@ -30,7 +39,12 @@ const screenSrc = (step: TourStep) => `${base}images/product/${step.screen}.webp
     <ol class="tour-steps">
       {businessTour.map((step, index) => {
         const copy = step[lang];
-        const screen = tourScreens[step.screen];
+        const size = screenSize(step.screen);
+        const title = screenTitle(step.screen, lang);
+        const caption = screenCaption(step.screen, lang);
+        const wide = isWideScreen(step.screen);
+        const src = screenSrcOf(step);
+        const hintId = `${step.id}-scroll-hint`;
         return <li class="tour-step" id={step.id}>
           <div class="tour-copy">
             <p class="tour-kicker"><span class="tour-num"><span class="visually-hidden">{text.stepLabel} </span>{num(index)}</span> {copy.kicker}</p>
@@ -41,11 +55,17 @@ const screenSrc = (step: TourStep) => `${base}images/product/${step.screen}.webp
           </div>
           <figure class="tour-screen">
             <div class="tour-frame">
-              <p class="tour-note">{text.conceptLabel}</p>
-              <div class="tour-crop" data-focus={step.focus}><img src={screenSrc(step)} width={screen.width} height={screen.height} alt={copy.screenTitle} loading="lazy" decoding="async" /></div>
-              <a class="tour-full" href={screenSrc(step)} aria-label={`${copy.screenTitle} · ${text.openFull}`}>{text.openFull} <span aria-hidden="true">↗</span></a>
+              <div class="tour-meta">
+                <span class="tour-chip">{label.concept}</span>
+                <span class="tour-chip tour-chip-quiet">{label.turkishInterface}</span>
+              </div>
+              {wide && <p class="tour-scroll-hint" id={hintId}>{label.scrollHint}</p>}
+              <div class:list={["tour-crop", { "tour-crop-wide": wide }]} data-focus={step.focus} tabindex={wide ? 0 : undefined} role={wide ? "region" : undefined} aria-label={wide ? title : undefined} aria-describedby={wide ? hintId : undefined}>
+                <img src={src} width={size.width} height={size.height} alt={title} loading="lazy" decoding="async" />
+              </div>
+              <a class="tour-full" href={src} aria-label={label.openFullLabel(title)}>{label.openFull} <span aria-hidden="true">↗</span></a>
             </div>
-            <figcaption><strong>{copy.screenTitle}</strong> <span>{copy.caption}</span>{screen.truncated && <span class="tour-note"> {text.truncated}</span>}</figcaption>
+            <figcaption><strong>{title}</strong> <span>{caption}</span></figcaption>
           </figure>
         </li>;
       })}
@@ -66,14 +86,26 @@ const screenSrc = (step: TourStep) => `${base}images/product/${step.screen}.webp
     <ol class="tour-home-grid">
       {homeTour.map((step, index) => {
         const copy = step[lang];
-        const screen = tourScreens[step.screen];
+        const size = screenSize(step.screen);
+        const title = screenTitle(step.screen, lang);
+        const caption = screenCaption(step.screen, lang);
+        const wide = isWideScreen(step.screen);
+        const src = screenSrcOf(step);
+        const hintId = `${step.id}-scroll-hint`;
         return <li class="tour-card" id={step.id}>
           <figure class="tour-screen">
             <div class="tour-frame">
-              <p class="tour-note">{text.conceptLabel}</p>
-              <div class="tour-crop tour-crop-card" data-focus={step.focus}><img src={screenSrc(step)} width={screen.width} height={screen.height} alt={copy.screenTitle} loading="lazy" decoding="async" /></div>
+              <div class="tour-meta">
+                <span class="tour-chip">{label.concept}</span>
+                <span class="tour-chip tour-chip-quiet">{label.turkishInterface}</span>
+              </div>
+              {wide && <p class="tour-scroll-hint" id={hintId}>{label.scrollHint}</p>}
+              <div class:list={["tour-crop", "tour-crop-card", { "tour-crop-wide": wide }]} data-focus={step.focus} tabindex={wide ? 0 : undefined} role={wide ? "region" : undefined} aria-label={wide ? title : undefined} aria-describedby={wide ? hintId : undefined}>
+                <img src={src} width={size.width} height={size.height} alt={title} loading="lazy" decoding="async" />
+              </div>
+              <a class="tour-full" href={src} aria-label={label.openFullLabel(title)}>{label.openFull} <span aria-hidden="true">↗</span></a>
             </div>
-            <figcaption>{copy.caption}</figcaption>
+            <figcaption><strong>{title}</strong> <span>{caption}</span></figcaption>
           </figure>
           <p class="tour-kicker"><span class="tour-num"><span class="visually-hidden">{text.stepLabel} </span>{num(index)}</span> {copy.kicker}</p>
           <h3>{copy.title}</h3>
