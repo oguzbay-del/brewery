@@ -1814,3 +1814,76 @@ note: required by a bound in `axum::routing::get`
  441 | top_level_handler_fn!(get, GET);
      | -------------------------------
 
+--- s3-api deepseek turn 3
+[]
+ts_auto_approve_under_the_limit_and_wait_above stdout ----
+
+thread 'approval_limits_auto_approve_under_the_limit_and_wait_above' (3384) panicked at crates/api/tests/purchase_orders.rs:145:5:
+assertion `left == right` failed: {"code":"internal","request_id":"01a2c925f844702f9dfdcc6610a3e7a2","status":500,"title":"Internal error","type":"/errors/internal"}
+  left: 500
+ right: 201
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- accepted_line_cannot_shrink_below_received stdout ----
+
+thread 'accepted_line_cannot_shrink_below_received' (3383) panicked at crates/api/tests/purchase_orders.rs:367:5:
+assertion `left == right` failed: {"code":"internal","request_id":"01a2c925f8dc76d291b1e903d7b5d7d4","status":500,"title":"Internal error","type":"/errors/internal"}
+  left: 500
+ right: 201
+
+---- revision_after_approval_writes_a_new_revision stdout ----
+
+thread 'revision_after_approval_writes_a_new_revision' (3386) panicked at crates/api/tests/purchase_orders.rs:276:5:
+assertion `left == right` failed: {"code":"internal","request_id":"01a2c925faf975a4bc05a487ab77391f","status":500,"title":"Internal error","type":"/errors/internal"}
+  left: 500
+ right: 201
+
+---- nobody_approves_the_own_order_and_the_exception_is_recorded stdout ----
+
+thread 'nobody_approves_the_own_order_and_the_exception_is_recorded' (3385) panicked at crates/api/tests/purchase_orders.rs:195:5:
+assertion `left == right` failed: {"code":"internal","request_id":"01a2c925fb6570d3b620a6fe8cd6debb","status":500,"title":"Internal error","type":"/errors/internal"}
+  left: 500
+ right: 201
+
+
+failures:
+    accepted_line_cannot_shrink_below_received
+    approval_limits_auto_approve_under_the_limit_and_wait_above
+    nobody_approves_the_own_order_and_the_exception_is_recorded
+    revision_after_approval_writes_a_new_revision
+
+test result: FAILED. 0 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.66s
+
+error: test failed, to rerun pass `-p api --test purchase_orders`
+
+--- s2-api deepseek turn 3
+['sunucu/crates/api/src/suppliers.rs: SEARCH found 0 times:     let row = sqlx::query(&sql)\n        .bind(ws)\n        .bind(supplier_id)\n        .bind(contact_id)\n        .fetch_one(&mut *tx)\n        .await?;']
+error[E0277]: dynamic SQL strings should be audited for possible injections
+    --> crates/api/src/suppliers.rs:1173:27
+     |
+1173 |     let row = sqlx::query(&sql)
+     |               ----------- ^^^^ dynamic SQL string
+     |               |
+     |               required by a bound introduced by this call
+     |
+     = help: the trait `sqlx::SqlSafeStr` is not implemented for `&std::string::String`
+     = note: prefer literal SQL strings with bind parameters or `QueryBuilder` to add dynamic data to a query.
+             
+             To bypass this error, manually audit for potential injection vulnerabilities and wrap with `AssertSqlSafe()`.
+             For details, see the docs for `SqlSafeStr`.
+             
+     = note: this trait is only implemented for `&'static str`, not all `&str` like the compiler error may suggest
+note: required by a bound in `sqlx::query`
+    --> /cargo/registry/src/index.crates.io-1949cf8c6b5b557f/sqlx-core-0.9.0/src/query.rs:653:32
+     |
+ 653 | pub fn query<'a, DB>(sql: impl SqlSafeStr) -> Query<'a, DB, <DB as Database>::Arguments>
+     |                                ^^^^^^^^^^ required by this bound in `query`
+help: consider dereferencing here
+     |
+1173 |     let row = sqlx::query(&*sql)
+     |                            +
+
+For more information about this error, try `rustc --explain E0277`.
+error: could not compile `api` (lib) due to 1 previous error
+error: could not compile `api` (lib test) due to 1 previous error
+
