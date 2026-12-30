@@ -1,0 +1,213 @@
+---
+// WP-05 — Türkçe bileşen referansı: /tr/styleguide/.
+//
+// Bu sayfa iç referanstır: gezinmede yok, sitemap'te yok, indekslenmiyor.
+// Üretim metinleri burada tanımlanmaz; etiketler bileşen adıdır.
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import Button from "../../components/ui/Button.astro";
+import Callout from "../../components/ui/Callout.astro";
+import Card from "../../components/ui/Card.astro";
+import Chip from "../../components/ui/Chip.astro";
+import CompareTable from "../../components/ui/CompareTable.astro";
+import CtaBand from "../../components/ui/CtaBand.astro";
+import Eyebrow from "../../components/ui/Eyebrow.astro";
+import SectionHeader from "../../components/ui/SectionHeader.astro";
+import StageBadge from "../../components/ui/StageBadge.astro";
+import StatusBar from "../../components/ui/StatusBar.astro";
+import "../../styles/components.css";
+
+const base = import.meta.env.BASE_URL;
+const root = new URL(base, Astro.site).href.replace(/\/$/, "");
+const canonical = `${root}/tr/styleguide/`;
+// The first breadcrumb of a Turkish page points to the Turkish home page.
+const crumbs = [
+  { name: "GRISTORA", item: `${root}/tr/` },
+  { name: "Bileşen kütüphanesi", item: canonical },
+];
+---
+<BaseLayout
+  title="Bileşen kütüphanesi · GRISTORA tasarım referansı"
+  description="GRISTORA tanıtım sitesinin paylaşılan bileşen kütüphanesi için iç referans sayfası. Her bileşeni, türlerini ve etkileşim durumlarını tek sayfada gösterir."
+  canonicalUrl={canonical}
+  language="tr"
+  mainClass="styleguide-page"
+  skipLinkText="Ana içeriğe geçin"
+  footerBackText="Ana sayfa"
+  footerBackHref={`${root}/tr/`}
+  structuredData={[{
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: crumbs.map((crumb, index) => ({
+      "@type": "ListItem",
+      position: index + 1,
+      name: crumb.name,
+      item: crumb.item,
+    })),
+  }]}
+>
+  <div class="sg-shell">
+    <header class="sg-intro">
+      <Eyebrow text="TASARIM REFERANSI" />
+      <h1 class="sg-title">Bileşen kütüphanesi</h1>
+      <p class="sg-lead">
+        Tanıtım sitesindeki her paylaşılan bileşen, türleri ve durumlarıyla burada.
+        Bu sayfa iç referanstır: gezinmede yer almaz, sitemap'te yer almaz ve indekslenmez.
+      </p>
+    </header>
+
+    <section class="sg-block" aria-labelledby="sg-typography">
+      <h2 id="sg-typography" class="sg-h2">Tipografi ve renk değişkenleri</h2>
+      <dl class="sg-tokens">
+        <div><dt>--font-display</dt><dd>Başlıklar</dd></div>
+        <div><dt>--font-body</dt><dd>Metin ve arayüz</dd></div>
+        <div><dt>--fs-display / --fs-h1 / --fs-h2 / --fs-h3</dt><dd>Sayfa ve bölüm başlıkları</dd></div>
+        <div><dt>--fs-eyebrow</dt><dd>12 piksel alt sınır. Daha küçük değer yok.</dd></div>
+        <div><dt>--forest-900 / --slate-600</dt><dd>Kağıt zeminde birincil ve destekleyici metin</dd></div>
+        <div><dt>--amber-text</dt><dd>Yalnız kağıt zeminde amber metin</dd></div>
+        <div><dt>--amber-500 / --amber-600</dt><dd>Birincil dolgu ve üzerine gelme tonu</dd></div>
+      </dl>
+      <p class="sg-note">Serif yalnızca başlık içindeki <em>italik bir ifade</em> içinde kullanılır.</p>
+    </section>
+
+    <section class="sg-block" aria-labelledby="sg-buttons">
+      <h2 id="sg-buttons" class="sg-h2">Button</h2>
+      <div class="sg-row">
+        <Button href="#main-content">Birincil</Button>
+        <Button href="#main-content" variant="secondary" icon="arrow-right">İkincil</Button>
+        <Button href="#main-content" variant="ghost" icon="arrow-up-right" trailing>Metin bağlantısı</Button>
+        <Button href="#main-content" size="lg">Büyük</Button>
+        <Button disabled>Etkisiz</Button>
+      </div>
+      <div class="sg-panel sg-panel--dark">
+        <div class="sg-row">
+          <Button variant="on-dark" icon="arrow-right">Koyu zeminde, ikincil</Button>
+          <Button variant="on-dark" trailing icon="arrow-right">Koyu zeminde, birincil</Button>
+          <Button variant="on-dark" disabled>Koyu zeminde, etkisiz</Button>
+        </div>
+      </div>
+    </section>
+
+    <section class="sg-block" aria-labelledby="sg-eyebrows">
+      <h2 id="sg-eyebrows" class="sg-h2">Eyebrow</h2>
+      <div class="sg-row">
+        <Eyebrow text="Düz" />
+        <Eyebrow text="Çizgili" line />
+      </div>
+      <div class="sg-panel sg-panel--dark">
+        <Eyebrow text="Koyu zeminde" line onDark />
+      </div>
+    </section>
+
+    <section class="sg-block" aria-labelledby="sg-heads">
+      <h2 id="sg-heads" class="sg-h2">Bölüm başlığı</h2>
+      <div class="sg-stack">
+        <SectionHeader eyebrow="BAŞLANGIÇ HIZASI" heading="Vurgulu bir bölüm başlığı" emphasis="Vurgulu" lead="Giriş paragrafı en çok 56 karakterlik okuma genişliğinde kalır." />
+        <SectionHeader align="split" eyebrow="AYRIK HIZA" heading="Başlık ve giriş yan yana" emphasis="yan yana" lead="Ayrık hiza, başlık ölçüsünü kısa tutarken giriş paragrafının kendi satır uzunluğunu korur." />
+        <SectionHeader align="center" eyebrow="ORTALI HIZA" heading="Ortalanmış bir başlık" emphasis="Ortalanmış" lead="Ortalama yalnız kısa kapanış blokları için kullanılır." />
+        <SectionHeader level={3} eyebrow="ÜÇÜNCÜ SEVİYE" heading="İç içe geçmiş bir grup başlığı" emphasis="iç içe" />
+      </div>
+    </section>
+
+    <section class="sg-block" aria-labelledby="sg-cards">
+      <h2 id="sg-cards" class="sg-h2">Card</h2>
+      <ul class="gr-card-grid" role="list">
+        <Card variant="feature" icon="book-open" title="Özellik kartı" text="Tek ikon, tek başlık, tek kısa paragraf. Numara işareti yok." chips={["Ortak"]} />
+        <Card variant="link" icon="workflow" title="Bağlantı kartı" text="Kartın tamamı tek bağlantıdır; erişilebilir ad kart metnidir." href="#main-content" linkLabel="Devamını oku" />
+        <Card variant="quiet" title="Sessiz kart" text="Kenarlık ve gölge olmadan yalnız zemin farkıyla." />
+        <Card variant="dark" icon="lock-keyhole" title="Koyu kart" text="Yalnız marka çapa bölümlerinde kullanılır." />
+        <Card icon="gauge" title="Aşama rozetli kart" text="Aşama rozeti yol haritası etiketini sözcükle yineler." accentChips={["Core", "Later"]} />
+        <Card icon="pie-chart" title="Nötr rozetli kart" text="Rozetler durumu renkle değil metinle belirtir." chips={["Bira üreticileri", "Ev biracıları"]} />
+      </ul>
+    </section>
+
+    <section class="sg-block" aria-labelledby="sg-chips">
+      <h2 id="sg-chips" class="sg-h2">Chip ve aşama rozeti</h2>
+      <div class="sg-row">
+        <Chip>Nötr</Chip>
+        <Chip tone="amber">Amber</Chip>
+        <Chip tone="forest">Forest</Chip>
+      </div>
+      <div class="sg-row">
+        <StageBadge stage="Homebrew MVP" />
+        <StageBadge stage="Homebrew second release" />
+        <StageBadge stage="Business core" />
+        <StageBadge stage="Business second release" />
+        <StageBadge stage="Later" />
+        <StageBadge stage="Under consideration" />
+      </div>
+      <div class="sg-row">
+        <StageBadge stage="Business core" verbose />
+        <StageBadge stage="Under consideration" verbose />
+      </div>
+    </section>
+
+    <section class="sg-block" aria-labelledby="sg-callouts">
+      <h2 id="sg-callouts" class="sg-h2">Callout ve durum şeridi</h2>
+      <div class="sg-stack">
+        <Callout variant="scope" title="Kapsam sınırı" body="Bu blok ürünün kapsamadığı şeyi belirtir. İki dilde aynı ifadeleri kullanın." />
+        <Callout title="Destekleyici not" body="Ait olduğu bölümde kalan kısa bir not." />
+      </div>
+      <div class="sg-status">
+        <StatusBar text="GRISTORA geliştirme aşamasında. Bu sayfadaki hiçbir ifade canlı bir hizmet değildir." />
+      </div>
+    </section>
+
+    <section class="sg-block" aria-labelledby="sg-tables">
+      <h2 id="sg-tables" class="sg-h2">Karşılaştırma tablosu</h2>
+      <CompareTable
+        label="Hız karşılaştırması, örnek satırlar"
+        columns={["Konu", "Bira üreticileri", "Ev biracıları"]}
+        rows={[
+          ["Üretim kayıtları", "Tam kayıt kümesi", "Parti ve demleme günü kayıtları"],
+          ["Rol yönlendirme", "Vardiya yönlendirme ve yükseltme", "Tek kullanıcı"],
+          ["Maliyet raporları", "Parti ve litre maliyeti", "İsteğe bağlı reçete maliyeti"],
+        ]}
+        hint="Örnek satırlar yalnız biçimi gösterir. Gerçek satırlar sayfa verisinden gelir."
+      />
+    </section>
+
+    <section class="sg-block" aria-labelledby="sg-cta">
+      <h2 id="sg-cta" class="sg-h2">CTA bandı</h2>
+      <CtaBand eyebrow="KAPANIŞ" title="Her sayfa için tek kapanış paneli" lead="Bant tek bir birincil ve tek bir sessiz eylem taşır.">
+        <Button href="#main-content" trailing icon="arrow-right">Birincil eylem</Button>
+        <Button href="#main-content" variant="on-dark">Sessiz eylem</Button>
+      </CtaBand>
+    </section>
+
+    <section class="sg-block" aria-labelledby="sg-rules">
+      <h2 id="sg-rules" class="sg-h2">Bu sayfanın uyguladığı kurallar</h2>
+      <ol class="sg-rules">
+        <li><code>src/styles/tokens.css</code> dışında literal renk değeri yok.</li>
+        <li>En küçük metin boyutu 12 pikseldir.</li>
+        <li>Bir kart ya açık renk kenarlık ve açık gölge ya da yalnız zemin farkı kullanır.</li>
+        <li>Numara işaretleri yalnız gerçek bir sırası olan içerikte bulunur.</li>
+        <li>Her etkileşimli öğe görünür odak halkasını ve hareket azaltma desteğini korur.</li>
+      </ol>
+    </section>
+  </div>
+</BaseLayout>
+
+<style>
+  .sg-shell { width: min(var(--container-narrow), calc(100% - 2 * var(--gutter))); margin-inline: auto; padding-block: var(--section-y); }
+  .sg-intro { display: grid; gap: var(--stack-s); margin-block-end: var(--stack-xl); }
+  .sg-title { margin: 0; font-family: var(--font-display); font-size: var(--fs-h1); font-weight: 650; letter-spacing: -.03em; line-height: 1.05; text-wrap: balance; }
+  .sg-lead { max-width: var(--measure-lead); margin: 0; color: var(--slate-600); font-size: var(--fs-lead); line-height: var(--lh-lead); text-wrap: pretty; }
+  .sg-block { display: grid; gap: var(--stack-m); padding-block: var(--stack-l); border-block-start: 1px solid var(--stone-2); }
+  .sg-h2 { margin: 0; font-family: var(--font-display); font-size: var(--fs-h2); font-weight: 650; letter-spacing: -.025em; line-height: 1.1; text-wrap: balance; }
+  .sg-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--stack-s); }
+  .sg-stack { display: grid; gap: var(--stack-l); }
+  .sg-panel { padding: var(--stack-m); border-radius: var(--radius-card); background: var(--stone-1); }
+  .sg-panel--dark { background: var(--forest-900); }
+  .sg-status { margin-inline: calc(-1 * var(--gutter)); }
+  .sg-tokens { display: grid; gap: var(--stack-xs); margin: 0; }
+  .sg-tokens div { display: grid; grid-template-columns: minmax(0, 20rem) minmax(0, 1fr); gap: var(--stack-s); padding-block: var(--stack-xs); border-block-end: 1px solid var(--stone-2); }
+  .sg-tokens dt { font-family: var(--font-body); font-size: var(--fs-small); font-weight: 650; }
+  .sg-tokens dd { margin: 0; color: var(--slate-600); font-size: var(--fs-small); }
+  .sg-note, .sg-rules { max-width: var(--measure-body); color: var(--slate-600); font-size: var(--fs-small); line-height: 1.6; }
+  .sg-rules { display: grid; gap: var(--stack-xs); margin: 0; padding-inline-start: var(--stack-m); }
+  code { font-size: .95em; }
+  @media (max-width: 620px) {
+    .sg-tokens div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+    .sg-status { margin-inline: 0; }
+  }
+</style>

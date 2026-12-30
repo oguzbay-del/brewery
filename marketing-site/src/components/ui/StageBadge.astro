@@ -1,0 +1,36 @@
+---
+/**
+ * Stage badge (DS v2 section 10).
+ *
+ * One dot plus a short label, and the full roadmap stage in the tooltip and in a
+ * visually hidden span. The dot colour groups the stages; the text names the stage,
+ * so the badge never depends on colour alone.
+ */
+import "../../styles/components.css";
+import type { FeatureStage } from "../../data/features";
+
+/** Short label and dot class per stage. The short label is never a claim of availability. */
+const STAGE: Record<FeatureStage, { short: string; tone: string }> = {
+  "Homebrew MVP": { short: "MVP", tone: "now" },
+  "Homebrew second release": { short: "Home R2", tone: "next" },
+  "Business core": { short: "Core", tone: "core" },
+  "Business second release": { short: "Business R2", tone: "next" },
+  Later: { short: "Later", tone: "later" },
+  "Under consideration": { short: "Considering", tone: "idea" },
+};
+
+interface Props {
+  stage: FeatureStage;
+  /** Show the full stage text instead of the short label. */
+  verbose?: boolean | undefined;
+  class?: string | undefined;
+}
+
+const { stage, verbose = false, class: className } = Astro.props;
+const config = STAGE[stage];
+const classes = ["gr-stage", `gr-stage--${config.tone}`, className].filter(Boolean).join(" ");
+---
+<span class={classes} title={stage}>
+  <span class="gr-stage__dot" aria-hidden="true"></span>
+  {verbose ? stage : <>{config.short}<span class="gr-sr-only"> — {stage}</span></>}
+</span>

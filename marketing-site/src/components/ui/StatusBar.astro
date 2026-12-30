@@ -1,0 +1,26 @@
+---
+/**
+ * Status bar (DS v2 section 10, owner decision D-03).
+ *
+ * One line, one shared sentence per language, placed under the header. Pages do not
+ * repeat a development caveat in their own body copy. The text is a prop so the
+ * sentence stays a single editorial decision per language.
+ */
+import Icon from "./Icon.astro";
+import "../../styles/components.css";
+
+interface Props {
+  text: string;
+  class?: string | undefined;
+}
+
+const { text, class: className } = Astro.props;
+const classes = ["gr-status", className].filter(Boolean).join(" ");
+---
+<div class={classes}>
+  <div class="gr-shell">
+    <span class="gr-status__dot" aria-hidden="true"></span>
+    <Icon name="info" />
+    <span>{text}</span>
+  </div>
+</div>

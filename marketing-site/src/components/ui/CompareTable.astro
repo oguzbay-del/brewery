@@ -1,0 +1,47 @@
+---
+/**
+ * Comparison table (DS v2 section 10).
+ *
+ * A real <table> with a <caption>, inside a scroll region that has an accessible name
+ * and a keyboard focus ring. The region is announced as a group so a screen reader
+ * user knows it scrolls. Cell text names the state; colour is never the only signal.
+ */
+import "../../styles/components.css";
+
+interface Props {
+  /** Accessible name of the scroll region, and the caption of the table. */
+  label: string;
+  /** Column headers. The first column header describes the row labels. */
+  columns: readonly string[];
+  /** One row per entry: the first cell is the row header. */
+  rows: ReadonlyArray<readonly string[]>;
+  /** Short hint shown under the table on narrow screens. */
+  hint?: string | undefined;
+}
+
+const { label, columns, rows, hint } = Astro.props;
+const hintId = hint ? "gr-table-hint" : undefined;
+---
+<div class="gr-table-block">
+  <div class="gr-table-wrap" tabindex="0" role="region" aria-label={label} aria-describedby={hintId}>
+    <table class="gr-table">
+      <caption>{label}</caption>
+      <thead>
+        <tr>
+          {columns.map((column, index) => (
+            <th scope="col">{column}{index === 0 && <span class="gr-sr-only"> column</span>}</th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((row) => (
+          <tr>
+            <th scope="row">{row[0]}</th>
+            {row.slice(1).map((cell) => <td>{cell}</td>)}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+  {hint && <p class="gr-table__hint" id={hintId}>{hint}</p>}
+</div>

@@ -1,0 +1,209 @@
+---
+// WP-05 — internal component reference for /styleguide/.
+//
+// This page is not in the sitemap, not in the navigation and not indexable. It exists so
+// a reviewer can see every component and every state in one place. Product copy is not
+// defined here: labels are neutral component names, and the claims come from the pages.
+import BaseLayout from "../layouts/BaseLayout.astro";
+import Button from "../components/ui/Button.astro";
+import Callout from "../components/ui/Callout.astro";
+import Card from "../components/ui/Card.astro";
+import Chip from "../components/ui/Chip.astro";
+import CompareTable from "../components/ui/CompareTable.astro";
+import CtaBand from "../components/ui/CtaBand.astro";
+import Eyebrow from "../components/ui/Eyebrow.astro";
+import SectionHeader from "../components/ui/SectionHeader.astro";
+import StageBadge from "../components/ui/StageBadge.astro";
+import StatusBar from "../components/ui/StatusBar.astro";
+import "../styles/components.css";
+
+const base = import.meta.env.BASE_URL;
+const root = new URL(base, Astro.site).href.replace(/\/$/, "");
+const canonical = `${root}/styleguide/`;
+const crumbs = [
+  { name: "GRISTORA", item: `${root}/` },
+  { name: "Component library", item: canonical },
+];
+---
+<BaseLayout
+  title="Component library · GRISTORA design reference"
+  description="Internal reference for the GRISTORA marketing component library. It shows every shared component, its variants and its interaction states on one page."
+  canonicalUrl={canonical}
+  mainClass="styleguide-page"
+  structuredData={[{
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: crumbs.map((crumb, index) => ({
+      "@type": "ListItem",
+      position: index + 1,
+      name: crumb.name,
+      item: crumb.item,
+    })),
+  }]}
+>
+  <div class="sg-shell">
+    <header class="sg-intro">
+      <Eyebrow text="DESIGN REFERENCE" />
+      <h1 class="sg-title">Component library</h1>
+      <p class="sg-lead">
+        Every shared component of the marketing site, with its variants and its states.
+        This page is internal: it is not in the navigation, not in the sitemap and not indexed.
+      </p>
+    </header>
+
+    <section class="sg-block" aria-labelledby="sg-typography">
+      <h2 id="sg-typography" class="sg-h2">Typography and colour tokens</h2>
+      <dl class="sg-tokens">
+        <div><dt>--font-display</dt><dd>Headings</dd></div>
+        <div><dt>--font-body</dt><dd>Body and interface</dd></div>
+        <div><dt>--fs-display / --fs-h1 / --fs-h2 / --fs-h3</dt><dd>Page and section titles</dd></div>
+        <div><dt>--fs-eyebrow</dt><dd>12px floor. Never smaller.</dd></div>
+        <div><dt>--forest-900 / --slate-600</dt><dd>Primary and supporting text on paper</dd></div>
+        <div><dt>--amber-text</dt><dd>Amber text on paper only</dd></div>
+        <div><dt>--amber-500 / --amber-600</dt><dd>Primary fill and its hover tone</dd></div>
+      </dl>
+      <p class="sg-note">Serif appears only inside <em>an italic phrase</em> of a heading.</p>
+    </section>
+
+    <section class="sg-block" aria-labelledby="sg-buttons">
+      <h2 id="sg-buttons" class="sg-h2">Button</h2>
+      <div class="sg-row">
+        <Button href="#main-content">Primary</Button>
+        <Button href="#main-content" variant="secondary" icon="arrow-right">Secondary</Button>
+        <Button href="#main-content" variant="ghost" icon="arrow-up-right" trailing>Text link</Button>
+        <Button href="#main-content" size="lg">Large</Button>
+        <Button disabled>Disabled</Button>
+      </div>
+      <div class="sg-panel sg-panel--dark">
+        <div class="sg-row">
+          <Button variant="on-dark" icon="arrow-right">On dark, secondary</Button>
+          <Button variant="on-dark" trailing icon="arrow-right">On dark, primary</Button>
+          <Button variant="on-dark" disabled>On dark, disabled</Button>
+        </div>
+      </div>
+    </section>
+
+    <section class="sg-block" aria-labelledby="sg-eyebrows">
+      <h2 id="sg-eyebrows" class="sg-h2">Eyebrow</h2>
+      <div class="sg-row">
+        <Eyebrow text="Plain" />
+        <Eyebrow text="With a rule" line />
+      </div>
+      <div class="sg-panel sg-panel--dark">
+        <Eyebrow text="On a dark panel" line onDark />
+      </div>
+    </section>
+
+    <section class="sg-block" aria-labelledby="sg-heads">
+      <h2 id="sg-heads" class="sg-h2">Section header</h2>
+      <div class="sg-stack">
+        <SectionHeader eyebrow="ALIGN START" heading="A section title with emphasis" emphasis="emphasis" lead="A lead paragraph of at most 56 characters per line, set in the reading measure." />
+        <SectionHeader align="split" eyebrow="ALIGN SPLIT" heading="Title and lead side by side" emphasis="side by side" lead="The split alignment keeps the title measure short while the lead keeps its own line length." />
+        <SectionHeader align="center" eyebrow="ALIGN CENTER" heading="A centred title" emphasis="centred" lead="Centering is reserved for short closing blocks." />
+        <SectionHeader level={3} eyebrow="LEVEL THREE" heading="A nested group title" emphasis="nested" />
+      </div>
+    </section>
+
+    <section class="sg-block" aria-labelledby="sg-cards">
+      <h2 id="sg-cards" class="sg-h2">Card</h2>
+      <ul class="gr-card-grid" role="list">
+        <Card variant="feature" icon="book-open" title="Feature card" text="One icon, one title, one short paragraph. No number marker." chips={["Shared"]} />
+        <Card variant="link" icon="workflow" title="Link card" text="The whole card is one link, so the accessible name is the card text." href="#main-content" linkLabel="Read more" />
+        <Card variant="quiet" title="Quiet card" text="A surface difference without a border or a shadow." />
+        <Card variant="dark" icon="lock-keyhole" title="Dark card" text="Used only inside the brand anchor sections." />
+        <Card icon="gauge" title="Card with stage chips" text="Stage chips repeat the roadmap label in words." accentChips={["Core", "Later"]} />
+        <Card icon="pie-chart" title="Card with neutral chips" text="Chips name the state in text, not by colour alone." chips={["Breweries", "Homebrewers"]} />
+      </ul>
+    </section>
+
+    <section class="sg-block" aria-labelledby="sg-chips">
+      <h2 id="sg-chips" class="sg-h2">Chip and stage badge</h2>
+      <div class="sg-row">
+        <Chip>Neutral</Chip>
+        <Chip tone="amber">Amber</Chip>
+        <Chip tone="forest">Forest</Chip>
+      </div>
+      <div class="sg-row">
+        <StageBadge stage="Homebrew MVP" />
+        <StageBadge stage="Homebrew second release" />
+        <StageBadge stage="Business core" />
+        <StageBadge stage="Business second release" />
+        <StageBadge stage="Later" />
+        <StageBadge stage="Under consideration" />
+      </div>
+      <div class="sg-row">
+        <StageBadge stage="Business core" verbose />
+        <StageBadge stage="Under consideration" verbose />
+      </div>
+    </section>
+
+    <section class="sg-block" aria-labelledby="sg-callouts">
+      <h2 id="sg-callouts" class="sg-h2">Callout and status bar</h2>
+      <div class="sg-stack">
+        <Callout variant="scope" title="Scope boundary" body="This block states what the product does not cover. Keep the wording identical in both languages." />
+        <Callout title="Supporting note" body="A short note that stays with the section it belongs to." />
+      </div>
+      <div class="sg-status">
+        <StatusBar text="GRISTORA is in development. Nothing on this page is a live service." />
+      </div>
+    </section>
+
+    <section class="sg-block" aria-labelledby="sg-tables">
+      <h2 id="sg-tables" class="sg-h2">Comparison table</h2>
+      <CompareTable
+        label="Audience comparison, sample rows"
+        columns={["Topic", "Breweries", "Homebrewers"]}
+        rows={[
+          ["Production records", "Full record set", "Batch and brew day records"],
+          ["Role routing", "Shift routing and escalation", "Single user"],
+          ["Cost reporting", "Batch and per litre cost", "Optional recipe cost"],
+        ]}
+        hint="Sample rows show the shape only. Real rows come from the page data."
+      />
+    </section>
+
+    <section class="sg-block" aria-labelledby="sg-cta">
+      <h2 id="sg-cta" class="sg-h2">CTA band</h2>
+      <CtaBand eyebrow="CLOSING" title="One closing panel for every page" lead="The band carries one primary action and one quiet action.">
+        <Button href="#main-content" trailing icon="arrow-right">Primary action</Button>
+        <Button href="#main-content" variant="on-dark">Quiet action</Button>
+      </CtaBand>
+    </section>
+
+    <section class="sg-block" aria-labelledby="sg-rules">
+      <h2 id="sg-rules" class="sg-h2">Rules this page encodes</h2>
+      <ol class="sg-rules">
+        <li>No literal colour outside <code>src/styles/tokens.css</code>.</li>
+        <li>Minimum text size is 12px.</li>
+        <li>A card uses a light border with a light shadow, or a surface difference alone.</li>
+        <li>Number markers appear only on content that has a real order.</li>
+        <li>Every interactive control keeps a visible focus ring and a reduced-motion path.</li>
+      </ol>
+    </section>
+  </div>
+</BaseLayout>
+
+<style>
+  .sg-shell { width: min(var(--container-narrow), calc(100% - 2 * var(--gutter))); margin-inline: auto; padding-block: var(--section-y) var(--section-y); }
+  .sg-intro { display: grid; gap: var(--stack-s); margin-block-end: var(--stack-xl); }
+  .sg-title { margin: 0; font-family: var(--font-display); font-size: var(--fs-h1); font-weight: 650; letter-spacing: -.03em; line-height: 1.05; text-wrap: balance; }
+  .sg-lead { max-width: var(--measure-lead); margin: 0; color: var(--slate-600); font-size: var(--fs-lead); line-height: var(--lh-lead); text-wrap: pretty; }
+  .sg-block { display: grid; gap: var(--stack-m); padding-block: var(--stack-l); border-block-start: 1px solid var(--stone-2); }
+  .sg-h2 { margin: 0; font-family: var(--font-display); font-size: var(--fs-h2); font-weight: 650; letter-spacing: -.025em; line-height: 1.1; }
+  .sg-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--stack-s); }
+  .sg-stack { display: grid; gap: var(--stack-l); }
+  .sg-panel { padding: var(--stack-m); border-radius: var(--radius-card); background: var(--stone-1); }
+  .sg-panel--dark { background: var(--forest-900); }
+  .sg-status { margin-inline: calc(-1 * var(--gutter)); }
+  .sg-tokens { display: grid; gap: var(--stack-xs); margin: 0; }
+  .sg-tokens div { display: grid; grid-template-columns: minmax(0, 20rem) minmax(0, 1fr); gap: var(--stack-s); padding-block: var(--stack-xs); border-block-end: 1px solid var(--stone-2); }
+  .sg-tokens dt { font-family: var(--font-body); font-size: var(--fs-small); font-weight: 650; }
+  .sg-tokens dd { margin: 0; color: var(--slate-600); font-size: var(--fs-small); }
+  .sg-note, .sg-rules { max-width: var(--measure-body); color: var(--slate-600); font-size: var(--fs-small); line-height: 1.6; }
+  .sg-rules { display: grid; gap: var(--stack-xs); margin: 0; padding-inline-start: var(--stack-m); }
+  code { font-size: .95em; }
+  @media (max-width: 620px) {
+    .sg-tokens div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+    .sg-status { margin-inline: 0; }
+  }
+</style>

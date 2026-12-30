@@ -1,0 +1,29 @@
+---
+/**
+ * CTA band (DS v2 section 10). One closing panel for every page.
+ *
+ * The actions come from the slot, so each page keeps its own button set. On a dark
+ * panel the focus ring switches to the amber token, because the blue ring fails on
+ * forest green.
+ */
+import Eyebrow from "./Eyebrow.astro";
+import "../../styles/components.css";
+
+interface Props {
+  eyebrow?: string | undefined;
+  title: string;
+  lead?: string | undefined;
+  class?: string | undefined;
+}
+
+const { eyebrow, title, lead, class: className } = Astro.props;
+const classes = ["gr-cta", className].filter(Boolean).join(" ");
+---
+<div class={classes} style={{ "--focus-ring": "var(--focus-ring-on-dark)" }}>
+  {eyebrow && <Eyebrow text={eyebrow} onDark />}
+  <h2 class="gr-cta__title">{title}</h2>
+  {lead && <p class="gr-cta__lead">{lead}</p>}
+  <div class="gr-cta__actions">
+    <slot />
+  </div>
+</div>

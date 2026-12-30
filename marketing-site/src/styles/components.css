@@ -1,0 +1,597 @@
+/*
+ * WP-05 — DS v2 component library (src/components/ui/*.astro).
+ *
+ * Rules for this file:
+ * - No literal colour value. Every colour, radius, shadow, size, space and
+ *   duration comes from src/styles/tokens.css (DS v2 section 1, audit rule).
+ * - Every class is prefixed `gr-` so it cannot collide with the legacy rules in
+ *   global.css or stitch-layout.css.
+ * - Each component imports this file. Astro loads it once.
+ * - Reduced motion and forced colours are handled at the end of each block.
+ */
+
+/* 1. Layout helpers. One rhythm class per section (DS v2 section 3). */
+.gr-shell {
+  width: min(var(--container), calc(100% - 2 * var(--gutter)));
+  margin-inline: auto;
+}
+
+.gr-shell--narrow {
+  width: min(var(--container-narrow), calc(100% - 2 * var(--gutter)));
+}
+
+.gr-section {
+  padding-block: var(--section-y);
+}
+
+.gr-section--tight {
+  padding-block: var(--section-y-tight);
+}
+
+.gr-section--band {
+  background: var(--stone-1);
+}
+
+.gr-section--dark {
+  background: var(--forest-900);
+  color: var(--stone-0);
+}
+
+.gr-stack {
+  display: grid;
+  align-content: start;
+  gap: var(--stack-m);
+}
+
+.gr-stack--xs { gap: var(--stack-xs); }
+.gr-stack--s { gap: var(--stack-s); }
+.gr-stack--l { gap: var(--stack-l); }
+.gr-stack--xl { gap: var(--stack-xl); }
+
+.gr-sr-only {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* 2. Eyebrow. One style, on paper or on a dark panel. */
+.gr-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  color: var(--amber-text);
+  font-size: var(--fs-eyebrow);
+  font-weight: 650;
+  letter-spacing: .14em;
+  line-height: var(--lh-eyebrow);
+  text-transform: uppercase;
+}
+
+.gr-eyebrow__line {
+  inline-size: 28px;
+  block-size: 1px;
+  flex: 0 0 auto;
+  background: currentColor;
+}
+
+.gr-eyebrow--on-dark {
+  color: var(--amber-500);
+}
+
+/* 3. Section header: eyebrow, H2 with an optional <em>, lead. */
+.gr-section-head {
+  display: grid;
+  gap: var(--stack-s);
+  max-width: var(--measure-body);
+}
+
+.gr-section-head__title {
+  margin: 0;
+  color: var(--forest-900);
+  font-family: var(--font-display);
+  font-size: var(--fs-h2);
+  font-weight: 650;
+  letter-spacing: -.025em;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+.gr-section-head__lead {
+  max-width: var(--measure-lead);
+  margin: 0;
+  color: var(--slate-600);
+  font-size: var(--fs-lead);
+  line-height: var(--lh-lead);
+  text-wrap: pretty;
+}
+
+.gr-section-head--center {
+  justify-items: center;
+  margin-inline: auto;
+  text-align: center;
+}
+
+.gr-section-head--split {
+  max-width: none;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  align-items: end;
+  gap: var(--stack-s) var(--stack-xl);
+}
+
+.gr-section-head--split .gr-section-head__lead {
+  margin: 0;
+}
+
+@media (max-width: 860px) {
+  .gr-section-head--split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* 4. Buttons. Pill shaped, 44px (md) or 52px (lg) (DS v2 section 4). */
+.gr-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-block-size: 44px;
+  padding: 0 var(--stack-m);
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  background: none;
+  color: var(--forest-900);
+  font-family: var(--font-body);
+  font-size: var(--fs-small);
+  font-weight: 650;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background var(--dur-2) var(--ease-out), border-color var(--dur-2) var(--ease-out), color var(--dur-2) var(--ease-out);
+}
+
+.gr-button--lg {
+  min-block-size: 52px;
+  padding: 0 var(--stack-l);
+  font-size: var(--fs-body);
+}
+
+.gr-button--primary {
+  border-color: var(--stone-3);
+  background: var(--amber-500);
+  color: var(--forest-900);
+}
+
+.gr-button--primary:hover {
+  background: var(--amber-600);
+}
+
+.gr-button--secondary {
+  border-color: var(--stone-3);
+  background: var(--white);
+  color: var(--forest-900);
+}
+
+.gr-button--secondary:hover {
+  background: var(--stone-1);
+}
+
+.gr-button--ghost {
+  padding-inline: var(--stack-xs);
+  color: var(--forest-900);
+}
+
+.gr-button--ghost:hover {
+  color: var(--amber-text);
+}
+
+.gr-button--on-dark {
+  border-color: var(--edge-on-dark);
+  background: transparent;
+  color: var(--stone-0);
+}
+
+.gr-button--on-dark:hover {
+  background: var(--wash-on-dark-soft);
+}
+
+.gr-button--on-dark.gr-button--primary {
+  border-color: transparent;
+  background: var(--amber-500);
+  color: var(--forest-900);
+}
+
+.gr-button--on-dark.gr-button--primary:hover {
+  background: var(--amber-600);
+}
+
+.gr-button[aria-disabled="true"],
+.gr-button:disabled {
+  cursor: not-allowed;
+  opacity: .55;
+}
+
+/* 5. Chips. */
+.gr-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-block-size: 24px;
+  padding: 2px 10px;
+  border-radius: var(--radius-pill);
+  font-size: var(--fs-eyebrow);
+  font-weight: 650;
+  letter-spacing: .08em;
+  line-height: var(--lh-eyebrow);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.gr-chip--neutral {
+  background: var(--stone-2);
+  color: var(--forest-900);
+}
+
+.gr-chip--amber {
+  background: var(--amber-100);
+  color: var(--amber-text);
+}
+
+.gr-chip--forest {
+  background: var(--forest-100);
+  color: var(--forest-900);
+}
+
+/* 6. Stage badge: one dot, one short label, full label in the tooltip. */
+.gr-stage {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-block-size: 24px;
+  padding: 2px 10px 2px 8px;
+  border: 1px solid var(--stone-2);
+  border-radius: var(--radius-pill);
+  background: var(--white);
+  color: var(--forest-900);
+  font-size: var(--fs-eyebrow);
+  font-weight: 650;
+  letter-spacing: .06em;
+  line-height: var(--lh-eyebrow);
+  text-transform: uppercase;
+}
+
+.gr-stage__dot {
+  inline-size: 8px;
+  block-size: 8px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: var(--slate-600);
+}
+
+.gr-stage--now .gr-stage__dot { background: var(--amber-text); }
+.gr-stage--core .gr-stage__dot { background: var(--forest-700); }
+.gr-stage--next .gr-stage__dot { background: var(--forest-100); box-shadow: inset 0 0 0 1px var(--forest-700); }
+.gr-stage--later .gr-stage__dot { background: var(--stone-3); }
+.gr-stage--idea .gr-stage__dot { background: var(--white); box-shadow: inset 0 0 0 1px var(--slate-600); }
+
+/* 7. Cards. Border or shadow, never both heavy (DS v2 section 4). */
+.gr-card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: var(--stack-m);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gr-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--stack-xs);
+  min-inline-size: 0;
+  padding: var(--stack-m);
+  border: 1px solid var(--stone-2);
+  border-radius: var(--radius-card);
+  background: var(--white);
+  box-shadow: var(--shadow-1);
+  color: var(--forest-900);
+  text-decoration: none;
+  transition: box-shadow var(--dur-2) var(--ease-out), border-color var(--dur-2) var(--ease-out);
+}
+
+a.gr-card:hover,
+.gr-card--link:hover {
+  box-shadow: var(--shadow-2);
+}
+
+.gr-card--quiet {
+  border-color: transparent;
+  background: var(--stone-1);
+  box-shadow: none;
+}
+
+.gr-card--dark {
+  border-color: var(--forest-700);
+  background: var(--forest-900);
+  color: var(--stone-0);
+  box-shadow: none;
+}
+
+.gr-card__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 40px;
+  block-size: 40px;
+  border-radius: var(--radius-icon);
+  background: var(--forest-100);
+  color: var(--forest-900);
+}
+
+.gr-card--dark .gr-card__icon {
+  background: var(--forest-800);
+  color: var(--amber-500);
+}
+
+.gr-card__title {
+  margin: var(--stack-xs) 0 0;
+  font-family: var(--font-display);
+  font-size: var(--fs-h3);
+  font-weight: 600;
+  letter-spacing: -.01em;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+.gr-card__text {
+  margin: 0;
+  max-width: var(--measure-body);
+  color: var(--slate-600);
+  font-size: var(--fs-small);
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+
+.gr-card--dark .gr-card__text {
+  color: var(--stone-1);
+}
+
+.gr-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--stack-xs);
+  margin-top: var(--stack-xs);
+}
+
+.gr-card__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-block-start: var(--stack-xs);
+  color: var(--amber-text);
+  font-size: var(--fs-small);
+  font-weight: 650;
+}
+
+.gr-card--dark .gr-card__link {
+  color: var(--amber-500);
+}
+
+/* 8. Callout. */
+.gr-callout {
+  display: grid;
+  gap: var(--stack-xs);
+  padding: var(--stack-m);
+  border: 1px solid var(--stone-2);
+  border-radius: var(--radius-card);
+  background: var(--stone-1);
+}
+
+.gr-callout--scope {
+  border-color: var(--stone-3);
+  background: var(--white);
+}
+
+.gr-callout__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--fs-body);
+  font-weight: 650;
+}
+
+.gr-callout__body {
+  margin: 0;
+  max-width: var(--measure-body);
+  color: var(--slate-600);
+  font-size: var(--fs-small);
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+
+.gr-callout--scope .gr-callout__body {
+  color: var(--forest-900);
+}
+
+/* 9. Status bar (owner decision D-03). */
+.gr-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding-block: 10px;
+  border-block: 1px solid var(--stone-2);
+  background: var(--stone-1);
+  color: var(--forest-900);
+  font-size: var(--fs-small);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.gr-status .gr-shell {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.gr-status__dot {
+  inline-size: 8px;
+  block-size: 8px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: var(--amber-text);
+}
+
+/* 10. Closing CTA band. */
+.gr-cta {
+  display: grid;
+  gap: var(--stack-m);
+  justify-items: start;
+  padding: clamp(2rem, 1.2rem + 4vw, 4rem);
+  border-radius: var(--radius-panel);
+  background: var(--forest-900);
+  color: var(--stone-0);
+}
+
+.gr-cta__title {
+  max-width: var(--measure-lead);
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--fs-h2);
+  font-weight: 650;
+  letter-spacing: -.025em;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+.gr-cta__lead {
+  max-width: var(--measure-lead);
+  margin: 0;
+  color: var(--stone-1);
+  font-size: var(--fs-lead);
+  line-height: var(--lh-lead);
+  text-wrap: pretty;
+}
+
+.gr-cta__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--stack-s);
+}
+
+/* 11. Comparison table. Scrollable region with an accessible name. */
+.gr-table-wrap {
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  border: 1px solid var(--stone-2);
+  border-radius: var(--radius-card);
+  background: var(--white);
+}
+
+.gr-table-wrap:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 3px;
+}
+
+.gr-table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-small);
+}
+
+.gr-table caption {
+  padding: var(--stack-s) var(--stack-m) 0;
+  color: var(--slate-600);
+  font-size: var(--fs-eyebrow);
+  font-weight: 650;
+  letter-spacing: .1em;
+  line-height: var(--lh-eyebrow);
+  text-align: start;
+  text-transform: uppercase;
+}
+
+.gr-table th,
+.gr-table td {
+  padding: 12px var(--stack-m);
+  border-block-end: 1px solid var(--stone-2);
+  text-align: start;
+  vertical-align: top;
+}
+
+.gr-table thead th {
+  background: var(--stone-1);
+  color: var(--forest-900);
+  font-weight: 650;
+}
+
+.gr-table tbody th {
+  color: var(--forest-900);
+  font-weight: 600;
+}
+
+.gr-table tbody td {
+  color: var(--slate-600);
+}
+
+.gr-table tr:last-child th,
+.gr-table tr:last-child td {
+  border-block-end: 0;
+}
+
+.gr-table__hint {
+  margin: var(--stack-xs) 0 0;
+  color: var(--slate-600);
+  font-size: var(--fs-eyebrow);
+  line-height: var(--lh-eyebrow);
+}
+
+/* 12. Motion and forced colours. */
+@media (prefers-reduced-motion: reduce) {
+  .gr-button,
+  .gr-card {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .gr-button {
+    border-color: CanvasText !important;
+  }
+
+  .gr-chip,
+  .gr-stage,
+  .gr-card,
+  .gr-callout,
+  .gr-table-wrap {
+    border: 1px solid CanvasText !important;
+    box-shadow: none !important;
+  }
+
+  .gr-chip--amber,
+  .gr-chip--forest,
+  .gr-chip--neutral,
+  .gr-card--quiet {
+    background: Canvas !important;
+  }
+
+  .gr-card--dark,
+  .gr-cta,
+  .gr-status {
+    background: Canvas !important;
+    color: CanvasText !important;
+  }
+
+  .gr-stage__dot {
+    background: CanvasText !important;
+    box-shadow: none !important;
+  }
+}

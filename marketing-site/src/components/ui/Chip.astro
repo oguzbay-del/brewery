@@ -1,0 +1,17 @@
+---
+/**
+ * Chip (DS v2 section 10). Neutral, amber and forest badges.
+ *
+ * A chip never carries meaning on colour alone, so the text always names the state.
+ */
+interface Props {
+  tone?: "neutral" | "amber" | "forest" | undefined;
+  class?: string | undefined;
+}
+
+const { tone = "neutral", class: className } = Astro.props;
+const classes = ["gr-chip", `gr-chip--${tone}`, className].filter(Boolean).join(" ");
+---
+<span class={classes}>
+  <slot />
+</span>

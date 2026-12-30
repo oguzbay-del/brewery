@@ -1,0 +1,22 @@
+---
+/**
+ * Eyebrow (DS v2 section 10). One style for every page.
+ *
+ * `onDark` switches the colour pair only: amber text fails on a dark panel, so a dark
+ * panel uses --amber-500 (DS v2 section 1, Table B).
+ */
+interface Props {
+  text: string;
+  /** Draw the short rule before the text. */
+  line?: boolean | undefined;
+  onDark?: boolean | undefined;
+  class?: string | undefined;
+}
+
+const { text, line = false, onDark = false, class: className } = Astro.props;
+const classes = ["gr-eyebrow", onDark ? "gr-eyebrow--on-dark" : "", className].filter(Boolean).join(" ");
+---
+<p class={classes}>
+  {line && <span class="gr-eyebrow__line" aria-hidden="true"></span>}
+  {text}
+</p>

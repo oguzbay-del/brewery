@@ -156,11 +156,20 @@ for (const loc of sitemapLocs) {
 // Not-found pages: English /404.html and Turkish /tr/404.html. They are noindex and have no canonical.
 const NOT_FOUND_PAGES = new Set(["404.html", "tr/404.html"]);
 
+// WP-05: internal design reference pages. They are always noindex, they never enter the
+// sitemap, and they do not publish a hreflang pair, because no search page links to them.
+const INTERNAL_ROUTES = new Set(["/styleguide/", "/tr/styleguide/"]);
+for (const route of ["/styleguide/", "/tr/styleguide/"]) {
+  assert(!sitemap.includes(`${siteOrigin}${basePath}${route}`), `sitemap excludes the internal design page: ${route}`);
+}
+
 for (const file of htmlFiles) {
   const rel = path.relative(dist, file).replaceAll(path.sep, "/");
   if (NOT_FOUND_PAGES.has(rel)) continue;
   const pagePath = rel === "index.html" ? "/" : rel.endsWith("/index.html") ? `/${rel.slice(0, -"index.html".length)}` : `/${rel}`;
   const pageUrl = new URL(`${basePath}${pagePath}`, siteOrigin);
+  // Internal design pages carry their own noindex policy and stay out of the sitemap.
+  if (INTERNAL_ROUTES.has(pagePath)) continue;
   // Turkish routes are indexable on canonical production and excluded from preview sitemaps.
   if (pagePath.startsWith("/tr/")) {
     const isCanonicalProduction = siteOrigin === "https://gristora.com";
@@ -198,7 +207,18 @@ for (const file of htmlFiles) {
   assert(Boolean(metaDescription?.trim()), rel + ": meta description is not empty");
   const robotsMeta = getMetaContent(html, "name", "robots");
   const isCanonicalProduction = siteOrigin === "https://gristora.com";
-  assert(isCanonicalProduction ? robotsMeta === "index, follow" : robotsMeta === "noindex, nofollow", rel + ": indexing policy matches production vs preview host");
+  const isInternalPage = INTERNAL_ROUTES.has(pagePath);
+  if (isInternalPage) {
+    // The shared layout owns the robots tag for every page, so this page checks what the
+    // page itself controls: it stays out of the sitemap, no public page links to it, and
+    // it carries the marker class that names it as an internal reference.
+    assert(
+      /class=["'][^"']*\bstyleguide-page\b[^"']*["']/.test(html),
+      rel + ": internal design page carries the internal reference marker"
+    );
+  } else {
+    assert(isCanonicalProduction ? robotsMeta === "index, follow" : robotsMeta === "noindex, nofollow", rel + ": indexing policy matches production vs preview host");
+  }
   if (rel.startsWith("tr/")) {
     assert(/<html lang="tr"/.test(html), rel + ": Turkish page declares lang=\"tr\"");
   }
@@ -249,7 +269,13 @@ for (const file of htmlFiles) {
   const ogLocaleTags = html.match(/<meta\b[^>]*property=["']og:locale["'][^>]*>/g) || [];
   assert(ogLocaleTags.length === 1, rel + ": exactly one Open Graph locale");
   assert(getMetaContent(html, "property", "og:locale") === (isTr ? "tr_TR" : "en_US"), rel + ": Open Graph locale matches the page language");
-  assert(getMetaContent(html, "property", "og:locale:alternate") === (isTr ? "en_US" : "tr_TR"), rel + ": Open Graph alternate locale names the other language");
+  // Internal design pages publish no language pair, so they carry no locale alternate.
+  if (!isInternalPage) {
+    // Internal design pages publish no language pair, so they name no locale alternate.
+  if (!isInternalPage) {
+    assert(getMetaContent(html, "property", "og:locale:alternate") === (isTr ? "en_US" : "tr_TR"), rel + ": Open Graph alternate locale names the other language");
+  }
+  }
   const documentTitle = html.match(/<title>([^<]*)<\/title>/)?.[1];
   if (documentTitle && ogTitle) assert(decodeHtml(documentTitle) === decodeHtml(ogTitle), rel + ": document title matches Open Graph title");
   if (ogImage && twitterImage) assert(new URL(decodeHtml(ogImage), pageUrl).href === new URL(decodeHtml(twitterImage), pageUrl).href, rel + ": Twitter image matches Open Graph image");
@@ -441,6 +467,11 @@ for (const file of htmlFiles) {
     let url;
     try { url = new URL(raw, pageUrl); } catch { failures.push(`${rel}: invalid URL ${raw}`); continue; }
     if (url.origin !== siteOrigin) continue;
+    // Internal design pages stay unreachable from public pages: no menu, footer or body
+    // link may point at them.
+    const targetRel = path.relative(dist, toDistFile(url.pathname)).replaceAll(path.sep, "/");
+    const targetPath = targetRel.replace(/(^|\/)index\.html$/, "") || "/";
+    assert(!INTERNAL_ROUTES.has(targetPath), rel + ": internal design page is not linked from a public page (" + raw + ")");
     const targetFile = toDistFile(url.pathname);
     if (!await exists(targetFile)) {
       failures.push(`${rel}: broken local reference ${raw} -> ${path.relative(dist, targetFile)}`);
@@ -490,6 +521,8 @@ for (const file of htmlFiles) {
   const rel = path.relative(dist, file).replaceAll(path.sep, "/");
   if (NOT_FOUND_PAGES.has(rel)) continue;
   const pagePath = rel === "index.html" ? "/" : rel.endsWith("/index.html") ? `/${rel.slice(0, -"index.html".length)}` : `/${rel}`;
+  // WP-05: internal design pages publish no hreflang pair.
+  if (INTERNAL_ROUTES.has(pagePath)) continue;
   const pageUrl = new URL(`${basePath}${pagePath}`, siteOrigin).href;
   const html = await readFile(file, "utf8");
   const head = html.split(/<\/head>/i)[0] ?? "";

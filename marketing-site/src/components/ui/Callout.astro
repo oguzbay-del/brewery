@@ -1,0 +1,30 @@
+---
+/**
+ * Callout (DS v2 section 10).
+ *
+ * `scope` states what the product does not do, for example the ERP boundary.
+ * `note` carries one supporting remark. Both keep the same shape so the page rhythm
+ * does not change from one block to the next.
+ */
+import Icon from "./Icon.astro";
+import "../../styles/components.css";
+
+type Variant = "scope" | "note";
+
+interface Props {
+  variant?: Variant | undefined;
+  title: string;
+  body?: string | undefined;
+}
+
+const { variant = "note", title, body } = Astro.props;
+const classes = ["gr-callout", `gr-callout--${variant}`].join(" ");
+---
+<aside class={classes}>
+  <p class="gr-callout__title">
+    <span class="gr-card__icon"><Icon name={variant === "scope" ? "shield-check" : "info"} /></span>
+    {title}
+  </p>
+  {body && <p class="gr-callout__body">{body}</p>}
+  <slot />
+</aside>

@@ -1,0 +1,57 @@
+---
+/**
+ * Section header (DS v2 section 10): eyebrow, H2 with an optional <em>, and a lead.
+ *
+ * The heading level is a prop so a nested group can use H3. One H1 stays on the page.
+ * Only the word in `emphasis` becomes italic serif, through <em> (DS v2 section 2).
+ */
+import Eyebrow from "./Eyebrow.astro";
+import "../../styles/components.css";
+
+interface Props {
+  eyebrow?: string | undefined;
+  heading?: string | undefined;
+  /** One word or short phrase of `heading` rendered in <em>. */
+  emphasis?: string | undefined;
+  lead?: string | undefined;
+  align?: "start" | "split" | "center" | undefined;
+  level?: 2 | 3 | undefined;
+  /** Heading id, for `aria-labelledby` on the section it introduces. */
+  id?: string | undefined;
+  onDark?: boolean | undefined;
+  class?: string | undefined;
+}
+
+const {
+  eyebrow,
+  heading,
+  emphasis,
+  lead,
+  align = "start",
+  level = 2,
+  id,
+  onDark = false,
+  class: className,
+} = Astro.props;
+
+const Tag = `h${level}` as const;
+const classes = ["gr-section-head", `gr-section-head--${align}`, className].filter(Boolean).join(" ");
+
+const parts = (() => {
+  if (!heading || !emphasis) return { before: heading ?? "", after: "" };
+  const at = heading.indexOf(emphasis);
+  if (at < 0) return { before: heading, after: "" };
+  return { before: heading.slice(0, at), after: heading.slice(at + emphasis.length) };
+})();
+---
+<div class={classes}>
+  {eyebrow && <Eyebrow text={eyebrow} onDark={onDark} />}
+  {heading && (
+    <Tag class="gr-section-head__title" id={id}>
+      {parts.before}
+      {parts.after && <em>{parts.after}</em>}
+    </Tag>
+  )}
+  {lead && <p class="gr-section-head__lead">{lead}</p>}
+  <slot />
+</div>

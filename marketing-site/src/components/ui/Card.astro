@@ -1,0 +1,63 @@
+---
+/**
+ * Card (DS v2 section 10).
+ *
+ * Four variants: feature, link, quiet and dark. One icon per card, no numbers
+ * (DS v2 section 6). A card that links renders one <a> that wraps the whole card, so
+ * the accessible name is the card text and there is no nested interactive control.
+ */
+import Icon from "./Icon.astro";
+import Chip from "./Chip.astro";
+import "../../styles/components.css";
+import type { IconName } from "../../data/icons";
+
+type Variant = "feature" | "link" | "quiet" | "dark";
+
+interface Props {
+  variant?: Variant | undefined;
+  icon?: IconName | undefined;
+  title: string;
+  text?: string | undefined;
+  href?: string | undefined;
+  /** Label of the trailing link. Defaults to the value of `linkLabel` prop when given. */
+  linkLabel?: string | undefined;
+  chips?: readonly string[] | undefined;
+  /** Chips rendered with the amber tone, for example a roadmap stage. */
+  accentChips?: readonly string[] | undefined;
+  class?: string | undefined;
+}
+
+const { variant = "feature", icon, title, text, href, linkLabel, chips = [], accentChips = [], class: className } = Astro.props;
+
+const classes = ["gr-card", `gr-card--${variant}`, href ? "gr-card--link" : "", className]
+  .filter(Boolean)
+  .join(" ");
+---
+{href ? (
+  <a class={classes} href={href}>
+    {icon && <span class="gr-card__icon"><Icon name={icon} size={24} /></span>}
+    <h3 class="gr-card__title">{title}</h3>
+    {text && <p class="gr-card__text">{text}</p>}
+    {(chips.length > 0 || accentChips.length > 0) && (
+      <span class="gr-card__meta">
+        {chips.map((chip) => <Chip>{chip}</Chip>)}
+        {accentChips.map((chip) => <Chip tone="amber">{chip}</Chip>)}
+      </span>
+    )}
+    {linkLabel && <span class="gr-card__link">{linkLabel}<Icon name="arrow-right" /></span>}
+  </a>
+) : (
+  <article class={classes}>
+    {icon && <span class="gr-card__icon"><Icon name={icon} size={24} /></span>}
+    <h3 class="gr-card__title">{title}</h3>
+    {text && <p class="gr-card__text">{text}</p>}
+    {(chips.length > 0 || accentChips.length > 0) && (
+      <span class="gr-card__meta">
+        {chips.map((chip) => <Chip>{chip}</Chip>)}
+        {accentChips.map((chip) => <Chip tone="amber">{chip}</Chip>)}
+      </span>
+    )}
+    {linkLabel && href && <a class="gr-card__link" href={href}>{linkLabel}<Icon name="arrow-right" /></a>}
+    <slot />
+  </article>
+)}

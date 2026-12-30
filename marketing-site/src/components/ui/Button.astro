@@ -1,0 +1,67 @@
+---
+/**
+ * Button (DS v2 section 10).
+ *
+ * One control, four variants and two sizes. An `href` renders an <a>, so the link is a
+ * real link for the keyboard and for crawlers. Without `href` it renders a <button>.
+ * A disabled control keeps `aria-disabled` so the state is announced, not only shown.
+ */
+import Icon from "./Icon.astro";
+import "../../styles/components.css";
+
+type Variant = "primary" | "secondary" | "ghost" | "on-dark";
+type Size = "md" | "lg";
+
+interface Props {
+  href?: string | undefined;
+  variant?: Variant | undefined;
+  size?: Size | undefined;
+  /** Icon name from `public/icons/`. Decorative, so it has no accessible name. */
+  icon?: string | undefined;
+  /** Icon before the label instead of after it. */
+  iconStart?: boolean | undefined;
+  /** Icon at the trailing end. This is the default position for an icon. */
+  trailing?: boolean | undefined;
+  disabled?: boolean | undefined;
+  class?: string | undefined;
+  type?: "button" | "submit" | "reset" | undefined;
+}
+
+const {
+  href,
+  variant = "primary",
+  size = "md",
+  icon,
+  iconStart = false,
+  trailing = true,
+  disabled = false,
+  class: className,
+  type = "button",
+} = Astro.props;
+
+const classes = [
+  "gr-button",
+  `gr-button--${variant}`,
+  size === "lg" ? "gr-button--lg" : "",
+  className,
+]
+  .filter(Boolean)
+  .join(" ");
+
+// An icon renders once: before the label with `iconStart`, after it otherwise.
+const showIcon = icon !== undefined && iconStart;
+const showTrailing = icon !== undefined && !iconStart && trailing;
+---
+{href && !disabled ? (
+  <a class={classes} href={href}>
+    {showIcon && icon && <Icon name={icon} />}
+    <slot />
+    {showTrailing && icon && <Icon name={icon} />}
+  </a>
+) : (
+  <button class={classes} type={type} disabled={disabled} aria-disabled={disabled ? "true" : undefined}>
+    {showIcon && icon && <Icon name={icon} />}
+    <slot />
+    {showTrailing && icon && <Icon name={icon} />}
+  </button>
+)}
