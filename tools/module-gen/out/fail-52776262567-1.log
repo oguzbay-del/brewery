@@ -617,3 +617,75 @@ src/trade/settings/WarehousesScreen.tsx(67,59): error TS7006: Parameter 'item' i
 src/trade/settings/tradeSettingsRoutes.tsx(2,10): error TS2724: '"./TradeSettingsRoute"' has no exported member named 'TradeSettingsRoute'. Did you mean 'TradeSettingsRouteProps'?
 src/trade/settings/useTradeCollection.test.tsx(4,28): error TS2459: Module '"./useTradeCollection"' declares 'TradePage' locally, but it is not exported.
 
+--- s6-api deepseek turn 6
+['sunucu/crates/api/src/finished_goods.rs: SEARCH found 0 times:         OperationSpec {\n            operation_id: "finished_goods_entry_manual",\n            public: false,', 'sunucu/crates/api/src/finished_goods.rs: SEARCH found 0 times:     let lot = load_lot_tx(&mut *state.db.acquire().await?, ws, lot_id).await?;']
+error[E0425]: cannot find value `MODULE` in module `crate::finished_goods`
+  --> crates/api/src/modules.rs:52:28
+   |
+52 |     crate::finished_goods::MODULE,
+   |                            ^^^^^^ not found in `crate::finished_goods`
+   |
+help: consider importing one of these constants
+   |
+ 8 + use crate::account_deletion::MODULE;
+   |
+ 8 + use crate::api_gaps::MODULE;
+   |
+ 8 + use crate::auth::access::MODULE;
+   |
+ 8 + use crate::auth::handlers::MODULE;
+   |
+   = and 34 other candidates
+help: if you import `MODULE`, refer to it directly
+   |
+52 -     crate::finished_goods::MODULE,
+52 +     MODULE,
+   |
+
+For more information about this error, try `rustc --explain E0425`.
+error: could not compile `api` (lib) due to 1 previous error
+error: could not compile `api` (lib test) due to 1 previous error
+
+--- s6-api deepseek turn 7
+[]
+stry/src/index.crates.io-1949cf8c6b5b557f/sqlx-core-0.9.0/src/query.rs:653:32
+    |
+653 | pub fn query<'a, DB>(sql: impl SqlSafeStr) -> Query<'a, DB, <DB as Database>::Arguments>
+    |                                ^^^^^^^^^^ required by this bound in `query`
+help: consider dereferencing here
+    |
+859 |     let rows = sqlx::query(&*movement_sql)
+    |                             +
+
+error[E0277]: the trait bound `T: sqlx::Type<_>` is not satisfied
+   --> crates/api/src/finished_goods.rs:149:26
+    |
+149 |     sqlx::Row::try_get::<T, _>(row, name).map_err(internal)
+    |                          ^ the trait `sqlx::Type<_>` is not implemented for `T`
+    |
+help: the trait `sqlx::Type<_>` is not implemented for `T`
+      but it is implemented for `&_`
+   --> /cargo/registry/src/index.crates.io-1949cf8c6b5b557f/sqlx-core-0.9.0/src/types/mod.rs:236:1
+    |
+236 | impl<T: ?Sized + Type<DB>, DB: Database> Type<DB> for &'_ T {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    = help: for that trait implementation, expected `&_`, found `T`
+note: required by a bound in `sqlx::Row::try_get`
+   --> /cargo/registry/src/index.crates.io-1949cf8c6b5b557f/sqlx-core-0.9.0/src/row.rs:115:41
+    |
+112 |     fn try_get<'r, T, I>(&'r self, index: I) -> Result<T, Error>
+    |        ------- required by a bound in this associated function
+...
+115 |         T: Decode<'r, Self::Database> + Type<Self::Database>,
+    |                                         ^^^^^^^^^^^^^^^^^^^^ required by this bound in `Row::try_get`
+
+error[E0631]: type mismatch in function arguments
+   --> crates/api/src/finished_goods.rs:149:51
+    |
+139 | fn internal(error: &dyn std::fmt::Display) -> ApiError {
+    | ------------------------------------------------------ found signature defined here
+...
+149 |     sqlx::Row::try_get::<T, _>(row, name).map_err(internal)
+    |                                           ------- ^^^^^^^^ expected due to this
+    |                                           |
+
