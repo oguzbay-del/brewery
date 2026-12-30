@@ -2,7 +2,7 @@
 
 This file is the review policy for all pull requests: Claude, ChatGPT/Codex, DeepSeek, Kaptan, Copilot and the provider peer review. It tells a reviewer what to look for, how to rank a finding and what not to report. Write review text in ASD-STE100 (root `CLAUDE.md` › Yazım standardı).
 
-A review finding is advice. It does not approve, merge or block a pull request. The merge rules stay in `gelistirme/dongu/README.md` › 7 and 12 and in `marketing-site/CHATGPT-SCOPE.md` › Permission classes. The author of a change does not approve its own change.
+A review finding is advice. It does not approve, merge or block a pull request. The merge rule is in `gelistirme/dongu/README.md` › 7 (single source). A second reviewer is not necessary. Claude can review its own change; it uses the same passes.
 
 ## 1. Read before you review
 
