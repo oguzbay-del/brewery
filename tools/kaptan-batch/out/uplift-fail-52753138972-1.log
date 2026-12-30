@@ -1463,3 +1463,76 @@ Result (129 files):
 - 0 hints
 
 
+--- WP-22 candidate 1 turn 3
+[]
+error[0m[90m ts(2307): [0mCannot find module '../../../data/methods.tr' or its corresponding type declarations.
+
+[7m5[0m import * as methodData from "../../../data/methods.tr";
+[7m [0m [91m                            ~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[96msrc/pages/tr/technical-principles/methods/[slug].astro[0m:[93m4[0m:[93m35[0m - [91merror[0m[90m ts(2307): [0mCannot find module '../../../components/MethodReference.astro' or its corresponding type declarations.
+
+[7m4[0m import type { MethodRecord } from "../../../components/MethodReference.astro";
+[7m [0m [91m                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[96msrc/pages/tr/technical-principles/methods/[slug].astro[0m:[93m3[0m:[93m30[0m - [91merror[0m[90m ts(2307): [0mCannot find module '../../../components/MethodFamilyPage.astro' or its corresponding type declarations.
+
+[7m3[0m import MethodFamilyPage from "../../../components/MethodFamilyPage.astro";
+[7m [0m [91m                             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[96msrc/pages/tr/technical-principles/methods/[slug].astro[0m:[93m2[0m:[93m24[0m - [91merror[0m[90m ts(2307): [0mCannot find module '../../../layouts/BaseLayout.astro' or its corresponding type declarations.
+
+[7m2[0m import BaseLayout from "../../../layouts/BaseLayout.astro";
+[7m [0m [91m                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+
+Result (133 files): 
+- 13 errors
+- 0 warnings
+- 0 hints
+
+
+--- WP-22 candidate 2 turn 3
+[]
+14:00:41 [types] Generated 72ms
+14:00:41 [check] Getting diagnostics for Astro files in /site...
+[96msrc/pages/technical-principles.astro[0m:[93m65[0m:[93m24[0m - [91merror[0m[90m ts(2322): [0mType '{ lang: string; }' is not assignable to type 'IntrinsicAttributes & Props'.
+  Property 'lang' does not exist on type 'IntrinsicAttributes & Props'.
+
+[7m65[0m       <MethodReference lang="en" />
+[7m  [0m [91m                       ~~~~[0m
+
+[96msrc/pages/tr/technical-principles.astro[0m:[93m67[0m:[93m24[0m - [91merror[0m[90m ts(2322): [0mType '{ lang: string; }' is not assignable to type 'IntrinsicAttributes & Props'.
+  Property 'lang' does not exist on type 'IntrinsicAttributes & Props'.
+
+[7m67[0m       <MethodReference lang="tr" />
+[7m  [0m [91m                       ~~~~[0m
+
+Result (136 files): 
+- 2 errors
+- 0 warnings
+- 0 hints
+
+
+--- WP-22 candidate 1 turn 4
+[]
+[build] directory: /site/dist/
+14:01:56 [build] Collecting build info...
+14:01:56 [build] ✓ Completed in 76ms.
+14:01:56 [build] Building static entrypoints...
+14:01:56 [vite] ✓ built in 534ms
+14:01:56 [vite] ✓ built in 64ms
+14:01:57 [build] Rearranging server assets...
+
+ generating static routes 
+loadEntries is not defined
+  Location:
+    /site/node_modules/astro/dist/core/render/route-cache.js:64:26
+  Stack trace:
+    at Module.getStaticPaths (file:///site/dist/.prerender/chunks/_slug__DAueVVC8.mjs:15:2)
+    at computeStaticPaths (file:///site/node_modules/astro/dist/core/render/route-cache.js:64:26)
+    at callGetStaticPaths (file:///site/node_modules/astro/dist/core/render/route-cache.js:36:33)
+    at #getPathsForRoute (file:///site/node_modules/astro/dist/runtime/prerender/static-paths.js:110:29)
+    at async StaticPaths.getAll (file:///site/node_modules/astro/dist/runtime/prerender/static-paths.js:44:19)
+    at async collectPrerenderMetadata (file:///site/node_modules/@astrojs/runtime/dist/internal/core/render-scope/collect.js:34:16)
+    at async StaticPaths.getAllWithMetadata (file:///site/node_modules/astro/dist/runtime/prerender/static-paths.js:63:38)
+    at async generatePagesInBuildScope (file:///site/node_modules/astro/dist/core/build/generate.js:119:23)
+    at async BasicMinimalPluginContext.handler (file:///site/node_modules/astro/dist/core/build/static-build.js:206:7)
+    at async Object.buildApp (file:///site/node_modules/vite/dist/node/chunks/node.js:36641:5)
+
