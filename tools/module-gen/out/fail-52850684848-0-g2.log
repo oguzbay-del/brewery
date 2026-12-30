@@ -298,3 +298,87 @@ error[E0277]: the trait bound `for<'a> !: sqlx::Decode<'a, sqlx::Postgres>` is n
               `&'r [u8]` implements `sqlx::Decode<'r, sqlx::Postgres>`
               `&'r str` implements `sqlx::Decode<'r, sqlx::Postgres>`
 
+--- s5-api deepseek turn 5
+[]
+iqueness stdout ----
+
+thread 'customer_crud_validation_and_tax_number_uniqueness' (6414) panicked at crates/api/tests/customers.rs:96:5:
+assertion `left == right` failed: {"code":"internal","request_id":"01a2c910163f738b92d18b9fd2945e4c","status":500,"title":"Internal error","type":"/errors/internal"}
+  left: 500
+ right: 201
+
+---- price_resolution_walks_customer_then_type_then_general stdout ----
+
+thread 'price_resolution_walks_customer_then_type_then_general' (6417) panicked at crates/api/tests/customers.rs:344:5:
+assertion `left == right` failed: {"code":"internal","request_id":"01a2c910167a719993b7323f690f1236","status":500,"title":"Internal error","type":"/errors/internal"}
+  left: 500
+ right: 201
+
+---- visitors_and_currency_and_module_gate_and_idempotency stdout ----
+
+thread 'visitors_and_currency_and_module_gate_and_idempotency' (6424) panicked at crates/api/tests/customers.rs:587:5:
+assertion `left == right` failed: {"code":"internal","request_id":"01a2c910283677d0b8110525b6e09145","status":500,"title":"Internal error","type":"/errors/internal"}
+  left: 500
+ right: 201
+
+---- tier_selection_uses_the_largest_min_quantity_not_above_the_request stdout ----
+
+thread 'tier_selection_uses_the_largest_min_quantity_not_above_the_request' (6422) panicked at crates/api/tests/customers.rs:521:5:
+assertion `left == right` failed: {"code":"internal","request_id":"01a2c910283d75edbfeac90c486317f7","status":500,"title":"Internal error","type":"/errors/internal"}
+  left: 500
+ right: 201
+
+
+failures:
+    customer_crud_validation_and_tax_number_uniqueness
+    delivery_points_default_and_unique_code
+    expired_licence_flags_the_customer
+    price_resolution_walks_customer_then_type_then_general
+    tier_selection_uses_the_largest_min_quantity_not_above_the_request
+    visitors_and_currency_and_module_gate_and_idempotency
+
+test result: FAILED. 0 passed; 6 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.01s
+
+error: test failed, to rerun pass `-p api --test customers`
+
+--- s5-api kaptan turn 8
+[]
+<'a> sqlx::Decode<'a, sqlx::Postgres>` is not implemented for `!`
+    |
+    = help: the following other types implement trait `sqlx::Decode<'r, DB>`:
+              `&'r [u8]` implements `sqlx::Decode<'r, sqlx::Postgres>`
+              `&'r str` implements `sqlx::Decode<'r, sqlx::Postgres>`
+              `()` implements `sqlx::Decode<'r, sqlx::Postgres>`
+              `(T1, T2)` implements `sqlx::Decode<'r, sqlx::Postgres>`
+              `(T1, T2, T3)` implements `sqlx::Decode<'r, sqlx::Postgres>`
+              `(T1, T2, T3, T4)` implements `sqlx::Decode<'r, sqlx::Postgres>`
+              `(T1, T2, T3, T4, T5)` implements `sqlx::Decode<'r, sqlx::Postgres>`
+              `(T1, T2, T3, T4, T5, T6)` implements `sqlx::Decode<'r, sqlx::Postgres>`
+            and 64 others
+    = note: this error might have been caused by changes to Rust's type-inference algorithm (see issue #148922 <https://github.com/rust-lang/rust/issues/148922> for more information)
+    = help: you might have intended to use the type `()` here instead
+note: required by a bound in `customers::col`
+   --> crates/api/src/customers.rs:41:16
+    |
+ 38 | fn col<T>(row: &PgRow, name: &str) -> ApiResult<T>
+    |    --- required by a bound in this function
+...
+ 41 |     for<'a> T: sqlx::Decode<'a, Postgres> + sqlx::Type<Postgres>,
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^ required by this bound in `col`
+
+error[E0277]: the trait bound `!: sqlx::Type<sqlx::Postgres>` is not satisfied
+   --> crates/api/src/customers.rs:468:17
+    |
+468 |         "name": col(row, "name")?,
+    |                 ^^^^^^^^^^^^^^^^ the trait `sqlx::Type<sqlx::Postgres>` is not implemented for `!`
+    |
+    = help: the following other types implement trait `sqlx::Type<DB>`:
+              ()
+              (T1, T2)
+              (T1, T2, T3)
+              (T1, T2, T3, T4)
+              (T1, T2, T3, T4, T5)
+              (T1, T2, T3, T4, T5, T6)
+              (T1, T2, T3, T4, T5, T6, T7)
+              (T1, T2, T3, T4, T5, T6, T7, T8)
+
