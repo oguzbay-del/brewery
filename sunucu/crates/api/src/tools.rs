@@ -39,7 +39,8 @@ use crate::{
 
 /// Reads fields of a JSON object and collects field errors (one pass reports all of them).
 pub(crate) struct Reader<'a> {
-    value: &'a Value,
+    /// The JSON object, for a field that the helpers below do not cover.
+    pub(crate) value: &'a Value,
     path: String,
     issues: &'a RefCell<Vec<FieldIssue>>,
 }
