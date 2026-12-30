@@ -1,0 +1,188 @@
+/*
+ * GRISTORA marketing design tokens v2 (WP-03).
+ *
+ * Rules:
+ * - This is the ONLY CSS file that may hold literal colour values.
+ * - Old token names stay as aliases, so existing pages keep the same look.
+ * - New code must use the new names (ramps, type, layout, shape, motion).
+ * - Values marked "current rendered value" keep what the browser shows today.
+ *   WP-04 records the written design system and may retire them.
+ */
+:root {
+  color-scheme: light;
+
+  /* 1. Colour ramps (DS v2 section 2.1). Brand colours do not change. */
+  --forest-900: #0B2F26;
+  --forest-800: #123E33;
+  --forest-700: #1C4D40;
+  --forest-100: #E3EBE7;
+  --amber-600: #E08A45;
+  --amber-500: #F4A261;
+  --amber-text: #8B4A1F;
+  --amber-100: #FCE9DA;
+  /* Current rendered amber hover tones, kept until WP-04 reviews them. */
+  --amber-400: #EE9147;
+  --amber-300: #FFC184;
+  --stone-0: #F7F6F3;
+  --stone-1: #F0EFEB;
+  --stone-2: #E8E7E3;
+  --stone-3: #D9D7D1;
+  --white: #FFFFFF;
+  --slate-600: #475569;
+
+  /* 2. Supporting surfaces and tints used by current components. */
+  --soft-strong: #DEDCD6;
+  --quiet-panel: #F4F3F0;
+  --aside-panel: #F2F2F7;
+  --art-field: #E5E5EA;
+  --art-tint-home: #68705E;
+  --art-tint-brewery: #59625D;
+  --art-index: rgba(40, 45, 38, .58);
+  --label-bg: rgba(255, 254, 250, .8);
+  --photo-fallback: #E9E4DA;
+  --screen-frame-bg: #E7E8E1;
+  --stage-neutral-bg: #E9EEE8;
+  --stage-neutral-ink: #285442;
+  --status-tag-edge: #B9A27E;
+  --status-tag-ink: #75501D;
+  --caveat-ink: #55432B;
+  --note-ink: #686A62;
+  --stage-ink: #383B35;
+  --scope-ink: #1B1C1A;
+  --rule-warm: #B6AD9D;
+  --crumb-sep: #9A998F;
+  --progress-edge: #D9D9D2;
+  --underline-muted: #C8C8BD;
+
+  /* Legacy dark technical section. No built page uses it today.
+     TODO (WP-04): delete these tokens together with the rules. */
+  --technical-legacy-bg: #1C1C1E;
+  --technical-legacy-ink: #F5F3EE;
+  --technical-legacy-accent: #D6B37E;
+  --technical-legacy-accent-strong: #D69A42;
+  --technical-legacy-edge: #8D947E;
+  --technical-legacy-copy: #D0D2C9;
+  --technical-legacy-link: #F1D2A3;
+  --technical-legacy-rule: rgba(255, 255, 255, .22);
+
+  /* 3. Boundaries and washes. */
+  --line: rgba(11, 47, 38, .18);
+  --line-faint: rgba(11, 47, 38, .08);
+  --line-quiet: rgba(11, 47, 38, .12);
+  --line-strong: rgba(11, 47, 38, .28);
+  --header-edge: rgba(80, 76, 65, .13);
+  --control-edge: rgba(80, 76, 65, .25);
+  --edge-on-dark: rgba(247, 246, 243, .18);
+  --edge-on-dark-soft: rgba(247, 246, 243, .14);
+  --edge-on-dark-faint: rgba(247, 246, 243, .08);
+  --wash-on-dark: rgba(247, 246, 243, .1);
+  --wash-on-dark-soft: rgba(247, 246, 243, .06);
+  --wash-on-dark-faint: rgba(247, 246, 243, .05);
+  --wash-on-dark-strong: rgba(247, 246, 243, .35);
+  --wash-on-dark-label: rgba(247, 246, 243, .92);
+  --amber-wash: rgba(152, 86, 0, .055);
+  --amber-wash-on-dark: rgba(244, 162, 97, .16);
+  --amber-wash-on-dark-hover: rgba(244, 162, 97, .12);
+
+  /* 4. Semantic aliases. Old names keep working. */
+  --page: var(--stone-0);
+  --band: var(--stone-1);
+  --forest: var(--forest-900);
+  --ink: var(--forest-900);
+  --surface: var(--white);
+  --muted: var(--slate-600);
+  --soft: var(--stone-2);
+  --amber: var(--amber-text);
+  --amber-fill: var(--amber-500);
+  --amber-ink: var(--forest-900);
+  --amber-tint: var(--amber-100);
+  --border-strong: #777C73;
+  --focus-ring: #0066CC;
+  --focus-ring-on-dark: var(--amber-500);
+  --sx-band: var(--stone-1);
+  --sx-card: var(--white);
+  --sx-soft: var(--quiet-panel);
+  --sx-forest-2: var(--forest-800);
+  --sx-on-dark: var(--stone-0);
+  --sx-on-dark-muted: #C9D3CF;
+  --sx-amber-on-dark: var(--amber-500);
+  /* Text on an amber fill. Current rendered value is darker than forest-900. */
+  --on-amber-ink: #17231E;
+
+  /* 5. Type (DS v2 section 2.2). */
+  --font-display: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-body: "Inter Variable", "Inter", system-ui, sans-serif;
+  /* WP-04 switches this to "Newsreader", Georgia, serif (owner decision D-01). */
+  --font-serif: Georgia, "Times New Roman", serif;
+  --sans: var(--font-body);
+  --display: var(--font-display);
+  --serif: var(--font-serif);
+  --mono: var(--font-body);
+  --fs-display: clamp(2.75rem, 1.6rem + 4.6vw, 4.75rem);
+  --fs-h1: clamp(2.5rem, 1.7rem + 3.2vw, 4rem);
+  --fs-h2: clamp(1.875rem, 1.4rem + 1.9vw, 3rem);
+  --fs-h3: clamp(1.25rem, 1.1rem + .6vw, 1.5rem);
+  --fs-lead: clamp(1.0625rem, 1rem + .3vw, 1.25rem);
+  --lh-lead: 1.6;
+  --lh-body: 1.6;
+  --fs-body: 1rem;
+  --fs-small: .875rem;
+  /* Eyebrow and caption text. Never use a size below this value. */
+  --fs-eyebrow: .75rem;
+  --lh-display: 1.02;
+  --measure-body: 68ch;
+  --measure-lead: 56ch;
+
+  /* 6. Layout (DS v2 section 2.3). */
+  --container: 1240px;
+  --container-narrow: 880px;
+  --content: var(--container);
+  --gutter: clamp(20px, 4vw, 32px);
+  --section-y: clamp(4rem, 2.5rem + 6vw, 8rem);
+  --section-y-tight: clamp(3rem, 2rem + 4vw, 5rem);
+  --stack-xs: 8px;
+  --stack-s: 16px;
+  --stack-m: 24px;
+  --stack-l: 40px;
+  --stack-xl: 64px;
+  /* Existing pixel spacing scale, kept for current pages. */
+  --space-4: 4px;
+  --space-8: 8px;
+  --space-16: 16px;
+  --space-24: 24px;
+  --space-32: 32px;
+  --space-48: 48px;
+  --space-64: 64px;
+  --space-96: 96px;
+
+  /* 7. Shape and elevation (DS v2 section 2.4). */
+  --radius-sm: 10px;
+  --radius-card: 18px;
+  --radius-panel: 24px;
+  --radius-pill: 999px;
+  --radius-chip: var(--radius-pill);
+  --radius-control: var(--radius-pill);
+  --radius-icon: 12px;
+  --shadow-1: 0 1px 2px rgba(11, 47, 38, .06), 0 1px 1px rgba(11, 47, 38, .04);
+  --shadow-2: 0 12px 28px -12px rgba(11, 47, 38, .18);
+  --shadow-3: 0 32px 64px -24px rgba(11, 47, 38, .32);
+  /* Current rendered elevation values, kept to avoid a visual change. */
+  --card-shadow: 0 1px 2px rgba(11, 47, 38, .05), 0 8px 24px rgba(11, 47, 38, .05);
+  --card-hover-shadow: 0 2px 4px rgba(11, 47, 38, .06), 0 14px 32px rgba(11, 47, 38, .1);
+  --panel-shadow: 0 24px 60px rgba(11, 47, 38, .22);
+  --disc-shadow: 0 12px 32px -4px rgba(11, 47, 38, .04);
+  --amber-glow: 0 4px 14px rgba(244, 162, 97, .35);
+
+  /* 8. Photo overlays (DS v2 section 2.9). */
+  --overlay-forest: linear-gradient(90deg, rgba(11, 47, 38, .92) 0%, rgba(11, 47, 38, .55) 45%, rgba(11, 47, 38, 0) 75%);
+  --overlay-hero: linear-gradient(90deg, rgba(5, 25, 20, .97) 0%, rgba(7, 35, 28, .91) 34%, rgba(7, 35, 28, .55) 57%, rgba(7, 35, 28, .08) 100%);
+  --overlay-hero-narrow: linear-gradient(180deg, rgba(5, 25, 20, .5) 0%, rgba(5, 25, 20, .55) 12%, rgba(7, 35, 28, .9) 28%, rgba(7, 35, 28, .9) 82%, rgba(7, 35, 28, .5) 100%);
+
+  /* 9. Motion (DS v2 section 2.5). */
+  --ease-out: cubic-bezier(.2, .7, .2, 1);
+  --dur-1: 150ms;
+  --dur-2: 240ms;
+  --dur-3: 480ms;
+  --reveal-distance: 12px;
+  --reveal-stagger: 60ms;
+}

@@ -1,0 +1,113 @@
+/*
+ * Base layer (WP-03). Load after tokens.css.
+ *
+ * The rules sit in the `base` cascade layer. Page CSS that is not layered keeps
+ * its current priority, so this file adds shared defaults and new utility
+ * classes without changing the look of an existing page on its own.
+ */
+@layer base {
+  body {
+    margin: 0;
+    background: var(--page);
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-size: var(--fs-body);
+    line-height: var(--lh-body);
+  }
+
+  /* No serif font in headings, except inside <em>. */
+  h1, h2, h3 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+  h1 {
+    font-size: var(--fs-h1);
+    font-weight: 650;
+    line-height: 1.05;
+    letter-spacing: -.03em;
+  }
+  h2 {
+    font-size: var(--fs-h2);
+    font-weight: 650;
+    line-height: 1.1;
+    letter-spacing: -.025em;
+  }
+  h3 {
+    font-size: var(--fs-h3);
+    font-weight: 600;
+    line-height: 1.25;
+    letter-spacing: -.01em;
+  }
+  /* Only the font style changes here. Do not force a colour: on a dark
+     section --amber-text sits on --forest-900 and fails contrast. The <em>
+     inherits the heading colour instead, which stays readable on any surface. */
+  h1 em, h2 em, h3 em {
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-weight: 400;
+    letter-spacing: normal;
+  }
+
+  p { text-wrap: pretty; }
+
+  /* Shared text blocks. */
+  .lead {
+    max-width: var(--measure-lead);
+    color: var(--muted);
+    font-size: var(--fs-lead);
+    line-height: var(--lh-lead);
+  }
+  .measure-body { max-width: var(--measure-body); }
+  .text-small { font-size: var(--fs-small); line-height: 1.5; }
+  .text-eyebrow {
+    font-size: var(--fs-eyebrow);
+    font-weight: 650;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+  }
+
+  /* Containers: one width per page family. */
+  .container {
+    width: min(var(--container), calc(100% - 2 * var(--gutter)));
+    margin-inline: auto;
+  }
+  .container-narrow {
+    width: min(var(--container-narrow), calc(100% - 2 * var(--gutter)));
+    margin-inline: auto;
+  }
+
+  /* Section rhythm: use one class per section, no page-specific padding-block. */
+  .section { padding-block: var(--section-y); }
+  .section--tight { padding-block: var(--section-y-tight); }
+  .section--band { background: var(--stone-1); }
+  .section--dark { background: var(--forest-900); color: var(--stone-0); }
+  .section--dark h1, .section--dark h2, .section--dark h3 { color: var(--stone-0); }
+  .section--dark .lead { color: var(--sx-on-dark-muted); }
+
+  /* Vertical flow utilities. */
+  .stack-xs { display: flex; flex-direction: column; gap: var(--stack-xs); }
+  .stack-s { display: flex; flex-direction: column; gap: var(--stack-s); }
+  .stack-m { display: flex; flex-direction: column; gap: var(--stack-m); }
+  .stack-l { display: flex; flex-direction: column; gap: var(--stack-l); }
+  .stack-xl { display: flex; flex-direction: column; gap: var(--stack-xl); }
+
+  /* Scroll reveal (DS v2 section 2.5). The js-reveal class is added by script only,
+     so content stays visible when JavaScript is off. */
+  .js-reveal {
+    opacity: 0;
+    transform: translateY(var(--reveal-distance));
+    transition: opacity var(--dur-3) var(--ease-out), transform var(--dur-3) var(--ease-out);
+  }
+  .js-reveal.is-visible { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .js-reveal { opacity: 1; transform: none; transition: none; }
+}
+
+@media (forced-colors: active) {
+  .section--dark {
+    background: Canvas !important;
+    color: CanvasText !important;
+  }
+}

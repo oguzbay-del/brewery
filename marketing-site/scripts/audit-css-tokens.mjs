@@ -5,20 +5,24 @@ import { fileURLToPath } from 'node:url';
 
 function usage() {
   return [
-    'Usage: node scripts/audit-css-tokens.mjs [--dir <CSS directory>] [--json]',
-    'Report-only static audit. It does not prove browser cascade, contrast or accessibility.',
+    'Usage: node scripts/audit-css-tokens.mjs [--dir <CSS directory>] [--json] [--strict]',
+    'Static audit. With --strict it fails when a literal colour sits outside tokens.css.',
+    'It does not prove browser cascade, contrast or accessibility.',
   ].join('\n');
 }
 
 function parseArgs(argv) {
   let dir = 'src/styles';
   let json = false;
+  let strict = false;
   for (let index = 0; index < argv.length; index += 1) {
     if (argv[index] === '--dir') {
       dir = argv[index + 1] ?? '';
       index += 1;
     } else if (argv[index] === '--json') {
       json = true;
+    } else if (argv[index] === '--strict') {
+      strict = true;
     } else if (argv[index] === '--help' || argv[index] === '-h') {
       return { help: true };
     } else {
@@ -26,7 +30,7 @@ function parseArgs(argv) {
     }
   }
   if (!dir) throw new Error('Missing --dir value');
-  return { dir, json };
+  return { dir, json, strict };
 }
 
 function walkCss(root) {
@@ -135,6 +139,21 @@ export function renderSummary(report) {
   ].join('\n');
 }
 
+/** File names that may hold literal colour values. */
+const TOKEN_FILE_NAMES = new Set(['tokens.css']);
+
+/** Literal colours that sit outside the token file. */
+export function literalViolations(report, tokenFiles = TOKEN_FILE_NAMES) {
+  return report.literals.filter((item) => !tokenFiles.has(path.basename(item.file)));
+}
+
+export function renderStrictSummary(report) {
+  return [
+    renderSummary(report),
+    `literal colors outside the token file: ${literalViolations(report).length}`,
+  ].join('\n');
+}
+
 function main() {
   let options;
   try {
@@ -154,10 +173,18 @@ function main() {
     ? requested
     : path.resolve(marketingRoot, requested);
   const report = auditCssDirectory(root);
+  const violations = options.strict ? literalViolations(report) : [];
   if (options.json) {
-    console.log(JSON.stringify(report, null, 2));
+    console.log(JSON.stringify({ ...report, literalViolations: violations }, null, 2));
   } else {
-    console.log(renderSummary(report));
+    console.log(options.strict ? renderStrictSummary(report) : renderSummary(report));
+    for (const item of violations) {
+      console.log(`  ${item.file}:${item.line}  ${item.value}`);
+    }
+  }
+  if (options.strict && violations.length > 0) {
+    console.error(`Literal colours outside tokens.css: ${violations.length}`);
+    process.exitCode = 1;
   }
 }
 
