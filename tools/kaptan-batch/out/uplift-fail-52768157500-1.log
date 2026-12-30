@@ -1,639 +1,4 @@
-l: Twitter image has descriptive alt text in the page language
-FAIL: tr/technical-principles/methods/water-mash-ph/index.html: Open Graph image is the social card of the page language
-FAIL: tr/technical-principles/methods/yeast-carbonation/index.html: Open Graph image has descriptive alt text in the page language
-FAIL: tr/technical-principles/methods/yeast-carbonation/index.html: Twitter image has descriptive alt text in the page language
-FAIL: tr/technical-principles/methods/yeast-carbonation/index.html: Open Graph image is the social card of the page language
-
---- WP-25 candidate 0 turn 9
-[]
-ols/index.html (+2ms) 
-14:31:31   ├─ /tr/features/platform-security-data/index.html (+1ms) 
-14:31:31   ├─ /tr/features/analytics-reports/index.html (+1ms) 
-14:31:31   ├─ /tr/features/index.html (+2ms) 
-14:31:31   ├─ /tr/get-started/index.html (+2ms) 
-14:31:31   ├─ /tr/homebrewers/index.html (+4ms) 
-14:31:31   ├─ /tr/how-it-works/index.html (+4ms) 
-14:31:31   ├─ /tr/legal/index.html (+2ms) 
-14:31:31   ├─ /tr/modules/index.html (+5ms) 
-14:31:31   ├─ /tr/pricing/index.html (+3ms) 
-14:31:31   ├─ /tr/privacy/index.html (+2ms) 
-14:31:31   ├─ /tr/roadmap/index.html (+3ms) 
-14:31:31   ├─ /tr/styleguide/index.html (+4ms) 
-14:31:31   ├─ /tr/technical-principles/methods/gravity-alcohol-colour/index.html (+2ms) 
-14:31:31   ├─ /tr/technical-principles/methods/hops-bitterness/index.html (+1ms) 
-14:31:31   ├─ /tr/technical-principles/methods/water-mash-ph/index.html (+1ms) 
-14:31:31   ├─ /tr/technical-principles/methods/yeast-carbonation/index.html (+2ms) 
-14:31:31   ├─ /tr/technical-principles/methods/mash-volumes/index.html (+1ms) 
-14:31:31   ├─ /tr/technical-principles/index.html (+3ms) 
-14:31:31   ├─ /tr/terms/index.html (+3ms) 
-14:31:31   ├─ /tr/index.html (+4ms) 
-14:31:31   ├─ /index.html (+3ms) 
-14:31:31 ✓ Completed in 256ms.
-
-14:31:31 [build] ✓ Completed in 873ms.
-14:31:31 [build] 80 page(s) built in 927ms
-14:31:31 [build] Complete!
-Static site validation: 22676 checks passed, 1 failures.
-FAIL: tr/roadmap/index.html: Professional Breweries precedes Homebrewers in desktop navigation
-
---- WP-27 candidate 9 turn 0
-[]
--access/index.html: canonical URL is present
-FAIL: early-access/index.html: BreadcrumbList structured data exists
-FAIL: early-access/index.html: JSON-LD structured data exists
-FAIL: early-access/index.html: no duplicate HTML IDs
-FAIL: tr/early-access/index.html: Turkish page declares lang="tr"
-FAIL: tr/early-access/index.html: Open Graph image has descriptive alt text in the page language
-FAIL: tr/early-access/index.html: Twitter image has descriptive alt text in the page language
-FAIL: tr/early-access/index.html: Open Graph image is the social card of the page language
-FAIL: tr/early-access/index.html: Open Graph locale matches the page language
-FAIL: tr/early-access/index.html: Open Graph alternate locale names the other language
-FAIL: tr/early-access/index.html: language is declared
-FAIL: tr/early-access/index.html: canonical URL is present
-FAIL: tr/early-access/index.html: BreadcrumbList structured data exists
-FAIL: tr/early-access/index.html: JSON-LD structured data exists
-FAIL: tr/early-access/index.html: no duplicate HTML IDs
-FAIL: tr/early-access/index.html: language switch points to equivalent route in the other language
-FAIL: tr/early-access/index.html: Professional Breweries precedes Homebrewers in desktop navigation
-FAIL: tr/early-access/index.html: broken local reference /tr/tr/early-access/ -> tr/tr/early-access/index.html
-FAIL: early-access/index.html: hreflang en points to the page itself
-FAIL: tr/early-access/index.html: hreflang tr points to the page itself
-
---- WP-25 candidate 9 turn 0
-[]
-ols/index.html (+2ms) 
-14:33:40   ├─ /tr/features/platform-security-data/index.html (+1ms) 
-14:33:40   ├─ /tr/features/analytics-reports/index.html (+1ms) 
-14:33:40   ├─ /tr/features/index.html (+3ms) 
-14:33:40   ├─ /tr/get-started/index.html (+2ms) 
-14:33:40   ├─ /tr/homebrewers/index.html (+3ms) 
-14:33:40   ├─ /tr/how-it-works/index.html (+2ms) 
-14:33:40   ├─ /tr/legal/index.html (+2ms) 
-14:33:40   ├─ /tr/modules/index.html (+5ms) 
-14:33:40   ├─ /tr/pricing/index.html (+4ms) 
-14:33:40   ├─ /tr/privacy/index.html (+2ms) 
-14:33:40   ├─ /tr/roadmap/index.html (+2ms) 
-14:33:40   ├─ /tr/styleguide/index.html (+4ms) 
-14:33:40   ├─ /tr/technical-principles/methods/gravity-alcohol-colour/index.html (+2ms) 
-14:33:40   ├─ /tr/technical-principles/methods/hops-bitterness/index.html (+1ms) 
-14:33:40   ├─ /tr/technical-principles/methods/water-mash-ph/index.html (+1ms) 
-14:33:40   ├─ /tr/technical-principles/methods/yeast-carbonation/index.html (+1ms) 
-14:33:40   ├─ /tr/technical-principles/methods/mash-volumes/index.html (+1ms) 
-14:33:40   ├─ /tr/technical-principles/index.html (+3ms) 
-14:33:40   ├─ /tr/terms/index.html (+2ms) 
-14:33:40   ├─ /tr/index.html (+3ms) 
-14:33:40   ├─ /index.html (+2ms) 
-14:33:40 ✓ Completed in 244ms.
-
-14:33:40 [build] ✓ Completed in 882ms.
-14:33:40 [build] 80 page(s) built in 943ms
-14:33:40 [build] Complete!
-Static site validation: 22678 checks passed, 1 failures.
-FAIL: tr/roadmap/index.html: Professional Breweries precedes Homebrewers in desktop navigation
-
---- WP-27 candidate 9 turn 1
-[]
-─ /tr/technical-principles/methods/mash-volumes/index.html (+1ms) 
-14:33:49   ├─ /tr/technical-principles/index.html (+3ms) 
-14:33:49   ├─ /tr/terms/index.html (+2ms) 
-14:33:49   ├─ /tr/index.html (+4ms) 
-14:33:49   ├─ /index.html (+3ms) 
-14:33:49 ✓ Completed in 266ms.
-
-14:33:49 [build] ✓ Completed in 871ms.
-14:33:49 [build] 80 page(s) built in 931ms
-14:33:49 [build] Complete!
-Static site validation: 22673 checks passed, 13 failures.
-FAIL: early-access/index.html: indexing policy matches production vs preview host
-FAIL: early-access/index.html: Open Graph image has descriptive alt text in the page language
-FAIL: early-access/index.html: Twitter image has descriptive alt text in the page language
-FAIL: early-access/index.html: no duplicate HTML IDs
-FAIL: tr/early-access/index.html: indexing policy matches production vs preview host
-FAIL: tr/early-access/index.html: Open Graph image has descriptive alt text in the page language
-FAIL: tr/early-access/index.html: Twitter image has descriptive alt text in the page language
-FAIL: tr/early-access/index.html: Open Graph image is the social card of the page language
-FAIL: tr/early-access/index.html: Open Graph image target exists
-FAIL: tr/early-access/index.html: Twitter image target exists
-FAIL: tr/early-access/index.html: no duplicate HTML IDs
-FAIL: tr/early-access/index.html: inter Turkish subset is preloaded only on Turkish pages
-FAIL: tr/early-access/index.html: plus-jakarta-sans Turkish subset is preloaded only on Turkish pages
-
---- WP-20 candidate 0 turn 2
-[]
-14:34:38 [types] Generated 49ms
-14:34:38 [check] Getting diagnostics for Astro files in /site...
-[96msrc/pages/how-it-works/breweries.astro[0m:[93m14[0m:[93m24[0m - [91merror[0m[90m ts(6133): [0m'homeTour' is declared but its value is never read.
-
-[7m14[0m import { businessTour, homeTour, tourText } from "../../data/productTour";
-[7m  [0m [91m                       ~~~~~~~~[0m
-
-[96msrc/pages/tr/how-it-works/breweries.astro[0m:[93m14[0m:[93m24[0m - [91merror[0m[90m ts(6133): [0m'homeTour' is declared but its value is never read.
-
-[7m14[0m import { businessTour, homeTour, tourText } from "../../../data/productTour";
-[7m  [0m [91m                       ~~~~~~~~[0m
-
-Result (149 files): 
-- 2 errors
-- 0 warnings
-- 0 hints
-
-
---- WP-25 candidate 9 turn 1
-[]
-tr/index.html (+3ms) 
-14:35:01   ├─ /index.html (+3ms) 
-14:35:01 ✓ Completed in 292ms.
-
-14:35:01 [build] ✓ Completed in 910ms.
-14:35:01 [build] 88 page(s) built in 966ms
-14:35:01 [build] Complete!
-Static site validation: 24986 checks passed, 13 failures.
-FAIL: sitemap inclusion follows production vs preview policy: /product/brewery-operations/
-FAIL: sitemap inclusion follows production vs preview policy: /product/brewing-and-fermentation/
-FAIL: sitemap inclusion follows production vs preview policy: /product/platform-and-data/
-FAIL: sitemap inclusion follows production vs preview policy: /product/recipes-and-process/
-FAIL: sitemap Turkish route follows production vs preview policy: /tr/product/brewery-operations/
-FAIL: sitemap inclusion follows production vs preview policy: /tr/product/brewery-operations/
-FAIL: sitemap Turkish route follows production vs preview policy: /tr/product/brewing-and-fermentation/
-FAIL: sitemap inclusion follows production vs preview policy: /tr/product/brewing-and-fermentation/
-FAIL: sitemap Turkish route follows production vs preview policy: /tr/product/platform-and-data/
-FAIL: sitemap inclusion follows production vs preview policy: /tr/product/platform-and-data/
-FAIL: sitemap Turkish route follows production vs preview policy: /tr/product/recipes-and-process/
-FAIL: sitemap inclusion follows production vs preview policy: /tr/product/recipes-and-process/
-FAIL: tr/roadmap/index.html: Professional Breweries precedes Homebrewers in desktop navigation
-
---- WP-27 candidate 9 turn 2
-[]
-"production robots.txt references sitemap with a valid directive");
-590: const robotsSitemapUrl = new URL(sitemapDirective);
-591: assert(robotsSitemapUrl.origin === siteOrigin && robotsSitemapUrl.pathname === basePath + "/sitemap.xml", "robots.txt sitemap directive matches the generated sitemap URL");
-592: } catch { failures.push("robots.txt contains an invalid sitemap URL"); }
-594: assert(/^Allow:\s*\//im.test(robots), "production robots.txt explicitly allows crawling");
-596: assert(/^Disallow:\s*\/$/im.test(robots), "preview robots.txt blocks all crawling");
-PROBE-END
-  Stack trace:
-    at file:///site/dist/.prerender/chunks/early-access_B4f0TOLo.mjs:38:8
-    at early-access (file:///site/dist/.prerender/chunks/compiler_B3ltJ76B.mjs:10:10)
-    at callComponentAsTemplateResultOrResponse (file:///site/dist/.prerender/chunks/server_BtKyJryu.mjs:2574:30)
-    at renderToString (file:///site/dist/.prerender/chunks/server_BtKyJryu.mjs:2564:31)
-    at renderPage (file:///site/dist/.prerender/chunks/server_BtKyJryu.mjs:3118:16)
-    at handlePages (file:///site/dist/.prerender/prerender-entry.BB3GVAFn.mjs:1761:22)
-    at async file:///site/dist/.prerender/chunks/_virtual_astro_middleware_ZIuoLpC4.mjs:319:19
-    at async callMiddleware (file:///site/dist/.prerender/prerender-entry.BB3GVAFn.mjs:2647:9)
-    at async handleMiddleware (file:///site/dist/.prerender/prerender-entry.BB3GVAFn.mjs:2728:14)
-    at async render (file:///site/dist/.prerender/prerender-entry.BB3GVAFn.mjs:4277:15)
-
---- WP-27 candidate 9 turn 3
-[]
-tern("property", "og:url").exec(head);
-    if (ogUrl) {
-      const end = ogUrl.index + ogUrl[0].length;
-      head = head.slice(0, end) + additions.join("") + head.slice(end);
-PROBE-END
-  Hint:
-    Browser APIs are not available on the server.
-    
-    If the code is in a framework component, try to access these objects after rendering using lifecycle methods or use a `client:only` directive to make the component exclusively run on the client.
-    
-    See https://docs.astro.build/en/guides/troubleshooting/#document-or-window-is-not-defined for more information.
-    		
-  Stack trace:
-    at file:///site/dist/.prerender/chunks/early-access_Bjydkhkm.mjs:29:8
-    at early-access (file:///site/dist/.prerender/chunks/compiler_B3ltJ76B.mjs:10:10)
-    at callComponentAsTemplateResultOrResponse (file:///site/dist/.prerender/chunks/server_BtKyJryu.mjs:2574:30)
-    at renderToString (file:///site/dist/.prerender/chunks/server_BtKyJryu.mjs:2564:31)
-    at renderPage (file:///site/dist/.prerender/chunks/server_BtKyJryu.mjs:3118:16)
-    at handlePages (file:///site/dist/.prerender/prerender-entry.CCUaksiW.mjs:1761:22)
-    at async file:///site/dist/.prerender/chunks/_virtual_astro_middleware_ZIuoLpC4.mjs:319:19
-    at async callMiddleware (file:///site/dist/.prerender/prerender-entry.CCUaksiW.mjs:2647:9)
-    at async handleMiddleware (file:///site/dist/.prerender/prerender-entry.CCUaksiW.mjs:2728:14)
-    at async render (file:///site/dist/.prerender/prerender-entry.CCUaksiW.mjs:4277:15)
-
---- WP-27 candidate 9 turn 4
-[]
-<InfoCard
-          icon="info"
-          title="Frequently asked questions"
-          text="Product stage, product scope, technical questions and the AI agent."
-          href={`${base}faq/`}
-          linkLabel="Read the FAQ"
-        />
-        <InfoCard
-          icon="shield-check"
-          title="Legal notice and privacy"
-          text="Who publishes this site, the product stage, hosting and your data on this site."
-          href={`${base}legal/`}
-          linkLabel="Read the legal notice"
-        />
-      </div>
-    </div>
-  </section>
-</BaseLayout>
-
-PROBE-END
-  Stack trace:
-    at file:///site/dist/.prerender/chunks/early-access_CdrBFocB.mjs:11:8
-    at early-access (file:///site/dist/.prerender/chunks/compiler_B3ltJ76B.mjs:10:10)
-    at callComponentAsTemplateResultOrResponse (file:///site/dist/.prerender/chunks/server_BtKyJryu.mjs:2574:30)
-    at renderToString (file:///site/dist/.prerender/chunks/server_BtKyJryu.mjs:2564:31)
-    at renderPage (file:///site/dist/.prerender/chunks/server_BtKyJryu.mjs:3118:16)
-    at handlePages (file:///site/dist/.prerender/prerender-entry.DF3BEy79.mjs:1761:22)
-    at async file:///site/dist/.prerender/chunks/_virtual_astro_middleware_ZIuoLpC4.mjs:319:19
-    at async callMiddleware (file:///site/dist/.prerender/prerender-entry.DF3BEy79.mjs:2647:9)
-    at async handleMiddleware (file:///site/dist/.prerender/prerender-entry.DF3BEy79.mjs:2728:14)
-    at async render (file:///site/dist/.prerender/prerender-entry.DF3BEy79.mjs:4277:15)
-
---- WP-27 candidate 9 turn 5
-[]
-turedData.map((item: unknown) => <script type="application/ld+json" set:html={JSON.stringify(item)} />)}
-    <slot name="head" />
-  </head>
-  <body>
-    <a class="skip-link" href="#main-content">{skipLinkText}</a>
-    {headerPlacement === "top" && <SiteHeader home={headerHome} current={headerCurrent} lang={language} />}
-    <main id="main-content" class={mainClass}>
-      <slot />
-    </main>
-    <SiteFooter lang={language} backText={footerBackText} backHref={footerBackHref} />
-    <script is:inline src={`${base}scripts/reveal.js`}></script>
-  </body>
-</html>
-
-PROBE-END
-  Stack trace:
-    at file:///site/dist/.prerender/chunks/early-access_BdTg_a0h.mjs:12:8
-    at early-access (file:///site/dist/.prerender/chunks/compiler_B3ltJ76B.mjs:10:10)
-    at callComponentAsTemplateResultOrResponse (file:///site/dist/.prerender/chunks/server_BtKyJryu.mjs:2574:30)
-    at renderToString (file:///site/dist/.prerender/chunks/server_BtKyJryu.mjs:2564:31)
-    at renderPage (file:///site/dist/.prerender/chunks/server_BtKyJryu.mjs:3118:16)
-    at handlePages (file:///site/dist/.prerender/prerender-entry.uWBXuLpG.mjs:1761:22)
-    at async file:///site/dist/.prerender/chunks/_virtual_astro_middleware_ZIuoLpC4.mjs:319:19
-    at async callMiddleware (file:///site/dist/.prerender/prerender-entry.uWBXuLpG.mjs:2647:9)
-    at async handleMiddleware (file:///site/dist/.prerender/prerender-entry.uWBXuLpG.mjs:2728:14)
-    at async render (file:///site/dist/.prerender/prerender-entry.uWBXuLpG.mjs:4277:15)
-
---- WP-27 candidate 9 turn 6
-[]
-ayout.css";
-import "../styles/site-info.css";
-import "../styles/components.css";
-import "../styles/support-pages.css";
-
-const base = import.meta.env.BASE_URL;
-const homeUrl = new URL(base, import.meta.env.SITE).href;
-const canonicalUrl = new URL(`${base}contact/`, import.meta.env.SITE).href;
-const title = "Contact | GRISTORA";
-const description =
-  "Contact details for GRISTORA, the brewing software in development for professional breweries and homebrewers.";
-
-const structuredData = {
-  "@context": "https://schema.org",
-  "@type": "ContactPage",
-  name: title,
-PROBE-END
-  Stack trace:
-    at file:///site/dist/.prerender/chunks/early-access_CAwapUTm.mjs:12:8
-    at early-access (file:///site/dist/.prerender/chunks/compiler_B3ltJ76B.mjs:10:10)
-    at callComponentAsTemplateResultOrResponse (file:///site/dist/.prerender/chunks/server_BtKyJryu.mjs:2574:30)
-    at renderToString (file:///site/dist/.prerender/chunks/server_BtKyJryu.mjs:2564:31)
-    at renderPage (file:///site/dist/.prerender/chunks/server_BtKyJryu.mjs:3118:16)
-    at handlePages (file:///site/dist/.prerender/prerender-entry.D1acqoMK.mjs:1761:22)
-    at async file:///site/dist/.prerender/chunks/_virtual_astro_middleware_ZIuoLpC4.mjs:319:19
-    at async callMiddleware (file:///site/dist/.prerender/prerender-entry.D1acqoMK.mjs:2647:9)
-    at async handleMiddleware (file:///site/dist/.prerender/prerender-entry.D1acqoMK.mjs:2728:14)
-    at async render (file:///site/dist/.prerender/prerender-entry.D1acqoMK.mjs:4277:15)
-
---- WP-20 candidate 0 turn 3
-[]
-: language switch points to equivalent route in the other language
-FAIL: tr/how-it-works/homebrewers/index.html: Professional Breweries precedes Homebrewers in desktop navigation
-FAIL: tr/how-it-works/homebrewers/index.html: broken local reference /tr/tr/how-it-works/homebrewers/ -> tr/tr/how-it-works/homebrewers/index.html
-FAIL: tr/how-it-works/index.html: Turkish page declares lang="tr"
-FAIL: tr/how-it-works/index.html: Open Graph locale matches the page language
-FAIL: tr/how-it-works/index.html: Open Graph alternate locale names the other language
-FAIL: tr/how-it-works/index.html: language is declared
-FAIL: tr/how-it-works/index.html: first breadcrumb points to the site home
-FAIL: tr/how-it-works/index.html: language switch points to equivalent route in the other language
-FAIL: tr/how-it-works/index.html: Professional Breweries precedes Homebrewers in desktop navigation
-FAIL: tr/how-it-works/index.html: broken local reference /tr/tr/how-it-works/ -> tr/tr/how-it-works/index.html
-FAIL: how-it-works/breweries/index.html: hreflang en points to the page itself
-FAIL: how-it-works/homebrewers/index.html: hreflang en points to the page itself
-FAIL: tr/how-it-works/breweries/index.html: hreflang tr points to the page itself
-FAIL: tr/how-it-works/homebrewers/index.html: hreflang tr points to the page itself
-FAIL: tr/how-it-works/index.html: hreflang tr points to the page itself
-FAIL: hreflang on https://gristora.com/how-it-works/ links back to https://gristora.com/tr/how-it-works/
-
---- WP-27 candidate 9 turn 7
-[]
-: unknown) => <script type="application/ld+json" set:html={JSON.stringify(item)} />)}
-    <slot name="head" />
-  </head>
-  <body>
-    <a class="skip-link" href="#main-content">{skipLinkText}</a>
-    {headerPlacement === "top" && <SiteHeader home={headerHome} current={headerCurrent} lang={language} />}
-    <main id="main-content" class={mainClass}>
-      <slot />
-    </main>
-    <SiteFooter lang={language} backText={footerBackText} backHref={footerBackHref} />
-    <script is:inline src={`${base}scripts/reveal.js`}></script>
-  </body>
-</html>
-
-== LAYOUT 121+ ==
-
-PROBE-END
-  Stack trace:
-    at file:///site/dist/.prerender/chunks/early-access_Kej7MjNJ.mjs:13:8
-    at early-access (file:///site/dist/.prerender/chunks/compiler_B3ltJ76B.mjs:10:10)
-    at callComponentAsTemplateResultOrResponse (file:///site/dist/.prerender/chunks/server_BtKyJryu.mjs:2574:30)
-    at renderToString (file:///site/dist/.prerender/chunks/server_BtKyJryu.mjs:2564:31)
-    at renderPage (file:///site/dist/.prerender/chunks/server_BtKyJryu.mjs:3118:16)
-    at handlePages (file:///site/dist/.prerender/prerender-entry.op1vYTna.mjs:1761:22)
-    at async file:///site/dist/.prerender/chunks/_virtual_astro_middleware_ZIuoLpC4.mjs:319:19
-    at async callMiddleware (file:///site/dist/.prerender/prerender-entry.op1vYTna.mjs:2647:9)
-    at async handleMiddleware (file:///site/dist/.prerender/prerender-entry.op1vYTna.mjs:2728:14)
-    at async render (file:///site/dist/.prerender/prerender-entry.op1vYTna.mjs:4277:15)
-
---- WP-27 candidate 9 turn 8
-[]
-stro.props;
-
-const base = import.meta.env.BASE_URL;
-const allowIndexing = new URL(import.meta.env.SITE).hostname === "gristora.com";
-const socialImageUrl = new URL(`${base}${socialCardFiles[language as SiteLanguage]}`, import.meta.env.SITE).href;
----
-<!doctype html>
-<html lang={language}>
-  <head>
-    <meta charset="UTF-8" />
-    <FontPreload />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content={themeColor} />
-    <meta name="robots" content={allowIndexing ? "index, follow" : "noindex, nofollow"} />
-PROBE-END
-  Stack trace:
-    at file:///site/dist/.prerender/chunks/early-access_CYhG5Xr0.mjs:11:8
-    at early-access (file:///site/dist/.prerender/chunks/compiler_B3ltJ76B.mjs:10:10)
-    at callComponentAsTemplateResultOrResponse (file:///site/dist/.prerender/chunks/server_BtKyJryu.mjs:2574:30)
-    at renderToString (file:///site/dist/.prerender/chunks/server_BtKyJryu.mjs:2564:31)
-    at renderPage (file:///site/dist/.prerender/chunks/server_BtKyJryu.mjs:3118:16)
-    at handlePages (file:///site/dist/.prerender/prerender-entry.D135VZzk.mjs:1761:22)
-    at async file:///site/dist/.prerender/chunks/_virtual_astro_middleware_ZIuoLpC4.mjs:319:19
-    at async callMiddleware (file:///site/dist/.prerender/prerender-entry.D135VZzk.mjs:2647:9)
-    at async handleMiddleware (file:///site/dist/.prerender/prerender-entry.D135VZzk.mjs:2728:14)
-    at async render (file:///site/dist/.prerender/prerender-entry.D135VZzk.mjs:4277:15)
-
---- WP-13 candidate 0 turn 3
-[]
-~~~~~~~~~~[0m
-
-[96msrc/pages/tr/features/[slug]/[capability].astro[0m:[93m16[0m:[93m29[0m - [91merror[0m[90m ts(7006): [0mParameter 'route' implicitly has an 'any' type.
-
-[7m16[0m   capabilityRoutes.flatMap((route) => {
-[7m  [0m [91m                            ~~~~~[0m
-[96msrc/pages/tr/features/[slug]/[capability].astro[0m:[93m5[0m:[93m20[0m - [91merror[0m[90m ts(2307): [0mCannot find module '../../../layouts/Layout.astro' or its corresponding type declarations.
-
-[7m5[0m import Layout from "../../../layouts/Layout.astro";
-[7m [0m [91m                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
-[96msrc/pages/tr/features/[slug]/[capability].astro[0m:[93m4[0m:[93m28[0m - [91merror[0m[90m ts(2307): [0mCannot find module '../../../components/CapabilityPage.astro' or its corresponding type declarations.
-
-[7m4[0m import CapabilityPage from "../../../components/CapabilityPage.astro";
-[7m [0m [91m                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
-[96msrc/pages/tr/features/[slug]/[capability].astro[0m:[93m3[0m:[93m67[0m - [91merror[0m[90m ts(2307): [0mCannot find module '../../../data/capabilities' or its corresponding type declarations.
-
-[7m3[0m import { capabilityMeta, capabilityModel, capabilityRoutes } from "../../../data/capabilities";
-[7m [0m [91m                                                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
-
-Result (148 files): 
-- 262 errors
-- 0 warnings
-- 0 hints
-
-
---- WP-25 candidate 9 turn 2
-[]
-├─ /tr/homebrewers/index.html (+3ms) 
-14:36:49   ├─ /tr/how-it-works/index.html (+2ms) 
-14:36:49   ├─ /tr/legal/index.html (+3ms) 
-14:36:49   ├─ /tr/modules/index.html (+5ms) 
-14:36:49   ├─ /tr/pricing/index.html (+3ms) 
-14:36:49   ├─ /tr/privacy/index.html (+2ms) 
-14:36:49   ├─ /tr/product/recipes-and-process/index.html (+2ms) 
-14:36:49   ├─ /tr/product/brewing-and-fermentation/index.html (+2ms) 
-14:36:49   ├─ /tr/product/brewery-operations/index.html (+4ms) 
-14:36:49   ├─ /tr/product/platform-and-data/index.html (+2ms) 
-14:36:49   ├─ /tr/roadmap/index.html (+2ms) 
-14:36:49   ├─ /tr/styleguide/index.html (+4ms) 
-14:36:49   ├─ /tr/technical-principles/methods/gravity-alcohol-colour/index.html (+2ms) 
-14:36:49   ├─ /tr/technical-principles/methods/hops-bitterness/index.html (+1ms) 
-14:36:49   ├─ /tr/technical-principles/methods/water-mash-ph/index.html (+2ms) 
-14:36:49   ├─ /tr/technical-principles/methods/yeast-carbonation/index.html (+1ms) 
-14:36:49   ├─ /tr/technical-principles/methods/mash-volumes/index.html (+1ms) 
-14:36:49   ├─ /tr/technical-principles/index.html (+3ms) 
-14:36:49   ├─ /tr/terms/index.html (+2ms) 
-14:36:49   ├─ /tr/index.html (+3ms) 
-14:36:49   ├─ /index.html (+2ms) 
-14:36:49 ✓ Completed in 271ms.
-
-14:36:49 [build] ✓ Completed in 882ms.
-14:36:49 [build] 88 page(s) built in 937ms
-14:36:49 [build] Complete!
-Static site validation: 25038 checks passed, 1 failures.
-FAIL: tr/roadmap/index.html: Professional Breweries precedes Homebrewers in desktop navigation
-
---- WP-20 candidate 0 turn 4
-[]
-dex.html: language is declared
-FAIL: tr/how-it-works/homebrewers/index.html: language switch points to equivalent route in the other language
-FAIL: tr/how-it-works/homebrewers/index.html: Professional Breweries precedes Homebrewers in desktop navigation
-FAIL: tr/how-it-works/homebrewers/index.html: broken local reference /tr/tr/how-it-works/homebrewers/ -> tr/tr/how-it-works/homebrewers/index.html
-FAIL: tr/how-it-works/index.html: Turkish page declares lang="tr"
-FAIL: tr/how-it-works/index.html: Open Graph locale matches the page language
-FAIL: tr/how-it-works/index.html: Open Graph alternate locale names the other language
-FAIL: tr/how-it-works/index.html: language is declared
-FAIL: tr/how-it-works/index.html: language switch points to equivalent route in the other language
-FAIL: tr/how-it-works/index.html: Professional Breweries precedes Homebrewers in desktop navigation
-FAIL: tr/how-it-works/index.html: broken local reference /tr/tr/how-it-works/ -> tr/tr/how-it-works/index.html
-FAIL: how-it-works/breweries/index.html: hreflang en points to the page itself
-FAIL: how-it-works/homebrewers/index.html: hreflang en points to the page itself
-FAIL: tr/how-it-works/breweries/index.html: hreflang tr points to the page itself
-FAIL: tr/how-it-works/homebrewers/index.html: hreflang tr points to the page itself
-FAIL: tr/how-it-works/index.html: hreflang tr points to the page itself
-FAIL: hreflang on https://gristora.com/how-it-works/ links back to https://gristora.com/tr/how-it-works/
-
---- WP-27 candidate 9 turn 9
-[]
- description: string;
-  /** Canonical URL of this page. The middleware adds hreflang links after it. */
-  canonicalUrl: string;
-  language?: SiteLanguage;
-  ogTitle?: string;
-  ogDescription?: string;
-  ogType?: string;
-  /** JSON-LD objects for this page. Each one becomes one script tag. */
-  structuredData?: readonly unknown[];
-  /** Extra class for <main id="main-content">. */
-  mainClass?: string;
-  skipLinkText?: string;
-  /** "custom" means the page renders SiteHeader inside its own layout. */
-  headerPlacement?: "top" | "custom";
-  headerHome?: boolean;
-PROBE-END
-  Stack trace:
-    at file:///site/dist/.prerender/chunks/early-access_D_G8dY6L.mjs:28:8
-    at early-access (file:///site/dist/.prerender/chunks/compiler_B3ltJ76B.mjs:10:10)
-    at callComponentAsTemplateResultOrResponse (file:///site/dist/.prerender/chunks/server_BtKyJryu.mjs:2574:30)
-    at renderToString (file:///site/dist/.prerender/chunks/server_BtKyJryu.mjs:2564:31)
-    at renderPage (file:///site/dist/.prerender/chunks/server_BtKyJryu.mjs:3118:16)
-    at handlePages (file:///site/dist/.prerender/prerender-entry.C3Et2Jmn.mjs:1761:22)
-    at async file:///site/dist/.prerender/chunks/_virtual_astro_middleware_ZIuoLpC4.mjs:319:19
-    at async callMiddleware (file:///site/dist/.prerender/prerender-entry.C3Et2Jmn.mjs:2647:9)
-    at async handleMiddleware (file:///site/dist/.prerender/prerender-entry.C3Et2Jmn.mjs:2728:14)
-    at async render (file:///site/dist/.prerender/prerender-entry.C3Et2Jmn.mjs:4277:15)
-
---- WP-25 candidate 9 turn 3
-[]
-├─ /tr/homebrewers/index.html (+3ms) 
-14:37:48   ├─ /tr/how-it-works/index.html (+2ms) 
-14:37:48   ├─ /tr/legal/index.html (+2ms) 
-14:37:48   ├─ /tr/modules/index.html (+5ms) 
-14:37:48   ├─ /tr/pricing/index.html (+3ms) 
-14:37:48   ├─ /tr/privacy/index.html (+2ms) 
-14:37:48   ├─ /tr/product/recipes-and-process/index.html (+2ms) 
-14:37:48   ├─ /tr/product/brewing-and-fermentation/index.html (+2ms) 
-14:37:48   ├─ /tr/product/brewery-operations/index.html (+4ms) 
-14:37:48   ├─ /tr/product/platform-and-data/index.html (+2ms) 
-14:37:48   ├─ /tr/roadmap/index.html (+2ms) 
-14:37:48   ├─ /tr/styleguide/index.html (+4ms) 
-14:37:48   ├─ /tr/technical-principles/methods/gravity-alcohol-colour/index.html (+2ms) 
-14:37:48   ├─ /tr/technical-principles/methods/hops-bitterness/index.html (+1ms) 
-14:37:48   ├─ /tr/technical-principles/methods/water-mash-ph/index.html (+1ms) 
-14:37:48   ├─ /tr/technical-principles/methods/yeast-carbonation/index.html (+1ms) 
-14:37:48   ├─ /tr/technical-principles/methods/mash-volumes/index.html (+1ms) 
-14:37:48   ├─ /tr/technical-principles/index.html (+3ms) 
-14:37:48   ├─ /tr/terms/index.html (+2ms) 
-14:37:48   ├─ /tr/index.html (+3ms) 
-14:37:48   ├─ /index.html (+2ms) 
-14:37:48 ✓ Completed in 267ms.
-
-14:37:48 [build] ✓ Completed in 866ms.
-14:37:48 [build] 88 page(s) built in 920ms
-14:37:48 [build] Complete!
-Static site validation: 25046 checks passed, 1 failures.
-FAIL: tr/roadmap/index.html: Professional Breweries precedes Homebrewers in desktop navigation
-
---- WP-13 candidate 0 turn 4
-[]
-:35   ├─ /tr/modules/index.html (+5ms) 
-14:38:35   ├─ /tr/pricing/index.html (+3ms) 
-14:38:35   ├─ /tr/privacy/index.html (+2ms) 
-14:38:35   ├─ /tr/product/recipes-and-process/index.html (+2ms) 
-14:38:35   ├─ /tr/product/brewing-and-fermentation/index.html (+2ms) 
-14:38:35   ├─ /tr/product/brewery-operations/index.html (+2ms) 
-14:38:35   ├─ /tr/product/platform-and-data/index.html (+2ms) 
-14:38:35   ├─ /tr/styleguide/index.html (+4ms) 
-14:38:35   ├─ /tr/technical-principles/methods/gravity-alcohol-colour/index.html (+2ms) 
-14:38:35   ├─ /tr/technical-principles/methods/hops-bitterness/index.html (+1ms) 
-14:38:35   ├─ /tr/technical-principles/methods/water-mash-ph/index.html (+1ms) 
-14:38:35   ├─ /tr/technical-principles/methods/yeast-carbonation/index.html (+1ms) 
-14:38:35   ├─ /tr/technical-principles/methods/mash-volumes/index.html (+1ms) 
-14:38:35   ├─ /tr/technical-principles/index.html (+4ms) 
-14:38:35   ├─ /tr/terms/index.html (+2ms) 
-14:38:35   ├─ /tr/index.html (+3ms) 
-14:38:35   ├─ /index.html (+2ms) 
-14:38:35 ✓ Completed in 364ms.
-
-14:38:35 [build] ✓ Completed in 953ms.
-14:38:35 [build] 196 page(s) built in 1.01s
-14:38:35 [build] Complete!
-node:internal/url:818
-      href = bindingUrl.parse(input, base, true);
-                        ^
-
-TypeError: Invalid URL
-    at new URL (node:internal/url:818:25)
-    at file:///site/scripts/validate-site.mjs:541:12 {
-  code: 'ERR_INVALID_URL',
-  input: '/features/analytics-reports/batch-and-recipe-learning/'
-}
-
-Node.js v22.24.0
-
---- WP-15 candidate 1 turn 1
-[]
-+3ms) 
-14:38:44   ├─ /tr/terms/index.html (+2ms) 
-14:38:44   ├─ /tr/index.html (+3ms) 
-14:38:44   ├─ /index.html (+4ms) 
-14:38:44 ✓ Completed in 261ms.
-
-14:38:44 [build] ✓ Completed in 867ms.
-14:38:44 [build] 86 page(s) built in 922ms
-14:38:44 [build] Complete!
-Static site validation: 23523 checks passed, 16 failures.
-FAIL: features/index.html: canonical URL is present
-FAIL: features/index.html: BreadcrumbList structured data exists
-FAIL: features/index.html: JSON-LD structured data exists
-FAIL: product directory copy establishes Business-first hierarchy and separate Homebrewers path
-FAIL: tr/features/index.html: Turkish page declares lang="tr"
-FAIL: tr/features/index.html: Open Graph locale matches the page language
-FAIL: tr/features/index.html: Open Graph alternate locale names the other language
-FAIL: tr/features/index.html: language is declared
-FAIL: tr/features/index.html: canonical URL is present
-FAIL: tr/features/index.html: BreadcrumbList structured data exists
-FAIL: tr/features/index.html: JSON-LD structured data exists
-FAIL: tr/features/index.html: language switch points to equivalent route in the other language
-FAIL: tr/features/index.html: Professional Breweries precedes Homebrewers in desktop navigation
-FAIL: tr/features/index.html: broken local reference /tr/tr/features/ -> tr/tr/features/index.html
-FAIL: tr/features/index.html: hreflang tr points to the page itself
-FAIL: hreflang on https://gristora.com/features/ links back to https://gristora.com/tr/features/
-
---- WP-25 candidate 9 turn 4
-[]
-├─ /tr/homebrewers/index.html (+3ms) 
-14:38:53   ├─ /tr/how-it-works/index.html (+3ms) 
-14:38:53   ├─ /tr/legal/index.html (+2ms) 
-14:38:53   ├─ /tr/modules/index.html (+6ms) 
-14:38:53   ├─ /tr/pricing/index.html (+3ms) 
-14:38:53   ├─ /tr/privacy/index.html (+2ms) 
-14:38:53   ├─ /tr/product/recipes-and-process/index.html (+2ms) 
-14:38:53   ├─ /tr/product/brewing-and-fermentation/index.html (+2ms) 
-14:38:53   ├─ /tr/product/brewery-operations/index.html (+4ms) 
-14:38:53   ├─ /tr/product/platform-and-data/index.html (+2ms) 
-14:38:53   ├─ /tr/roadmap/index.html (+2ms) 
-14:38:53   ├─ /tr/styleguide/index.html (+4ms) 
-14:38:53   ├─ /tr/technical-principles/methods/gravity-alcohol-colour/index.html (+2ms) 
-14:38:53   ├─ /tr/technical-principles/methods/hops-bitterness/index.html (+1ms) 
-14:38:53   ├─ /tr/technical-principles/methods/water-mash-ph/index.html (+2ms) 
-14:38:53   ├─ /tr/technical-principles/methods/yeast-carbonation/index.html (+2ms) 
-14:38:53   ├─ /tr/technical-principles/methods/mash-volumes/index.html (+1ms) 
-14:38:53   ├─ /tr/technical-principles/index.html (+3ms) 
-14:38:53   ├─ /tr/terms/index.html (+2ms) 
-14:38:53   ├─ /tr/index.html (+3ms) 
-14:38:53   ├─ /index.html (+3ms) 
-14:38:53 ✓ Completed in 280ms.
-
-14:38:53 [build] ✓ Completed in 869ms.
-14:38:53 [build] 88 page(s) built in 924ms
-14:38:53 [build] Complete!
-Static site validation: 25046 checks passed, 1 failures.
-FAIL: tr/roadmap/index.html: Professional Breweries precedes Homebrewers in desktop navigation
-
---- WP-20 candidate 1 turn 5
-[]
-: language switch points to equivalent route in the other language
-FAIL: tr/how-it-works/homebrewers/index.html: Professional Breweries precedes Homebrewers in desktop navigation
-FAIL: tr/how-it-works/homebrewers/index.html: broken local reference /tr/tr/how-it-works/homebrewers/ -> tr/tr/how-it-works/homebrewers/index.html
-FAIL: tr/how-it-works/index.html: Turkish page declares lang="tr"
-FAIL: tr/how-it-works/index.html: Open Graph locale matches the page language
-FAIL: tr/how-it-works/index.html: Open Graph alternate locale names the other language
-FAIL: tr/how-it-works/index.html: language is declared
-FAIL: tr/how-it-works/index.html: first breadcrumb points to the site home
-FAIL: tr/how-it-works/index.html: language switch points to equivalent route in the other language
-FAIL: tr/how-it-works/index.html: Professional Breweries precedes Homebrewers in desktop navigation
-FAIL: tr/how-it-works/index.html: broken local reference /tr/tr/how-it-works/ -> tr/tr/how-it-works/index.html
-FAIL: how-it-works/breweries/index.html: hreflang en points to the page itself
-FAIL: how-it-works/homebrewers/index.html: hreflang en points to the page itself
+ hreflang en points to the page itself
 FAIL: tr/how-it-works/breweries/index.html: hreflang tr points to the page itself
 FAIL: tr/how-it-works/homebrewers/index.html: hreflang tr points to the page itself
 FAIL: tr/how-it-works/index.html: hreflang tr points to the page itself
@@ -3690,4 +3055,639 @@ FAIL: product directory copy establishes Business-first hierarchy and separate H
 15:30:14 [build] Complete!
 Static site validation: 25150 checks passed, 1 failures.
 FAIL: product directory copy establishes Business-first hierarchy and separate Homebrewers path
+
+--- polish homebrewers 2 candidate 1 turn 1
+[]
+  ├─ /tr/technical-principles/index.html (+3ms) 
+16:25:14   ├─ /tr/terms/index.html (+2ms) 
+16:25:14   ├─ /tr/index.html (+5ms) 
+16:25:14   ├─ /index.html (+4ms) 
+16:25:14 ✓ Completed in 290ms.
+
+16:25:14 [build] ✓ Completed in 975ms.
+16:25:14 [build] 92 page(s) built in 1.04s
+16:25:14 [build] Complete!
+Static site validation: 25051 checks passed, 15 failures.
+FAIL: homebrewers/index.html: canonical URL is present
+FAIL: homebrewers/index.html: BreadcrumbList structured data exists
+FAIL: homebrewers/index.html: JSON-LD structured data exists
+FAIL: tr/homebrewers/index.html: Turkish page declares lang="tr"
+FAIL: tr/homebrewers/index.html: Open Graph locale matches the page language
+FAIL: tr/homebrewers/index.html: Open Graph alternate locale names the other language
+FAIL: tr/homebrewers/index.html: language is declared
+FAIL: tr/homebrewers/index.html: canonical URL is present
+FAIL: tr/homebrewers/index.html: BreadcrumbList structured data exists
+FAIL: tr/homebrewers/index.html: JSON-LD structured data exists
+FAIL: tr/homebrewers/index.html: language switch points to equivalent route in the other language
+FAIL: tr/homebrewers/index.html: Professional Breweries precedes Homebrewers in desktop navigation
+FAIL: tr/homebrewers/index.html: broken local reference /tr/tr/homebrewers/ -> tr/tr/homebrewers/index.html
+FAIL: tr/homebrewers/index.html: hreflang tr points to the page itself
+FAIL: hreflang on https://gristora.com/homebrewers/ links back to https://gristora.com/tr/homebrewers/
+
+--- polish homebrewers 2 candidate 2 turn 2
+[]
+  ├─ /tr/technical-principles/index.html (+3ms) 
+16:27:35   ├─ /tr/terms/index.html (+2ms) 
+16:27:35   ├─ /tr/index.html (+4ms) 
+16:27:35   ├─ /index.html (+3ms) 
+16:27:35 ✓ Completed in 270ms.
+
+16:27:35 [build] ✓ Completed in 891ms.
+16:27:35 [build] 92 page(s) built in 946ms
+16:27:35 [build] Complete!
+Static site validation: 25081 checks passed, 15 failures.
+FAIL: homebrewers/index.html: canonical URL is present
+FAIL: homebrewers/index.html: BreadcrumbList structured data exists
+FAIL: homebrewers/index.html: JSON-LD structured data exists
+FAIL: tr/homebrewers/index.html: Turkish page declares lang="tr"
+FAIL: tr/homebrewers/index.html: Open Graph locale matches the page language
+FAIL: tr/homebrewers/index.html: Open Graph alternate locale names the other language
+FAIL: tr/homebrewers/index.html: language is declared
+FAIL: tr/homebrewers/index.html: canonical URL is present
+FAIL: tr/homebrewers/index.html: BreadcrumbList structured data exists
+FAIL: tr/homebrewers/index.html: JSON-LD structured data exists
+FAIL: tr/homebrewers/index.html: language switch points to equivalent route in the other language
+FAIL: tr/homebrewers/index.html: Professional Breweries precedes Homebrewers in desktop navigation
+FAIL: tr/homebrewers/index.html: broken local reference /tr/tr/homebrewers/ -> tr/tr/homebrewers/index.html
+FAIL: tr/homebrewers/index.html: hreflang tr points to the page itself
+FAIL: hreflang on https://gristora.com/homebrewers/ links back to https://gristora.com/tr/homebrewers/
+
+--- polish homebrewers 2 candidate 1 turn 2
+[]
+!
+Static site validation: 25053 checks passed, 21 failures.
+FAIL: homebrewers/index.html: exactly one canonical
+FAIL: homebrewers/index.html: exactly one Open Graph title
+FAIL: homebrewers/index.html: exactly one Open Graph description
+FAIL: homebrewers/index.html: exactly one Open Graph URL
+FAIL: homebrewers/index.html: exactly one Open Graph locale
+FAIL: homebrewers/index.html: canonical URL is present
+FAIL: tr/homebrewers/index.html: exactly one canonical
+FAIL: tr/homebrewers/index.html: Turkish page declares lang="tr"
+FAIL: tr/homebrewers/index.html: exactly one Open Graph title
+FAIL: tr/homebrewers/index.html: exactly one Open Graph description
+FAIL: tr/homebrewers/index.html: exactly one Open Graph URL
+FAIL: tr/homebrewers/index.html: exactly one Open Graph locale
+FAIL: tr/homebrewers/index.html: Open Graph locale matches the page language
+FAIL: tr/homebrewers/index.html: Open Graph alternate locale names the other language
+FAIL: tr/homebrewers/index.html: language is declared
+FAIL: tr/homebrewers/index.html: canonical URL is present
+FAIL: tr/homebrewers/index.html: language switch points to equivalent route in the other language
+FAIL: tr/homebrewers/index.html: Professional Breweries precedes Homebrewers in desktop navigation
+FAIL: tr/homebrewers/index.html: broken local reference /tr/tr/homebrewers/ -> tr/tr/homebrewers/index.html
+FAIL: homebrewers/index.html: hreflang en points to the page itself
+FAIL: tr/homebrewers/index.html: hreflang tr points to the page itself
+
+--- polish homebrewers 2 candidate 0 turn 2
+[]
+  ├─ /tr/technical-principles/index.html (+3ms) 
+16:29:29   ├─ /tr/terms/index.html (+2ms) 
+16:29:29   ├─ /tr/index.html (+4ms) 
+16:29:29   ├─ /index.html (+3ms) 
+16:29:29 ✓ Completed in 270ms.
+
+16:29:29 [build] ✓ Completed in 899ms.
+16:29:29 [build] 92 page(s) built in 956ms
+16:29:29 [build] Complete!
+Static site validation: 25089 checks passed, 15 failures.
+FAIL: homebrewers/index.html: canonical URL is present
+FAIL: homebrewers/index.html: BreadcrumbList structured data exists
+FAIL: homebrewers/index.html: JSON-LD structured data exists
+FAIL: tr/homebrewers/index.html: Turkish page declares lang="tr"
+FAIL: tr/homebrewers/index.html: Open Graph locale matches the page language
+FAIL: tr/homebrewers/index.html: Open Graph alternate locale names the other language
+FAIL: tr/homebrewers/index.html: language is declared
+FAIL: tr/homebrewers/index.html: canonical URL is present
+FAIL: tr/homebrewers/index.html: BreadcrumbList structured data exists
+FAIL: tr/homebrewers/index.html: JSON-LD structured data exists
+FAIL: tr/homebrewers/index.html: language switch points to equivalent route in the other language
+FAIL: tr/homebrewers/index.html: Professional Breweries precedes Homebrewers in desktop navigation
+FAIL: tr/homebrewers/index.html: broken local reference /tr/tr/homebrewers/ -> tr/tr/homebrewers/index.html
+FAIL: tr/homebrewers/index.html: hreflang tr points to the page itself
+FAIL: hreflang on https://gristora.com/homebrewers/ links back to https://gristora.com/tr/homebrewers/
+
+--- polish homebrewers 2 candidate 0 turn 4
+[]
+  ├─ /tr/technical-principles/index.html (+3ms) 
+16:30:20   ├─ /tr/terms/index.html (+2ms) 
+16:30:20   ├─ /tr/index.html (+4ms) 
+16:30:20   ├─ /index.html (+4ms) 
+16:30:20 ✓ Completed in 310ms.
+
+16:30:20 [build] ✓ Completed in 951ms.
+16:30:20 [build] 92 page(s) built in 1.01s
+16:30:20 [build] Complete!
+Static site validation: 25089 checks passed, 15 failures.
+FAIL: homebrewers/index.html: canonical URL is present
+FAIL: homebrewers/index.html: BreadcrumbList structured data exists
+FAIL: homebrewers/index.html: JSON-LD structured data exists
+FAIL: tr/homebrewers/index.html: Turkish page declares lang="tr"
+FAIL: tr/homebrewers/index.html: Open Graph locale matches the page language
+FAIL: tr/homebrewers/index.html: Open Graph alternate locale names the other language
+FAIL: tr/homebrewers/index.html: language is declared
+FAIL: tr/homebrewers/index.html: canonical URL is present
+FAIL: tr/homebrewers/index.html: BreadcrumbList structured data exists
+FAIL: tr/homebrewers/index.html: JSON-LD structured data exists
+FAIL: tr/homebrewers/index.html: language switch points to equivalent route in the other language
+FAIL: tr/homebrewers/index.html: Professional Breweries precedes Homebrewers in desktop navigation
+FAIL: tr/homebrewers/index.html: broken local reference /tr/tr/homebrewers/ -> tr/tr/homebrewers/index.html
+FAIL: tr/homebrewers/index.html: hreflang tr points to the page itself
+FAIL: hreflang on https://gristora.com/homebrewers/ links back to https://gristora.com/tr/homebrewers/
+
+--- polish homebrewers 2 candidate 0 turn 5
+[]
+les/methods/mash-volumes/index.html (+1ms) 
+16:31:06   ├─ /tr/technical-principles/index.html (+3ms) 
+16:31:06   ├─ /tr/terms/index.html (+2ms) 
+16:31:06   ├─ /tr/index.html (+4ms) 
+16:31:06   ├─ /index.html (+3ms) 
+16:31:06 ✓ Completed in 276ms.
+
+16:31:06 [build] ✓ Completed in 909ms.
+16:31:06 [build] 92 page(s) built in 964ms
+16:31:06 [build] Complete!
+Static site validation: 25093 checks passed, 15 failures.
+FAIL: homebrewers/index.html: exactly one canonical
+FAIL: homebrewers/index.html: canonical URL is present
+FAIL: homebrewers/index.html: BreadcrumbList structured data exists
+FAIL: tr/homebrewers/index.html: exactly one canonical
+FAIL: tr/homebrewers/index.html: Turkish page declares lang="tr"
+FAIL: tr/homebrewers/index.html: Open Graph locale matches the page language
+FAIL: tr/homebrewers/index.html: Open Graph alternate locale names the other language
+FAIL: tr/homebrewers/index.html: language is declared
+FAIL: tr/homebrewers/index.html: canonical URL is present
+FAIL: tr/homebrewers/index.html: BreadcrumbList structured data exists
+FAIL: tr/homebrewers/index.html: language switch points to equivalent route in the other language
+FAIL: tr/homebrewers/index.html: Professional Breweries precedes Homebrewers in desktop navigation
+FAIL: tr/homebrewers/index.html: broken local reference /tr/tr/homebrewers/ -> tr/tr/homebrewers/index.html
+FAIL: homebrewers/index.html: hreflang en points to the page itself
+FAIL: tr/homebrewers/index.html: hreflang tr points to the page itself
+
+--- polish homebrewers 2 candidate 2 turn 4
+[]
+echnical-principles/methods/mash-volumes/index.html (+1ms) 
+16:33:23   ├─ /tr/technical-principles/index.html (+3ms) 
+16:33:23   ├─ /tr/terms/index.html (+2ms) 
+16:33:23   ├─ /tr/index.html (+4ms) 
+16:33:23   ├─ /index.html (+3ms) 
+16:33:23 ✓ Completed in 270ms.
+
+16:33:23 [build] ✓ Completed in 887ms.
+16:33:23 [build] 92 page(s) built in 942ms
+16:33:23 [build] Complete!
+Static site validation: 25089 checks passed, 15 failures.
+FAIL: homebrewers/index.html: exactly one canonical
+FAIL: homebrewers/index.html: exactly one Open Graph locale
+FAIL: homebrewers/index.html: canonical URL is present
+FAIL: tr/homebrewers/index.html: exactly one canonical
+FAIL: tr/homebrewers/index.html: Turkish page declares lang="tr"
+FAIL: tr/homebrewers/index.html: exactly one Open Graph locale
+FAIL: tr/homebrewers/index.html: Open Graph locale matches the page language
+FAIL: tr/homebrewers/index.html: Open Graph alternate locale names the other language
+FAIL: tr/homebrewers/index.html: language is declared
+FAIL: tr/homebrewers/index.html: canonical URL is present
+FAIL: tr/homebrewers/index.html: language switch points to equivalent route in the other language
+FAIL: tr/homebrewers/index.html: Professional Breweries precedes Homebrewers in desktop navigation
+FAIL: tr/homebrewers/index.html: broken local reference /tr/tr/homebrewers/ -> tr/tr/homebrewers/index.html
+FAIL: homebrewers/index.html: hreflang en points to the page itself
+FAIL: tr/homebrewers/index.html: hreflang tr points to the page itself
+
+--- polish homebrewers 2 candidate 0 turn 8
+[]
+16:34:36 [types] Generated 48ms
+16:34:36 [check] Getting diagnostics for Astro files in /site...
+[96msrc/pages/homebrewers.astro[0m:[93m13[0m:[93m7[0m - [91merror[0m[90m ts(6133): [0m'HOME_TR' is declared but its value is never read.
+
+[7m13[0m const HOME_TR = '/tr/';
+[7m  [0m [91m      ~~~~~~~[0m
+[96msrc/pages/homebrewers.astro[0m:[93m10[0m:[93m7[0m - [91merror[0m[90m ts(6133): [0m'TR_PATH' is declared but its value is never read.
+
+[7m10[0m const TR_PATH = '/tr/homebrewers/';
+[7m  [0m [91m      ~~~~~~~[0m
+
+Result (174 files): 
+- 2 errors
+- 0 warnings
+- 0 hints
+
+
+--- polish homebrewers 2 candidate 0 turn 9
+[]
+yeast-carbonation/index.html (+2ms) 
+16:34:56   ├─ /tr/technical-principles/methods/mash-volumes/index.html (+1ms) 
+16:34:56   ├─ /tr/technical-principles/index.html (+3ms) 
+16:34:56   ├─ /tr/terms/index.html (+2ms) 
+16:34:56   ├─ /tr/index.html (+4ms) 
+16:34:56   ├─ /index.html (+3ms) 
+16:34:56 ✓ Completed in 276ms.
+
+16:34:56 [build] ✓ Completed in 844ms.
+16:34:56 [build] 92 page(s) built in 899ms
+16:34:56 [build] Complete!
+Static site validation: 25097 checks passed, 13 failures.
+FAIL: homebrewers/index.html: canonical URL is present
+FAIL: homebrewers/index.html: BreadcrumbList structured data exists
+FAIL: tr/homebrewers/index.html: Turkish page declares lang="tr"
+FAIL: tr/homebrewers/index.html: Open Graph locale matches the page language
+FAIL: tr/homebrewers/index.html: Open Graph alternate locale names the other language
+FAIL: tr/homebrewers/index.html: language is declared
+FAIL: tr/homebrewers/index.html: canonical URL is present
+FAIL: tr/homebrewers/index.html: BreadcrumbList structured data exists
+FAIL: tr/homebrewers/index.html: language switch points to equivalent route in the other language
+FAIL: tr/homebrewers/index.html: Professional Breweries precedes Homebrewers in desktop navigation
+FAIL: tr/homebrewers/index.html: broken local reference /tr/tr/homebrewers/ -> tr/tr/homebrewers/index.html
+FAIL: tr/homebrewers/index.html: hreflang tr points to the page itself
+FAIL: hreflang on https://gristora.com/homebrewers/ links back to https://gristora.com/tr/homebrewers/
+
+--- polish homebrewers 2 candidate 2 turn 6
+[]
+tml (+1ms) 
+16:38:01   ├─ /tr/technical-principles/methods/water-mash-ph/index.html (+3ms) 
+16:38:01   ├─ /tr/technical-principles/methods/yeast-carbonation/index.html (+2ms) 
+16:38:01   ├─ /tr/technical-principles/methods/mash-volumes/index.html (+1ms) 
+16:38:01   ├─ /tr/technical-principles/index.html (+3ms) 
+16:38:01   ├─ /tr/terms/index.html (+2ms) 
+16:38:01   ├─ /tr/index.html (+4ms) 
+16:38:01   ├─ /index.html (+4ms) 
+16:38:01 ✓ Completed in 271ms.
+
+16:38:01 [build] ✓ Completed in 880ms.
+16:38:01 [build] 92 page(s) built in 935ms
+16:38:01 [build] Complete!
+Static site validation: 25091 checks passed, 11 failures.
+FAIL: homebrewers/index.html: canonical URL is present
+FAIL: tr/homebrewers/index.html: Turkish page declares lang="tr"
+FAIL: tr/homebrewers/index.html: Open Graph locale matches the page language
+FAIL: tr/homebrewers/index.html: Open Graph alternate locale names the other language
+FAIL: tr/homebrewers/index.html: language is declared
+FAIL: tr/homebrewers/index.html: canonical URL is present
+FAIL: tr/homebrewers/index.html: language switch points to equivalent route in the other language
+FAIL: tr/homebrewers/index.html: Professional Breweries precedes Homebrewers in desktop navigation
+FAIL: tr/homebrewers/index.html: broken local reference /tr/tr/homebrewers/ -> tr/tr/homebrewers/index.html
+FAIL: tr/homebrewers/index.html: hreflang tr points to the page itself
+FAIL: hreflang on https://gristora.com/homebrewers/ links back to https://gristora.com/tr/homebrewers/
+
+--- polish homebrewers 2 candidate 1 turn 7
+[]
+tml (+3ms) 
+16:38:35   ├─ /tr/technical-principles/methods/water-mash-ph/index.html (+1ms) 
+16:38:35   ├─ /tr/technical-principles/methods/yeast-carbonation/index.html (+1ms) 
+16:38:35   ├─ /tr/technical-principles/methods/mash-volumes/index.html (+1ms) 
+16:38:35   ├─ /tr/technical-principles/index.html (+3ms) 
+16:38:35   ├─ /tr/terms/index.html (+2ms) 
+16:38:35   ├─ /tr/index.html (+4ms) 
+16:38:35   ├─ /index.html (+3ms) 
+16:38:35 ✓ Completed in 271ms.
+
+16:38:35 [build] ✓ Completed in 935ms.
+16:38:35 [build] 92 page(s) built in 995ms
+16:38:35 [build] Complete!
+Static site validation: 25065 checks passed, 11 failures.
+FAIL: homebrewers/index.html: canonical URL is present
+FAIL: tr/homebrewers/index.html: Turkish page declares lang="tr"
+FAIL: tr/homebrewers/index.html: Open Graph locale matches the page language
+FAIL: tr/homebrewers/index.html: Open Graph alternate locale names the other language
+FAIL: tr/homebrewers/index.html: language is declared
+FAIL: tr/homebrewers/index.html: canonical URL is present
+FAIL: tr/homebrewers/index.html: language switch points to equivalent route in the other language
+FAIL: tr/homebrewers/index.html: Professional Breweries precedes Homebrewers in desktop navigation
+FAIL: tr/homebrewers/index.html: broken local reference /tr/tr/homebrewers/ -> tr/tr/homebrewers/index.html
+FAIL: tr/homebrewers/index.html: hreflang tr points to the page itself
+FAIL: hreflang on https://gristora.com/homebrewers/ links back to https://gristora.com/tr/homebrewers/
+
+--- polish homebrewers 2 candidate 1 turn 8
+[]
+tml (+2ms) 
+16:49:47   ├─ /tr/technical-principles/methods/water-mash-ph/index.html (+1ms) 
+16:49:47   ├─ /tr/technical-principles/methods/yeast-carbonation/index.html (+1ms) 
+16:49:47   ├─ /tr/technical-principles/methods/mash-volumes/index.html (+1ms) 
+16:49:47   ├─ /tr/technical-principles/index.html (+3ms) 
+16:49:47   ├─ /tr/terms/index.html (+2ms) 
+16:49:47   ├─ /tr/index.html (+4ms) 
+16:49:47   ├─ /index.html (+3ms) 
+16:49:47 ✓ Completed in 264ms.
+
+16:49:47 [build] ✓ Completed in 890ms.
+16:49:47 [build] 92 page(s) built in 946ms
+16:49:47 [build] Complete!
+Static site validation: 25065 checks passed, 11 failures.
+FAIL: homebrewers/index.html: canonical URL is present
+FAIL: tr/homebrewers/index.html: Turkish page declares lang="tr"
+FAIL: tr/homebrewers/index.html: Open Graph locale matches the page language
+FAIL: tr/homebrewers/index.html: Open Graph alternate locale names the other language
+FAIL: tr/homebrewers/index.html: language is declared
+FAIL: tr/homebrewers/index.html: canonical URL is present
+FAIL: tr/homebrewers/index.html: language switch points to equivalent route in the other language
+FAIL: tr/homebrewers/index.html: Professional Breweries precedes Homebrewers in desktop navigation
+FAIL: tr/homebrewers/index.html: broken local reference /tr/tr/homebrewers/ -> tr/tr/homebrewers/index.html
+FAIL: tr/homebrewers/index.html: hreflang tr points to the page itself
+FAIL: hreflang on https://gristora.com/homebrewers/ links back to https://gristora.com/tr/homebrewers/
+
+--- polish homebrewers 2 candidate 1 turn 9
+[]
+tml (+3ms) 
+17:00:59   ├─ /tr/technical-principles/methods/water-mash-ph/index.html (+1ms) 
+17:00:59   ├─ /tr/technical-principles/methods/yeast-carbonation/index.html (+1ms) 
+17:00:59   ├─ /tr/technical-principles/methods/mash-volumes/index.html (+1ms) 
+17:00:59   ├─ /tr/technical-principles/index.html (+3ms) 
+17:00:59   ├─ /tr/terms/index.html (+2ms) 
+17:00:59   ├─ /tr/index.html (+4ms) 
+17:00:59   ├─ /index.html (+3ms) 
+17:00:59 ✓ Completed in 272ms.
+
+17:00:59 [build] ✓ Completed in 890ms.
+17:00:59 [build] 92 page(s) built in 946ms
+17:00:59 [build] Complete!
+Static site validation: 25065 checks passed, 11 failures.
+FAIL: homebrewers/index.html: canonical URL is present
+FAIL: tr/homebrewers/index.html: Turkish page declares lang="tr"
+FAIL: tr/homebrewers/index.html: Open Graph locale matches the page language
+FAIL: tr/homebrewers/index.html: Open Graph alternate locale names the other language
+FAIL: tr/homebrewers/index.html: language is declared
+FAIL: tr/homebrewers/index.html: canonical URL is present
+FAIL: tr/homebrewers/index.html: language switch points to equivalent route in the other language
+FAIL: tr/homebrewers/index.html: Professional Breweries precedes Homebrewers in desktop navigation
+FAIL: tr/homebrewers/index.html: broken local reference /tr/tr/homebrewers/ -> tr/tr/homebrewers/index.html
+FAIL: tr/homebrewers/index.html: hreflang tr points to the page itself
+FAIL: hreflang on https://gristora.com/homebrewers/ links back to https://gristora.com/tr/homebrewers/
+
+--- polish homebrewers 2 candidate 9 turn 0
+[]
+tml (+2ms) 
+17:12:06   ├─ /tr/technical-principles/methods/water-mash-ph/index.html (+1ms) 
+17:12:06   ├─ /tr/technical-principles/methods/yeast-carbonation/index.html (+2ms) 
+17:12:06   ├─ /tr/technical-principles/methods/mash-volumes/index.html (+1ms) 
+17:12:06   ├─ /tr/technical-principles/index.html (+3ms) 
+17:12:06   ├─ /tr/terms/index.html (+2ms) 
+17:12:06   ├─ /tr/index.html (+4ms) 
+17:12:06   ├─ /index.html (+4ms) 
+17:12:06 ✓ Completed in 302ms.
+
+17:12:06 [build] ✓ Completed in 961ms.
+17:12:06 [build] 92 page(s) built in 1.02s
+17:12:06 [build] Complete!
+Static site validation: 25065 checks passed, 11 failures.
+FAIL: homebrewers/index.html: canonical URL is present
+FAIL: tr/homebrewers/index.html: Turkish page declares lang="tr"
+FAIL: tr/homebrewers/index.html: Open Graph locale matches the page language
+FAIL: tr/homebrewers/index.html: Open Graph alternate locale names the other language
+FAIL: tr/homebrewers/index.html: language is declared
+FAIL: tr/homebrewers/index.html: canonical URL is present
+FAIL: tr/homebrewers/index.html: language switch points to equivalent route in the other language
+FAIL: tr/homebrewers/index.html: Professional Breweries precedes Homebrewers in desktop navigation
+FAIL: tr/homebrewers/index.html: broken local reference /tr/tr/homebrewers/ -> tr/tr/homebrewers/index.html
+FAIL: tr/homebrewers/index.html: hreflang tr points to the page itself
+FAIL: hreflang on https://gristora.com/homebrewers/ links back to https://gristora.com/tr/homebrewers/
+
+--- polish homebrewers 2 candidate 9 turn 1
+[]
+tml (+1ms) 
+17:23:18   ├─ /tr/technical-principles/methods/water-mash-ph/index.html (+3ms) 
+17:23:18   ├─ /tr/technical-principles/methods/yeast-carbonation/index.html (+2ms) 
+17:23:18   ├─ /tr/technical-principles/methods/mash-volumes/index.html (+1ms) 
+17:23:18   ├─ /tr/technical-principles/index.html (+3ms) 
+17:23:18   ├─ /tr/terms/index.html (+2ms) 
+17:23:18   ├─ /tr/index.html (+4ms) 
+17:23:18   ├─ /index.html (+3ms) 
+17:23:18 ✓ Completed in 277ms.
+
+17:23:18 [build] ✓ Completed in 941ms.
+17:23:18 [build] 92 page(s) built in 996ms
+17:23:18 [build] Complete!
+Static site validation: 25065 checks passed, 11 failures.
+FAIL: homebrewers/index.html: canonical URL is present
+FAIL: tr/homebrewers/index.html: Turkish page declares lang="tr"
+FAIL: tr/homebrewers/index.html: Open Graph locale matches the page language
+FAIL: tr/homebrewers/index.html: Open Graph alternate locale names the other language
+FAIL: tr/homebrewers/index.html: language is declared
+FAIL: tr/homebrewers/index.html: canonical URL is present
+FAIL: tr/homebrewers/index.html: language switch points to equivalent route in the other language
+FAIL: tr/homebrewers/index.html: Professional Breweries precedes Homebrewers in desktop navigation
+FAIL: tr/homebrewers/index.html: broken local reference /tr/tr/homebrewers/ -> tr/tr/homebrewers/index.html
+FAIL: tr/homebrewers/index.html: hreflang tr points to the page itself
+FAIL: hreflang on https://gristora.com/homebrewers/ links back to https://gristora.com/tr/homebrewers/
+
+--- polish homebrewers 2 candidate 9 turn 2
+[]
+tml (+1ms) 
+17:34:30   ├─ /tr/technical-principles/methods/water-mash-ph/index.html (+3ms) 
+17:34:30   ├─ /tr/technical-principles/methods/yeast-carbonation/index.html (+2ms) 
+17:34:30   ├─ /tr/technical-principles/methods/mash-volumes/index.html (+1ms) 
+17:34:30   ├─ /tr/technical-principles/index.html (+3ms) 
+17:34:30   ├─ /tr/terms/index.html (+2ms) 
+17:34:30   ├─ /tr/index.html (+4ms) 
+17:34:30   ├─ /index.html (+3ms) 
+17:34:30 ✓ Completed in 280ms.
+
+17:34:30 [build] ✓ Completed in 873ms.
+17:34:30 [build] 92 page(s) built in 927ms
+17:34:30 [build] Complete!
+Static site validation: 25065 checks passed, 11 failures.
+FAIL: homebrewers/index.html: canonical URL is present
+FAIL: tr/homebrewers/index.html: Turkish page declares lang="tr"
+FAIL: tr/homebrewers/index.html: Open Graph locale matches the page language
+FAIL: tr/homebrewers/index.html: Open Graph alternate locale names the other language
+FAIL: tr/homebrewers/index.html: language is declared
+FAIL: tr/homebrewers/index.html: canonical URL is present
+FAIL: tr/homebrewers/index.html: language switch points to equivalent route in the other language
+FAIL: tr/homebrewers/index.html: Professional Breweries precedes Homebrewers in desktop navigation
+FAIL: tr/homebrewers/index.html: broken local reference /tr/tr/homebrewers/ -> tr/tr/homebrewers/index.html
+FAIL: tr/homebrewers/index.html: hreflang tr points to the page itself
+FAIL: hreflang on https://gristora.com/homebrewers/ links back to https://gristora.com/tr/homebrewers/
+
+--- polish homebrewers 2 candidate 9 turn 3
+[]
+tml (+3ms) 
+17:45:41   ├─ /tr/technical-principles/methods/water-mash-ph/index.html (+1ms) 
+17:45:41   ├─ /tr/technical-principles/methods/yeast-carbonation/index.html (+1ms) 
+17:45:41   ├─ /tr/technical-principles/methods/mash-volumes/index.html (+1ms) 
+17:45:41   ├─ /tr/technical-principles/index.html (+3ms) 
+17:45:41   ├─ /tr/terms/index.html (+2ms) 
+17:45:41   ├─ /tr/index.html (+4ms) 
+17:45:41   ├─ /index.html (+3ms) 
+17:45:41 ✓ Completed in 264ms.
+
+17:45:41 [build] ✓ Completed in 873ms.
+17:45:41 [build] 92 page(s) built in 926ms
+17:45:41 [build] Complete!
+Static site validation: 25065 checks passed, 11 failures.
+FAIL: homebrewers/index.html: canonical URL is present
+FAIL: tr/homebrewers/index.html: Turkish page declares lang="tr"
+FAIL: tr/homebrewers/index.html: Open Graph locale matches the page language
+FAIL: tr/homebrewers/index.html: Open Graph alternate locale names the other language
+FAIL: tr/homebrewers/index.html: language is declared
+FAIL: tr/homebrewers/index.html: canonical URL is present
+FAIL: tr/homebrewers/index.html: language switch points to equivalent route in the other language
+FAIL: tr/homebrewers/index.html: Professional Breweries precedes Homebrewers in desktop navigation
+FAIL: tr/homebrewers/index.html: broken local reference /tr/tr/homebrewers/ -> tr/tr/homebrewers/index.html
+FAIL: tr/homebrewers/index.html: hreflang tr points to the page itself
+FAIL: hreflang on https://gristora.com/homebrewers/ links back to https://gristora.com/tr/homebrewers/
+
+--- polish homebrewers 2 candidate 9 turn 4
+[]
+tml (+3ms) 
+17:56:53   ├─ /tr/technical-principles/methods/water-mash-ph/index.html (+1ms) 
+17:56:53   ├─ /tr/technical-principles/methods/yeast-carbonation/index.html (+1ms) 
+17:56:53   ├─ /tr/technical-principles/methods/mash-volumes/index.html (+1ms) 
+17:56:53   ├─ /tr/technical-principles/index.html (+3ms) 
+17:56:53   ├─ /tr/terms/index.html (+2ms) 
+17:56:53   ├─ /tr/index.html (+4ms) 
+17:56:53   ├─ /index.html (+3ms) 
+17:56:53 ✓ Completed in 263ms.
+
+17:56:53 [build] ✓ Completed in 862ms.
+17:56:53 [build] 92 page(s) built in 915ms
+17:56:53 [build] Complete!
+Static site validation: 25065 checks passed, 11 failures.
+FAIL: homebrewers/index.html: canonical URL is present
+FAIL: tr/homebrewers/index.html: Turkish page declares lang="tr"
+FAIL: tr/homebrewers/index.html: Open Graph locale matches the page language
+FAIL: tr/homebrewers/index.html: Open Graph alternate locale names the other language
+FAIL: tr/homebrewers/index.html: language is declared
+FAIL: tr/homebrewers/index.html: canonical URL is present
+FAIL: tr/homebrewers/index.html: language switch points to equivalent route in the other language
+FAIL: tr/homebrewers/index.html: Professional Breweries precedes Homebrewers in desktop navigation
+FAIL: tr/homebrewers/index.html: broken local reference /tr/tr/homebrewers/ -> tr/tr/homebrewers/index.html
+FAIL: tr/homebrewers/index.html: hreflang tr points to the page itself
+FAIL: hreflang on https://gristora.com/homebrewers/ links back to https://gristora.com/tr/homebrewers/
+
+--- polish homebrewers 2 candidate 9 turn 5
+[]
+tml (+1ms) 
+18:08:05   ├─ /tr/technical-principles/methods/water-mash-ph/index.html (+3ms) 
+18:08:05   ├─ /tr/technical-principles/methods/yeast-carbonation/index.html (+2ms) 
+18:08:05   ├─ /tr/technical-principles/methods/mash-volumes/index.html (+1ms) 
+18:08:05   ├─ /tr/technical-principles/index.html (+3ms) 
+18:08:05   ├─ /tr/terms/index.html (+2ms) 
+18:08:05   ├─ /tr/index.html (+4ms) 
+18:08:05   ├─ /index.html (+3ms) 
+18:08:05 ✓ Completed in 285ms.
+
+18:08:05 [build] ✓ Completed in 913ms.
+18:08:05 [build] 92 page(s) built in 970ms
+18:08:05 [build] Complete!
+Static site validation: 25065 checks passed, 11 failures.
+FAIL: homebrewers/index.html: canonical URL is present
+FAIL: tr/homebrewers/index.html: Turkish page declares lang="tr"
+FAIL: tr/homebrewers/index.html: Open Graph locale matches the page language
+FAIL: tr/homebrewers/index.html: Open Graph alternate locale names the other language
+FAIL: tr/homebrewers/index.html: language is declared
+FAIL: tr/homebrewers/index.html: canonical URL is present
+FAIL: tr/homebrewers/index.html: language switch points to equivalent route in the other language
+FAIL: tr/homebrewers/index.html: Professional Breweries precedes Homebrewers in desktop navigation
+FAIL: tr/homebrewers/index.html: broken local reference /tr/tr/homebrewers/ -> tr/tr/homebrewers/index.html
+FAIL: tr/homebrewers/index.html: hreflang tr points to the page itself
+FAIL: hreflang on https://gristora.com/homebrewers/ links back to https://gristora.com/tr/homebrewers/
+
+--- polish homebrewers 2 candidate 9 turn 6
+[]
+tml (+1ms) 
+18:19:17   ├─ /tr/technical-principles/methods/water-mash-ph/index.html (+3ms) 
+18:19:17   ├─ /tr/technical-principles/methods/yeast-carbonation/index.html (+1ms) 
+18:19:17   ├─ /tr/technical-principles/methods/mash-volumes/index.html (+1ms) 
+18:19:17   ├─ /tr/technical-principles/index.html (+3ms) 
+18:19:17   ├─ /tr/terms/index.html (+2ms) 
+18:19:17   ├─ /tr/index.html (+4ms) 
+18:19:17   ├─ /index.html (+3ms) 
+18:19:17 ✓ Completed in 267ms.
+
+18:19:17 [build] ✓ Completed in 834ms.
+18:19:17 [build] 92 page(s) built in 888ms
+18:19:17 [build] Complete!
+Static site validation: 25065 checks passed, 11 failures.
+FAIL: homebrewers/index.html: canonical URL is present
+FAIL: tr/homebrewers/index.html: Turkish page declares lang="tr"
+FAIL: tr/homebrewers/index.html: Open Graph locale matches the page language
+FAIL: tr/homebrewers/index.html: Open Graph alternate locale names the other language
+FAIL: tr/homebrewers/index.html: language is declared
+FAIL: tr/homebrewers/index.html: canonical URL is present
+FAIL: tr/homebrewers/index.html: language switch points to equivalent route in the other language
+FAIL: tr/homebrewers/index.html: Professional Breweries precedes Homebrewers in desktop navigation
+FAIL: tr/homebrewers/index.html: broken local reference /tr/tr/homebrewers/ -> tr/tr/homebrewers/index.html
+FAIL: tr/homebrewers/index.html: hreflang tr points to the page itself
+FAIL: hreflang on https://gristora.com/homebrewers/ links back to https://gristora.com/tr/homebrewers/
+
+--- polish homebrewers 2 candidate 9 turn 7
+[]
+tml (+1ms) 
+18:30:28   ├─ /tr/technical-principles/methods/water-mash-ph/index.html (+3ms) 
+18:30:28   ├─ /tr/technical-principles/methods/yeast-carbonation/index.html (+1ms) 
+18:30:28   ├─ /tr/technical-principles/methods/mash-volumes/index.html (+1ms) 
+18:30:28   ├─ /tr/technical-principles/index.html (+3ms) 
+18:30:28   ├─ /tr/terms/index.html (+2ms) 
+18:30:28   ├─ /tr/index.html (+4ms) 
+18:30:28   ├─ /index.html (+3ms) 
+18:30:28 ✓ Completed in 263ms.
+
+18:30:28 [build] ✓ Completed in 831ms.
+18:30:28 [build] 92 page(s) built in 885ms
+18:30:28 [build] Complete!
+Static site validation: 25065 checks passed, 11 failures.
+FAIL: homebrewers/index.html: canonical URL is present
+FAIL: tr/homebrewers/index.html: Turkish page declares lang="tr"
+FAIL: tr/homebrewers/index.html: Open Graph locale matches the page language
+FAIL: tr/homebrewers/index.html: Open Graph alternate locale names the other language
+FAIL: tr/homebrewers/index.html: language is declared
+FAIL: tr/homebrewers/index.html: canonical URL is present
+FAIL: tr/homebrewers/index.html: language switch points to equivalent route in the other language
+FAIL: tr/homebrewers/index.html: Professional Breweries precedes Homebrewers in desktop navigation
+FAIL: tr/homebrewers/index.html: broken local reference /tr/tr/homebrewers/ -> tr/tr/homebrewers/index.html
+FAIL: tr/homebrewers/index.html: hreflang tr points to the page itself
+FAIL: hreflang on https://gristora.com/homebrewers/ links back to https://gristora.com/tr/homebrewers/
+
+--- polish homebrewers 2 candidate 9 turn 8
+[]
+tml (+1ms) 
+18:41:40   ├─ /tr/technical-principles/methods/water-mash-ph/index.html (+3ms) 
+18:41:40   ├─ /tr/technical-principles/methods/yeast-carbonation/index.html (+1ms) 
+18:41:40   ├─ /tr/technical-principles/methods/mash-volumes/index.html (+1ms) 
+18:41:40   ├─ /tr/technical-principles/index.html (+3ms) 
+18:41:40   ├─ /tr/terms/index.html (+2ms) 
+18:41:40   ├─ /tr/index.html (+4ms) 
+18:41:40   ├─ /index.html (+3ms) 
+18:41:40 ✓ Completed in 272ms.
+
+18:41:40 [build] ✓ Completed in 881ms.
+18:41:40 [build] 92 page(s) built in 934ms
+18:41:40 [build] Complete!
+Static site validation: 25065 checks passed, 11 failures.
+FAIL: homebrewers/index.html: canonical URL is present
+FAIL: tr/homebrewers/index.html: Turkish page declares lang="tr"
+FAIL: tr/homebrewers/index.html: Open Graph locale matches the page language
+FAIL: tr/homebrewers/index.html: Open Graph alternate locale names the other language
+FAIL: tr/homebrewers/index.html: language is declared
+FAIL: tr/homebrewers/index.html: canonical URL is present
+FAIL: tr/homebrewers/index.html: language switch points to equivalent route in the other language
+FAIL: tr/homebrewers/index.html: Professional Breweries precedes Homebrewers in desktop navigation
+FAIL: tr/homebrewers/index.html: broken local reference /tr/tr/homebrewers/ -> tr/tr/homebrewers/index.html
+FAIL: tr/homebrewers/index.html: hreflang tr points to the page itself
+FAIL: hreflang on https://gristora.com/homebrewers/ links back to https://gristora.com/tr/homebrewers/
+
+--- polish homebrewers 2 candidate 9 turn 9
+[]
+tml (+2ms) 
+18:52:52   ├─ /tr/technical-principles/methods/water-mash-ph/index.html (+1ms) 
+18:52:52   ├─ /tr/technical-principles/methods/yeast-carbonation/index.html (+1ms) 
+18:52:52   ├─ /tr/technical-principles/methods/mash-volumes/index.html (+1ms) 
+18:52:52   ├─ /tr/technical-principles/index.html (+3ms) 
+18:52:52   ├─ /tr/terms/index.html (+2ms) 
+18:52:52   ├─ /tr/index.html (+4ms) 
+18:52:52   ├─ /index.html (+3ms) 
+18:52:52 ✓ Completed in 262ms.
+
+18:52:52 [build] ✓ Completed in 867ms.
+18:52:52 [build] 92 page(s) built in 920ms
+18:52:52 [build] Complete!
+Static site validation: 25065 checks passed, 11 failures.
+FAIL: homebrewers/index.html: canonical URL is present
+FAIL: tr/homebrewers/index.html: Turkish page declares lang="tr"
+FAIL: tr/homebrewers/index.html: Open Graph locale matches the page language
+FAIL: tr/homebrewers/index.html: Open Graph alternate locale names the other language
+FAIL: tr/homebrewers/index.html: language is declared
+FAIL: tr/homebrewers/index.html: canonical URL is present
+FAIL: tr/homebrewers/index.html: language switch points to equivalent route in the other language
+FAIL: tr/homebrewers/index.html: Professional Breweries precedes Homebrewers in desktop navigation
+FAIL: tr/homebrewers/index.html: broken local reference /tr/tr/homebrewers/ -> tr/tr/homebrewers/index.html
+FAIL: tr/homebrewers/index.html: hreflang tr points to the page itself
+FAIL: hreflang on https://gristora.com/homebrewers/ links back to https://gristora.com/tr/homebrewers/
 
