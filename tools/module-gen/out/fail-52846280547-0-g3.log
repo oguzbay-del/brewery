@@ -1,0 +1,615 @@
+--- s6-api deepseek turn 0
+[]
+error: expected one of `!` or `::`, found `<eof>`
+ --> /repo/sunucu/crates/api/src/finished_goods.rs:1:1
+  |
+1 | placeholder
+  | ^^^^^^^^^^^ expected one of `!` or `::`
+
+Error writing files: failed to resolve mod `finished_goods`: cannot parse /repo/sunucu/crates/api/src/finished_goods.rs
+
+--- s6-api deepseek turn 1
+[]
+error: mismatched closing delimiter: `}`
+   --> /repo/sunucu/crates/api/src/finished_goods.rs:463:18
+    |
+441 | pub fn routes(state: &AppState) -> Router<AppState> {
+    |                                                     - closing delimiter possibly meant for this
+...
+463 |     authenticated(
+    |                  ^ unclosed delimiter
+...
+488 | }
+    | ^ mismatched closing delimiter
+
+Error writing files: failed to resolve mod `finished_goods`: cannot parse /repo/sunucu/crates/api/src/finished_goods.rs
+
+--- k-api kaptan turn 0
+[]
+Error writing files: failed to resolve mod `finished_goods`: /repo/sunucu/crates/api/src/finished_goods.rs does not exist
+
+--- s6-api deepseek turn 2
+[]
+tr` like the compiler error may suggest
+note: required by a bound in `sqlx::query`
+   --> /cargo/registry/src/index.crates.io-1949cf8c6b5b557f/sqlx-core-0.9.0/src/query.rs:653:32
+    |
+653 | pub fn query<'a, DB>(sql: impl SqlSafeStr) -> Query<'a, DB, <DB as Database>::Arguments>
+    |                                ^^^^^^^^^^ required by this bound in `query`
+help: consider dereferencing here
+    |
+528 |     let rows = sqlx::query(&*sql)
+    |                             +
+
+error[E0277]: dynamic SQL strings should be audited for possible injections
+   --> crates/api/src/finished_goods.rs:661:27
+    |
+661 |     let row = sqlx::query(&insert)
+    |               ----------- ^^^^^^^ dynamic SQL string
+    |               |
+    |               required by a bound introduced by this call
+    |
+    = help: the trait `sqlx::SqlSafeStr` is not implemented for `&std::string::String`
+    = note: prefer literal SQL strings with bind parameters or `QueryBuilder` to add dynamic data to a query.
+            
+            To bypass this error, manually audit for potential injection vulnerabilities and wrap with `AssertSqlSafe()`.
+            For details, see the docs for `SqlSafeStr`.
+            
+    = note: this trait is only implemented for `&'static str`, not all `&str` like the compiler error may suggest
+note: required by a bound in `sqlx::query`
+   --> /cargo/registry/src/index.crates.io-1949cf8c6b5b557f/sqlx-core-0.9.0/src/query.rs:653:32
+    |
+653 | pub fn query<'a, DB>(sql: impl SqlSafeStr) -> Query<'a, DB, <DB as Database>::Arguments>
+    |                                ^^^^^^^^^^ required by this bound in `query`
+help: consider dereferencing here
+    |
+661 |     let row = sqlx::query(&*insert)
+    |                            +
+
+error[E0277]: dynamic SQL strings should be audited for possible injections
+   --> crates/api/src/finished_goods.rs:806:27
+    |
+806 |     let row = sqlx::query(&sql)
+    |               ----------- ^^^^ dynamic SQL string
+    |               |
+
+--- k-api deepseek turn 0
+[]
+Error writing files: failed to resolve mod `finished_goods`: /repo/sunucu/crates/api/src/finished_goods.rs does not exist
+
+--- s6-api deepseek turn 3
+[]
+error: expected item, found `==`
+  --> /repo/sunucu/crates/api/src/finished_goods.rs:32:1
+   |
+32 | =======
+   | ^^ expected item
+   |
+   = note: for a full list of items that can appear in modules, see <https://doc.rust-lang.org/reference/items.html>
+
+Error writing files: failed to resolve mod `finished_goods`: cannot parse /repo/sunucu/crates/api/src/finished_goods.rs
+
+--- k-api deepseek turn 1
+[]
+info)
+
+error[E0425]: cannot find type `__path_get_template` in this scope
+    --> crates/api/src/checklists.rs:2771:17
+     |
+2771 | #[derive(Debug, utoipa::OpenApi)]
+     |                 ^^^^^^^^^^^^^^^ not found in this scope
+     |
+     = note: this error originates in the derive macro `utoipa::OpenApi` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0425]: cannot find type `__path_patch_template` in this scope
+    --> crates/api/src/checklists.rs:2771:17
+     |
+2771 | #[derive(Debug, utoipa::OpenApi)]
+     |                 ^^^^^^^^^^^^^^^ not found in this scope
+     |
+     = note: this error originates in the derive macro `utoipa::OpenApi` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0425]: cannot find type `__path_list_steps` in this scope
+    --> crates/api/src/checklists.rs:2771:17
+     |
+2771 | #[derive(Debug, utoipa::OpenApi)]
+     |                 ^^^^^^^^^^^^^^^ not found in this scope
+     |
+     = note: this error originates in the derive macro `utoipa::OpenApi` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0425]: cannot find type `__path_create_step` in this scope
+    --> crates/api/src/checklists.rs:2771:17
+     |
+2771 | #[derive(Debug, utoipa::OpenApi)]
+     |                 ^^^^^^^^^^^^^^^ not found in this scope
+     |
+     = note: this error originates in the derive macro `utoipa::OpenApi` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0425]: cannot find type `__path_patch_step` in this scope
+    --> crates/api/src/checklists.rs:2771:17
+     |
+2771 | #[derive(Debug, utoipa::OpenApi)]
+     |                 ^^^^^^^^^^^^^^^ not found in this scope
+     |
+     = note: this error originates in the derive macro `utoipa::OpenApi` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0425]: cannot find type `__path_list_triggers` in this scope
+    --> crates/api/src/checklists.rs:2771:17
+     |
+2771 | #[derive(Debug, utoipa::OpenApi)]
+
+--- s6-api deepseek turn 4
+[]
+error: expected item, found `==`
+  --> /repo/sunucu/crates/api/src/finished_goods.rs:32:1
+   |
+32 | =======
+   | ^^ expected item
+   |
+   = note: for a full list of items that can appear in modules, see <https://doc.rust-lang.org/reference/items.html>
+
+Error writing files: failed to resolve mod `finished_goods`: cannot parse /repo/sunucu/crates/api/src/finished_goods.rs
+
+--- s6-api kaptan turn 1
+[]
+h bind parameters or `QueryBuilder` to add dynamic data to a query.
+            
+            To bypass this error, manually audit for potential injection vulnerabilities and wrap with `AssertSqlSafe()`.
+            For details, see the docs for `SqlSafeStr`.
+            
+    = note: this trait is only implemented for `&'static str`, not all `&str` like the compiler error may suggest
+help: the trait `sqlx::SqlSafeStr` is implemented for `&str`
+   --> /cargo/registry/src/index.crates.io-1949cf8c6b5b557f/sqlx-core-0.9.0/src/sql_str.rs:52:1
+    |
+ 52 | impl SqlSafeStr for &'static str {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+note: required by a bound in `sqlx::query`
+   --> /cargo/registry/src/index.crates.io-1949cf8c6b5b557f/sqlx-core-0.9.0/src/query.rs:653:32
+    |
+653 | pub fn query<'a, DB>(sql: impl SqlSafeStr) -> Query<'a, DB, <DB as Database>::Arguments>
+    |                                ^^^^^^^^^^ required by this bound in `query`
+
+error[E0277]: dynamic SQL strings should be audited for possible injections
+   --> crates/api/src/finished_goods.rs:435:28
+    |
+435 |       let rows = sqlx::query(&format!(
+    |  ________________-----------_^
+    | |                |
+    | |                required by a bound introduced by this call
+436 | |         "SELECT {MOVEMENT_COLUMNS} FROM finished_goods_movements \
+437 | |          WHERE workspace_id = $1 AND lot_id = $2 \
+438 | |            AND ($3::text IS NULL OR kind = $3) \
+439 | |            AND ($4::uuid IS NULL OR id < $4) \
+440 | |          ORDER BY id DESC LIMIT $5"
+441 | |     ))
+    | |_____^ dynamic SQL string
+    |
+    = help: the trait `sqlx::SqlSafeStr` is not implemented for `&std::string::String`
+    = note: prefer literal SQL strings with bind parameters or `QueryBuilder` to add dynamic data to a query.
+            
+            To bypass this error, manually audit for potential injection vulnerabilities and wrap with `AssertSqlSafe()`.
+            For details, see the docs for `SqlSafeStr`.
+            
+
+--- k-api kaptan turn 2
+[]
+on(errors: Vec<FieldIssue>) -> Self {
+     |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+...
+ 276 |     pub fn version_mismatch(current: Value) -> Self {
+     |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+...
+ 284 |     pub fn unavailable(retry_after_secs: u64) -> Self {
+     |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error[E0308]: mismatched types
+    --> crates/api/src/checklists.rs:1286:23
+     |
+1286 |         .and_then(|t| t.trim())
+     |                       ^^^^^^^^ expected `Option<_>`, found `&str`
+     |
+     = note:   expected enum `std::option::Option<_>`
+             found reference `&str`
+help: try wrapping the expression in `Some`
+     |
+1286 |         .and_then(|t| Some(t.trim()))
+     |                       +++++        +
+
+error[E0599]: no associated function or constant named `conflict` found for struct `error::ApiError` in the current scope
+    --> crates/api/src/checklists.rs:1376:42
+     |
+1376 |                 Some(_) => Err(ApiError::conflict(vec![FieldIssue::new(
+     |                                          ^^^^^^^^ associated function or constant not found in `error::ApiError`
+     |
+    ::: crates/api/src/error.rs:246:1
+     |
+ 246 | pub struct ApiError {
+     | ------------------- associated function or constant `conflict` not found for this struct
+     |
+note: if you're trying to build a new `error::ApiError` consider using one of the following associated functions:
+      error::ApiError::new
+      error::ApiError::validation
+      error::ApiError::version_mismatch
+      error::ApiError::unavailable
+    --> crates/api/src/error.rs:259:5
+     |
+ 259 |     pub const fn new(code: ErrorCode) -> Self {
+     |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+...
+ 270 |     pub fn validation(errors: Vec<FieldIssue>) -> Self {
+     |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+...
+ 276 |     pub fn version_mismatch(current: Value) -> Self {
+     |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+--- s6-api deepseek turn 5
+[]
+error: expected item, found `==`
+  --> /repo/sunucu/crates/api/src/finished_goods.rs:32:1
+   |
+32 | =======
+   | ^^ expected item
+   |
+   = note: for a full list of items that can appear in modules, see <https://doc.rust-lang.org/reference/items.html>
+
+Error writing files: failed to resolve mod `finished_goods`: cannot parse /repo/sunucu/crates/api/src/finished_goods.rs
+
+--- k-api deepseek turn 2
+[]
+ound `T`
+    = note: required for `std::option::Option<T>` to implement `sqlx::Type<_>`
+note: required by a bound in `sqlx::Row::try_get`
+   --> /cargo/registry/src/index.crates.io-1949cf8c6b5b557f/sqlx-core-0.9.0/src/row.rs:115:41
+    |
+112 |     fn try_get<'r, T, I>(&'r self, index: I) -> Result<T, Error>
+    |        ------- required by a bound in this associated function
+...
+115 |         T: Decode<'r, Self::Database> + Type<Self::Database>,
+    |                                         ^^^^^^^^^^^^^^^^^^^^ required by this bound in `Row::try_get`
+
+error[E0631]: type mismatch in function arguments
+   --> crates/api/src/checklists.rs:296:59
+    |
+279 | fn internal(error: &dyn std::fmt::Display) -> ApiError {
+    | ------------------------------------------------------ found signature defined here
+...
+296 |     sqlx::Row::try_get::<Option<T>, _>(row, name).map_err(internal)
+    |                                                   ------- ^^^^^^^^ expected due to this
+    |                                                   |
+    |                                                   required by a bound introduced by this call
+    |
+    = note: expected function signature `fn(sqlx::Error) -> _`
+               found function signature `fn(&dyn std::fmt::Display) -> _`
+note: required by a bound in `std::result::Result::<T, E>::map_err`
+   --> /rustc/2d8144b7880597b6e6d3dfd63a9a9efae3f533d3/library/core/src/result.rs:962:4
+help: consider wrapping the function in a closure
+    |
+296 |     sqlx::Row::try_get::<Option<T>, _>(row, name).map_err(|arg0: sqlx::Error| internal(/* &dyn std::fmt::Display */))
+    |                                                           +++++++++++++++++++         ++++++++++++++++++++++++++++++
+
+Some errors have detailed explanations: E0277, E0425, E0631.
+For more information about an error, try `rustc --explain E0277`.
+error: could not compile `api` (lib) due to 6 previous errors
+error: could not compile `api` (lib test) due to 6 previous errors
+
+--- s6-api deepseek turn 6
+['sunucu/crates/api/src/finished_goods.rs: SEARCH found 17 times: };']
+error: expected item, found `==`
+  --> /repo/sunucu/crates/api/src/finished_goods.rs:32:1
+   |
+32 | =======
+   | ^^ expected item
+   |
+   = note: for a full list of items that can appear in modules, see <https://doc.rust-lang.org/reference/items.html>
+
+Error writing files: failed to resolve mod `finished_goods`: cannot parse /repo/sunucu/crates/api/src/finished_goods.rs
+
+--- k-api kaptan turn 3
+['sunucu/crates/api/src/modules.rs: SEARCH found 0 times:     crate::finished_goods::MODULE,\n    crate::account_deletion::MODULE,']
+
+    |
+268 | fn instruction_json(r: &Row<'_, sqlx::Postgres>) -> Value {
+    |                         ^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: `Row<'_, sqlx::Postgres>` is dyn-incompatible, otherwise a trait object could be used
+help: use a new generic type parameter, constrained by `Row<'_, sqlx::Postgres>`
+    |
+268 - fn instruction_json(r: &Row<'_, sqlx::Postgres>) -> Value {
+268 + fn instruction_json<T: Row<'_, sqlx::Postgres>>(r: &T) -> Value {
+    |
+help: you can also use an opaque type, but users won't be able to specify the type parameter when calling the `fn`, having to rely exclusively on type inference
+    |
+268 | fn instruction_json(r: &impl Row<'_, sqlx::Postgres>) -> Value {
+    |                         ++++
+
+error[E0782]: expected a type, found a trait
+   --> crates/api/src/checklists.rs:281:33
+    |
+281 | fn instruction_version_json(r: &Row<'_, sqlx::Postgres>) -> Value {
+    |                                 ^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: `Row<'_, sqlx::Postgres>` is dyn-incompatible, otherwise a trait object could be used
+help: use a new generic type parameter, constrained by `Row<'_, sqlx::Postgres>`
+    |
+281 - fn instruction_version_json(r: &Row<'_, sqlx::Postgres>) -> Value {
+281 + fn instruction_version_json<T: Row<'_, sqlx::Postgres>>(r: &T) -> Value {
+    |
+help: you can also use an opaque type, but users won't be able to specify the type parameter when calling the `fn`, having to rely exclusively on type inference
+    |
+281 | fn instruction_version_json(r: &impl Row<'_, sqlx::Postgres>) -> Value {
+    |                                 ++++
+
+error[E0782]: expected a type, found a trait
+   --> crates/api/src/checklists.rs:295:22
+    |
+295 | fn template_json(r: &Row<'_, sqlx::Postgres>) -> Value {
+    |                      ^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: `Row<'_, sqlx::Postgres>` is dyn-incompatible, otherwise a trait object could be used
+help: use a new generic type parameter, constrained by `Row<'_, sqlx::Postgres>`
+
+--- s6-api deepseek turn 7
+[]
+error: expected item, found `==`
+  --> /repo/sunucu/crates/api/src/finished_goods.rs:32:1
+   |
+32 | =======
+   | ^^ expected item
+   |
+   = note: for a full list of items that can appear in modules, see <https://doc.rust-lang.org/reference/items.html>
+
+Error writing files: failed to resolve mod `finished_goods`: cannot parse /repo/sunucu/crates/api/src/finished_goods.rs
+
+--- k-api deepseek turn 3
+[]
+&mut *tx,
+     |         ^^^^^^^^ help: try: `&mut tx`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#explicit_auto_deref
+
+error: deref which would be done by auto-deref
+    --> crates/api/src/checklists.rs:1295:9
+     |
+1295 |         &mut *tx,
+     |         ^^^^^^^^ help: try: `&mut tx`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#explicit_auto_deref
+
+error: deref which would be done by auto-deref
+    --> crates/api/src/checklists.rs:1413:9
+     |
+1413 |         &mut *tx,
+     |         ^^^^^^^^ help: try: `&mut tx`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#explicit_auto_deref
+
+error: deref which would be done by auto-deref
+    --> crates/api/src/checklists.rs:1536:9
+     |
+1536 |         &mut *tx,
+     |         ^^^^^^^^ help: try: `&mut tx`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#explicit_auto_deref
+
+error: deref which would be done by auto-deref
+    --> crates/api/src/checklists.rs:1610:9
+     |
+1610 |         &mut *tx,
+     |         ^^^^^^^^ help: try: `&mut tx`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#explicit_auto_deref
+
+error: deref which would be done by auto-deref
+    --> crates/api/src/checklists.rs:1799:9
+     |
+1799 |         &mut *tx,
+     |         ^^^^^^^^ help: try: `&mut tx`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#explicit_auto_deref
+
+error: deref which would be done by auto-deref
+    --> crates/api/src/checklists.rs:1915:9
+     |
+1915 |         &mut *tx,
+     |         ^^^^^^^^ help: try: `&mut tx`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#explicit_auto_deref
+
+--- s6-api kaptan turn 3
+[]
+---- ^^^^^^^^ expected due to this
+   |                                           |
+   |                                           required by a bound introduced by this call
+   |
+   = note: expected function signature `fn(sqlx::Error) -> _`
+              found function signature `fn(&dyn std::fmt::Display) -> _`
+note: required by a bound in `std::result::Result::<T, E>::map_err`
+  --> /rustc/2d8144b7880597b6e6d3dfd63a9a9efae3f533d3/library/core/src/result.rs:962:4
+help: consider wrapping the function in a closure
+   |
+34 |     sqlx::Row::try_get::<T, _>(row, name).map_err(|arg0: sqlx::Error| internal(/* &dyn std::fmt::Display */))
+   |                                                   +++++++++++++++++++         ++++++++++++++++++++++++++++++
+
+error[E0277]: the trait bound `T: sqlx::Type<_>` is not satisfied
+   --> crates/api/src/finished_goods.rs:41:26
+    |
+ 41 |     sqlx::Row::try_get::<Option<T>, _>(row, name).map_err(internal)
+    |                          ^^^^^^^^^ the trait `sqlx::Type<_>` is not implemented for `T`
+    |
+help: the trait `sqlx::Type<_>` is not implemented for `T`
+      but it is implemented for `&_`
+   --> /cargo/registry/src/index.crates.io-1949cf8c6b5b557f/sqlx-core-0.9.0/src/types/mod.rs:236:1
+    |
+236 | impl<T: ?Sized + Type<DB>, DB: Database> Type<DB> for &'_ T {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    = help: for that trait implementation, expected `&_`, found `T`
+    = note: required for `std::option::Option<T>` to implement `sqlx::Type<_>`
+note: required by a bound in `sqlx::Row::try_get`
+   --> /cargo/registry/src/index.crates.io-1949cf8c6b5b557f/sqlx-core-0.9.0/src/row.rs:115:41
+    |
+112 |     fn try_get<'r, T, I>(&'r self, index: I) -> Result<T, Error>
+    |        ------- required by a bound in this associated function
+...
+115 |         T: Decode<'r, Self::Database> + Type<Self::Database>,
+    |                                         ^^^^^^^^^^^^^^^^^^^^ required by this bound in `Row::try_get`
+
+
+--- s6-api deepseek turn 8
+[]
+n `sqlx::query`
+   --> /cargo/registry/src/index.crates.io-1949cf8c6b5b557f/sqlx-core-0.9.0/src/query.rs:653:32
+    |
+653 | pub fn query<'a, DB>(sql: impl SqlSafeStr) -> Query<'a, DB, <DB as Database>::Arguments>
+    |                                ^^^^^^^^^^ required by this bound in `query`
+
+error[E0277]: dynamic SQL strings should be audited for possible injections
+   --> crates/api/src/finished_goods.rs:798:27
+    |
+798 |     let row = sqlx::query(sqlx::AssertSqlSafe(&sql))
+    |               ----------- ^^^^^^^^^^^^^^^^^^^^^^^^^ dynamic SQL string
+    |               |
+    |               required by a bound introduced by this call
+    |
+    = help: the trait `sqlx::SqlSafeStr` is not implemented for `sqlx::AssertSqlSafe<&std::string::String>`
+    = note: prefer literal SQL strings with bind parameters or `QueryBuilder` to add dynamic data to a query.
+            
+            To bypass this error, manually audit for potential injection vulnerabilities and wrap with `AssertSqlSafe()`.
+            For details, see the docs for `SqlSafeStr`.
+            
+    = note: this trait is only implemented for `&'static str`, not all `&str` like the compiler error may suggest
+    = help: the following other types implement trait `sqlx::SqlSafeStr`:
+              sqlx::AssertSqlSafe<&str>
+              sqlx::AssertSqlSafe<std::borrow::Cow<'_, str>>
+              sqlx::AssertSqlSafe<std::boxed::Box<str>>
+              sqlx::AssertSqlSafe<std::string::String>
+              sqlx::AssertSqlSafe<std::sync::Arc<std::string::String>>
+              sqlx::AssertSqlSafe<std::sync::Arc<str>>
+note: required by a bound in `sqlx::query`
+   --> /cargo/registry/src/index.crates.io-1949cf8c6b5b557f/sqlx-core-0.9.0/src/query.rs:653:32
+    |
+653 | pub fn query<'a, DB>(sql: impl SqlSafeStr) -> Query<'a, DB, <DB as Database>::Arguments>
+    |                                ^^^^^^^^^^ required by this bound in `query`
+
+error[E0277]: dynamic SQL strings should be audited for possible injections
+
+--- k-api deepseek turn 4
+[]
+ction are incorrect
+1017 |         &mut *tx,
+     |         ^^^^^^^^ expected `&mut Transaction<'_, Postgres>`, found `&mut PgConnection`
+     |
+     = note: expected mutable reference `&mut sqlx::Transaction<'_, sqlx::Postgres>`
+                found mutable reference `&mut sqlx::PgConnection`
+note: function defined here
+    --> crates/api/src/checklists.rs:371:10
+     |
+ 371 | async fn append_audit(
+     |          ^^^^^^^^^^^^
+ 372 |     tx: &mut sqlx::Transaction<'_, Postgres>,
+     |     ----------------------------------------
+
+error[E0308]: mismatched types
+    --> crates/api/src/checklists.rs:1078:9
+     |
+1077 |     append_audit(
+     |     ------------ arguments to this function are incorrect
+1078 |         &mut *tx,
+     |         ^^^^^^^^ expected `&mut Transaction<'_, Postgres>`, found `&mut PgConnection`
+     |
+     = note: expected mutable reference `&mut sqlx::Transaction<'_, sqlx::Postgres>`
+                found mutable reference `&mut sqlx::PgConnection`
+note: function defined here
+    --> crates/api/src/checklists.rs:371:10
+     |
+ 371 | async fn append_audit(
+     |          ^^^^^^^^^^^^
+ 372 |     tx: &mut sqlx::Transaction<'_, Postgres>,
+     |     ----------------------------------------
+
+error[E0308]: mismatched types
+    --> crates/api/src/checklists.rs:1137:9
+     |
+1136 |     append_audit(
+     |     ------------ arguments to this function are incorrect
+1137 |         &mut *tx,
+     |         ^^^^^^^^ expected `&mut Transaction<'_, Postgres>`, found `&mut PgConnection`
+     |
+     = note: expected mutable reference `&mut sqlx::Transaction<'_, sqlx::Postgres>`
+                found mutable reference `&mut sqlx::PgConnection`
+note: function defined here
+    --> crates/api/src/checklists.rs:371:10
+     |
+ 371 | async fn append_audit(
+     |          ^^^^^^^^^^^^
+ 372 |     tx: &mut sqlx::Transaction<'_, Postgres>,
+     |     ----------------------------------------
+
+error[E0308]: mismatched types
+    --> crates/api/src/checklists.rs:1257:25
+
+--- k-api kaptan turn 5
+[]
+et("photo_key").map_err(ApiError::from)?;
+    |                                         ^^^^^^^
+    |
+   ::: /cargo/registry/src/index.crates.io-1949cf8c6b5b557f/sqlx-core-0.9.0/src/row.rs:112:8
+    |
+112 |     fn try_get<'r, T, I>(&'r self, index: I) -> Result<T, Error>
+    |        ------- the method is available for `sqlx::sqlx_postgres::PgRow` here
+    |
+    = help: items from traits can only be used if the trait is in scope
+help: trait `Row` which provides `try_get` is implemented but not in scope; perhaps you want to import it
+    |
+  3 + use sqlx::Row;
+    |
+help: there is a method `try_get_raw` with a similar name
+    |
+667 |     let old_photo: Option<String> = cur.try_get_raw("photo_key").map_err(ApiError::from)?;
+    |                                                ++++
+
+error[E0599]: no method named `try_get` found for struct `sqlx::sqlx_postgres::PgRow` in the current scope
+    --> crates/api/src/checklists.rs:1222:29
+     |
+1222 |     let kind: String = step.try_get("kind").map_err(ApiError::from)?;
+     |                             ^^^^^^^
+     |
+    ::: /cargo/registry/src/index.crates.io-1949cf8c6b5b557f/sqlx-core-0.9.0/src/row.rs:112:8
+     |
+ 112 |     fn try_get<'r, T, I>(&'r self, index: I) -> Result<T, Error>
+     |        ------- the method is available for `sqlx::sqlx_postgres::PgRow` here
+     |
+     = help: items from traits can only be used if the trait is in scope
+help: trait `Row` which provides `try_get` is implemented but not in scope; perhaps you want to import it
+     |
+   3 + use sqlx::Row;
+     |
+help: there is a method `try_get_raw` with a similar name
+     |
+1222 |     let kind: String = step.try_get_raw("kind").map_err(ApiError::from)?;
+     |                                    ++++
+
+Some errors have detailed explanations: E0432, E0599.
+For more information about an error, try `rustc --explain E0432`.
+error: could not compile `api` (lib) due to 5 previous errors
+error: could not compile `api` (lib test) due to 5 previous errors
+
+--- s6-api kaptan turn 4
+[]
+error: this function has too many lines (155/100)
+   --> crates/api/src/finished_goods.rs:477:1
+    |
+477 | / pub async fn create_entry(
+478 | |     State(state): State<AppState>,
+479 | |     ctx: RequestContext,
+480 | |     Path(ws): Path<Uuid>,
+481 | |     Json(body): Json<EntryBody>,
+482 | | ) -> ApiResult<impl IntoResponse> {
+    | |_________________________________^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#too_many_lines
+    = note: `-D clippy::too-many-lines` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(clippy::too_many_lines)]`
+
+error: could not compile `api` (lib) due to 1 previous error
+error: could not compile `api` (lib test) due to 1 previous error
+
