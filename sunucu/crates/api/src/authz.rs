@@ -307,8 +307,6 @@ pub const PRESETS: [PresetRole; 15] = [
             ReportsExport,
             SettingsEquipment,
             FieldView,
-            ContainerStatus,
-            ContainerManage,
             SalesView,
             PurchasingView,
             PurchasingRequest,
@@ -401,6 +399,7 @@ pub const PRESETS: [PresetRole; 15] = [
             PurchasingView,
             PurchasingManage,
             PurchasingApprove,
+            PurchasingRequest,
             WarehouseManage,
             CostView,
             ReportsExport,
@@ -443,7 +442,6 @@ pub const PRESETS: [PresetRole; 15] = [
         permissions: &[
             SalesView,
             SalesManage,
-            DeliveryPerform,
             FieldView,
             ReportsExport,
             CostView,
@@ -479,7 +477,6 @@ pub const PRESETS: [PresetRole; 15] = [
         business: true,
         home: false,
         permissions: &[
-            SalesView,
             FieldView,
             PurchasingRequest,
             ServiceView,
@@ -507,6 +504,7 @@ pub const PRESETS: [PresetRole; 15] = [
             RecipeView,
             ReportsExport,
             SalesView,
+            FieldView,
             PackagingView,
             PlanningView,
             ServiceView,
@@ -1122,28 +1120,57 @@ mod tests {
         assert!(has("warehouse", ComplaintsReturn));
         assert!(!has("warehouse", ComplaintsManage));
         assert!(!has("warehouse", PlanningView));
-        // Brewmaster: planlama ve paketleme tam, satın alma yalnız talep.
+        // Brewmaster: planlama ve paketleme tam, satın alma yalnız talep, fıçı görüntüleme.
         assert!(has("brewmaster", PlanningManage));
         assert!(has("brewmaster", PackagingManage));
         assert!(has("brewmaster", PurchasingRequest));
         assert!(!has("brewmaster", PurchasingManage));
-        // Operatör: paketleme tam, planlama yalnız görüntüleme, servis yok.
+        assert!(has("brewmaster", FieldView));
+        assert!(!has("brewmaster", ContainerStatus));
+        assert!(!has("brewmaster", ContainerManage));
+        // Operatör: paketleme tam, planlama yalnız görüntüleme, fıçı tam, servis yok.
         assert!(has("operator", PackagingManage));
         assert!(has("operator", PlanningView));
         assert!(!has("operator", PlanningManage));
+        assert!(has("operator", ContainerStatus));
+        assert!(has("operator", ContainerManage));
         assert!(!has("operator", ServiceView));
-        // Teknik servis: servis tam, şikayet görüntüleme, satın alma talep.
+        // Teknik servis: servis tam, şikayet görüntüleme, satın alma talep, satış siparişi yok.
         assert!(has("technical_service", ServiceManage));
         assert!(has("technical_service", ComplaintsView));
         assert!(!has("technical_service", ComplaintsManage));
         assert!(has("technical_service", PurchasingRequest));
+        assert!(!has("technical_service", SalesView));
         assert!(!has("technical_service", PackagingView));
-        // Şoför: şikayet yalnız açar, kontrol listesi kendi kayıtları.
+        // Saha satış: satış kendi kayıtları, sevkiyat görüntüleme, servis tam.
+        assert!(has("field_sales", SalesView));
+        assert!(has("field_sales", SalesManage));
+        assert!(!has("field_sales", SalesApprove));
+        assert!(has("field_sales", FieldView));
+        assert!(!has("field_sales", DeliveryPerform));
+        assert!(has("field_sales", ServiceManage));
+        assert!(has("field_sales", ComplaintsManage));
+        assert!(!has("field_sales", ComplaintsReturn));
+        assert!(!has("field_sales", PackagingView));
+        assert!(!has("field_sales", PlanningView));
+        // Şoför: şikayet yalnız açar, fıçı yalnız kendi kayıtları, kontrol listesi kendi kayıtları.
         assert!(has("driver", ComplaintsCreate));
         assert!(!has("driver", ComplaintsView));
+        assert!(has("driver", ContainerStatus));
+        assert!(!has("driver", ContainerManage));
         assert!(has("driver", ChecklistsManage));
-        // İzleyici her yeni alanda yalnız görüntüleme.
+        // Depo: fıçı ve sevkiyat tam.
+        assert!(has("warehouse", ContainerStatus));
+        assert!(has("warehouse", ContainerManage));
+        assert!(has("warehouse", DeliveryPerform));
+        // Satış: fıçı ve paketleme yalnız görüntüleme, sevkiyat tam.
+        assert!(has("sales_office", FieldView));
+        assert!(!has("sales_office", ContainerStatus));
+        assert!(!has("sales_office", ContainerManage));
+        assert!(has("sales_office", DeliveryPerform));
+        // İzleyici her yeni alanda yalnız görüntüleme; fıçıyı da görür.
         for p in [
+            FieldView,
             PackagingView,
             PlanningView,
             ServiceView,
@@ -1152,6 +1179,8 @@ mod tests {
         ] {
             assert!(has("viewer", p), "viewer x {}", p.as_str());
         }
+        assert!(!has("viewer", ContainerStatus));
+        assert!(!has("viewer", ContainerManage));
         for p in [
             PackagingManage,
             PlanningManage,
@@ -1165,11 +1194,16 @@ mod tests {
         ] {
             assert!(!has("viewer", p), "viewer x {}", p.as_str());
         }
-        // Satın alma sorumlusu planlama görüntüler, paketleme ve servis görmez.
+        // Satın alma sorumlusu satın alma tamdır, planlama görüntüler, paketleme ve servis görmez.
+        assert!(has("purchasing_manager", PurchasingView));
+        assert!(has("purchasing_manager", PurchasingManage));
+        assert!(has("purchasing_manager", PurchasingApprove));
+        assert!(has("purchasing_manager", PurchasingRequest));
         assert!(has("purchasing_manager", PlanningView));
         assert!(!has("purchasing_manager", PlanningManage));
         assert!(!has("purchasing_manager", PackagingView));
         assert!(!has("purchasing_manager", ServiceView));
+        assert!(!has("purchasing_manager", SalesView));
     }
 
     #[test]
