@@ -1,0 +1,6 @@
+tasarim/web/E02-a
+tasarim/web/E04-a
+tasarim/ios/E17-a
+tasarim/web/E17-a
+tasarim/ios/E20-a
+tasarim/ios/E05-a
