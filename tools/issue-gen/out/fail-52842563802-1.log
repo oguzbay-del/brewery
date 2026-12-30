@@ -81,3 +81,304 @@ src/support/App.tsx(28,17): error TS2353: Object literal may only specify known 
 src/support/App.tsx(29,17): error TS2353: Object literal may only specify known properties, and 'key' does not exist in type 'SegmentedControlOption'.
 src/support/App.tsx(32,33): error TS7006: Parameter 'key' implicitly has an 'any' type.
 
+--- panel-3 deepseek turn 2
+[]
+src/support/App.tsx(28,17): error TS2353: Object literal may only specify known properties, and 'id' does not exist in type 'SegmentedControlOption'.
+src/support/App.tsx(29,17): error TS2353: Object literal may only specify known properties, and 'id' does not exist in type 'SegmentedControlOption'.
+
+--- ferm-api deepseek turn 0
+[]
+es/api/src/tools_ferm.rs:24:28
+    |
+ 24 | const KEG_MODE: fn(&str) = parse_enum!(proto::KegPrimingMode, "KEG_PRIMING_MODE_");
+    |                            ------------------------------------------------------- in this macro invocation
+    = note: this error originates in the macro `parse_enum` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0308]: mismatched types
+   --> crates/api/src/tools.rs:206:13
+    |
+206 | /             <$ty>::from_str_name(&format!("{}{}", $prefix, s.to_ascii_uppercase()))
+207 | |                 .filter(|e| (*e as i32) != 0)
+208 | |                 .map(|e| e as i32)
+    | |                                  ^- help: consider using a semicolon here: `;`
+    | |__________________________________|
+    |                                    expected `()`, found `Option<i32>`
+    |
+   ::: crates/api/src/tools_ferm.rs:24:28
+    |
+ 24 |   const KEG_MODE: fn(&str) = parse_enum!(proto::KegPrimingMode, "KEG_PRIMING_MODE_");
+    |                              ------------------------------------------------------- in this macro invocation
+    |
+    = note: expected unit type `()`
+                    found enum `std::option::Option<i32>`
+note: return type inferred to be `()` here
+   --> crates/api/src/tools.rs:204:24
+    |
+204 |                 return None;
+    |                        ^^^^
+    |
+   ::: crates/api/src/tools_ferm.rs:24:28
+    |
+ 24 | const KEG_MODE: fn(&str) = parse_enum!(proto::KegPrimingMode, "KEG_PRIMING_MODE_");
+    |                            ------------------------------------------------------- in this macro invocation
+    = note: this error originates in the macro `parse_enum` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+Some errors have detailed explanations: E0308, E0425, E0560, E0599.
+For more information about an error, try `rustc --explain E0308`.
+error: could not compile `api` (lib) due to 12 previous errors
+error: could not compile `api` (lib test) due to 12 previous errors
+
+--- panel-3 deepseek turn 3
+['web/src/kit/SegmentedControl/SegmentedControl.tsx: this path is not writable']
+src/support/App.tsx(28,17): error TS2353: Object literal may only specify known properties, and 'id' does not exist in type 'SegmentedControlOption'.
+src/support/App.tsx(29,17): error TS2353: Object literal may only specify known properties, and 'id' does not exist in type 'SegmentedControlOption'.
+
+--- blend-api deepseek turn 3
+[]
+error: constant `REUSE_WARNING` is never used
+   --> crates/api/src/tools_blend.rs:147:7
+    |
+147 | const REUSE_WARNING: fn(&str) -> Option<i32> =
+    |       ^^^^^^^^^^^^^
+    |
+    = note: `-D dead-code` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[expect(dead_code)]` or `#[allow(dead_code)]`
+
+error: could not compile `api` (lib) due to 1 previous error
+error: could not compile `api` (lib test) due to 1 previous error
+
+--- panel-3 deepseek turn 4
+[]
+src/support/App.tsx(14,18): error TS6133: 'setLocale' is declared but its value is never read.
+
+--- ferm-api deepseek turn 1
+[]
+error[E0560]: struct `modules::Module` has no field named `description`
+   --> crates/api/src/tools_ferm.rs:467:5
+    |
+467 |     description: "Fermentation tools: tracking, schedule, spunding, cask conditioning, no-chill IBU",
+    |     ^^^^^^^^^^^ `modules::Module` does not have this field
+    |
+    = note: all struct fields are already assigned
+
+For more information about this error, try `rustc --explain E0560`.
+error: could not compile `api` (lib test) due to 1 previous error
+error: could not compile `api` (lib) due to 1 previous error
+
+--- panel-3 deepseek turn 5
+[]
+
+/repo/web/src/support/App.tsx
+  21:11  error  Use a Kit component from web/src/kit/ for this element  no-restricted-syntax
+
+/repo/web/src/support/RequestScreen.tsx
+  113:5  error  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+/repo/web/src/support/RequestScreen.tsx:113:5
+  111 |   // The reason is written to every action log row, so the panel confirms it first.
+  112 |   useEffect(() => {
+> 113 |     setReasonConfirmed(false);
+      |     ^^^^^^^^^^^^^^^^^^ Avoid calling setState() directly within an effect
+  114 |     setRequest(null);
+  115 |     setError(null);
+  116 |     setSent(false);  react-hooks/set-state-in-effect
+
+/repo/web/src/support/support.css
+  0:0  warning  File ignored because no matching configuration was supplied
+
+✖ 3 problems (2 errors, 1 warning)
+
+
+--- blend-api deepseek turn 4
+[]
+error: unused import: `parse_enum`
+  --> crates/api/src/tools_blend.rs:16:35
+   |
+16 |     tools::{MASS, VOL, enum_name, parse_enum, read, run, spec::CALC},
+   |                                   ^^^^^^^^^^
+   |
+   = note: `-D unused-imports` implied by `-D warnings`
+   = help: to override `-D warnings` add `#[allow(unused_imports)]`
+
+error: could not compile `api` (lib) due to 1 previous error
+error: could not compile `api` (lib test) due to 1 previous error
+
+--- ferm-api deepseek turn 2
+['sunucu/crates/api/src/tools_ferm.rs: SEARCH found 0 times: pub const MODULE: crate::modules::Module = crate::modules::Module {\n    name: "tools_ferm",\n    routes,\n    openapi: ModuleDoc::openapi,\n    operations: spec::OPERATIONS,\n};']
+error[E0560]: struct `modules::Module` has no field named `description`
+   --> crates/api/src/tools_ferm.rs:467:5
+    |
+467 |     description: "Fermentation tools: tracking, schedule, spunding, cask conditioning, no-chill IBU",
+    |     ^^^^^^^^^^^ `modules::Module` does not have this field
+    |
+    = note: all struct fields are already assigned
+
+For more information about this error, try `rustc --explain E0560`.
+error: could not compile `api` (lib) due to 1 previous error
+error: could not compile `api` (lib test) due to 1 previous error
+
+--- panel-3 deepseek turn 6
+[]
+       [36m>[39m
+                [0mTalebi aç[0m
+              [36m</button>[39m
+            [36m</div>[39m
+          [36m</div>[39m
+        [36m</section>[39m
+      [36m</main>[39m
+    [36m</div>[39m
+  [36m</div>[39m
+[36m</body>[39m
+[90m [2m❯[22m Object.getElementError node_modules/@testing-library/dom/dist/config.js:[2m37:19[22m[39m
+[90m [2m❯[22m getAllByLabelText node_modules/@testing-library/dom/dist/queries/label-text.js:[2m111:38[22m[39m
+[90m [2m❯[22m node_modules/@testing-library/dom/dist/query-helpers.js:[2m52:17[22m[39m
+[90m [2m❯[22m node_modules/@testing-library/dom/dist/query-helpers.js:[2m95:19[22m[39m
+[36m [2m❯[22m src/support/screens.test.tsx:[2m39:29[22m[39m
+    [90m 37|[39m
+    [90m 38|[39m     [34mrender[39m([33m<[39m[33mSupportApp[39m [33m/[39m[33m>[39m)[33m;[39m
+    [90m 39|[39m     fireEvent.change(screen.getByLabelText('Search'), { target: { valu…
+    [90m   |[39m                             [31m^[39m
+    [90m 40|[39m     fireEvent[33m.[39m[34mclick[39m(screen[33m.[39m[34mgetByRole[39m([32m'button'[39m[33m,[39m { name[33m:[39m [32m'Search'[39m }))[33m;[39m
+    [90m 41|[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m2 failed[39m[22m[2m | [22m[1m[32m5 passed[39m[22m[90m (7)[39m
+[2m      Tests [22m [1m[31m3 failed[39m[22m[2m | [22m[1m[32m17 passed[39m[22m[90m (20)[39m
+[2m   Start at [22m 21:29:45
+[2m   Duration [22m 11.01s[2m (tests 48%, environment 27%, import 10%, setup 7%, transform 7%)[22m
+
+[2mEnvironment [22m [33mjsdom was created 7 times[39m[2m · 4.87s total, 27% of tracked time[22m
+[2m            [22m [2mcreate it once per worker with [22m[33mpool: 'vmThreads'[39m[2m (keeps per-file isolation) or [22m[33misolate: false[39m[2m (shares it across files)[22m
+[2m            [22m [2mlearn more: https://vitest.dev/guide/improving-performance#test-environments[22m
+
+
+--- panel-3 deepseek turn 7
+[]
+39m
+              [33mrel[39m=[32m"noreferrer"[39m
+              [33mtarget[39m=[32m"_blank"[39m
+            [36m>[39m
+              [0mGitHub #7[0m
+            [36m</a>[39m
+          [36m</dd>[39m
+        [36m</dl>[39m
+      [36m</div>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"support-section"[39m
+      [36m>[39m
+        [36m<h2[39m
+          [33mclass[39m=[32m"kit-heading"[39m
+        [36m>[39m
+          [0mTimeline and messages[0m
+        ...
+[90m [2m❯[22m waitForWrapper node_modules/@testing-library/dom/dist/wait-for.js:[2m163:27[22m[39m
+[90m [2m❯[22m node_modules/@testing-library/dom/dist/query-helpers.js:[2m86:33[22m[39m
+[36m [2m❯[22m src/support/RequestScreen.test.tsx:[2m108:25[22m[39m
+    [90m106|[39m     )[33m;[39m
+    [90m107|[39m     [34mexpect[39m(getSpy)[33m.[39m[34mtoHaveBeenCalledTimes[39m([34m2[39m)[33m;[39m
+    [90m108|[39m     [34mexpect[39m([35mawait[39m screen[33m.[39m[34mfindByText[39m([32m'Message sent.'[39m))[33m.[39m[34mtoBeTruthy[39m()[33m;[39m
+    [90m   |[39m                         [31m^[39m
+    [90m109|[39m   })[33m;[39m
+    [90m110|[39m })[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[2m | [22m[1m[32m6 passed[39m[22m[90m (7)[39m
+[2m      Tests [22m [1m[31m2 failed[39m[22m[2m | [22m[1m[32m18 passed[39m[22m[90m (20)[39m
+[2m   Start at [22m 21:30:20
+[2m   Duration [22m 11.17s[2m (tests 45%, environment 28%, import 14%, setup 9%, transform 3%)[22m
+
+[2mEnvironment [22m [33mjsdom was created 7 times[39m[2m · 5.65s total, 28% of tracked time[22m
+[2m            [22m [2mcreate it once per worker with [22m[33mpool: 'vmThreads'[39m[2m (keeps per-file isolation) or [22m[33misolate: false[39m[2m (shares it across files)[22m
+[2m            [22m [2mlearn more: https://vitest.dev/guide/improving-performance#test-environments[22m
+
+
+--- panel-3 deepseek turn 8
+[]
+39m
+              [33mrel[39m=[32m"noreferrer"[39m
+              [33mtarget[39m=[32m"_blank"[39m
+            [36m>[39m
+              [0mGitHub #7[0m
+            [36m</a>[39m
+          [36m</dd>[39m
+        [36m</dl>[39m
+      [36m</div>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"support-section"[39m
+      [36m>[39m
+        [36m<h2[39m
+          [33mclass[39m=[32m"kit-heading"[39m
+        [36m>[39m
+          [0mTimeline and messages[0m
+        ...
+[90m [2m❯[22m waitForWrapper node_modules/@testing-library/dom/dist/wait-for.js:[2m163:27[22m[39m
+[90m [2m❯[22m node_modules/@testing-library/dom/dist/query-helpers.js:[2m86:33[22m[39m
+[36m [2m❯[22m src/support/RequestScreen.test.tsx:[2m108:25[22m[39m
+    [90m106|[39m     )[33m;[39m
+    [90m107|[39m     [34mexpect[39m(getSpy)[33m.[39m[34mtoHaveBeenCalledTimes[39m([34m2[39m)[33m;[39m
+    [90m108|[39m     [34mexpect[39m([35mawait[39m screen[33m.[39m[34mfindByText[39m([32m'Message sent.'[39m))[33m.[39m[34mtoBeTruthy[39m()[33m;[39m
+    [90m   |[39m                         [31m^[39m
+    [90m109|[39m   })[33m;[39m
+    [90m110|[39m })[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[2m | [22m[1m[32m6 passed[39m[22m[90m (7)[39m
+[2m      Tests [22m [1m[31m2 failed[39m[22m[2m | [22m[1m[32m18 passed[39m[22m[90m (20)[39m
+[2m   Start at [22m 21:31:00
+[2m   Duration [22m 10.68s[2m (tests 49%, environment 28%, import 12%, setup 8%, transform 3%)[22m
+
+[2mEnvironment [22m [33mjsdom was created 7 times[39m[2m · 5.44s total, 28% of tracked time[22m
+[2m            [22m [2mcreate it once per worker with [22m[33mpool: 'vmThreads'[39m[2m (keeps per-file isolation) or [22m[33misolate: false[39m[2m (shares it across files)[22m
+[2m            [22m [2mlearn more: https://vitest.dev/guide/improving-performance#test-environments[22m
+
+
+--- panel-3 deepseek turn 9
+[]
+ular"[39m
+            [33mdata-variant[39m=[32m"primary"[39m
+            [33mid[39m=[32m"react-aria-_r_7_"[39m
+            [33mtabindex[39m=[32m"0"[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [0mOpen request[0m
+          [36m</button>[39m
+        [36m</div>[39m
+      [36m</div>[39m
+    [36m</section>[39m
+  [36m</div>[39m
+[36m</body>[39m
+[90m [2m❯[22m waitForWrapper node_modules/@testing-library/dom/dist/wait-for.js:[2m163:27[22m[39m
+[90m [2m❯[22m node_modules/@testing-library/dom/dist/query-helpers.js:[2m86:33[22m[39m
+[36m [2m❯[22m src/support/RequestScreen.test.tsx:[2m51:25[22m[39m
+    [90m 49|[39m     [34mexpect[39m(screen[33m.[39m[34mgetByText[39m([32m'Support request'[39m))[33m.[39m[34mtoBeTruthy[39m()[33m;[39m
+    [90m 50|[39m     fireEvent.click(screen.getByRole('button', { name: 'Open request' …
+    [90m 51|[39m     expect(await screen.findByText('A reason is required.')).toBeTruth…
+    [90m   |[39m                         [31m^[39m
+    [90m 52|[39m     [34mexpect[39m(getSpy)[33m.[39mnot[33m.[39m[34mtoHaveBeenCalled[39m()[33m;[39m
+    [90m 53|[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[2m | [22m[1m[32m6 passed[39m[22m[90m (7)[39m
+[2m      Tests [22m [1m[31m1 failed[39m[22m[2m | [22m[1m[32m19 passed[39m[22m[90m (20)[39m
+[2m   Start at [22m 21:31:41
+[2m   Duration [22m 6.28s[2m (tests 37%, environment 33%, import 16%, setup 10%, transform 3%, worker 1%)[22m
+
+[2mEnvironment [22m [33mjsdom was created 7 times[39m[2m · 4.39s total, 33% of tracked time[22m
+[2m            [22m [2mcreate it once per worker with [22m[33mpool: 'vmThreads'[39m[2m (keeps per-file isolation) or [22m[33misolate: false[39m[2m (shares it across files)[22m
+[2m            [22m [2mlearn more: https://vitest.dev/guide/improving-performance#test-environments[22m
+
+
