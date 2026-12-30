@@ -5,7 +5,8 @@
   "s2-db": "pass",
   "s3-db": "pass",
   "s5-db": "pass",
-  "s6-db": "pass"
+  "s6-db": "pass",
+  "s7-db": "pass"
  },
  "round": 0
 }
