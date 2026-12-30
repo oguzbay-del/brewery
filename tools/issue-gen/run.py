@@ -70,6 +70,21 @@ Facts of this repository (they caused most failed builds):
   lower-case names. Read engine messages from sozlesme/proto/engine/v1/*.proto and the field
   limits from the engine code. The API tests run a real engine in process: assert real numbers
   only from values you can derive; otherwise assert the shape, the sign and the order.
+- A tool test file starts exactly like this. There is no support::pool function:
+  #![allow(clippy::unwrap_used, clippy::expect_used, clippy::too_many_lines)]
+  mod domain;
+  mod support;
+  use axum::http::StatusCode;
+  use domain::{post, world};
+  use serde_json::json;
+  use sqlx::PgPool;
+  #[sqlx::test(migrator = "db::MIGRATOR")]
+  async fn name(pool: PgPool) {
+      let w = world(&pool).await;
+      let r = post(&w, "/tools/<name>", json!({...})).await;
+      assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+  }
+- Write number literals of 5 or more digits with separators (10_000.0).
 - A web screen uses only the Kit (web/src/kit) and kit/Elements. ESLint bans native controls,
   lists, tables and headings. No literal colors. All user text is in one typed TR/EN catalog."""
 
