@@ -571,7 +571,8 @@
   "kind": "server",
   "deps": [
    "s4-db",
-   "s7-db"
+   "s7-db",
+   "HOLD-v2-fatura-eslestirme"
   ],
   "prompt": "Write the migration sunucu/migrations/0304_fatura_eslestirme.sql: supplier invoices, lines, match results. Follow the rules in crates/db/CLAUDE.md (app_owner role, secure_workspace_table, composite foreign keys, no PUBLIC rights). Update crates/db/tests/catalog.rs lists when a list needs the new tables.",
   "context": [
