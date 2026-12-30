@@ -144,6 +144,8 @@ CREATE UNIQUE INDEX supplier_documents_no_idx
     WHERE document_no IS NOT NULL AND deleted_at IS NULL;
 
 SELECT secure_workspace_table(t) FROM unnest(ARRAY[
-    'suppliers', 'supplier_contacts', 'supplier_item_prices', 'supplier_documents']) t;
+    'supplier_contacts', 'supplier_item_prices', 'supplier_documents']) t;
+-- Tedarikçi kalıcı silinmez: zincirleme silme fiyat geçmişini de götürür.
+SELECT secure_workspace_table('suppliers', 'standard', 'SELECT, INSERT, UPDATE');
 
 RESET ROLE;
