@@ -1045,3 +1045,87 @@ For more information about an error, try `rustc --explain E0404`.
 error: could not compile `api` (lib) due to 4 previous errors
 error: could not compile `api` (lib test) due to 4 previous errors
 
+--- s2-api kaptan turn 3
+[]
+error[E0599]: no method named `name` found for reference `&sqlx::sqlx_postgres::PgColumn` in the current scope
+   --> crates/api/src/suppliers.rs:349:49
+    |
+349 |     if row.columns().iter().any(|column| column.name() == name) {
+    |                                                 ^^^^ private field, not a method
+    |
+    = help: items from traits can only be used if the trait is in scope
+help: trait `Column` which provides `name` is implemented but not in scope; perhaps you want to import it
+    |
+ 26 + use sqlx::Column;
+    |
+
+For more information about this error, try `rustc --explain E0599`.
+error: could not compile `api` (lib) due to 1 previous error
+error: could not compile `api` (lib test) due to 1 previous error
+
+--- s2-api kaptan turn 4
+[]
+error: this argument is passed by value, but not consumed in the function body
+   --> crates/api/src/suppliers.rs:300:20
+    |
+300 | fn db_error(error: sqlx::Error, field: &'static str) -> ApiError {
+    |                    ^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#needless_pass_by_value
+    = note: `-D clippy::needless-pass-by-value` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(clippy::needless_pass_by_value)]`
+help: consider taking a reference instead
+    |
+300 | fn db_error(error: &sqlx::Error, field: &'static str) -> ApiError {
+    |                    +
+
+error: this argument is passed by value, but not consumed in the function body
+   --> crates/api/src/suppliers.rs:580:16
+    |
+580 | fn page(items: Vec<Value>, next_cursor: Option<String>) -> Value {
+    |                ^^^^^^^^^^ help: consider changing the type to: `&[Value]`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#needless_pass_by_value
+
+error: this argument is passed by value, but not consumed in the function body
+   --> crates/api/src/suppliers.rs:580:41
+    |
+580 | fn page(items: Vec<Value>, next_cursor: Option<String>) -> Value {
+    |                                         ^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#needless_pass_by_value
+help: consider taking a reference instead
+    |
+580 | fn page(items: Vec<Value>, next_cursor: Option<&String>) -> Value {
+    |                                                +
+
+error: could not compile `api` (lib) due to 3 previous errors
+error: could not compile `api` (lib test) due to 3 previous errors
+
+--- s2-api kaptan turn 5
+[]
+error[E0277]: `support::Reply` doesn't implement `std::fmt::Display`
+   --> crates/api/tests/suppliers.rs:380:19
+    |
+380 |         &format!("{card}/prices"),
+    |                   ^^^^^^ `support::Reply` cannot be formatted with the default formatter
+    |
+help: the trait `std::fmt::Display` is not implemented for `support::Reply`
+   --> crates/api/tests/support/mod.rs:379:1
+    |
+379 | pub struct Reply {
+    | ^^^^^^^^^^^^^^^^
+    = note: in format strings you may be able to use `{:?}` (or {:#?} for pretty-print) instead
+
+error: unused variable: `item_id`
+  --> crates/api/tests/suppliers.rs:61:46
+   |
+61 | async fn price(w: &World, supplier_id: &str, item_id: Uuid, body: Value) -> support::Reply {
+   |                                              ^^^^^^^ help: if this is intentional, prefix it with an underscore: `_item_id`
+   |
+   = note: `-D unused-variables` implied by `-D warnings`
+   = help: to override `-D warnings` add `#[allow(unused_variables)]`
+
+For more information about this error, try `rustc --explain E0277`.
+error: could not compile `api` (test "suppliers") due to 2 previous errors
+
