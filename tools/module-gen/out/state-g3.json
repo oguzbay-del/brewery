@@ -4,7 +4,7 @@
   "k-db": "pass",
   "n-db": "pass",
   "p-db": "pass",
-  "r-authz": 0,
+  "r-authz": "pass",
   "r-review": 0,
   "s6-db": "pass"
  },
