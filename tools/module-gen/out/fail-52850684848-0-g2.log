@@ -2262,3 +2262,52 @@ test result: FAILED. 0 passed; 6 failed; 0 ignored; 0 measured; 0 filtered out; 
 
 error: test failed, to rerun pass `-p api --test customers`
 
+--- s5-api kaptan turn 9
+[]
+ad 'idempotent_replay_returns_same_customer' (3504) panicked at crates/api/tests/customers.rs:465:5:
+assertion `left == right` failed: {"code":"internal","request_id":"01a2c9493f1f70c3a7a6083b3f3e6905","status":500,"title":"Internal error","type":"/errors/internal"}
+  left: 500
+ right: 201
+
+---- customer_crud_and_list_pagination stdout ----
+
+thread 'customer_crud_and_list_pagination' (3501) panicked at crates/api/tests/customers.rs:42:5:
+assertion `left == right` failed: {"code":"internal","request_id":"01a2c94940467313b92bd4b269203514","status":500,"title":"Internal error","type":"/errors/internal"}
+  left: 500
+ right: 201
+
+---- licence_expiry_flag stdout ----
+
+thread 'licence_expiry_flag' (3509) panicked at crates/api/tests/customers.rs:42:5:
+assertion `left == right` failed: {"code":"internal","request_id":"01a2c9495d8d733b8858146cec48f225","status":500,"title":"Internal error","type":"/errors/internal"}
+  left: 500
+ right: 201
+
+---- tax_number_unique_constraint stdout ----
+
+thread 'tax_number_unique_constraint' (3515) panicked at crates/api/tests/customers.rs:357:5:
+assertion `left == right` failed: {"code":"internal","request_id":"01a2c9495dcf72589a3077287db75354","status":500,"title":"Internal error","type":"/errors/internal"}
+  left: 500
+ right: 201
+
+---- price_tiers_and_resolution stdout ----
+
+thread 'price_tiers_and_resolution' (3513) panicked at crates/api/tests/customers.rs:42:5:
+assertion `left == right` failed: {"code":"internal","request_id":"01a2c9495e5376e79ccf60e0957a7c9b","status":500,"title":"Internal error","type":"/errors/internal"}
+  left: 500
+ right: 201
+
+
+failures:
+    customer_crud_and_list_pagination
+    delivery_points_crud
+    discount_limit_checking
+    idempotent_replay_returns_same_customer
+    licence_expiry_flag
+    price_tiers_and_resolution
+    tax_number_unique_constraint
+
+test result: FAILED. 1 passed; 7 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.69s
+
+error: test failed, to rerun pass `-p api --test customers`
+
