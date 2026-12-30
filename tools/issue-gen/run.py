@@ -142,7 +142,8 @@ def check(kind, tree, files):
         tests = sorted({Path(p).stem for p in files if re.fullmatch(r"sunucu/crates/api/tests/\w+\.rs", p)})
         for path in files:
             match = re.fullmatch(r"sunucu/crates/api/src/(\w+)\.rs", path)
-            if match and (tree / f"sunucu/crates/api/tests/{match[1]}.rs").is_file() or f"sunucu/crates/api/tests/{match[1]}.rs" in files:
+            if match and ((tree / f"sunucu/crates/api/tests/{match[1]}.rs").is_file()
+                          or f"sunucu/crates/api/tests/{match[1]}.rs" in files):
                 tests.append(match[1])
         command = ("set -o pipefail; cargo fmt --all 2>&1 && "
                    "cargo clippy --offline -q -p db -p api --all-targets -- -D warnings 2>&1 | head -150 && "
