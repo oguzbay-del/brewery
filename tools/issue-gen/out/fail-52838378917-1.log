@@ -4,3 +4,34 @@ src/support/App.tsx(3,25): error TS2307: Cannot find module '../kit/Elements' or
 src/support/SearchScreen.tsx(4,25): error TS2307: Cannot find module '../kit/Elements' or its corresponding type declarations.
 src/support/SummaryScreen.tsx(4,49): error TS2307: Cannot find module '../kit/Elements' or its corresponding type declarations.
 
+--- panel-2 deepseek turn 3
+[]
+[39m=[32m"kit-text-field"[39m
+            [33mdata-rac[39m=[32m""[39m
+  ...
+[90m [2m❯[22m Object.getElementError node_modules/@testing-library/dom/dist/config.js:[2m37:19[22m[39m
+[90m [2m❯[22m getElementError node_modules/@testing-library/dom/dist/query-helpers.js:[2m20:35[22m[39m
+[90m [2m❯[22m getMultipleElementsFoundError node_modules/@testing-library/dom/dist/query-helpers.js:[2m23:10[22m[39m
+[90m [2m❯[22m node_modules/@testing-library/dom/dist/query-helpers.js:[2m55:13[22m[39m
+[90m [2m❯[22m node_modules/@testing-library/dom/dist/query-helpers.js:[2m95:19[22m[39m
+[36m [2m❯[22m src/support/SummaryScreen.test.tsx:[2m28:19[22m[39m
+    [90m 26|[39m     render(<SummaryScreen locale="tr" workspaceId="ws-1" onBack={() =>…
+    [90m 27|[39m     [34mexpect[39m(screen[33m.[39m[34mgetByText[39m([32m'İkinci onay'[39m))[33m.[39m[34mtoBeTruthy[39m()[33m;[39m
+    [90m 28|[39m     [34mexpect[39m(screen[33m.[39m[34mgetByText[39m([32m'Cihaz anahtarını döndür'[39m))[33m.[39m[34mtoBeTruthy[39m()[33m;[39m
+    [90m   |[39m                   [31m^[39m
+    [90m 29|[39m   })[33m;[39m
+    [90m 30|[39m })[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[2m | [22m[1m[32m5 passed[39m[22m[90m (6)[39m
+[2m      Tests [22m [1m[31m1 failed[39m[22m[2m | [22m[1m[32m18 passed[39m[22m[90m (19)[39m
+[2m   Start at [22m 21:14:34
+[2m   Duration [22m 2.87s[2m (environment 55%, setup 17%, import 15%, transform 7%, tests 5%, worker 1%)[22m
+
+[2mEnvironment [22m [33mjsdom was created 6 times[39m[2m · 3.80s total, 55% of tracked time[22m
+[2m            [22m [2mcreate it once per worker with [22m[33mpool: 'vmThreads'[39m[2m (keeps per-file isolation) or [22m[33misolate: false[39m[2m (shares it across files)[22m
+[2m            [22m [2mlearn more: https://vitest.dev/guide/improving-performance#test-environments[22m
+
+
