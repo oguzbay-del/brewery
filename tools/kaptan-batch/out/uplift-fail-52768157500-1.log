@@ -1483,3 +1483,94 @@ FAIL: tr/early-access/index.html: no duplicate HTML IDs
 FAIL: tr/early-access/index.html: inter Turkish subset is preloaded only on Turkish pages
 FAIL: tr/early-access/index.html: plus-jakarta-sans Turkish subset is preloaded only on Turkish pages
 
+--- WP-20 candidate 0 turn 2
+[]
+14:34:38 [types] Generated 49ms
+14:34:38 [check] Getting diagnostics for Astro files in /site...
+[96msrc/pages/how-it-works/breweries.astro[0m:[93m14[0m:[93m24[0m - [91merror[0m[90m ts(6133): [0m'homeTour' is declared but its value is never read.
+
+[7m14[0m import { businessTour, homeTour, tourText } from "../../data/productTour";
+[7m  [0m [91m                       ~~~~~~~~[0m
+
+[96msrc/pages/tr/how-it-works/breweries.astro[0m:[93m14[0m:[93m24[0m - [91merror[0m[90m ts(6133): [0m'homeTour' is declared but its value is never read.
+
+[7m14[0m import { businessTour, homeTour, tourText } from "../../../data/productTour";
+[7m  [0m [91m                       ~~~~~~~~[0m
+
+Result (149 files): 
+- 2 errors
+- 0 warnings
+- 0 hints
+
+
+--- WP-25 candidate 9 turn 1
+[]
+tr/index.html (+3ms) 
+14:35:01   ├─ /index.html (+3ms) 
+14:35:01 ✓ Completed in 292ms.
+
+14:35:01 [build] ✓ Completed in 910ms.
+14:35:01 [build] 88 page(s) built in 966ms
+14:35:01 [build] Complete!
+Static site validation: 24986 checks passed, 13 failures.
+FAIL: sitemap inclusion follows production vs preview policy: /product/brewery-operations/
+FAIL: sitemap inclusion follows production vs preview policy: /product/brewing-and-fermentation/
+FAIL: sitemap inclusion follows production vs preview policy: /product/platform-and-data/
+FAIL: sitemap inclusion follows production vs preview policy: /product/recipes-and-process/
+FAIL: sitemap Turkish route follows production vs preview policy: /tr/product/brewery-operations/
+FAIL: sitemap inclusion follows production vs preview policy: /tr/product/brewery-operations/
+FAIL: sitemap Turkish route follows production vs preview policy: /tr/product/brewing-and-fermentation/
+FAIL: sitemap inclusion follows production vs preview policy: /tr/product/brewing-and-fermentation/
+FAIL: sitemap Turkish route follows production vs preview policy: /tr/product/platform-and-data/
+FAIL: sitemap inclusion follows production vs preview policy: /tr/product/platform-and-data/
+FAIL: sitemap Turkish route follows production vs preview policy: /tr/product/recipes-and-process/
+FAIL: sitemap inclusion follows production vs preview policy: /tr/product/recipes-and-process/
+FAIL: tr/roadmap/index.html: Professional Breweries precedes Homebrewers in desktop navigation
+
+--- WP-27 candidate 9 turn 2
+[]
+"production robots.txt references sitemap with a valid directive");
+590: const robotsSitemapUrl = new URL(sitemapDirective);
+591: assert(robotsSitemapUrl.origin === siteOrigin && robotsSitemapUrl.pathname === basePath + "/sitemap.xml", "robots.txt sitemap directive matches the generated sitemap URL");
+592: } catch { failures.push("robots.txt contains an invalid sitemap URL"); }
+594: assert(/^Allow:\s*\//im.test(robots), "production robots.txt explicitly allows crawling");
+596: assert(/^Disallow:\s*\/$/im.test(robots), "preview robots.txt blocks all crawling");
+PROBE-END
+  Stack trace:
+    at file:///site/dist/.prerender/chunks/early-access_B4f0TOLo.mjs:38:8
+    at early-access (file:///site/dist/.prerender/chunks/compiler_B3ltJ76B.mjs:10:10)
+    at callComponentAsTemplateResultOrResponse (file:///site/dist/.prerender/chunks/server_BtKyJryu.mjs:2574:30)
+    at renderToString (file:///site/dist/.prerender/chunks/server_BtKyJryu.mjs:2564:31)
+    at renderPage (file:///site/dist/.prerender/chunks/server_BtKyJryu.mjs:3118:16)
+    at handlePages (file:///site/dist/.prerender/prerender-entry.BB3GVAFn.mjs:1761:22)
+    at async file:///site/dist/.prerender/chunks/_virtual_astro_middleware_ZIuoLpC4.mjs:319:19
+    at async callMiddleware (file:///site/dist/.prerender/prerender-entry.BB3GVAFn.mjs:2647:9)
+    at async handleMiddleware (file:///site/dist/.prerender/prerender-entry.BB3GVAFn.mjs:2728:14)
+    at async render (file:///site/dist/.prerender/prerender-entry.BB3GVAFn.mjs:4277:15)
+
+--- WP-27 candidate 9 turn 3
+[]
+tern("property", "og:url").exec(head);
+    if (ogUrl) {
+      const end = ogUrl.index + ogUrl[0].length;
+      head = head.slice(0, end) + additions.join("") + head.slice(end);
+PROBE-END
+  Hint:
+    Browser APIs are not available on the server.
+    
+    If the code is in a framework component, try to access these objects after rendering using lifecycle methods or use a `client:only` directive to make the component exclusively run on the client.
+    
+    See https://docs.astro.build/en/guides/troubleshooting/#document-or-window-is-not-defined for more information.
+    		
+  Stack trace:
+    at file:///site/dist/.prerender/chunks/early-access_Bjydkhkm.mjs:29:8
+    at early-access (file:///site/dist/.prerender/chunks/compiler_B3ltJ76B.mjs:10:10)
+    at callComponentAsTemplateResultOrResponse (file:///site/dist/.prerender/chunks/server_BtKyJryu.mjs:2574:30)
+    at renderToString (file:///site/dist/.prerender/chunks/server_BtKyJryu.mjs:2564:31)
+    at renderPage (file:///site/dist/.prerender/chunks/server_BtKyJryu.mjs:3118:16)
+    at handlePages (file:///site/dist/.prerender/prerender-entry.CCUaksiW.mjs:1761:22)
+    at async file:///site/dist/.prerender/chunks/_virtual_astro_middleware_ZIuoLpC4.mjs:319:19
+    at async callMiddleware (file:///site/dist/.prerender/prerender-entry.CCUaksiW.mjs:2647:9)
+    at async handleMiddleware (file:///site/dist/.prerender/prerender-entry.CCUaksiW.mjs:2728:14)
+    at async render (file:///site/dist/.prerender/prerender-entry.CCUaksiW.mjs:4277:15)
+
