@@ -149,8 +149,43 @@ UIQ: #805'te E11/E15 için 219 Chromium report-mode test, 480 geometri + 298 axe
 | --- | --- | --- |
 | Connected Apps | Ürün planında Ayarlar › Bağlı uygulamalar; web #643 / #659, iOS #646 / #658 | Karar (2026-11-29, #707): E08 alt ekranı, `pane-st` › "Bağlı uygulamalar". Yeni plan satırı değildir; 64 satır korunur. Konsept alt akışı eklendi. |
 | iPhone kapsamı | Planın saha/kısa iş kapsamı, konseptin platform tablosundan daha ayrıntılı | Karar (2026-11-29, #707): konsept platform tablosu plan › iPhone kapsamı ile hizalandı. iPhone veri görüntüler ve kısa saha işlerini yapar; tasarım, planlama ve yönetim iPad ve web'de. Ev modunda tarif sihirbazı, ekipman sihirbazı ve hızlı parti başlatma iPhone'da kalır. |
-| Fıçı takibi | Konsept yol haritasında kapsam dışı ifade; plan iç fıçı/kap üretim kayıtlarına izin veriyor | Karar (2026-11-29, #707): konsept metni düzeltildi. İç fıçı ve kap takibi (QR etiket, durum, lot bağı, yıkama, dolum) İşletme 2. sürümde kapsamdadır; müşteride fıçı takibi, depozito ve dağıtım kapsam dışıdır. |
+| Fıçı takibi | Konsept yol haritasında kapsam dışı ifade; plan iç fıçı/kap üretim kayıtlarına izin veriyor | Karar (2026-11-29, #707): konsept metni düzeltildi. İç fıçı ve kap takibi (QR etiket, durum, lot bağı, yıkama, dolum) İşletme 2. sürümde kapsamdadır; müşteride fıçı takibi, depozito ve dağıtım o tarihte kapsam dışıydı. Güncel karar (2026-12-30, kapsam v2): müşteride fıçı takibi, depozito ve dağıtım kapsamdadır ([urun-kapsami-v2.md](urun-kapsami-v2.md) 2.5 ve 2.13). |
 | İç destek paneli | `pane-dp` | Ayrı iç uygulama; müşteri ürünü ekran toplamına girmez. |
+
+## Kapsam v2 ekranları (E65–E90)
+
+Sahip kararı: 30 Aralık 2026, kapsam v2 ([urun-kapsami-v2.md](urun-kapsami-v2.md) 2.13–2.19, #2284). Bu 26 anahtar, yukarıdaki 64 satırlık sayımlara ve kabul görünümlerine dahil değildir. Platform sütunları teslim durumu değil **hedef kapsamdır**; teslim durumu ilgili issue'dan okunur. Hiçbirinin konsept paneli yoktur (doğrulanacak).
+
+| Anahtar | Ekran | Konsept paneli | Mod | Web | iPad | iPhone | Kapsam bölümü | İş kaydı |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| E65 | Müşteri listesi ve kartı | yok | İşletme | Tam | Tam | Görüntüleme, not | 2.13 | #2267 |
+| E66 | Fiyat listeleri | yok | İşletme | Tam | Görüntüleme | — | 2.13 | #2267 |
+| E67 | Satış siparişi | yok | İşletme | Tam | Hızlı sipariş | Görüntüleme, hızlı sipariş | 2.13 | #2269 |
+| E68 | Mamul stok | yok | İşletme | Tam | Tam | Görüntüleme | 2.13 | #2268 |
+| E69 | Toplama ve yükleme | yok | İşletme | Liste | Okutma | Okutma | 2.13 | #2270 |
+| E70 | Sevkiyat planı | yok | İşletme | Tam | Tam | — | 2.13 | #2270 |
+| E71 | Teslimat | yok | İşletme | İzleme | Tam | Tam | 2.13 | #2270 |
+| E72 | Sefer sonu | yok | İşletme | Tam | Tam | Tam | 2.13 | #2270 |
+| E73 | Tedarikçiler | yok | İşletme | Tam | Tam | Görüntüleme | 2.14 | #2264 |
+| E74 | Talepler ve öneriler | yok | İşletme | Tam | Tam | Talep açma | 2.14 | #2265 |
+| E75 | Satın alma siparişi | yok | İşletme | Tam | Tam | Görüntüleme | 2.14 | #2265 |
+| E76 | Beklenen teslimatlar | yok | İşletme | Tam | Tam | Görüntüleme | 2.14 | #2266 |
+| E77 | Paketleme iş emri listesi | yok | İşletme | Tam | Tam | — | 2.15 | #2275 |
+| E78 | Mamul lot detayı | yok | İşletme | Tam | Tam | Tam | 2.15 | #2275 |
+| E79 | Haftalık plan panosu | yok | İşletme | Tam | Tam | — | 2.16 | #2277 |
+| E80 | Ürün bazında arz ve talep | yok | İşletme | Tam | Tam | — | 2.16 | #2277 |
+| E81 | Etkilenen siparişler | yok | İşletme | Tam | Tam | Tam | 2.16 | #2277 |
+| E82 | Müşteri ekipmanı envanteri | yok | İşletme | Tam | Tam | — | 2.17 | #2278 |
+| E83 | Servis takvimi | yok | İşletme | Tam | Tam | — | 2.17 | #2278 |
+| E84 | Servis ziyaret kaydı | yok | İşletme | — | Tam | Tam | 2.17 | #2278 |
+| E85 | Şikayet listesi ve detayı | yok | İşletme | Tam | Tam | — | 2.18 | #2276 |
+| E86 | Hızlı şikayet | yok | İşletme | — | — | Tam | 2.18 | #2276 |
+| E87 | İade girişi | yok | İşletme | — | Tam | — | 2.18 | #2276 |
+| E88 | Kontrol listesi şablon editörü | yok | İşletme | Tam | Tam | — | 2.19 | #2279 |
+| E89 | Kontrol listesi doldurma | yok | İşletme | — | Tam | Tam | 2.19 | #2279 |
+| E90 | Kontrol listesi geçmişi | yok | İşletme | Tam | — | — | 2.19 | #2279 |
+
+Kendi anahtarı olmayan genişletmeler: fıçı takibi E23 ve E24'ü; dolum ve okutma E22'deki ambalaj kaydını (ikinci dolum ekranı açılmaz); yeni onay türleri E20'yi; role göre açılış ekranı (#2282) E19, E67, E76, E71 ve E65'i kullanır. İş ayarları (depolar, araçlar, ürün kataloğu, fiyat listeleri, onay limitleri, depozito bedelleri) E08 altındadır (#2280).
 
 ## Raporlama
 
