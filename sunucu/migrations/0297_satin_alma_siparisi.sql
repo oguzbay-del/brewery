@@ -28,6 +28,7 @@ CREATE TABLE purchase_requests (
     submitted_at        timestamptz,
     approved_by         uuid REFERENCES users (id),
     approved_at         timestamptz,
+    self_approval_reason text CHECK (char_length(self_approval_reason) <= 500),
     rejected_by         uuid REFERENCES users (id),
     rejected_at         timestamptz,
     rejection_reason    text,
@@ -42,7 +43,8 @@ CREATE TABLE purchase_requests (
     CHECK ((approved_by IS NULL) = (approved_at IS NULL)),
     CHECK ((rejected_by IS NULL) = (rejected_at IS NULL)),
     CHECK (approved_by IS NULL OR rejected_by IS NULL),
-    CHECK (approved_by IS NULL OR created_by IS NULL OR approved_by <> created_by),
+    CHECK (approved_by IS NULL OR created_by IS NULL OR approved_by <> created_by
+           OR char_length(btrim(coalesce(self_approval_reason, ''))) > 0),
     CHECK (rejected_by IS NULL OR created_by IS NULL OR rejected_by <> created_by),
     CHECK (currency <> base_currency OR exchange_rate = 1),
     FOREIGN KEY (workspace_id, supplier_id) REFERENCES suppliers (workspace_id, id)
@@ -96,7 +98,9 @@ CREATE INDEX purchase_request_lines_item_idx
 
 -- purchase_orders ---------------------------------------------------------------------------
 -- Satın alma siparişi. `approval_level` onay matrisinin bu sipariş için uyguladığı seviyeyi
--- taşır; kendi siparişini onaylama veritabanı kısıtıyla da engellenir.
+-- taşır; kendi siparişini onaylama veritabanı kısıtıyla da engellenir (SA-02). Tek yöneticili
+-- işletmede kendi onayı yalnız `self_approval_reason` yazılarak, kayıt altında yapılabilir.
+-- `confirmed_date` tedarikçinin teyit ettiği teslim tarihidir.
 CREATE TABLE purchase_orders (
     id                      uuid PRIMARY KEY,
     workspace_id            uuid NOT NULL REFERENCES workspaces (id) ON DELETE CASCADE,
@@ -106,6 +110,7 @@ CREATE TABLE purchase_orders (
     warehouse_id            uuid,
     order_date              date NOT NULL DEFAULT CURRENT_DATE,
     expected_date           date,
+    confirmed_date          date,
     currency                char(3) NOT NULL DEFAULT 'TRY' CHECK (currency ~ '^[A-Z]{3}$'),
     base_currency           char(3) NOT NULL DEFAULT 'TRY' CHECK (base_currency ~ '^[A-Z]{3}$'),
     exchange_rate           numeric(19,6) NOT NULL DEFAULT 1 CHECK (exchange_rate > 0),
@@ -114,12 +119,13 @@ CREATE TABLE purchase_orders (
     total_amount            numeric(19,4) NOT NULL DEFAULT 0 CHECK (total_amount >= 0),
     base_amount             numeric(19,4) NOT NULL DEFAULT 0 CHECK (base_amount >= 0),
     status                  text NOT NULL DEFAULT 'draft' CHECK (status IN (
-                                'draft', 'pending_approval', 'approved', 'rejected', 'sent',
+                                'draft', 'pending_approval', 'approved', 'rejected', 'sent', 'confirmed',
                                 'partially_received', 'received', 'cancelled', 'closed')),
     approval_level          text NOT NULL DEFAULT 'none' CHECK (approval_level IN (
                                 'none', 'single', 'manager')),
     approved_by             uuid REFERENCES users (id),
     approved_at             timestamptz,
+    self_approval_reason    text CHECK (char_length(self_approval_reason) <= 500),
     rejected_by             uuid REFERENCES users (id),
     rejected_at             timestamptz,
     rejection_reason        text,
@@ -137,7 +143,8 @@ CREATE TABLE purchase_orders (
     CHECK ((approved_by IS NULL) = (approved_at IS NULL)),
     CHECK ((rejected_by IS NULL) = (rejected_at IS NULL)),
     CHECK (approved_by IS NULL OR rejected_by IS NULL),
-    CHECK (approved_by IS NULL OR created_by IS NULL OR approved_by <> created_by),
+    CHECK (approved_by IS NULL OR created_by IS NULL OR approved_by <> created_by
+           OR char_length(btrim(coalesce(self_approval_reason, ''))) > 0),
     CHECK (rejected_by IS NULL OR created_by IS NULL OR rejected_by <> created_by),
     CHECK (currency <> base_currency OR exchange_rate = 1),
     CHECK (approval_level = 'none'
@@ -241,8 +248,11 @@ CREATE UNIQUE INDEX purchase_approval_settings_workspace_idx
     ON purchase_approval_settings (workspace_id) WHERE deleted_at IS NULL;
 
 SELECT secure_workspace_table(t) FROM unnest(ARRAY[
-    'purchase_requests', 'purchase_request_lines', 'purchase_orders',
-    'purchase_order_lines', 'purchase_approval_settings']) t;
+    'purchase_request_lines', 'purchase_order_lines']) t;
+-- Belgeler kalıcı silinmez (iptal edilir): siparişin silinmesi değişmez revizyon defterini
+-- zincirleme siler.
+SELECT secure_workspace_table(t, 'standard', 'SELECT, INSERT, UPDATE') FROM unnest(ARRAY[
+    'purchase_requests', 'purchase_orders', 'purchase_approval_settings']) t;
 
 -- Revizyon kayıtları değişmez defterdir; uygulama yalnız okur ve ekler.
 SELECT secure_workspace_table('purchase_order_revisions', 'append', 'SELECT, INSERT');
