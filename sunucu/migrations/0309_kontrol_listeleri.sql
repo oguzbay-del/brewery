@@ -62,6 +62,15 @@ CREATE FUNCTION work_instruction_versions_guard() RETURNS trigger
     LANGUAGE plpgsql
     AS $$
 BEGIN
+    IF TG_OP = 'INSERT' THEN
+        -- Yeni sürüm her zaman taslaktır; onay ayrı bir adımdır.
+        IF NEW.status <> 'draft' THEN
+            RAISE EXCEPTION 'a new instruction version starts as a draft'
+                USING ERRCODE = 'integrity_constraint_violation';
+        END IF;
+        RETURN NEW;
+    END IF;
+
     IF NOT EXISTS (SELECT 1 FROM workspaces w WHERE w.id = OLD.workspace_id) THEN
         -- Alan silme akışı (workspaces ON DELETE CASCADE) serbesttir.
         IF TG_OP = 'DELETE' THEN
@@ -120,7 +129,7 @@ BEGIN
     RETURN NEW;
 END
 $$;
-CREATE TRIGGER a_guard_version BEFORE UPDATE OR DELETE ON work_instruction_versions
+CREATE TRIGGER a_guard_version BEFORE INSERT OR UPDATE OR DELETE ON work_instruction_versions
     FOR EACH ROW EXECUTE FUNCTION work_instruction_versions_guard();
 
 -- checklist_templates ------------------------------------------------------------------------
@@ -374,7 +383,14 @@ DECLARE
     v_no     integer;
     v_title  text;
 BEGIN
+    -- Kayıt açık başlar; tamamlama `checklist_runs_guard` denetiminden geçer.
+    IF NEW.status <> 'in_progress' THEN
+        RAISE EXCEPTION 'a new checklist run starts in progress'
+            USING ERRCODE = 'integrity_constraint_violation';
+    END IF;
     IF NEW.instruction_version_id IS NULL THEN
+        NEW.instruction_version_no := NULL;
+        NEW.instruction_title := NULL;
         RETURN NEW;
     END IF;
     SELECT v.status, v.version_no, i.title
@@ -391,8 +407,9 @@ BEGIN
         RAISE EXCEPTION 'checklist run uses an approved instruction version'
             USING ERRCODE = 'integrity_constraint_violation';
     END IF;
-    NEW.instruction_version_no := coalesce(NEW.instruction_version_no, v_no);
-    NEW.instruction_title := coalesce(NEW.instruction_title, v_title);
+    -- Kopya sunucudaki kayıttan gelir; istemcinin gönderdiği değer kullanılmaz.
+    NEW.instruction_version_no := v_no;
+    NEW.instruction_title := v_title;
     RETURN NEW;
 END
 $$;
@@ -440,6 +457,14 @@ BEGIN
     END IF;
 
     IF NEW.status = 'completed' THEN
+        IF NOT EXISTS (
+            SELECT 1 FROM checklist_run_steps s
+            WHERE s.workspace_id = NEW.workspace_id AND s.run_id = NEW.id
+              AND s.deleted_at IS NULL) THEN
+            RAISE EXCEPTION 'a checklist run without steps cannot be completed'
+                USING ERRCODE = 'integrity_constraint_violation';
+        END IF;
+        -- İşaretlenmemiş kutu ve yalnız boşluk olan metin boş sayılır.
         SELECT EXISTS (
             SELECT 1 FROM checklist_run_steps s
             WHERE s.workspace_id = NEW.workspace_id
@@ -447,10 +472,10 @@ BEGIN
               AND s.deleted_at IS NULL
               AND s.required
               AND NOT (
-                  (s.kind = 'checkbox' AND s.answer_boolean IS NOT NULL)
+                  (s.kind = 'checkbox' AND s.answer_boolean IS TRUE)
                   OR (s.kind = 'number' AND s.answer_number IS NOT NULL)
                   OR (s.kind IN ('choice', 'photo', 'signature')
-                      AND s.answer_text IS NOT NULL)
+                      AND coalesce(btrim(s.answer_text), '') <> '')
               )
         ) INTO v_missing;
         IF v_missing THEN
@@ -466,43 +491,45 @@ $$;
 CREATE TRIGGER a_guard_run BEFORE UPDATE OR DELETE ON checklist_runs
     FOR EACH ROW EXECUTE FUNCTION checklist_runs_guard();
 
--- Kayıt adımı cevabı yalnız kayıt açıkken yazılır; kayıt kapanınca adım değişmez.
+-- Kayıt adımı cevabı yalnız kayıt açıkken yazılır; kayıt kapanınca adım değişmez. Adımın tanımı
+-- (tür, metin, zorunluluk, sınırlar) hiç değişmez ve adım silinmez: yoksa zorunlu adım
+-- denetimi atlanır. Kayıt satırı kilitlenir: cevap ile tamamlama aynı anda yazılamaz.
 CREATE FUNCTION checklist_run_steps_guard() RETURNS trigger
     LANGUAGE plpgsql
     AS $$
 DECLARE
+    v_run    uuid := coalesce(NEW.run_id, OLD.run_id);
+    v_ws     uuid := coalesce(NEW.workspace_id, OLD.workspace_id);
     v_status text;
 BEGIN
-    IF TG_OP = 'DELETE' THEN
-        SELECT r.status INTO v_status
-        FROM checklist_runs r
-        WHERE r.workspace_id = OLD.workspace_id AND r.id = OLD.run_id;
-        IF v_status IS NULL THEN
-            -- Kayıt satırı zaten silindi (alan silme CASCADE akışı).
-            RETURN OLD;
-        END IF;
-        IF v_status IN ('completed', 'abandoned') THEN
-            RAISE EXCEPTION 'completed checklist run steps are immutable'
-                USING ERRCODE = 'integrity_constraint_violation';
-        END IF;
-        RETURN OLD;
-    END IF;
-
     IF TG_OP = 'UPDATE'
-       AND (NEW.workspace_id IS DISTINCT FROM OLD.workspace_id
-            OR NEW.run_id IS DISTINCT FROM OLD.run_id) THEN
-        RAISE EXCEPTION 'checklist run step belongs to its run'
+       AND (NEW.workspace_id, NEW.run_id, NEW.template_step_id, NEW.position, NEW.kind,
+            NEW.prompt, NEW.required, NEW.min_value, NEW.max_value, NEW.options,
+            NEW.deleted_at, NEW.created_at)
+           IS DISTINCT FROM
+           (OLD.workspace_id, OLD.run_id, OLD.template_step_id, OLD.position, OLD.kind,
+            OLD.prompt, OLD.required, OLD.min_value, OLD.max_value, OLD.options,
+            OLD.deleted_at, OLD.created_at) THEN
+        RAISE EXCEPTION 'the definition of a checklist run step is immutable'
             USING ERRCODE = 'integrity_constraint_violation';
     END IF;
 
     SELECT r.status INTO v_status
-    FROM checklist_runs r
-    WHERE r.workspace_id = NEW.workspace_id AND r.id = NEW.run_id;
-    IF v_status IS NULL THEN
-        -- Kayıt satırı yoksa yabancı anahtar veya silme akışı karar verir.
-        RETURN NEW;
+      FROM checklist_runs r
+     WHERE r.workspace_id = v_ws AND r.id = v_run
+       FOR NO KEY UPDATE;
+    IF TG_OP = 'DELETE' THEN
+        IF v_status IS NULL
+           OR NOT EXISTS (SELECT 1 FROM workspaces w WHERE w.id = v_ws) THEN
+            -- Alan silme akışı (workspaces ON DELETE CASCADE): kayıt satırı adımdan sonra da
+            -- silinebilir, bu yüzden çalışma alanına da bakılır.
+            RETURN OLD;
+        END IF;
+        RAISE EXCEPTION 'checklist run steps are not deleted'
+            USING ERRCODE = 'integrity_constraint_violation';
     END IF;
-    IF v_status IN ('completed', 'abandoned') THEN
+    -- Kayıt satırı yoksa (NULL) yabancı anahtar reddeder.
+    IF v_status <> 'in_progress' THEN
         RAISE EXCEPTION 'completed checklist run steps are immutable'
             USING ERRCODE = 'integrity_constraint_violation';
     END IF;
@@ -511,6 +538,25 @@ END
 $$;
 CREATE TRIGGER a_guard_run_step BEFORE INSERT OR UPDATE OR DELETE ON checklist_run_steps
     FOR EACH ROW EXECUTE FUNCTION checklist_run_steps_guard();
+
+-- Biten görev, aynı şablonun tamamlanmış kaydına bağlanır; açık kayıtla kapanamaz.
+CREATE FUNCTION checklist_tasks_check_done() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+    IF NEW.status = 'done' AND NEW.run_id IS NOT NULL AND NOT EXISTS (
+        SELECT 1 FROM checklist_runs r
+        WHERE r.workspace_id = NEW.workspace_id AND r.id = NEW.run_id
+          AND r.template_id = NEW.template_id AND r.status = 'completed') THEN
+        RAISE EXCEPTION 'a done checklist task needs a completed run of its template'
+            USING ERRCODE = 'integrity_constraint_violation';
+    END IF;
+    RETURN NEW;
+END
+$$;
+CREATE TRIGGER b_check_done BEFORE INSERT OR UPDATE OF status, run_id, template_id
+    ON checklist_tasks
+    FOR EACH ROW EXECUTE FUNCTION checklist_tasks_check_done();
 
 SELECT secure_workspace_table(t) FROM unnest(ARRAY[
     'work_instructions', 'work_instruction_versions', 'checklist_templates',

@@ -50,7 +50,8 @@ END
 $$;
 
 -- 2) Var olan tam yetkili yönetici rolleri yeni yetkileri alır. 0295 sonrası tam yönetici 28
---    yetkiye sahiptir; kısıtlanmış yönetici rollerinin sayısı farklıdır ve dokunulmaz.
+--    yetkiye sahiptir. Eski Ev alanlarının tam yöneticisinde üç kap yetkisi yoktur (0252): orada
+--    sayı 25'tir. Kısıtlanmış yönetici rollerinin sayısı farklıdır ve dokunulmaz.
 INSERT INTO role_permissions (workspace_id, role_id, permission, created_by)
 SELECT r.workspace_id, r.id, p.code, r.created_by
 FROM roles r
@@ -65,10 +66,12 @@ CROSS JOIN unnest(ARRAY[
 WHERE r.template_key = 'admin'
   AND r.deleted_at IS NULL
   AND (
-      SELECT count(*)
+      SELECT count(*) = 28
+             OR (count(*) = 25 AND count(*) FILTER (WHERE rp.permission IN (
+                     'field.view', 'container.status', 'container.manage')) = 0)
       FROM role_permissions rp
       WHERE rp.workspace_id = r.workspace_id AND rp.role_id = r.id
-  ) = 28
+  )
 ON CONFLICT DO NOTHING;
 
 RESET ROLE;
