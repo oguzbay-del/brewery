@@ -1,0 +1,218 @@
+--- WP-05 candidate 2 turn 1
+[]
+ever read.
+
+[7m40[0m             {row.slice(1).map((cell, index) => <td>{cell}</td>)}
+[7m  [0m [91m                                     ~~~~~[0m
+
+[96msrc/components/ui/CtaBand.astro[0m:[93m8[0m:[93m1[0m - [91merror[0m[90m ts(6133): [0m'Button' is declared but its value is never read.
+
+[7m8[0m import Button from "./Button.astro";
+[7m [0m [91m~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+
+[96msrc/components/ui/Icon.astro[0m:[93m59[0m:[93m42[0m - [91merror[0m[90m ts(2307): [0mCannot find module 'node:url' or its corresponding type declarations.
+
+[7m59[0m   const { fileURLToPath } = await import("node:url");
+[7m  [0m [91m                                         ~~~~~~~~~~[0m
+[96msrc/components/ui/Icon.astro[0m:[93m58[0m:[93m37[0m - [91merror[0m[90m ts(2307): [0mCannot find module 'node:fs/promises' or its corresponding type declarations.
+
+[7m58[0m   const { readFile } = await import("node:fs/promises");
+[7m  [0m [91m                                    ~~~~~~~~~~~~~~~~~~[0m
+
+[96msrc/pages/styleguide.astro[0m:[93m152[0m:[93m8[0m - [91merror[0m[90m ts(2304): [0mCannot find name 'CompareTable'.
+
+[7m152[0m       <CompareTable
+[7m   [0m [91m       ~~~~~~~~~~~~[0m
+
+[96msrc/pages/tr/styleguide.astro[0m:[93m155[0m:[93m8[0m - [91merror[0m[90m ts(2304): [0mCannot find name 'CompareTable'.
+
+[7m155[0m       <CompareTable
+[7m   [0m [91m       ~~~~~~~~~~~~[0m
+
+Result (127 files): 
+- 6 errors
+- 0 warnings
+- 0 hints
+
+
+--- WP-11 candidate 2 turn 1
+[]
+12:54:07 [types] Generated 86ms
+12:54:07 [check] Getting diagnostics for Astro files in /site...
+[96msrc/data/features.tr.ts[0m:[93m532[0m:[93m1[0m - [91merror[0m[90m ts(2304): [0mCannot find name 'assertCategoryCoverage'.
+
+[7m532[0m assertCategoryCoverage(featuresTr.map((feature) => feature.slug), "features.tr.ts");
+[7m   [0m [91m~~~~~~~~~~~~~~~~~~~~~~[0m
+
+Result (116 files): 
+- 1 error
+- 0 warnings
+- 0 hints
+
+
+--- WP-05 candidate 2 turn 2
+[]
+tml (+3ms) 
+12:55:16   ├─ /tr/homebrewers/index.html (+4ms) 
+12:55:16   ├─ /tr/how-it-works/index.html (+3ms) 
+12:55:16   ├─ /tr/legal/index.html (+2ms) 
+12:55:16   ├─ /tr/modules/index.html (+3ms) 
+12:55:16   ├─ /tr/pricing/index.html (+3ms) 
+12:55:16   ├─ /tr/privacy/index.html (+2ms) 
+12:55:16   ├─ /tr/styleguide/index.html (+4ms) 
+12:55:16   ├─ /tr/technical-principles/methods/gravity-alcohol-colour/index.html (+2ms) 
+12:55:16   ├─ /tr/technical-principles/methods/hops-bitterness/index.html (+2ms) 
+12:55:16   ├─ /tr/technical-principles/methods/water-mash-ph/index.html (+2ms) 
+12:55:16   ├─ /tr/technical-principles/methods/yeast-carbonation/index.html (+2ms) 
+12:55:16   ├─ /tr/technical-principles/methods/mash-volumes/index.html (+1ms) 
+12:55:16   ├─ /tr/technical-principles/index.html (+3ms) 
+12:55:16   ├─ /tr/terms/index.html (+2ms) 
+12:55:16   ├─ /tr/index.html (+4ms) 
+12:55:16   ├─ /index.html (+3ms) 
+12:55:16 ✓ Completed in 279ms.
+
+12:55:16 [build] ✓ Completed in 1.01s.
+12:55:16 [build] 78 page(s) built in 1.08s
+12:55:16 [build] Complete!
+Static site validation: 13835 checks passed, 5 failures.
+FAIL: styleguide/index.html: internal design page is always noindex
+FAIL: styleguide/index.html: Open Graph alternate locale names the other language
+FAIL: tr/styleguide/index.html: internal design page is always noindex
+FAIL: tr/styleguide/index.html: Open Graph alternate locale names the other language
+FAIL: tr/styleguide/index.html: first breadcrumb points to the site home
+
+--- WP-11 candidate 1 turn 1
+[]
+ethods/mash-volumes/index.html (+2ms) 
+12:55:28   ├─ /tr/technical-principles/index.html (+4ms) 
+12:55:28   ├─ /tr/terms/index.html (+3ms) 
+12:55:28   ├─ /tr/index.html (+5ms) 
+12:55:28   ├─ /index.html (+4ms) 
+12:55:28 ✓ Completed in 254ms.
+
+12:55:28 [build] ✓ Completed in 957ms.
+12:55:28 [build] 76 page(s) built in 1.03s
+12:55:28 [build] Complete!
+Static site validation: 13499 checks passed, 0 failures.
+Routes, sitemap targets, GRISTORA brand, social metadata, local links, anchors and legacy-claim checks passed.
+  ...
+# Subtest: a bad Turkish source fails and leaves both cards unchanged
+ok 85 - a bad Turkish source fails and leaves both cards unchanged
+  ---
+  duration_ms: 71.174917
+  type: 'test'
+  ...
+# Subtest: reports a missing dist folder
+ok 86 - reports a missing dist folder
+  ---
+  duration_ms: 50.61598
+  type: 'test'
+  ...
+# Subtest: reports a missing sitemap without aborting other checks
+ok 87 - reports a missing sitemap without aborting other checks
+  ---
+  duration_ms: 54.120761
+  type: 'test'
+  ...
+# Subtest: reports an invalid first sitemap URL: not a URL
+ok 88 - reports an invalid first sitemap URL: not a URL
+  ---
+  duration_ms: 44.331266
+  type: 'test'
+  ...
+# Subtest: reports an invalid first sitemap URL: mailto:hello@example.com
+ok 89 - reports an invalid first sitemap URL: mailto:hello@example.com
+  ---
+  duration_ms: 43.19143
+  type: 'test'
+  ...
+1..89
+# tests 121
+# suites 6
+# pass 120
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 929.534953
+
+--- WP-11 candidate 2 turn 2
+[]
+hods/mash-volumes/index.html (+2ms) 
+12:55:41   ├─ /tr/technical-principles/index.html (+4ms) 
+12:55:41   ├─ /tr/terms/index.html (+3ms) 
+12:55:41   ├─ /tr/index.html (+5ms) 
+12:55:41   ├─ /index.html (+3ms) 
+12:55:41 ✓ Completed in 261ms.
+
+12:55:41 [build] ✓ Completed in 975ms.
+12:55:41 [build] 76 page(s) built in 1.05s
+12:55:41 [build] Complete!
+Static site validation: 13499 checks passed, 0 failures.
+Routes, sitemap targets, GRISTORA brand, social metadata, local links, anchors and legacy-claim checks passed.
+  ...
+# Subtest: a bad Turkish source fails and leaves both cards unchanged
+ok 85 - a bad Turkish source fails and leaves both cards unchanged
+  ---
+  duration_ms: 66.168138
+  type: 'test'
+  ...
+# Subtest: reports a missing dist folder
+ok 86 - reports a missing dist folder
+  ---
+  duration_ms: 59.982636
+  type: 'test'
+  ...
+# Subtest: reports a missing sitemap without aborting other checks
+ok 87 - reports a missing sitemap without aborting other checks
+  ---
+  duration_ms: 44.616098
+  type: 'test'
+  ...
+# Subtest: reports an invalid first sitemap URL: not a URL
+ok 88 - reports an invalid first sitemap URL: not a URL
+  ---
+  duration_ms: 43.437166
+  type: 'test'
+  ...
+# Subtest: reports an invalid first sitemap URL: mailto:hello@example.com
+ok 89 - reports an invalid first sitemap URL: mailto:hello@example.com
+  ---
+  duration_ms: 43.016484
+  type: 'test'
+  ...
+1..89
+# tests 121
+# suites 6
+# pass 120
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 913.099479
+
+--- WP-05 candidate 0 turn 2
+[]
+AIL: styleguide/index.html: exactly one Twitter title
+FAIL: styleguide/index.html: exactly one Twitter description
+FAIL: styleguide/index.html: exactly one Open Graph image
+FAIL: styleguide/index.html: exactly one Twitter image
+FAIL: styleguide/index.html: Twitter card uses the large-image format
+FAIL: styleguide/index.html: Twitter title is not empty
+FAIL: styleguide/index.html: Twitter description is not empty
+FAIL: styleguide/index.html: Open Graph image has descriptive alt text in the page language
+FAIL: styleguide/index.html: Twitter image has descriptive alt text in the page language
+FAIL: styleguide/index.html: exactly one Open Graph locale
+FAIL: styleguide/index.html: Open Graph locale matches the page language
+FAIL: styleguide/index.html: Open Graph alternate locale names the other language
+FAIL: styleguide/index.html: language is declared
+FAIL: styleguide/index.html: canonical URL is present
+FAIL: styleguide/index.html: BreadcrumbList structured data exists
+FAIL: styleguide/index.html: JSON-LD structured data exists
+FAIL: styleguide/index.html: skip link targets main content
+FAIL: styleguide/index.html: language switch points to equivalent route in the other language
+FAIL: styleguide/index.html: Professional Breweries precedes Homebrewers in desktop navigation
+FAIL: styleguide/index.html: primary header CTA leads to Professional Breweries
+FAIL: styleguide/index.html: every image has an alt attribute
+FAIL: styleguide/index.html: hreflang en points to the page itself
+
