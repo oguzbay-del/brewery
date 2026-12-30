@@ -46,7 +46,22 @@ new lines
 >>>>>>> REPLACE
 === END
 If your answer cannot hold all files, finish complete blocks and write the last line === MORE.
-When all work is in your blocks, write the last line === DONE."""
+When all work is in your blocks, write the last line === DONE.
+Never leave <<<<<<<, ======= or >>>>>>> lines inside a file.
+
+Facts of this repository (they caused most failed builds):
+- sqlx 0.9: sqlx::query takes a &'static str. For a built string use
+  sqlx::query(sqlx::AssertSqlSafe(sql)); values are always bound parameters.
+- Pass the executor as &mut *tx, not &mut tx.
+- Time is chrono::DateTime<Utc> and chrono::NaiveDate. The time crate types do not decode here.
+- rust_decimal is not available. Select quantities as col::float8. Keep money arithmetic in SQL,
+  select money as col::text, return it as a string. Bind numbers and cast with $1::numeric.
+- There is no From<f64> for i64. Count in SQL as ::bigint.
+- Clippy runs pedantic lints: take &T for an argument that you do not consume; no unused variables.
+- Test helper support::send returns Reply { status, headers, body: serde_json::Value }. It has no
+  Display; print reply.body.
+- A new table needs secure_workspace_table and composite foreign keys that start with workspace_id,
+  or the catalog tests fail."""
 
 
 def sh(args, cwd=ROOT, check=False, **kw):
