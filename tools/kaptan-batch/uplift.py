@@ -419,9 +419,19 @@ def run_lanes(state, packages, head, deadline, config, stamp):
                 with lock:
                     active.discard(ident)
 
+    finished = threading.Event()
+
+    def heartbeat():
+        # Errors and token counts are readable on the branch while the run is still going.
+        while not finished.wait(240):
+            with lock:
+                save(state, stamp)
+
+    threading.Thread(target=heartbeat, daemon=True).start()
     with futures.ThreadPoolExecutor(config.get("lanes", 2)) as pool:
         for job in [pool.submit(lane) for _ in range(config.get("lanes", 2))]:
             job.result()
+    finished.set()
     if stopped:
         raise stopped[0]
 
