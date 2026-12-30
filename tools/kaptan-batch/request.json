@@ -1,1 +1,1 @@
-{"phase":"full","minutes":340,"workers":40,"start":8,"refine":true,"extra_html":{"max_tokens":24000},"extra_md":{}}
+{"phase":"probe","minutes":15,"workers":1}

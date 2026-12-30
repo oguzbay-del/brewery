@@ -376,7 +376,6 @@ class Batch:
                     {"role": "user", "content": job["user"]}]
         attempt = 0
         while not self.stop.is_set() and time.time() < self.deadline:
-            throttled = False
             try:
                 with self.gate:
                     started = time.time()
@@ -388,7 +387,8 @@ class Batch:
                     self.halt(f"http {error.code}: key or quota")
                     return None
                 if error.code == 429:
-                    throttled = True
+                    with self.lock:
+                        self.totals["r429"] = self.totals.get("r429", 0) + 1
                     self.gate.throttle()
                     if re.search(r"quota|budget|balance|credit|spend", detail, re.I):
                         self.note(job, error=429, detail=detail)
@@ -489,6 +489,7 @@ class Batch:
             stamp = f"{os.environ.get('GITHUB_RUN_ID', 'local')}-{self.chunk:03d}"
             usage = OUT / f"kullanim/{stamp}.json"
             usage.parent.mkdir(parents=True, exist_ok=True)
+            self.totals["slots"] = self.gate.limit
             usage.write_text(json.dumps({"totals": self.totals, "stop": self.stop_reason,
                                          "final": final, "calls": self.usage_log}))
             self.usage_log = []
@@ -531,12 +532,50 @@ def pilot_jobs(jobs):
     return picked
 
 
+def probe(key):
+    """How many requests can run at the same time, per model? Prints counts only."""
+    other = "Qwen/Qwen3.8-27B-FP8"
+    message = [{"role": "user", "content": "Write the integers from 1 to 300, one per line."}]
+    for models in ([MODEL], [other], [MODEL, other]):
+        for size in (2, 4, 8, 16, 32):
+            results, lock = [], threading.Lock()
+
+            def one(model):
+                started = time.time()
+                try:
+                    _, finish, _ = call(key, message, {"model": model, "max_tokens": 1500,
+                                        "chat_template_kwargs": {"enable_thinking": False}})
+                    value = finish or "?"
+                except urllib.error.HTTPError as error:
+                    value = str(error.code) + " " + error.read(150).decode("utf-8", "replace")
+                    value = value.replace(key, "***")[:90]
+                except Exception as error:
+                    value = type(error).__name__
+                with lock:
+                    results.append((value.split(',"ref"')[0], round(time.time() - started)))
+
+            threads = [threading.Thread(target=one, args=(m,)) for m in models for _ in range(size)]
+            for thread in threads:
+                thread.start()
+            for thread in threads:
+                thread.join()
+            counts = {}
+            for value, _ in results:
+                counts[value] = counts.get(value, 0) + 1
+            print("probe", "+".join(m.split("/")[1][:8] for m in models), size, counts,
+                  "max_s", max(s for _, s in results), flush=True)
+            time.sleep(10)
+
+
 def main():
     config = json.loads((HERE / "request.json").read_text())
     OUT.mkdir(parents=True, exist_ok=True)
     batch = Batch(config)
     if not batch.key:
         sys.exit("KAPTAN_API_KEY is not set.")
+    if config["phase"] == "probe":
+        probe(batch.key)
+        return
     if (HERE / "out" / "STOP").exists():
         print("stopped earlier: key or quota", flush=True)
         return
