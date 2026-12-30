@@ -1,1 +1,1 @@
-{"phase":"pilot","minutes":25,"workers":6,"refine":true}
+{"phase":"pilot","minutes":20,"workers":50,"refine":false,"extra_html":{"chat_template_kwargs":{"enable_thinking":false}}}

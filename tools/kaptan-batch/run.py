@@ -241,6 +241,7 @@ OPENER = urllib.request.build_opener(NoRedirect())
 
 def call(key, messages, extra):
     body = {"model": MODEL, "messages": messages, "max_tokens": MAX_TOKENS, "stream": False, **extra}
+
     request = urllib.request.Request(
         ENDPOINT + "/chat/completions", data=json.dumps(body).encode(), method="POST",
         headers={"Authorization": "Bearer " + key, "Content-Type": "application/json"})
@@ -289,7 +290,9 @@ class Batch:
         self.stop.set()
 
     def request(self, job):
-        extra = self.config.get("extra") or {}
+        extra = dict(self.config.get("extra") or {})
+        extra.update(self.config.get("extra_" + job["ext"]) or {})
+        extra.update(job.get("extra") or {})
         messages = [{"role": "system", "content": job["system"]},
                     {"role": "user", "content": job["user"]}]
         for attempt in range(5):
@@ -406,10 +409,12 @@ class Batch:
 
 
 def pilot_jobs(jobs):
-    wanted = ["tasarim/web/E02-a", "tasarim/ios/E01-a", "site/metin/index-en"]
-    picked = [j for j in jobs if j["id"] in wanted]
-    reviews = [j for j in jobs if j["id"].startswith("inceleme/web/") and len(j["user"]) > 8000]
-    return picked + reviews[:3]
+    by_id = {j["id"]: j for j in jobs}
+    picked = [{**by_id["tasarim/ios/E01-a"], "refine": False},
+              {**by_id["tasarim/web/E02-a"], "refine": False,
+               "extra": {"max_tokens": 24000, "chat_template_kwargs": {"enable_thinking": True}}}]
+    reviews = [j for j in jobs if j["id"].startswith("inceleme/web/")]
+    return picked + reviews[10:70]
 
 
 def main():
