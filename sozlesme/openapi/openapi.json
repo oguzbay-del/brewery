@@ -1759,6 +1759,20 @@
               "null"
             ]
           },
+          "paddle_client_token": {
+            "description": "Public Paddle.js client-side token. Absent when checkout cannot open in the browser.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "paddle_environment": {
+            "description": "`sandbox` or `production` for Paddle.js. Absent when the token is absent.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "subscription": {
             "$ref": "#/components/schemas/SubscriptionState",
             "description": "Access level, plan, seats and subscriptions."
@@ -19892,6 +19906,8 @@
               "application/json": {
                 "example": {
                   "active_source": "web",
+                  "paddle_client_token": "test_example",
+                  "paddle_environment": "sandbox",
                   "subscription": {
                     "access": "full",
                     "access_source": "subscription",
@@ -20513,7 +20529,7 @@
             "content": {
               "application/json": {
                 "example": {
-                  "checkout_url": "https://checkout.example/pay/txn_01"
+                  "checkout_url": "https://checkout.example/pay?_ptxn=txn_01"
                 },
                 "schema": {
                   "$ref": "#/components/schemas/CheckoutView"

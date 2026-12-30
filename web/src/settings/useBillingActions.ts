@@ -1,8 +1,17 @@
 import { useRef, useState } from 'react';
 import { createCheckout, createPortal, type BillingPlan } from '../api/billing';
 import { billingProblem, type BillingProblem } from './billingErrors';
+import {
+  openPaddleCheckout,
+  transactionIdFromCheckoutUrl,
+  type PaddleCheckoutConfig,
+} from './paddleCheckout';
 
-export function useBillingActions(workspaceId: string, csrfToken: string) {
+export function useBillingActions(
+  workspaceId: string,
+  csrfToken: string,
+  paddle: PaddleCheckoutConfig | null = null,
+) {
   const [denied, setDenied] = useState(false);
   const [pending, setPending] = useState(false);
   const [problem, setProblem] = useState<BillingProblem | 'unknown' | null>(null);
@@ -14,8 +23,15 @@ export function useBillingActions(workspaceId: string, csrfToken: string) {
     setPending(true);
     setProblem(null);
     try {
-      const url = new URL(await action());
+      const href = await action();
+      const url = new URL(href);
       if (url.protocol !== 'https:') throw new Error('Invalid billing URL');
+      const transactionId = transactionIdFromCheckoutUrl(href);
+      // Without a client token the payment link of the server still works as a normal address.
+      if (transactionId && paddle) {
+        await openPaddleCheckout(transactionId, paddle);
+        return;
+      }
       window.location.assign(url.href);
     } catch (error: unknown) {
       const kind = billingProblem(error);

@@ -26,7 +26,7 @@ async fn fake_paddle() -> (String, Seen) {
             "/transactions",
             post(move |Json(body): Json<Value>| async move {
                 log.lock().unwrap().push(("transactions".to_owned(), body));
-                Json(json!({"data": {"checkout": {"url": "https://checkout.example/txn_1"}}}))
+                Json(json!({"data": {"checkout": {"url": "https://checkout.example/pay?_ptxn=txn_1"}}}))
             }),
         )
         .route(
@@ -194,6 +194,7 @@ async fn get_shows_state_and_live_source(pool: PgPool) {
     assert_eq!(r.body["subscription"]["access_source"], "trial");
     assert_eq!(r.body["active_source"], Value::Null);
     assert_eq!(r.body["web_billing_available"], true);
+    assert_eq!(r.body["paddle_client_token"], Value::Null);
 
     add_subscription(&w, "web", Some("ctm_1")).await;
     assert_eq!(get().await.body["active_source"], "web");
@@ -218,7 +219,10 @@ async fn checkout_returns_the_provider_address(pool: PgPool) {
     let body = json!({"workspace_id": w.ws, "plan": "business", "seats": 4});
     let r = post_json(&w, "/v1/billing/checkout", &body).await;
     assert_eq!(r.status, StatusCode::OK);
-    assert_eq!(r.body["checkout_url"], "https://checkout.example/txn_1");
+    assert_eq!(
+        r.body["checkout_url"],
+        "https://checkout.example/pay?_ptxn=txn_1"
+    );
     let seen = w.seen.lock().unwrap();
     let (kind, sent) = &seen[0];
     assert_eq!(kind, "transactions");
