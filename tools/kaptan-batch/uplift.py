@@ -27,6 +27,7 @@ STATE = OUT / "uplift-state.json"
 KEY = os.environ.get("KAPTAN_API_KEY", "")
 SLOTS = threading.Semaphore(3)  # measured limit: 3 concurrent requests per key
 SANDBOX = threading.Lock()      # one shared working tree
+FAILS = []  # build errors, saved with the state so that they can be read during the run
 USAGE = {"calls": 0, "prompt_tokens": 0, "completion_tokens": 0, "r429": 0}
 NODE_IMAGE = "node:22"
 ORDER = ["02", "03", "04", "05", "06", "09", "08", "10", "11", "12", "13", "14a", "14b", "14c",
@@ -271,7 +272,10 @@ def candidate(ident, number, task, context, deadline, won):
                 if ok and not problems:
                     won.set()
                     return {"files": files, "diff": diff}
-                print("---", ident, number, "problems:", problems[:4], "\n", log[-1200:], flush=True)
+                note = f"--- {ident} candidate {number} turn {turn}\n{problems[:4]}\n{log[-1500:]}\n"
+                print(note, flush=True)
+                OUT.mkdir(exist_ok=True)
+                FAILS.append(note)
                 follow = ("The build failed or some blocks did not apply. Fix it. Send only the "
                           "files that change (full FILE blocks for files you wrote before).\n"
                           + "\n".join(problems[:8]) + "\n\nLOG:\n" + log)
@@ -334,6 +338,7 @@ def save(state, stamp):
     OUT.mkdir(exist_ok=True)
     STATE.write_text(json.dumps(state, indent=1) + "\n")
     (OUT / f"uplift-usage-{stamp}.json").write_text(json.dumps(USAGE) + "\n")
+    (OUT / f"uplift-fail-{stamp}.log").write_text("".join(FAILS)[-200000:].replace(KEY or "\0", "***"))
     with SANDBOX:
         git("add", "tools/kaptan-batch/out")
         git("commit", "-q", "-m", "kaptan uplift: durum [skip ci]", check=False)
