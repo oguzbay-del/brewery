@@ -1,109 +1,4 @@
-ex.html: input radio has an accessible name
-FAIL: tr/early-access/index.html: input radio has an accessible name
-FAIL: tr/early-access/index.html: broken local reference /tr/tr/early-access/ -> tr/tr/early-access/index.html
-FAIL: early-access/index.html: hreflang en points to the page itself
-FAIL: tr/early-access/index.html: hreflang tr points to the page itself
-
---- WP-25 candidate 1 turn 8
-[]
-roduction-data webhooks are planned for Business mode. For Homebrewers, the roadmap includes read-only fermentation data from Tilt, iSpindel and RAPT devices, plus webhook input through compatible bridges. No public API, webhook or device integration is currently available." },
-      { q: "Where can I read about methods and units?", a: "The Technical Principles page explains the approach to methods, units, measurements and validation." },
-    ],
-  },
-  {
-    title: "Your own AI agent",
-    items: [
-      { q: "Does GRISTORA have its own AI?", a: "No. In the second release you wi
-  Stack trace:
-    at file:///site/dist/.prerender/chunks/roadmap_Fqu7F5oF.mjs:314:8
-    at roadmap (file:///site/dist/.prerender/chunks/compiler_B3ltJ76B.mjs:10:10)
-    at callComponentAsTemplateResultOrResponse (file:///site/dist/.prerender/chunks/server_BtKyJryu.mjs:2574:30)
-    at renderToString (file:///site/dist/.prerender/chunks/server_BtKyJryu.mjs:2564:31)
-    at renderPage (file:///site/dist/.prerender/chunks/server_BtKyJryu.mjs:3118:16)
-    at handlePages (file:///site/dist/.prerender/prerender-entry.CiwclzND.mjs:1757:22)
-    at async file:///site/dist/.prerender/chunks/_virtual_astro_middleware_B-DnGeL1.mjs:133:19
-    at async callMiddleware (file:///site/dist/.prerender/prerender-entry.CiwclzND.mjs:2643:9)
-    at async handleMiddleware (file:///site/dist/.prerender/prerender-entry.CiwclzND.mjs:2724:14)
-    at async render (file:///site/dist/.prerender/prerender-entry.CiwclzND.mjs:4273:15)
-
---- WP-12 candidate 1 turn 2
-[]
-ss/
-FAIL: product/brewery-operations/index.html: Open Graph alternate locale names the other language
-FAIL: product/brewing-and-fermentation/index.html: Open Graph alternate locale names the other language
-FAIL: product/platform-and-data/index.html: Open Graph alternate locale names the other language
-FAIL: product/recipes-and-process/index.html: Open Graph alternate locale names the other language
-FAIL: tr/product/brewery-operations/index.html: Open Graph alternate locale names the other language
-FAIL: tr/product/brewing-and-fermentation/index.html: Open Graph alternate locale names the other language
-FAIL: tr/product/platform-and-data/index.html: Open Graph alternate locale names the other language
-FAIL: tr/product/recipes-and-process/index.html: Open Graph alternate locale names the other language
-FAIL: product/brewery-operations/index.html: hreflang en points to the page itself
-FAIL: product/brewing-and-fermentation/index.html: hreflang en points to the page itself
-FAIL: product/platform-and-data/index.html: hreflang en points to the page itself
-FAIL: product/recipes-and-process/index.html: hreflang en points to the page itself
-FAIL: tr/product/brewery-operations/index.html: hreflang tr points to the page itself
-FAIL: tr/product/brewing-and-fermentation/index.html: hreflang tr points to the page itself
-FAIL: tr/product/platform-and-data/index.html: hreflang tr points to the page itself
-FAIL: tr/product/recipes-and-process/index.html: hreflang tr points to the page itself
-
---- WP-25 candidate 1 turn 9
-[]
-dience-faq-item"><summary>{item.q}</summary><p>{item.a}</p></details>)}</div>
-              </section>
-            ))}
-          </div>
-          <aside class="faq-directory-aside"><p class="eyebrow"><span class="eyebrow-line"></span> HIZLI BAĞLAM</p><h2>Yöntemler ve birimler, <em>sadece açıklanmış.</em></h2><p>Teknik İlkeler, GRISTORA'nın yöntemleri, birimleri ve ölçümleri nasıl ele aldığını açıklar.</p><a class="text-link" href={`${base}tr/technical-principles/`}>Teknik ilkeleri okuyun <span aria-hidden="true">→</span></a></aside>
-        </div>
-      </section>
-</BaseLayout>
-
-  Stack trace:
-    at file:///site/dist/.prerender/chunks/roadmap_BYGVDTvy.mjs:313:8
-    at roadmap (file:///site/dist/.prerender/chunks/compiler_B3ltJ76B.mjs:10:10)
-    at callComponentAsTemplateResultOrResponse (file:///site/dist/.prerender/chunks/server_BtKyJryu.mjs:2574:30)
-    at renderToString (file:///site/dist/.prerender/chunks/server_BtKyJryu.mjs:2564:31)
-    at renderPage (file:///site/dist/.prerender/chunks/server_BtKyJryu.mjs:3118:16)
-    at handlePages (file:///site/dist/.prerender/prerender-entry.bH5aaDjn.mjs:1757:22)
-    at async file:///site/dist/.prerender/chunks/_virtual_astro_middleware_B-DnGeL1.mjs:133:19
-    at async callMiddleware (file:///site/dist/.prerender/prerender-entry.bH5aaDjn.mjs:2643:9)
-    at async handleMiddleware (file:///site/dist/.prerender/prerender-entry.bH5aaDjn.mjs:2724:14)
-    at async render (file:///site/dist/.prerender/prerender-entry.bH5aaDjn.mjs:4273:15)
-
---- WP-12 candidate 0 turn 2
-[]
-[93m68[0m:[93m95[0m - [91merror[0m[90m ts(2345): [0mArgument of type 'string | undefined' is not assignable to parameter of type 'string'.
-  Type 'undefined' is not assignable to type 'string'.
-
-[7m68[0m     const toTurkishAlt = (content: string) => (content === socialCardAlt.en ? escapeAttribute(socialCardAlt.tr) : content);
-[7m  [0m [91m                                                                                              ~~~~~~~~~~~~~~~~[0m
-[96msrc/data/headMetadata.ts[0m:[93m9[0m:[93m15[0m - [91merror[0m[90m ts(2724): [0m'"./languageAlternates"' has no exported member named 'SiteLanguage'. Did you mean 'withLanguage'?
-
-[7m9[0m import type { SiteLanguage } from "./languageAlternates";
-[7m [0m [91m              ~~~~~~~~~~~~[0m
-
-[96msrc/layouts/BaseLayout.astro[0m:[93m18[0m:[93m15[0m - [91merror[0m[90m ts(2724): [0m'"../data/languageAlternates"' has no exported member named 'SiteLanguage'. Did you mean 'withLanguage'?
-
-[7m18[0m import type { SiteLanguage } from "../data/languageAlternates";
-[7m  [0m [91m              ~~~~~~~~~~~~[0m
-
-[96msrc/pages/sitemap.xml.ts[0m:[93m2[0m:[93m1[0m - [91merror[0m[90m ts(1109): [0mExpression expected.
-
-[7m2[0m import type { APIRoute } from "astro";
-[7m [0m [91m~~~~~~[0m
-[96msrc/pages/sitemap.xml.ts[0m:[93m1[0m:[93m3[0m - [91merror[0m[90m ts(1109): [0mExpression expected.
-
-[7m1[0m ---
-[7m [0m [91m  ~[0m
-
-Result (139 files): 
-- 9 errors
-- 0 warnings
-- 0 hints
-
-
---- WP-25 candidate 0 turn 2
-[]
- production vs preview policy: /tr/roadmap/
+duction vs preview policy: /tr/roadmap/
 FAIL: sitemap inclusion follows production vs preview policy: /tr/roadmap/
 FAIL: roadmap/index.html: Open Graph alternate locale names the other language
 FAIL: roadmap/index.html: canonical URL is present
@@ -3477,4 +3372,106 @@ FAIL: tr/technical-principles/methods/yeast-carbonation/index.html: primary head
 FAIL: tr/terms/index.html: primary header CTA leads to Professional Breweries
 FAIL: 404 page primary header CTA leads to Professional Breweries
 FAIL: Turkish 404 page header CTA stays in /tr/
+
+--- WP-27 candidate 1 turn 1
+[]
+
+15:10:18   ├─ /tr/modules/index.html (+6ms) 
+15:10:18   ├─ /tr/pricing/index.html (+3ms) 
+15:10:18   ├─ /tr/privacy/index.html (+2ms) 
+15:10:18   ├─ /tr/product/recipes-and-process/index.html (+2ms) 
+15:10:18   ├─ /tr/product/brewing-and-fermentation/index.html (+2ms) 
+15:10:18   ├─ /tr/product/brewery-operations/index.html (+2ms) 
+15:10:18   ├─ /tr/product/platform-and-data/index.html (+2ms) 
+15:10:18   ├─ /tr/styleguide/index.html (+4ms) 
+15:10:18   ├─ /tr/technical-principles/methods/gravity-alcohol-colour/index.html (+3ms) 
+15:10:18   ├─ /tr/technical-principles/methods/hops-bitterness/index.html (+1ms) 
+15:10:18   ├─ /tr/technical-principles/methods/water-mash-ph/index.html (+1ms) 
+15:10:18   ├─ /tr/technical-principles/methods/yeast-carbonation/index.html (+1ms) 
+15:10:18   ├─ /tr/technical-principles/methods/mash-volumes/index.html (+1ms) 
+15:10:18   ├─ /tr/technical-principles/index.html (+3ms) 
+15:10:18   ├─ /tr/terms/index.html (+2ms) 
+15:10:18   ├─ /tr/index.html (+4ms) 
+15:10:18   ├─ /index.html (+3ms) 
+15:10:18 ✓ Completed in 300ms.
+
+15:10:18 [build] ✓ Completed in 899ms.
+15:10:18 [build] 92 page(s) built in 954ms
+15:10:18 [build] Complete!
+Static site validation: 25157 checks passed, 4 failures.
+FAIL: early-access/index.html: input radio has an accessible name
+FAIL: early-access/index.html: input radio has an accessible name
+FAIL: tr/early-access/index.html: input radio has an accessible name
+FAIL: tr/early-access/index.html: input radio has an accessible name
+
+--- WP-15 candidate 1 turn 3
+[]
+/index.html (+2ms) 
+15:10:29   ├─ /tr/how-it-works/homebrewers/index.html (+2ms) 
+15:10:29   ├─ /tr/how-it-works/index.html (+2ms) 
+15:10:29   ├─ /tr/legal/index.html (+2ms) 
+15:10:29   ├─ /tr/modules/index.html (+5ms) 
+15:10:29   ├─ /tr/pricing/index.html (+3ms) 
+15:10:29   ├─ /tr/privacy/index.html (+2ms) 
+15:10:29   ├─ /tr/product/recipes-and-process/index.html (+2ms) 
+15:10:29   ├─ /tr/product/brewing-and-fermentation/index.html (+2ms) 
+15:10:29   ├─ /tr/product/brewery-operations/index.html (+3ms) 
+15:10:29   ├─ /tr/product/platform-and-data/index.html (+2ms) 
+15:10:29   ├─ /tr/styleguide/index.html (+4ms) 
+15:10:29   ├─ /tr/technical-principles/methods/gravity-alcohol-colour/index.html (+3ms) 
+15:10:29   ├─ /tr/technical-principles/methods/hops-bitterness/index.html (+1ms) 
+15:10:29   ├─ /tr/technical-principles/methods/water-mash-ph/index.html (+1ms) 
+15:10:29   ├─ /tr/technical-principles/methods/yeast-carbonation/index.html (+2ms) 
+15:10:29   ├─ /tr/technical-principles/methods/mash-volumes/index.html (+1ms) 
+15:10:29   ├─ /tr/technical-principles/index.html (+3ms) 
+15:10:29   ├─ /tr/terms/index.html (+2ms) 
+15:10:29   ├─ /tr/index.html (+4ms) 
+15:10:29   ├─ /index.html (+3ms) 
+15:10:29 ✓ Completed in 275ms.
+
+15:10:29 [build] ✓ Completed in 880ms.
+15:10:29 [build] 90 page(s) built in 935ms
+15:10:29 [build] Complete!
+Static site validation: 24669 checks passed, 1 failures.
+FAIL: product directory copy establishes Business-first hierarchy and separate Homebrewers path
+
+--- WP-27 candidate 0 turn 1
+['src/data/languageAlternates.ts: SEARCH text found 0 times:   { en: "get-started/", tr: "tr/get-started/" },\n  { en: "faq/", tr: "tr/faq/" },', 'src/data/navigation.ts: SEARCH text found 0 times: /** The primary CTA. It keeps the current target: no early access route exists yet. */\nexport function getHeaderCta(lang: NavigationLanguage): NavLink {\n  return {\n    path: CORE_PATHS.breweries,\n    ']
+dex.html: primary header CTA leads to Professional Breweries
+FAIL: tr/privacy/index.html: primary header CTA leads to Professional Breweries
+FAIL: tr/product/brewery-operations/index.html: primary header CTA leads to Professional Breweries
+FAIL: tr/product/brewing-and-fermentation/index.html: primary header CTA leads to Professional Breweries
+FAIL: tr/product/platform-and-data/index.html: primary header CTA leads to Professional Breweries
+FAIL: tr/product/recipes-and-process/index.html: primary header CTA leads to Professional Breweries
+FAIL: tr/styleguide/index.html: primary header CTA leads to Professional Breweries
+FAIL: tr/technical-principles/index.html: primary header CTA leads to Professional Breweries
+FAIL: tr/technical-principles/methods/gravity-alcohol-colour/index.html: primary header CTA leads to Professional Breweries
+FAIL: tr/technical-principles/methods/hops-bitterness/index.html: primary header CTA leads to Professional Breweries
+FAIL: tr/technical-principles/methods/mash-volumes/index.html: primary header CTA leads to Professional Breweries
+FAIL: tr/technical-principles/methods/water-mash-ph/index.html: primary header CTA leads to Professional Breweries
+FAIL: tr/technical-principles/methods/yeast-carbonation/index.html: primary header CTA leads to Professional Breweries
+FAIL: tr/terms/index.html: primary header CTA leads to Professional Breweries
+FAIL: 404 page primary header CTA leads to Professional Breweries
+FAIL: Turkish 404 page header CTA stays in /tr/
+
+--- WP-15 candidate 0 turn 2
+[]
+er_BtKyJryu.mjs:2566:9)
+    at async renderPage (file:///site/dist/.prerender/chunks/server_BtKyJryu.mjs:3118:10)
+    at async handlePages (file:///site/dist/.prerender/prerender-entry.DoZf3D7V.mjs:1765:16)
+    at async file:///site/dist/.prerender/chunks/_virtual_astro_middleware_D-hGrPQ1.mjs:10:19
+    at async callMiddleware (file:///site/dist/.prerender/prerender-entry.DoZf3D7V.mjs:2651:9)
+15:11:07 [ERROR] [build] Caught error rendering /features: TypeError: structuredData.map is not a function
+structuredData.map is not a function
+  Stack trace:
+    at file:///site/dist/.prerender/chunks/BaseLayout_BZy2Bybd.mjs:34:1503
+    at AstroComponentInstance.BaseLayout [as factory] (file:///site/dist/.prerender/chunks/SiteFooter_Dm4KNYZ-.mjs:12:10)
+    at AstroComponentInstance.init (file:///site/dist/.prerender/chunks/server_BtKyJryu.mjs:2116:27)
+    at renderStreaming (file:///site/dist/.prerender/chunks/server_BtKyJryu.mjs:2352:29)
+    at renderStreamToString (file:///site/dist/.prerender/chunks/server_BtKyJryu.mjs:2406:8)
+    at async renderToString (file:///site/dist/.prerender/chunks/server_BtKyJryu.mjs:2566:9)
+    at async renderPage (file:///site/dist/.prerender/chunks/server_BtKyJryu.mjs:3118:10)
+    at async handlePages (file:///site/dist/.prerender/prerender-entry.DoZf3D7V.mjs:1765:16)
+    at async file:///site/dist/.prerender/chunks/_virtual_astro_middleware_D-hGrPQ1.mjs:10:19
+    at async callMiddleware (file:///site/dist/.prerender/prerender-entry.DoZf3D7V.mjs:2651:9)
 
