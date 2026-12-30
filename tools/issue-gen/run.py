@@ -24,7 +24,7 @@ STATE = OUT / "state.json"
 spec = importlib.util.spec_from_file_location("lib", HERE / "agent_lib.py")
 lib = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(lib)
-lib.DS_CAP_USD = 1.5
+lib.DS_CAP_USD = 2.0
 
 TREES = {"server": TEMP / "wt-server", "web": TEMP / "wt-web"}
 LOCKS = {"server": threading.Lock(), "web": threading.Lock()}

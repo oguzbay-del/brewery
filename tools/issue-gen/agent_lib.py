@@ -77,7 +77,8 @@ def ds_cost():
 
 
 def ask_deepseek(messages, max_tokens):
-    body = {"model": DS_MODEL, "messages": messages, "max_tokens": max_tokens, "stream": False}
+    body = {"model": DS_MODEL, "messages": messages, "max_tokens": max_tokens, "stream": False,
+            "thinking": {"type": "disabled"}}  # reasoning used all of max_tokens: empty replies
     errors = 0
     while True:
         if ds_cost() >= DS_CAP_USD:
