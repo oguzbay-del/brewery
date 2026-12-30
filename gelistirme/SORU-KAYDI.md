@@ -198,3 +198,8 @@ Her konuda birinci seçenek önerilendir. Hiçbiri henüz uygulanmadı.
 
 - **Decision:** Only Claude or the owner merges. Claude merges a reviewed PR with green CI and does not ask. Full text: `gelistirme/dongu/README.md` › 7. Source: owner answer "Onayla" in the Claude chat of 2026-12-30.
 - **Effect:** ChatGPT no longer merges (ends the decisions of 2026-11-27, 2026-11-29 and the merge part of 2026-12-11). A second review is not necessary. Code goes to `main` only through a PR.
+
+## 2026-12-30: Owner decision (Oğuz): ChatGPT is off
+
+- **Decision:** ChatGPT and Codex are off. Claude does their work and can give it to a Claude Code session. Source: owner message in the Claude chat of 2026-12-30.
+- **State on that day:** no open issue with `assigned-chatgpt` and no open pull request. Full rule: `gelistirme/dongu/README.md`, top.
