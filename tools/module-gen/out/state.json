@@ -3,7 +3,8 @@
   "s1-authz": "pass",
   "s1-db": "pass",
   "s2-db": "pass",
-  "s5-db": "pass"
+  "s5-db": "pass",
+  "s6-db": "pass"
  },
  "round": 0
 }
