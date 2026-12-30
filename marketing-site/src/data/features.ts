@@ -8,10 +8,31 @@ export type FeatureStage =
   | "Later"
   | "Under consideration";
 
+/** One expanded item of a capability group, in the same order as `items`. */
+export type FeatureSectionDetail = {
+  /** Short bold title of the row. */
+  title: string;
+  /** One or two sentences that expand the item in the same position. */
+  text: string;
+};
+
 export type FeatureSection = {
   heading: string;
   intro: string;
   items: string[];
+  /**
+   * Lead of the capability page: one or two sentences. DS v2 plan, section 4.3.
+   *
+   * A group that carries a summary must carry one in every group of the feature.
+   * `assertCapabilityContent()` checks that rule, so a half written capability set fails
+   * the build instead of publishing a thin page.
+   */
+  summary?: string | undefined;
+  /**
+   * Expanded rows for the capability page, in the order of `items`. The length must match
+   * `items`, so a reader sees the same list in both languages on one URL.
+   */
+  details?: readonly FeatureSectionDetail[] | undefined;
 };
 
 export type FeatureBase = {
@@ -260,9 +281,45 @@ const featureBase: FeatureBase[] = [
     audiences: ["Breweries", "Homebrewers"],
     stages: ["Homebrew second release", "Business second release"],
     sections: [
-      { heading: "Reading and searching", intro: "With read permission, the assistant will work from your own records.", items: ["Search recipes, batches and stock", "Read recipes and their versions, and compare two versions", "Read batch records and fermentation measurements", "Read stock lots and the shopping list"] },
-      { heading: "Calculating and adding", intro: "The numbers will come from GRISTORA's calculation engine, not from the assistant.", items: ["Ask GRISTORA to calculate or scale a recipe", "Add or edit a draft recipe", "Add a measurement to a batch", "Add or edit a shopping list line"] },
-      { heading: "Permissions and connection", intro: "You will choose what each connection can reach.", items: ["Assistants that support MCP (Model Context Protocol)", "One workspace for each connection", "Separate read and write permissions", "Remove a connection at any time"] },
+      {
+        heading: "Reading and searching",
+        intro: "With read permission, the assistant will work from your own records.",
+        summary:
+          "With read permission the assistant works from your own records. It will search and read what you allow it to reach, and read access alone changes nothing.",
+        items: ["Search recipes, batches and stock", "Read recipes and their versions, and compare two versions", "Read batch records and fermentation measurements", "Read stock lots and the shopping list"],
+        details: [
+          { title: "Search across your records", text: "The assistant will search recipes, batches and stock. The search covers your own records inside the workspace that the connection is bound to." },
+          { title: "Recipes and their versions", text: "It will read a recipe and its versions, and it will compare two versions. A published recipe version does not change, so the comparison stays factual." },
+          { title: "Batch records", text: "It will read batch records and fermentation measurements, so an answer can point at the recorded values of one batch instead of a general guess." },
+          { title: "Stock and the shopping list", text: "It will read stock lots and the shopping list. Stock movements stay in GRISTORA, and they are made by you or by your team." },
+        ],
+      },
+      {
+        heading: "Calculating and adding",
+        intro: "The numbers will come from GRISTORA's calculation engine, not from the assistant.",
+        summary:
+          "The assistant drafts and adds. Every number it shows comes from the GRISTORA calculation engine, and what it adds stays a draft until you review it.",
+        items: ["Ask GRISTORA to calculate or scale a recipe", "Add or edit a draft recipe", "Add a measurement to a batch", "Add or edit a shopping list line"],
+        details: [
+          { title: "Calculate and scale through the engine", text: "When you ask, the assistant will ask GRISTORA to calculate or scale a recipe. The calculation engine produces the numbers; the assistant does not calculate them itself." },
+          { title: "Draft recipes", text: "It will add or edit a draft recipe. A draft stays a draft until you publish it, and a published recipe version does not change." },
+          { title: "Measurements on a batch", text: "It will add a measurement to a batch, and you will find the value that you gave on the batch record." },
+          { title: "Shopping list lines", text: "It will add or edit a shopping list line. The list stays a list: no stock movement happens through the connection." },
+        ],
+      },
+      {
+        heading: "Permissions and connection",
+        intro: "You will choose what each connection can reach.",
+        summary:
+          "The connection is built on MCP and it is bound to one workspace. You choose the permissions, and you can remove the connection at any time.",
+        items: ["Assistants that support MCP (Model Context Protocol)", "One workspace for each connection", "Separate read and write permissions", "Remove a connection at any time"],
+        details: [
+          { title: "Assistants that support MCP", text: "The connection is planned for assistants that support MCP (Model Context Protocol), for the second release of both Home and Business mode. It is not available today." },
+          { title: "One workspace per connection", text: "Each connection will serve one workspace. Records of another workspace stay out of reach, even when the same person opens both." },
+          { title: "Separate read and write permissions", text: "Read permission and write permission are separate choices. Cost data will need its own permission, and only when the role of that person may see costs." },
+          { title: "Remove the connection", text: "You can remove a connection at any time. A workspace administrator will also be able to switch agent connections off for the whole workspace." },
+        ],
+      }
     ],
     note: "Planned for the second release of both Home and Business mode. It is not available today. The records your assistant reads will go to your own AI provider, under that provider's terms.",
   },
@@ -275,9 +332,51 @@ const featureBase: FeatureBase[] = [
     audiences: ["Breweries", "Homebrewers"],
     stages: ["Homebrew MVP", "Homebrew second release"],
     sections: [
-      { heading: "Recipe portability", intro: "The roadmap may evaluate recipe portability through established brewing formats.", items: ["Potential BeerXML and BeerJSON import/export paths, subject to format validation.", "A possible BeerSmith .bsmx import path, subject to format validation.", "Possible Brewfather and Brewer's Friend recipe export paths, subject to format validation.", "Planned import mapping would evaluate ingredient, equipment, style and unit matching.", "A planned review step could show source-versus-GRISTORA calculation differences before saving."] },
-      { heading: "Focused brewing tools", intro: "Focused utilities sit within the relevant recipe or batch context.", items: ["Refractometer correction and gravity tools", "Carbonation and priming calculators for bottles, kegs and casks", "Dilution, volume and unit conversion", "Extract brewing tools for partial boils, top-up water and LME/DME/honey conversions", "Decoction and parti-gyle tools; parti-gyle is available in Home mode", "No-chill IBU adjustment and bottle/keg carbonation tracking in Home mode", "A future Home mode path may evaluate recipe transfer to selected brewing controllers, subject to implementation and validation."] },
-      { heading: "Reports and custom records", intro: "Make useful records portable and printable.", items: ["Brew sheets, tank rounds, fermentation and packaging forms", "Custom brew-sheet fields and layouts in Home mode", "The planned export scope may cover recipe, batch, equipment, water-profile, ingredient, device and support data.", "Potential CSV and JSON exports, with scanned documents and photos in downloadable archives, remain subject to implementation and validation.", "Competition-form output and custom recipe/batch fields in Home mode", "A possible Home mode path may evaluate laboratory water-report imports after format validation."] }
+      {
+        heading: "Recipe portability",
+        intro: "The roadmap may evaluate recipe portability through established brewing formats.",
+        summary:
+          "Moving recipes in and out is planned work, not a finished path. The roadmap evaluates established brewing file formats, and every path stays subject to format validation before compatibility is claimed.",
+        items: ["Potential BeerXML and BeerJSON import/export paths, subject to format validation.", "A possible BeerSmith .bsmx import path, subject to format validation.", "Possible Brewfather and Brewer's Friend recipe export paths, subject to format validation.", "Planned import mapping would evaluate ingredient, equipment, style and unit matching.", "A planned review step could show source-versus-GRISTORA calculation differences before saving."],
+        details: [
+          { title: "BeerXML and BeerJSON", text: "Import and export paths for these two formats are listed as potential work, subject to format validation. No compatibility is claimed until that validation is done." },
+          { title: "BeerSmith .bsmx", text: "A possible import path for the .bsmx file is listed as potential work. It stays subject to format validation, so it is not described as an available path today." },
+          { title: "Brewfather and Brewer's Friend", text: "Recipe export paths for these two tools are also potential work, subject to format validation. The evaluation covers what a recipe file can carry between the two products." },
+          { title: "Ingredient, equipment, style and unit matching", text: "Planned import mapping would evaluate how the ingredients, equipment, styles and units of a source file map onto GRISTORA fields, before a recipe is accepted." },
+          { title: "A review step before saving", text: "A planned review step could show where the source calculation and the GRISTORA calculation differ, so you can see the difference before you save the recipe." },
+        ],
+      },
+      {
+        heading: "Focused brewing tools",
+        intro: "Focused utilities sit within the relevant recipe or batch context.",
+        summary:
+          "Small brewing calculations sit inside the recipe or batch that they belong to, so a tool never becomes a separate page of unknown inputs. One future Home mode path stays a candidate, subject to implementation and validation.",
+        items: ["Refractometer correction and gravity tools", "Carbonation and priming calculators for bottles, kegs and casks", "Dilution, volume and unit conversion", "Extract brewing tools for partial boils, top-up water and LME/DME/honey conversions", "Decoction and parti-gyle tools; parti-gyle is available in Home mode", "No-chill IBU adjustment and bottle/keg carbonation tracking in Home mode", "A future Home mode path may evaluate recipe transfer to selected brewing controllers, subject to implementation and validation."],
+        details: [
+          { title: "Refractometer correction", text: "Refractometer correction and gravity tools help you correct a reading before you use it as a gravity value in a recipe or on a batch record." },
+          { title: "Carbonation and priming", text: "Carbonation and priming calculators cover bottles, kegs and casks, and they sit next to the batch that the calculation describes." },
+          { title: "Dilution, volume and units", text: "Dilution, volume and unit conversion tools handle the arithmetic of a change of volume or of a change of unit, with the same unit display as the rest of the app." },
+          { title: "Extract brewing tools", text: "Tools for partial boils, top-up water and LME, DME or honey conversions support extract recipes, where the volumes and the timing differ from an all-grain brew." },
+          { title: "Decoction and parti-gyle", text: "Decoction and parti-gyle tools support two methods that need several calculated steps. Parti-gyle is available in Home mode." },
+          { title: "No-chill and carbonation tracking", text: "In Home mode, no-chill IBU adjustment and bottle or keg carbonation tracking sit with the batch, so a later reading can be compared with the plan." },
+          { title: "Recipe transfer to controllers", text: "A future Home mode path may evaluate transferring a recipe to selected brewing controllers. It is subject to implementation and validation, so it is not a supported path today." },
+        ],
+      },
+      {
+        heading: "Reports and custom records",
+        intro: "Make useful records portable and printable.",
+        summary:
+          "Records that leave the screen stay readable on paper and portable as data. Printable record forms are part of the plan, and the export scope stays planned and subject to implementation and validation.",
+        items: ["Brew sheets, tank rounds, fermentation and packaging forms", "Custom brew-sheet fields and layouts in Home mode", "The planned export scope may cover recipe, batch, equipment, water-profile, ingredient, device and support data.", "Potential CSV and JSON exports, with scanned documents and photos in downloadable archives, remain subject to implementation and validation.", "Competition-form output and custom recipe/batch fields in Home mode", "A possible Home mode path may evaluate laboratory water-report imports after format validation."],
+        details: [
+          { title: "Printable record forms", text: "Brew sheets, tank rounds, fermentation forms and packaging forms are planned as printable records, so the same data can be used beside wet equipment." },
+          { title: "Custom brew sheets in Home mode", text: "In Home mode, brew-sheet fields and layouts can be customised, so the printed sheet keeps the fields that your brewing routine uses." },
+          { title: "Planned export scope", text: "The planned export scope may cover recipe, batch, equipment, water profile, ingredient, device and support data. It is a planned scope, not a list of finished exports." },
+          { title: "CSV and JSON exports", text: "Potential CSV and JSON exports, with scanned documents and photos in downloadable archives, remain subject to implementation and validation." },
+          { title: "Competition forms in Home mode", text: "Home mode may also produce competition-form output and custom recipe or batch fields, so a record can be prepared for a submission format." },
+          { title: "Laboratory water-report import", text: "A possible Home mode path may evaluate importing a laboratory water report after format validation, so the ion values enter the water profile once." },
+        ],
+      }
     ]
   },
   {
@@ -289,12 +388,91 @@ const featureBase: FeatureBase[] = [
     audiences: ["Breweries", "Homebrewers"],
     stages: ["Homebrew MVP", "Business core"],
     sections: [
-      { heading: "Where GRISTORA runs", intro: "Each client has its own role.", items: ["iPad: full-featured native SwiftUI app", "iPhone: brew day, measurements, fermentation, stock and shopping workflows, with read-only recipe views; recipe design and planning stay on iPad and web", "Web: full-featured React and TypeScript experience for Mac and PC browsers", "Apple Watch is not supported", "Android and separate Mac/Windows desktop apps are not in scope"] },
-      { heading: "One engine and one source of truth", intro: "The same calculation and business rules serve every client.", items: ["Rust calculation engine runs server-side; calculation code is not shipped to clients", "Shared API and data model across web and Apple applications", "Online-first operation with a limited downloaded brew-day package for offline timers and measurement entry", "No general offline synchronisation; queued brew-day measurements upload when connectivity returns", "Versioned calculation results and immutable recipe/batch references"] },
-      { heading: "Security and data ownership", intro: "Security and portability are part of the platform.", items: ["Sign in with Apple or Google, with one-time email links as a fallback; no password-based signup", "Passkeys for business administrators, session management and remote sign-out", "Workspace separation, server-side permissions and append-only audit records", "Encrypted storage, protected file access and time-limited support access with customer consent", "The planned data-portability scope may include exporting recipes, batches, measurements, stock, equipment and files, alongside an account-deletion request workflow."] },
-      { heading: "Support and service", intro: "Customer support remains part of the product experience.", items: ["Searchable help and support request inbox", "Customer-visible request history and replies", "Optional, time-limited support access with a reason and audit history", "Internal support workspace separated from the customer application", "System status and support diagnostics"] },
-      { heading: "Workspace setup, preferences and subscription", intro: "The first-run and account experience centres on a workspace rather than a separate registration form.", items: ["Guided first launch: choose Home or Business mode, data region and equipment profile", "Global search across recipes, batches, ingredients and stock", "Regional presets, category-specific units, local number/date formats and English/Turkish language support", "Theme, appearance, notifications, equipment, calculation and style-guide settings", "Subscription and entitlement management", "Account linking, session management, remote sign-out, and planned account export and deletion workflows"] },
-      { heading: "Apple and web experience", intro: "System-level conveniences where the platform supports them.", items: ["iOS Live Activities, Dynamic Island, widgets, time-sensitive notifications and document scanning", "Siri and Shortcuts integration as part of the Apple experience", "Apple Watch is not supported; Android and separate desktop apps are out of scope", "Face ID or PIN app lock, shared-device PIN and administrator passkeys", "Encrypted backups, data portability and customer-visible support access history"] }
+      {
+        heading: "Where GRISTORA runs",
+        intro: "Each client has its own role.",
+        summary:
+          "Each client has one job. The iPad and the web app carry recipe design and planning, the iPhone carries brew day and measurements, and two platforms stay out of scope on purpose.",
+        items: ["iPad: full-featured native SwiftUI app", "iPhone: brew day, measurements, fermentation, stock and shopping workflows, with read-only recipe views; recipe design and planning stay on iPad and web", "Web: full-featured React and TypeScript experience for Mac and PC browsers", "Apple Watch is not supported", "Android and separate Mac/Windows desktop apps are not in scope"],
+        details: [
+          { title: "iPad", text: "The iPad runs a full-featured native SwiftUI app. Recipe design and planning stay on the iPad and on the web." },
+          { title: "iPhone", text: "The iPhone app covers brew day, measurements, fermentation, stock and shopping workflows, with read-only recipe views. Recipe design and planning are not moved to the phone." },
+          { title: "Web", text: "The web app is a full-featured React and TypeScript experience for Mac and PC browsers, and it uses the same API and data model as the Apple apps." },
+          { title: "Apple Watch", text: "Apple Watch is not supported. A measurement or a brew-day step is not expected to start on the watch." },
+          { title: "Android and desktop apps", text: "Android and separate Mac or Windows desktop apps are not in scope. The browser path covers those machines." },
+        ],
+      },
+      {
+        heading: "One engine and one source of truth",
+        intro: "The same calculation and business rules serve every client.",
+        summary:
+          "The calculation code runs on the server, and every client reads the same API and data model. Offline use is limited to a downloaded brew-day package, so a batch record has one source.",
+        items: ["Rust calculation engine runs server-side; calculation code is not shipped to clients", "Shared API and data model across web and Apple applications", "Online-first operation with a limited downloaded brew-day package for offline timers and measurement entry", "No general offline synchronisation; queued brew-day measurements upload when connectivity returns", "Versioned calculation results and immutable recipe/batch references"],
+        details: [
+          { title: "Server-side engine", text: "The Rust calculation engine runs on the server, and calculation code is not shipped to clients. The same rules therefore serve the iPad, the iPhone and the browser." },
+          { title: "One API and data model", text: "Web and Apple applications share one API and one data model, which is why a record reads the same way on every screen." },
+          { title: "A limited offline package", text: "The product is online first. A limited brew-day package can be downloaded for offline timers and measurement entry, and no other offline use is promised." },
+          { title: "Queued measurements upload later", text: "There is no general offline synchronisation. Brew-day measurements that were queued upload when connectivity returns." },
+          { title: "Versioned results", text: "Calculation results keep their version, and recipe and batch references stay immutable, so a record can be read later with the values that produced it." },
+        ],
+      },
+      {
+        heading: "Security and data ownership",
+        intro: "Security and portability are part of the platform.",
+        summary:
+          "Sign-in uses Apple or Google, and permissions are checked on the server. The portability scope, including an account-deletion request, stays planned.",
+        items: ["Sign in with Apple or Google, with one-time email links as a fallback; no password-based signup", "Passkeys for business administrators, session management and remote sign-out", "Workspace separation, server-side permissions and append-only audit records", "Encrypted storage, protected file access and time-limited support access with customer consent", "The planned data-portability scope may include exporting recipes, batches, measurements, stock, equipment and files, alongside an account-deletion request workflow."],
+        details: [
+          { title: "Sign-in without a password", text: "You will sign in with Apple or Google, with one-time email links as a fallback. There is no password-based signup." },
+          { title: "Passkeys for administrators", text: "Business administrators can use passkeys, with session management and remote sign-out, so a session can be ended from another device." },
+          { title: "Separation and audit records", text: "Workspaces stay separate, permissions are checked on the server, and audit records are append-only, so a change stays visible in the record." },
+          { title: "Storage and support access", text: "Storage is encrypted and file access is protected. Support access is time-limited, and it is given with customer consent." },
+          { title: "Planned data portability", text: "The planned portability scope may include exporting recipes, batches, measurements, stock, equipment and files, alongside an account-deletion request workflow." },
+        ],
+      },
+      {
+        heading: "Support and service",
+        intro: "Customer support remains part of the product experience.",
+        summary:
+          "Support runs as a visible record. You will see your requests and replies, and support access into your workspace is time-limited and logged.",
+        items: ["Searchable help and support request inbox", "Customer-visible request history and replies", "Optional, time-limited support access with a reason and audit history", "Internal support workspace separated from the customer application", "System status and support diagnostics"],
+        details: [
+          { title: "Help and a support inbox", text: "Help is searchable, and a support request lands in a request inbox, so a question does not depend on one channel." },
+          { title: "Visible request history", text: "You will see your request history and the replies, so the state of a request stays in your own record." },
+          { title: "Time-limited support access", text: "Support access is optional and time-limited. It carries a reason, and it stays in an audit history." },
+          { title: "A separate internal workspace", text: "The internal support workspace is separated from the customer application, so support work does not happen inside your records." },
+          { title: "Status and diagnostics", text: "System status and support diagnostics give the support side a view of what is happening." },
+        ],
+      },
+      {
+        heading: "Workspace setup, preferences and subscription",
+        intro: "The first-run and account experience centres on a workspace rather than a separate registration form.",
+        summary:
+          "The first launch sets up a workspace instead of a registration form. Preferences, units and language live in settings, and account export and deletion stay planned.",
+        items: ["Guided first launch: choose Home or Business mode, data region and equipment profile", "Global search across recipes, batches, ingredients and stock", "Regional presets, category-specific units, local number/date formats and English/Turkish language support", "Theme, appearance, notifications, equipment, calculation and style-guide settings", "Subscription and entitlement management", "Account linking, session management, remote sign-out, and planned account export and deletion workflows"],
+        details: [
+          { title: "Guided first launch", text: "The first launch is guided: you choose Home or Business mode, the data region and the equipment profile. There is no separate registration form in front of it." },
+          { title: "Global search", text: "Global search covers recipes, batches, ingredients and stock, so one search field reaches the record types that you use most." },
+          { title: "Regional presets and units", text: "Regional presets, category-specific units and local number and date formats keep the display familiar, and English and Turkish are supported." },
+          { title: "Workspace settings", text: "Theme, appearance, notifications, equipment, calculation and style-guide settings sit in one place, so a preference is set once for the workspace." },
+          { title: "Subscription and entitlements", text: "Subscription and entitlement management keeps the plan of the workspace in one view." },
+          { title: "Account controls", text: "Account linking, session management and remote sign-out belong to the account. Account export and deletion workflows are planned." },
+        ],
+      },
+      {
+        heading: "Apple and web experience",
+        intro: "System-level conveniences where the platform supports them.",
+        summary:
+          "System-level conveniences appear where the platform supports them, and the app lock keeps a shared device safe. Watch and Android stay outside the supported set.",
+        items: ["iOS Live Activities, Dynamic Island, widgets, time-sensitive notifications and document scanning", "Siri and Shortcuts integration as part of the Apple experience", "Apple Watch is not supported; Android and separate desktop apps are out of scope", "Face ID or PIN app lock, shared-device PIN and administrator passkeys", "Encrypted backups, data portability and customer-visible support access history"],
+        details: [
+          { title: "Live Activities and widgets", text: "On iOS, Live Activities, Dynamic Island, widgets, time-sensitive notifications and document scanning are part of the Apple experience where the system supports them." },
+          { title: "Siri and Shortcuts", text: "Siri and Shortcuts integration is part of the Apple experience, so a measurement entry can be started from the system itself." },
+          { title: "Out of scope platforms", text: "Apple Watch is not supported, and Android and separate desktop apps are out of scope." },
+          { title: "App lock", text: "Face ID or PIN locks the app, a shared production device can use a shared-device PIN, and administrators can use passkeys." },
+          { title: "Backups and portability", text: "Encrypted backups, data portability and a customer-visible history of support access belong to the same platform story." },
+        ],
+      }
     ]
   },
   {
@@ -306,8 +484,32 @@ const featureBase: FeatureBase[] = [
     audiences: ["Breweries", "Homebrewers"],
     stages: ["Homebrew MVP", "Business core", "Business second release", "Under consideration"],
     sections: [
-      { heading: "Batch and recipe learning", intro: "Use actual results to understand repeatability.", items: ["Plan-versus-actual batch summary and tasting notes", "Compare batches made from the same recipe", "Trends for gravity, efficiency and tasting scores in Home mode"] },
-      { heading: "Brewery reporting", intro: "Business reporting focuses on production and material performance.", items: ["Brewhouse, conversion and lautering efficiency", "Volume loss from brew day through packaging", "FIFO ingredient cost and cost per litre", "Tank utilisation, batch throughput and production dashboard metrics", "Lot traceability and recall report from ingredient lot to packaging run"] }
+      {
+        heading: "Batch and recipe learning",
+        intro: "Use actual results to understand repeatability.",
+        summary:
+          "Reporting starts with the batch that just finished. The plan and the recorded result stay together, and later batches made from the same recipe can be read next to them.",
+        items: ["Plan-versus-actual batch summary and tasting notes", "Compare batches made from the same recipe", "Trends for gravity, efficiency and tasting scores in Home mode"],
+        details: [
+          { title: "Plan and actual in one summary", text: "The batch summary puts the planned values next to the recorded ones, so a difference is visible on one screen instead of a page of numbers. Tasting notes stay with the same record." },
+          { title: "Batches made from one recipe", text: "Batches that share a recipe can be compared with each other. This shows what changed between two runs of the same recipe, instead of judging a single batch on its own." },
+          { title: "Trends in Home mode", text: "In Home mode, gravity, efficiency and tasting scores can be followed as trends across your own batches. The direction over time is easier to read than one measurement on one day." },
+        ],
+      },
+      {
+        heading: "Brewery reporting",
+        intro: "Business reporting focuses on production and material performance.",
+        summary:
+          "Business reporting covers production and material performance. It reads the values that come from the batch records, from efficiency and volume loss through to ingredient cost and traceability.",
+        items: ["Brewhouse, conversion and lautering efficiency", "Volume loss from brew day through packaging", "FIFO ingredient cost and cost per litre", "Tank utilisation, batch throughput and production dashboard metrics", "Lot traceability and recall report from ingredient lot to packaging run"],
+        details: [
+          { title: "Efficiency measures", text: "Brewhouse, conversion and lautering efficiency are reported from the values recorded on the batch. A drop can then be read against earlier batches, and not against a target alone." },
+          { title: "Volume loss along the record", text: "Volume is followed from brew day through to packaging. The report shows where volume was lost, so the search starts at one stage instead of at the whole schedule." },
+          { title: "Ingredient cost per litre", text: "Ingredient cost uses FIFO lot prices and the quantities recorded on the batch. Cost per litre follows from the same recorded values, so it can be checked against the record." },
+          { title: "Production dashboard", text: "Tank utilisation, batch throughput and the production dashboard metrics summarise how the vessels are used and how many batches move through them." },
+          { title: "Lot to packaging recall report", text: "A recall report follows an ingredient lot to the batches and the packaging runs that used it, which gives a recorded scope for a recall." },
+        ],
+      }
     ]
   }
 ];
@@ -622,3 +824,45 @@ for (const feature of features) {
     throw new Error(`Feature ${feature.slug} must have non-empty content sections`);
   }
 }
+
+function isBlank(value: string): boolean {
+  return value.trim() === "";
+}
+
+/**
+ * WP-14 capability content check. Run by the English file and by the Turkish file.
+ *
+ * A capability group carries two extra fields: a `summary` for the page lead and one detail row
+ * per item. The rule is per feature: a feature carries both fields in every group, or in none.
+ * One category can therefore be written without waiting for the other categories, and a half
+ * written feature fails the build instead of publishing a thin capability page.
+ */
+export function assertCapabilityContent(base: readonly FeatureBase[], label: string): void {
+  for (const feature of base) {
+    if (!feature.sections.some((section) => section.summary !== undefined)) continue;
+
+    for (const section of feature.sections) {
+      const where = `${label}: feature ${feature.slug}, group "${section.heading}"`;
+      if (section.summary === undefined) {
+        throw new Error(`${where} has no capability summary.`);
+      }
+      if (isBlank(section.summary)) {
+        throw new Error(`${where} has an empty capability summary.`);
+      }
+      const details = section.details;
+      if (!details) {
+        throw new Error(`${where} has no capability detail rows.`);
+      }
+      if (details.length !== section.items.length) {
+        throw new Error(`${where} has ${section.items.length} items and ${details.length} detail rows.`);
+      }
+      for (const detail of details) {
+        if (isBlank(detail.title) || isBlank(detail.text)) {
+          throw new Error(`${where} has an empty capability detail row.`);
+        }
+      }
+    }
+  }
+}
+
+assertCapabilityContent(featureBase, "features.ts");
