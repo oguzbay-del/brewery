@@ -64,18 +64,35 @@ pub enum Permission {
     ContainerStatus,
     /// Create, retire and label containers.
     ContainerManage,
+    /// View purchasing documents.
+    PurchasingView,
+    /// Create and edit purchasing documents.
+    PurchasingManage,
+    /// Approve purchasing orders.
+    PurchasingApprove,
+    /// View sales documents.
+    SalesView,
+    /// Create and edit sales documents.
+    SalesManage,
+    /// Approve sales orders.
+    SalesApprove,
+    /// Perform deliveries.
+    DeliveryPerform,
+    /// Manage warehouses and locations.
+    WarehouseManage,
 }
 
 use Permission::{
     BatchCorrectClosed, BatchPlan, BatchRecord, BillingManage, ContainerManage, ContainerStatus,
-    CostView, DevicesManage, FieldView, QualityRecord, RecipeApprove, RecipeEdit, RecipeView,
-    ReleaseApprove, ReportsExport, SettingsEquipment, StockMove, SupportGrant, UsersManage,
-    WorkspaceManage,
+    CostView, DeliveryPerform, DevicesManage, FieldView, PurchasingApprove, PurchasingManage,
+    PurchasingView, QualityRecord, RecipeApprove, RecipeEdit, RecipeView, ReleaseApprove,
+    ReportsExport, SalesApprove, SalesManage, SalesView, SettingsEquipment, StockMove,
+    SupportGrant, UsersManage, WarehouseManage, WorkspaceManage,
 };
 
 impl Permission {
     /// Every permission, in the order of ADR-0009 rule 8.1.
-    pub const ALL: [Self; 20] = [
+    pub const ALL: [Self; 28] = [
         RecipeView,
         RecipeEdit,
         RecipeApprove,
@@ -96,6 +113,14 @@ impl Permission {
         FieldView,
         ContainerStatus,
         ContainerManage,
+        PurchasingView,
+        PurchasingManage,
+        PurchasingApprove,
+        SalesView,
+        SalesManage,
+        SalesApprove,
+        DeliveryPerform,
+        WarehouseManage,
     ];
 
     /// The code stored in `role_permissions.permission` and sent to clients.
@@ -122,6 +147,14 @@ impl Permission {
             FieldView => "field.view",
             ContainerStatus => "container.status",
             ContainerManage => "container.manage",
+            PurchasingView => "purchasing.view",
+            PurchasingManage => "purchasing.manage",
+            PurchasingApprove => "purchasing.approve",
+            SalesView => "sales.view",
+            SalesManage => "sales.manage",
+            SalesApprove => "sales.approve",
+            DeliveryPerform => "delivery.perform",
+            WarehouseManage => "warehouse.manage",
         }
     }
 
@@ -139,8 +172,10 @@ impl Permission {
             RecipeView | RecipeEdit | RecipeApprove => "recipe",
             BatchPlan | BatchRecord | BatchCorrectClosed => "batch",
             QualityRecord | ReleaseApprove => "quality",
-            StockMove | FieldView | ContainerStatus | ContainerManage => "stock",
+            StockMove | FieldView | ContainerStatus | ContainerManage | WarehouseManage => "stock",
             CostView => "cost",
+            PurchasingView | PurchasingManage | PurchasingApprove => "purchasing",
+            SalesView | SalesManage | SalesApprove | DeliveryPerform => "sales",
             ReportsExport | SettingsEquipment | UsersManage | WorkspaceManage | BillingManage
             | SupportGrant | DevicesManage => "settings",
         }
@@ -176,7 +211,7 @@ pub struct PresetRole {
 }
 
 /// Preset roles (plan > Yetki matrisi). The administrator holds everything.
-pub const PRESETS: [PresetRole; 9] = [
+pub const PRESETS: [PresetRole; 14] = [
     PresetRole {
         key: "admin",
         name: "Administrator",
@@ -251,7 +286,69 @@ pub const PRESETS: [PresetRole; 9] = [
             FieldView,
             ContainerStatus,
             ContainerManage,
+            PurchasingView,
+            DeliveryPerform,
+            WarehouseManage,
         ],
+    },
+    PresetRole {
+        key: "purchasing_manager",
+        name: "Purchasing Manager",
+        landing_screen: "purchasing",
+        business: true,
+        home: false,
+        permissions: &[
+            PurchasingView,
+            PurchasingManage,
+            PurchasingApprove,
+            WarehouseManage,
+            CostView,
+            ReportsExport,
+        ],
+    },
+    PresetRole {
+        key: "sales_office",
+        name: "Sales Office",
+        landing_screen: "sales",
+        business: true,
+        home: false,
+        permissions: &[
+            SalesView,
+            SalesManage,
+            SalesApprove,
+            DeliveryPerform,
+            ReportsExport,
+        ],
+    },
+    PresetRole {
+        key: "field_sales",
+        name: "Field Sales",
+        landing_screen: "field_sales",
+        business: true,
+        home: false,
+        permissions: &[
+            SalesView,
+            SalesManage,
+            DeliveryPerform,
+            FieldView,
+            ReportsExport,
+        ],
+    },
+    PresetRole {
+        key: "driver",
+        name: "Driver",
+        landing_screen: "deliveries",
+        business: true,
+        home: false,
+        permissions: &[SalesView, DeliveryPerform, FieldView],
+    },
+    PresetRole {
+        key: "accounting",
+        name: "Accounting",
+        landing_screen: "reports",
+        business: true,
+        home: false,
+        permissions: &[PurchasingView, SalesView, CostView, ReportsExport],
     },
     PresetRole {
         key: "viewer",
@@ -739,7 +836,7 @@ mod tests {
     #[test]
     fn permission_codes_round_trip_and_match_the_database_check() {
         let unique: BTreeSet<_> = Permission::ALL.iter().map(|p| p.as_str()).collect();
-        assert_eq!(unique.len(), 20);
+        assert_eq!(unique.len(), 28);
         for p in Permission::ALL {
             assert_eq!(Permission::parse(p.as_str()), Some(p));
         }
@@ -748,7 +845,7 @@ mod tests {
 
     #[test]
     fn preset_roles_follow_the_plan_matrix() {
-        assert_eq!(preset("admin").unwrap().permissions.len(), 20);
+        assert_eq!(preset("admin").unwrap().permissions.len(), 28);
         // The matrix rows 1-13 for the six business roles (plan > Yetki matrisi).
         let matrix: [(Permission, &str); 13] = [
             (RecipeView, "abokdw"),

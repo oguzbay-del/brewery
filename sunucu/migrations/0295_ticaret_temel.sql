@@ -210,4 +210,35 @@ BEGIN
 END
 $$;
 
+-- Var olan çalışma alanlarının tam yetkili yönetici rolüne yeni ticaret yetkileri eklenir.
+-- Kısıtlanmış yönetici rolleri değişmez.
+INSERT INTO role_permissions (workspace_id, role_id, permission, created_by)
+SELECT r.workspace_id, r.id, p.code, r.created_by
+FROM roles r
+CROSS JOIN unnest(ARRAY[
+    'purchasing.view', 'purchasing.manage', 'purchasing.approve',
+    'sales.view', 'sales.manage', 'sales.approve',
+    'delivery.perform', 'warehouse.manage'
+]::text[]) AS p(code)
+WHERE r.template_key = 'admin'
+  AND r.deleted_at IS NULL
+  AND (
+      (SELECT count(*)
+       FROM role_permissions rp
+       WHERE rp.workspace_id = r.workspace_id AND rp.role_id = r.id) = 20
+      OR (
+          (SELECT count(*)
+           FROM role_permissions rp
+           WHERE rp.workspace_id = r.workspace_id AND rp.role_id = r.id) = 17
+          AND NOT EXISTS (
+              SELECT 1
+              FROM role_permissions rp
+              WHERE rp.workspace_id = r.workspace_id
+                AND rp.role_id = r.id
+                AND rp.permission IN ('field.view', 'container.status', 'container.manage')
+          )
+      )
+  )
+ON CONFLICT DO NOTHING;
+
 RESET ROLE;

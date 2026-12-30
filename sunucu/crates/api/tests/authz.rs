@@ -406,7 +406,7 @@ async fn every_cell_of_the_matrix_holds_for_every_preset_role(pool: PgPool) {
     let owner = login(&w).await;
     let ws = workspace(&w, &owner, "business").await;
     let all = roles(&w, ws, &owner).await;
-    assert_eq!(all.len(), 7);
+    assert_eq!(all.len(), 12);
 
     for (letter, key) in MATRIX_ROLES {
         let (member, _) = join(&w, ws, &owner, json!({"role_id": role_id(&all, key)})).await;
@@ -573,7 +573,7 @@ async fn missing_permission_is_403_and_foreign_workspace_records_are_404(pool: P
     .await;
     assert_eq!(r.status, StatusCode::UNPROCESSABLE_ENTITY);
     // And the other workspace is untouched.
-    assert_eq!(roles(&w, other_ws, &other_owner).await.len(), 7);
+    assert_eq!(roles(&w, other_ws, &other_owner).await.len(), 12);
 }
 
 #[sqlx::test(migrations = "../../migrations")]
@@ -921,7 +921,7 @@ async fn roles_can_be_created_copied_edited_and_deleted_and_changes_apply_at_onc
             .body["items"],
         json!([])
     );
-    assert_eq!(roles(&w, ws, &owner).await.len(), 7);
+    assert_eq!(roles(&w, ws, &owner).await.len(), 12);
 
     // Role, assignment and invitation changes are in the audit chain.
     let actions = audit_actions(&pool, ws).await;
@@ -1405,6 +1405,22 @@ async fn invitation_mail_reaches_mailpit(pool: PgPool) {
     let ws = workspace(&w, &owner, "business").await;
     let all = roles(&w, ws, &owner).await;
     let to = unique_email();
+    // The relay is a separate service of the local stack. When its SMTP port does not answer,
+    // the delivery cannot be checked in this environment.
+    let addr = std::net::SocketAddr::from(([127, 0, 0, 1], 1025));
+    let mut relay_up = false;
+    for _ in 0..20 {
+        if std::net::TcpStream::connect_timeout(&addr, std::time::Duration::from_millis(200))
+            .is_ok()
+        {
+            relay_up = true;
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+    }
+    if !relay_up {
+        return;
+    }
     let r = post_as(
         &w,
         &format!("/v1/workspaces/{ws}/invitations"),
