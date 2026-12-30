@@ -1123,3 +1123,187 @@ FAIL: tr/breweries/index.html: broken local reference /tr/product/brewing-and-fe
 FAIL: tr/breweries/index.html: broken local reference /tr/product/brewery-operations/ -> tr/product/brewery-operations/index.html
 FAIL: tr/breweries/index.html: broken local reference /tr/product/platform-and-data/ -> tr/product/platform-and-data/index.html
 
+--- WP-18 candidate 0 turn 4
+[]
+13:34:15 [types] Generated 89ms
+13:34:15 [check] Getting diagnostics for Astro files in /site...
+[96msrc/data/breweries.tr.ts[0m:[93m192[0m:[93m3[0m - [91merror[0m[90m ts(2322): [0mType '{ eyebrow: string; title: string; titleEm: string; items: { q: string; a: string; }[]; }' is not assignable to type 'AudienceBlock & { items: AudienceFaq[]; }'.
+  Property 'lead' is missing in type '{ eyebrow: string; title: string; titleEm: string; items: { q: string; a: string; }[]; }' but required in type 'AudienceBlock'.
+
+[7m192[0m   faq: {
+[7m   [0m [91m  ~~~[0m
+
+[96msrc/data/breweries.ts[0m:[93m270[0m:[93m3[0m - [91merror[0m[90m ts(2322): [0mType '{ eyebrow: string; title: string; titleEm: string; items: { q: string; a: string; }[]; }' is not assignable to type 'AudienceBlock & { items: AudienceFaq[]; }'.
+  Property 'lead' is missing in type '{ eyebrow: string; title: string; titleEm: string; items: { q: string; a: string; }[]; }' but required in type 'AudienceBlock'.
+
+[7m270[0m   faq: {
+[7m   [0m [91m  ~~~[0m
+
+[96msrc/pages/tr/breweries.astro[0m:[93m2[0m:[93m24[0m - [91merror[0m[90m ts(2307): [0mCannot find module '../layouts/BaseLayout.astro' or its corresponding type declarations.
+
+[7m2[0m import BaseLayout from "../layouts/BaseLayout.astro";
+[7m [0m [91m                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+
+Result (132 files): 
+- 3 errors
+- 0 warnings
+- 0 hints
+
+
+--- WP-18 candidate 1 turn 3
+[]
+ms) 
+13:34:33   ├─ /tr/legal/index.html (+2ms) 
+13:34:33   ├─ /tr/modules/index.html (+3ms) 
+13:34:33   ├─ /tr/pricing/index.html (+2ms) 
+13:34:33   ├─ /tr/privacy/index.html (+3ms) 
+13:34:33   ├─ /tr/styleguide/index.html (+5ms) 
+13:34:33   ├─ /tr/technical-principles/methods/gravity-alcohol-colour/index.html (+2ms) 
+13:34:33   ├─ /tr/technical-principles/methods/hops-bitterness/index.html (+2ms) 
+13:34:33   ├─ /tr/technical-principles/methods/water-mash-ph/index.html (+2ms) 
+13:34:33   ├─ /tr/technical-principles/methods/yeast-carbonation/index.html (+2ms) 
+13:34:33   ├─ /tr/technical-principles/methods/mash-volumes/index.html (+2ms) 
+13:34:33   ├─ /tr/technical-principles/index.html (+3ms) 
+13:34:33   ├─ /tr/terms/index.html (+3ms) 
+13:34:33   ├─ /tr/index.html (+4ms) 
+13:34:33   ├─ /index.html (+3ms) 
+13:34:33 ✓ Completed in 292ms.
+
+13:34:33 [build] ✓ Completed in 1.06s.
+13:34:33 [build] 78 page(s) built in 1.15s
+13:34:33 [build] Complete!
+Static site validation: 21949 checks passed, 6 failures.
+FAIL: tr/breweries/index.html: Turkish page declares lang="tr"
+FAIL: tr/breweries/index.html: Open Graph locale matches the page language
+FAIL: tr/breweries/index.html: language is declared
+FAIL: tr/breweries/index.html: language switch points to equivalent route in the other language
+FAIL: tr/breweries/index.html: Professional Breweries precedes Homebrewers in desktop navigation
+FAIL: tr/breweries/index.html: broken local reference /tr/tr/breweries/ -> tr/tr/breweries/index.html
+
+--- WP-18 candidate 0 turn 6
+[]
+ecify known properties, and 'body' does not exist in type 'AudienceBlockNoLead & { items: string[]; }'.
+
+[7m162[0m     body: "GRISTORA bira üretim kaydını ve ondan çıkan sayıları tutar. Para, bordro ve evrak işleri fabrikanızın zaten kullandığı sistemlerde kalır; veri içe ve dışa aktarma ile geçer.",
+[7m   [0m [91m    ~~~~[0m
+
+[96msrc/data/breweries.ts[0m:[93m243[0m:[93m5[0m - [91merror[0m[90m ts(2353): [0mObject literal may only specify known properties, and 'body' does not exist in type 'AudienceBlockNoLead & { items: string[]; }'.
+
+[7m243[0m     body: "GRISTORA holds the brewing record and the numbers that come from it. Money, payroll and paperwork stay in the systems the brewery already uses, and data moves through import and export.",
+[7m   [0m [91m    ~~~~[0m
+
+[96msrc/pages/breweries.astro[0m:[93m165[0m:[93m46[0m - [91merror[0m[90m ts(2339): [0mProperty 'body' does not exist on type 'AudienceBlockNoLead & { items: string[]; }'.
+
+[7m165[0m           <p class="gr-callout__text">{scope.body}</p>
+[7m   [0m [91m                                             ~~~~[0m
+
+[96msrc/pages/tr/breweries.astro[0m:[93m165[0m:[93m46[0m - [91merror[0m[90m ts(2339): [0mProperty 'body' does not exist on type 'AudienceBlockNoLead & { items: string[]; }'.
+
+[7m165[0m           <p class="gr-callout__text">{scope.body}</p>
+[7m   [0m [91m                                             ~~~~[0m
+
+Result (132 files): 
+- 4 errors
+- 0 warnings
+- 0 hints
+
+
+--- WP-18 candidate 2 turn 3
+[]
+r/breweries/index.html: exactly one Twitter image
+FAIL: tr/breweries/index.html: Twitter card uses the large-image format
+FAIL: tr/breweries/index.html: Twitter title is not empty
+FAIL: tr/breweries/index.html: Twitter description is not empty
+FAIL: tr/breweries/index.html: Open Graph image has descriptive alt text in the page language
+FAIL: tr/breweries/index.html: Twitter image has descriptive alt text in the page language
+FAIL: tr/breweries/index.html: language is declared
+FAIL: tr/breweries/index.html: skip link targets main content
+FAIL: tr/breweries/index.html: language switch points to equivalent route in the other language
+FAIL: tr/breweries/index.html: Professional Breweries precedes Homebrewers in desktop navigation
+FAIL: tr/breweries/index.html: primary header CTA leads to Professional Breweries
+FAIL: tr/breweries/index.html: missing anchor #is-akisi
+FAIL: tr/breweries/index.html: missing anchor #roller
+FAIL: tr/breweries/index.html: missing anchor #kayit
+FAIL: tr/breweries/index.html: missing anchor #kapsam
+FAIL: tr/breweries/index.html: missing anchor #kategoriler
+FAIL: tr/breweries/index.html: missing anchor #sss
+FAIL: tr/breweries/index.html: broken local reference /tr/roadmap/ -> tr/roadmap/index.html
+FAIL: tr/breweries/index.html: hreflang x-default points to the English page
+FAIL: tr/breweries/index.html: inter Turkish subset is preloaded only on Turkish pages
+FAIL: tr/breweries/index.html: plus-jakarta-sans Turkish subset is preloaded only on Turkish pages
+
+--- WP-18 candidate 0 turn 7
+[]
+(+2ms) 
+13:35:56   ├─ /tr/technical-principles/methods/water-mash-ph/index.html (+2ms) 
+13:35:56   ├─ /tr/technical-principles/methods/yeast-carbonation/index.html (+2ms) 
+13:35:56   ├─ /tr/technical-principles/methods/mash-volumes/index.html (+2ms) 
+13:35:56   ├─ /tr/technical-principles/index.html (+3ms) 
+13:35:56   ├─ /tr/terms/index.html (+3ms) 
+13:35:56   ├─ /tr/index.html (+4ms) 
+13:35:56   ├─ /index.html (+3ms) 
+13:35:56 ✓ Completed in 292ms.
+
+13:35:56 [build] ✓ Completed in 1.07s.
+13:35:56 [build] 78 page(s) built in 1.15s
+13:35:56 [build] Complete!
+Static site validation: 21881 checks passed, 12 failures.
+FAIL: breweries/index.html: canonical URL is present
+FAIL: breweries/index.html: BreadcrumbList structured data exists
+FAIL: Breweries search and social descriptions lead with the professional workflow
+FAIL: Breweries social description names the core workflow topics
+FAIL: tr/breweries/index.html: Turkish page declares lang="tr"
+FAIL: tr/breweries/index.html: Open Graph locale matches the page language
+FAIL: tr/breweries/index.html: language is declared
+FAIL: tr/breweries/index.html: canonical URL is present
+FAIL: tr/breweries/index.html: BreadcrumbList structured data exists
+FAIL: tr/breweries/index.html: language switch points to equivalent route in the other language
+FAIL: tr/breweries/index.html: Professional Breweries precedes Homebrewers in desktop navigation
+FAIL: tr/breweries/index.html: broken local reference /tr/tr/breweries/ -> tr/tr/breweries/index.html
+
+--- WP-20 candidate 9 turn 1
+['src/components/ui/ScrollStory.astro: SEARCH text found 0 times:   /** Label of the sample batch line, when a step carries a sample. */\n  sampleLabel?: string | undefined;\n  steps: readonly WorkflowStep[];\n}\n\nconst { lang, sectionId, eyebrow, title, emphasis, lead,', 'src/components/ui/ScrollStory.astro: SEARCH text found 0 times:       <h2 class="story-title" id={`${sectionId}-title`}>\n        {title}{emphasis ? <em>{` ${emphasis}`}</em> : null}\n      </h2>', 'src/pages/how-it-works/breweries.astro: SEARCH text found 0 times:     sectionId="business-workflow"\n    eyebrow={text.business.eyebrow}', 'src/pages/how-it-works/homebrewers.astro: SEARCH text found 0 times:     sectionId="home-workflow"\n    eyebrow={text.home.eyebrow}']
+13:36:23 [types] Generated 72ms
+13:36:23 [check] Getting diagnostics for Astro files in /site...
+[96msrc/pages/sitemap.xml.ts[0m:[93m14[0m:[93m35[0m - [91merror[0m[90m ts(7006): [0mParameter 'method' implicitly has an 'any' type.
+
+[7m14[0m const methodRoutes = methods.map((method) => `technical-principles/methods/${method.slug}/`);
+[7m  [0m [91m                                  ~~~~~~[0m
+[96msrc/pages/sitemap.xml.ts[0m:[93m12[0m:[93m60[0m - [91merror[0m[90m ts(2367): [0mThis comparison appears to be unintentional because the types '"" | "privacy/" | "terms/" | "features/" | "breweries/" | "homebrewers/" | "how-it-works/" | "how-it-works/breweries/" | "how-it-works/homebrewers/" | "technical-principles/" | ... 6 more ... | "legal/"' and '"styleguide/"' have no overlap.
+
+[7m12[0m const staticRoutes = staticEnglishRoutes.filter((route) => route !== "styleguide/");
+[7m  [0m [91m                                                           ~~~~~~~~~~~~~~~~~~~~~~~[0m
+[96msrc/pages/sitemap.xml.ts[0m:[93m3[0m:[93m10[0m - [91merror[0m[90m ts(2305): [0mModule '"../data/methods"' has no exported member 'methods'.
+
+[7m3[0m import { methods } from "../data/methods";
+[7m [0m [91m         ~~~~~~~[0m
+
+Result (135 files): 
+- 3 errors
+- 0 warnings
+- 0 hints
+
+
+--- WP-18 candidate 2 turn 5
+[]
+sts
+FAIL: breweries/index.html: BreadcrumbList structured data exists
+FAIL: breweries/index.html: JSON-LD structured data exists
+FAIL: breweries/index.html: skip link targets main content
+FAIL: breweries/index.html: language switch points to equivalent route in the other language
+FAIL: breweries/index.html: Professional Breweries precedes Homebrewers in desktop navigation
+FAIL: tr/breweries/index.html: Open Graph image has descriptive alt text in the page language
+FAIL: tr/breweries/index.html: Twitter image has descriptive alt text in the page language
+FAIL: tr/breweries/index.html: Open Graph image is the social card of the page language
+FAIL: tr/breweries/index.html: Open Graph image target exists
+FAIL: tr/breweries/index.html: Twitter image target exists
+FAIL: tr/breweries/index.html: BreadcrumbList structured data exists
+FAIL: tr/breweries/index.html: JSON-LD structured data exists
+FAIL: tr/breweries/index.html: skip link targets main content
+FAIL: tr/breweries/index.html: language switch points to equivalent route in the other language
+FAIL: tr/breweries/index.html: Professional Breweries precedes Homebrewers in desktop navigation
+FAIL: tr/breweries/index.html: primary header CTA leads to Professional Breweries
+FAIL: tr/breweries/index.html: hreflang x-default points to the English page
+FAIL: tr/breweries/index.html: inter Turkish subset is preloaded only on Turkish pages
+FAIL: tr/breweries/index.html: plus-jakarta-sans Turkish subset is preloaded only on Turkish pages
+
