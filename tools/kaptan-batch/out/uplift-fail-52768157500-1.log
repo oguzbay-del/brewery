@@ -2925,3 +2925,300 @@ FAIL: tr/features/water-mash-yeast/water-profiles/index.html: plus-jakarta-sans 
 FAIL: tr/features/water-mash-yeast/yeast-preparation/index.html: inter Turkish subset is preloaded only on Turkish pages
 FAIL: tr/features/water-mash-yeast/yeast-preparation/index.html: plus-jakarta-sans Turkish subset is preloaded only on Turkish pages
 
+--- WP-15 candidate 9 turn 1
+[]
+/index.html (+4ms) 
+14:51:52   ├─ /tr/how-it-works/homebrewers/index.html (+2ms) 
+14:51:52   ├─ /tr/how-it-works/index.html (+2ms) 
+14:51:52   ├─ /tr/legal/index.html (+2ms) 
+14:51:52   ├─ /tr/modules/index.html (+5ms) 
+14:51:52   ├─ /tr/pricing/index.html (+3ms) 
+14:51:52   ├─ /tr/privacy/index.html (+2ms) 
+14:51:52   ├─ /tr/product/recipes-and-process/index.html (+2ms) 
+14:51:52   ├─ /tr/product/brewing-and-fermentation/index.html (+2ms) 
+14:51:52   ├─ /tr/product/brewery-operations/index.html (+3ms) 
+14:51:52   ├─ /tr/product/platform-and-data/index.html (+2ms) 
+14:51:52   ├─ /tr/styleguide/index.html (+4ms) 
+14:51:52   ├─ /tr/technical-principles/methods/gravity-alcohol-colour/index.html (+2ms) 
+14:51:52   ├─ /tr/technical-principles/methods/hops-bitterness/index.html (+1ms) 
+14:51:52   ├─ /tr/technical-principles/methods/water-mash-ph/index.html (+3ms) 
+14:51:52   ├─ /tr/technical-principles/methods/yeast-carbonation/index.html (+2ms) 
+14:51:52   ├─ /tr/technical-principles/methods/mash-volumes/index.html (+1ms) 
+14:51:52   ├─ /tr/technical-principles/index.html (+3ms) 
+14:51:52   ├─ /tr/terms/index.html (+2ms) 
+14:51:52   ├─ /tr/index.html (+4ms) 
+14:51:52   ├─ /index.html (+2ms) 
+14:51:52 ✓ Completed in 303ms.
+
+14:51:52 [build] ✓ Completed in 904ms.
+14:51:52 [build] 90 page(s) built in 959ms
+14:51:52 [build] Complete!
+Static site validation: 24660 checks passed, 1 failures.
+FAIL: product directory copy establishes Business-first hierarchy and separate Homebrewers path
+
+--- WP-25 candidate 1 turn 1
+[]
+ policy: /roadmap/
+FAIL: sitemap Turkish route follows production vs preview policy: /tr/roadmap/
+FAIL: sitemap inclusion follows production vs preview policy: /tr/roadmap/
+FAIL: roadmap/index.html: Open Graph alternate locale names the other language
+FAIL: roadmap/index.html: canonical URL is present
+FAIL: roadmap/index.html: breadcrumb URLs are absolute and stay on the site origin
+FAIL: roadmap/index.html: first breadcrumb points to the site home
+FAIL: roadmap/index.html: final breadcrumb points to the canonical page URL
+FAIL: tr/roadmap/index.html: Turkish page declares lang="tr"
+FAIL: tr/roadmap/index.html: Open Graph locale matches the page language
+FAIL: tr/roadmap/index.html: Open Graph alternate locale names the other language
+FAIL: tr/roadmap/index.html: language is declared
+FAIL: tr/roadmap/index.html: canonical URL is present
+FAIL: tr/roadmap/index.html: breadcrumb URLs are absolute and stay on the site origin
+FAIL: tr/roadmap/index.html: first breadcrumb points to the site home
+FAIL: tr/roadmap/index.html: final breadcrumb points to the canonical page URL
+FAIL: tr/roadmap/index.html: language switch points to equivalent route in the other language
+FAIL: tr/roadmap/index.html: Professional Breweries precedes Homebrewers in desktop navigation
+FAIL: tr/roadmap/index.html: broken local reference /tr/tr/roadmap/ -> tr/tr/roadmap/index.html
+FAIL: roadmap/index.html: hreflang en points to the page itself
+FAIL: tr/roadmap/index.html: hreflang tr points to the page itself
+
+--- WP-13 candidate 9 turn 5
+[]
+ish subset is preloaded only on Turkish pages
+FAIL: tr/features/team-notifications/home-and-business-workspaces/index.html: plus-jakarta-sans Turkish subset is preloaded only on Turkish pages
+FAIL: tr/features/team-notifications/notifications-and-approvals/index.html: inter Turkish subset is preloaded only on Turkish pages
+FAIL: tr/features/team-notifications/notifications-and-approvals/index.html: plus-jakarta-sans Turkish subset is preloaded only on Turkish pages
+FAIL: tr/features/team-notifications/team-roles-and-shared-devices/index.html: inter Turkish subset is preloaded only on Turkish pages
+FAIL: tr/features/team-notifications/team-roles-and-shared-devices/index.html: plus-jakarta-sans Turkish subset is preloaded only on Turkish pages
+FAIL: tr/features/water-mash-yeast/mash-planning/index.html: inter Turkish subset is preloaded only on Turkish pages
+FAIL: tr/features/water-mash-yeast/mash-planning/index.html: plus-jakarta-sans Turkish subset is preloaded only on Turkish pages
+FAIL: tr/features/water-mash-yeast/water-profiles/index.html: inter Turkish subset is preloaded only on Turkish pages
+FAIL: tr/features/water-mash-yeast/water-profiles/index.html: plus-jakarta-sans Turkish subset is preloaded only on Turkish pages
+FAIL: tr/features/water-mash-yeast/yeast-preparation/index.html: inter Turkish subset is preloaded only on Turkish pages
+FAIL: tr/features/water-mash-yeast/yeast-preparation/index.html: plus-jakarta-sans Turkish subset is preloaded only on Turkish pages
+
+--- WP-15 candidate 9 turn 2
+[]
+/index.html (+3ms) 
+14:52:46   ├─ /tr/how-it-works/homebrewers/index.html (+2ms) 
+14:52:46   ├─ /tr/how-it-works/index.html (+4ms) 
+14:52:46   ├─ /tr/legal/index.html (+2ms) 
+14:52:46   ├─ /tr/modules/index.html (+5ms) 
+14:52:46   ├─ /tr/pricing/index.html (+3ms) 
+14:52:46   ├─ /tr/privacy/index.html (+2ms) 
+14:52:46   ├─ /tr/product/recipes-and-process/index.html (+2ms) 
+14:52:46   ├─ /tr/product/brewing-and-fermentation/index.html (+2ms) 
+14:52:46   ├─ /tr/product/brewery-operations/index.html (+3ms) 
+14:52:46   ├─ /tr/product/platform-and-data/index.html (+2ms) 
+14:52:46   ├─ /tr/styleguide/index.html (+4ms) 
+14:52:46   ├─ /tr/technical-principles/methods/gravity-alcohol-colour/index.html (+2ms) 
+14:52:46   ├─ /tr/technical-principles/methods/hops-bitterness/index.html (+1ms) 
+14:52:46   ├─ /tr/technical-principles/methods/water-mash-ph/index.html (+1ms) 
+14:52:46   ├─ /tr/technical-principles/methods/yeast-carbonation/index.html (+1ms) 
+14:52:46   ├─ /tr/technical-principles/methods/mash-volumes/index.html (+3ms) 
+14:52:46   ├─ /tr/technical-principles/index.html (+3ms) 
+14:52:46   ├─ /tr/terms/index.html (+2ms) 
+14:52:46   ├─ /tr/index.html (+4ms) 
+14:52:46   ├─ /index.html (+2ms) 
+14:52:46 ✓ Completed in 296ms.
+
+14:52:46 [build] ✓ Completed in 904ms.
+14:52:46 [build] 90 page(s) built in 965ms
+14:52:46 [build] Complete!
+Static site validation: 24660 checks passed, 1 failures.
+FAIL: product directory copy establishes Business-first hierarchy and separate Homebrewers path
+
+--- WP-17 candidate 1 turn 1
+[]
+n the brewer makes, then shows the concept screen behind it. The numbers in the sample batch are chosen for this scenario."; ... 4 more ......'.
+
+[7m51[0m   stepLabel: tourText.en.business.stepLabel,
+[7m  [0m [91m                                  ~~~~~~~~~[0m
+
+[96msrc/pages/tr/index.astro[0m:[93m44[0m:[93m37[0m - [91merror[0m[90m ts(2339): [0mProperty 'sampleLabel' does not exist on type '{ readonly eyebrow: "01 · PROFESYONEL BİRA ÜRETİCİLERİ"; readonly title: "Bir parti, plandan"; readonly titleEm: "parti kaydına."; readonly lead: "Her adımda önce biracının verdiği karar, ardından bu kararın arkasındaki konsept ekranı gelir. Örnek partideki rakamlar bu senaryo için seçildi."; ... 4 more ...; readonl...'.
+
+[7m44[0m   sampleLabel: tourText.tr.business.sampleLabel,
+[7m  [0m [91m                                    ~~~~~~~~~~~[0m
+[96msrc/pages/tr/index.astro[0m:[93m43[0m:[93m35[0m - [91merror[0m[90m ts(2339): [0mProperty 'stepLabel' does not exist on type '{ readonly eyebrow: "01 · PROFESYONEL BİRA ÜRETİCİLERİ"; readonly title: "Bir parti, plandan"; readonly titleEm: "parti kaydına."; readonly lead: "Her adımda önce biracının verdiği karar, ardından bu kararın arkasındaki konsept ekranı gelir. Örnek partideki rakamlar bu senaryo için seçildi."; ... 4 more ...; readonl...'.
+
+[7m43[0m   stepLabel: tourText.tr.business.stepLabel,
+[7m  [0m [91m                                  ~~~~~~~~~[0m
+
+Result (149 files): 
+- 4 errors
+- 0 warnings
+- 0 hints
+
+
+--- WP-13 candidate 9 turn 7
+[]
+ish subset is preloaded only on Turkish pages
+FAIL: tr/features/team-notifications/home-and-business-workspaces/index.html: plus-jakarta-sans Turkish subset is preloaded only on Turkish pages
+FAIL: tr/features/team-notifications/notifications-and-approvals/index.html: inter Turkish subset is preloaded only on Turkish pages
+FAIL: tr/features/team-notifications/notifications-and-approvals/index.html: plus-jakarta-sans Turkish subset is preloaded only on Turkish pages
+FAIL: tr/features/team-notifications/team-roles-and-shared-devices/index.html: inter Turkish subset is preloaded only on Turkish pages
+FAIL: tr/features/team-notifications/team-roles-and-shared-devices/index.html: plus-jakarta-sans Turkish subset is preloaded only on Turkish pages
+FAIL: tr/features/water-mash-yeast/mash-planning/index.html: inter Turkish subset is preloaded only on Turkish pages
+FAIL: tr/features/water-mash-yeast/mash-planning/index.html: plus-jakarta-sans Turkish subset is preloaded only on Turkish pages
+FAIL: tr/features/water-mash-yeast/water-profiles/index.html: inter Turkish subset is preloaded only on Turkish pages
+FAIL: tr/features/water-mash-yeast/water-profiles/index.html: plus-jakarta-sans Turkish subset is preloaded only on Turkish pages
+FAIL: tr/features/water-mash-yeast/yeast-preparation/index.html: inter Turkish subset is preloaded only on Turkish pages
+FAIL: tr/features/water-mash-yeast/yeast-preparation/index.html: plus-jakarta-sans Turkish subset is preloaded only on Turkish pages
+
+--- WP-25 candidate 1 turn 3
+[]
+1 [build] ✓ Completed in 869ms.
+14:53:21 [build] 92 page(s) built in 923ms
+14:53:21 [build] Complete!
+Static site validation: 25143 checks passed, 19 failures.
+FAIL: sitemap inclusion follows production vs preview policy: /roadmap/
+FAIL: sitemap Turkish route follows production vs preview policy: /tr/roadmap/
+FAIL: sitemap inclusion follows production vs preview policy: /tr/roadmap/
+FAIL: roadmap/index.html: Open Graph alternate locale names the other language
+FAIL: roadmap/index.html: canonical URL is present
+FAIL: roadmap/index.html: BreadcrumbList structured data exists
+FAIL: roadmap/index.html: JSON-LD structured data exists
+FAIL: tr/roadmap/index.html: Turkish page declares lang="tr"
+FAIL: tr/roadmap/index.html: Open Graph locale matches the page language
+FAIL: tr/roadmap/index.html: Open Graph alternate locale names the other language
+FAIL: tr/roadmap/index.html: language is declared
+FAIL: tr/roadmap/index.html: canonical URL is present
+FAIL: tr/roadmap/index.html: BreadcrumbList structured data exists
+FAIL: tr/roadmap/index.html: JSON-LD structured data exists
+FAIL: tr/roadmap/index.html: language switch points to equivalent route in the other language
+FAIL: tr/roadmap/index.html: Professional Breweries precedes Homebrewers in desktop navigation
+FAIL: tr/roadmap/index.html: broken local reference /tr/tr/roadmap/ -> tr/tr/roadmap/index.html
+FAIL: roadmap/index.html: hreflang en points to the page itself
+FAIL: tr/roadmap/index.html: hreflang tr points to the page itself
+
+--- WP-15 candidate 9 turn 3
+[]
+/index.html (+2ms) 
+14:53:50   ├─ /tr/how-it-works/homebrewers/index.html (+3ms) 
+14:53:50   ├─ /tr/how-it-works/index.html (+2ms) 
+14:53:50   ├─ /tr/legal/index.html (+2ms) 
+14:53:50   ├─ /tr/modules/index.html (+5ms) 
+14:53:50   ├─ /tr/pricing/index.html (+3ms) 
+14:53:50   ├─ /tr/privacy/index.html (+2ms) 
+14:53:50   ├─ /tr/product/recipes-and-process/index.html (+2ms) 
+14:53:50   ├─ /tr/product/brewing-and-fermentation/index.html (+2ms) 
+14:53:50   ├─ /tr/product/brewery-operations/index.html (+2ms) 
+14:53:50   ├─ /tr/product/platform-and-data/index.html (+2ms) 
+14:53:50   ├─ /tr/styleguide/index.html (+4ms) 
+14:53:50   ├─ /tr/technical-principles/methods/gravity-alcohol-colour/index.html (+2ms) 
+14:53:50   ├─ /tr/technical-principles/methods/hops-bitterness/index.html (+1ms) 
+14:53:50   ├─ /tr/technical-principles/methods/water-mash-ph/index.html (+1ms) 
+14:53:50   ├─ /tr/technical-principles/methods/yeast-carbonation/index.html (+3ms) 
+14:53:50   ├─ /tr/technical-principles/methods/mash-volumes/index.html (+1ms) 
+14:53:50   ├─ /tr/technical-principles/index.html (+3ms) 
+14:53:50   ├─ /tr/terms/index.html (+2ms) 
+14:53:50   ├─ /tr/index.html (+3ms) 
+14:53:50   ├─ /index.html (+2ms) 
+14:53:50 ✓ Completed in 277ms.
+
+14:53:50 [build] ✓ Completed in 886ms.
+14:53:50 [build] 90 page(s) built in 939ms
+14:53:50 [build] Complete!
+Static site validation: 24660 checks passed, 1 failures.
+FAIL: product directory copy establishes Business-first hierarchy and separate Homebrewers path
+
+--- WP-25 candidate 1 turn 4
+[]
+9 [build] ✓ Completed in 963ms.
+14:53:59 [build] 92 page(s) built in 1.02s
+14:53:59 [build] Complete!
+Static site validation: 25143 checks passed, 19 failures.
+FAIL: sitemap inclusion follows production vs preview policy: /roadmap/
+FAIL: sitemap Turkish route follows production vs preview policy: /tr/roadmap/
+FAIL: sitemap inclusion follows production vs preview policy: /tr/roadmap/
+FAIL: roadmap/index.html: Open Graph alternate locale names the other language
+FAIL: roadmap/index.html: canonical URL is present
+FAIL: roadmap/index.html: BreadcrumbList structured data exists
+FAIL: roadmap/index.html: JSON-LD structured data exists
+FAIL: tr/roadmap/index.html: Turkish page declares lang="tr"
+FAIL: tr/roadmap/index.html: Open Graph locale matches the page language
+FAIL: tr/roadmap/index.html: Open Graph alternate locale names the other language
+FAIL: tr/roadmap/index.html: language is declared
+FAIL: tr/roadmap/index.html: canonical URL is present
+FAIL: tr/roadmap/index.html: BreadcrumbList structured data exists
+FAIL: tr/roadmap/index.html: JSON-LD structured data exists
+FAIL: tr/roadmap/index.html: language switch points to equivalent route in the other language
+FAIL: tr/roadmap/index.html: Professional Breweries precedes Homebrewers in desktop navigation
+FAIL: tr/roadmap/index.html: broken local reference /tr/tr/roadmap/ -> tr/tr/roadmap/index.html
+FAIL: roadmap/index.html: hreflang en points to the page itself
+FAIL: tr/roadmap/index.html: hreflang tr points to the page itself
+
+--- WP-13 candidate 9 turn 8
+[]
+ish subset is preloaded only on Turkish pages
+FAIL: tr/features/team-notifications/home-and-business-workspaces/index.html: plus-jakarta-sans Turkish subset is preloaded only on Turkish pages
+FAIL: tr/features/team-notifications/notifications-and-approvals/index.html: inter Turkish subset is preloaded only on Turkish pages
+FAIL: tr/features/team-notifications/notifications-and-approvals/index.html: plus-jakarta-sans Turkish subset is preloaded only on Turkish pages
+FAIL: tr/features/team-notifications/team-roles-and-shared-devices/index.html: inter Turkish subset is preloaded only on Turkish pages
+FAIL: tr/features/team-notifications/team-roles-and-shared-devices/index.html: plus-jakarta-sans Turkish subset is preloaded only on Turkish pages
+FAIL: tr/features/water-mash-yeast/mash-planning/index.html: inter Turkish subset is preloaded only on Turkish pages
+FAIL: tr/features/water-mash-yeast/mash-planning/index.html: plus-jakarta-sans Turkish subset is preloaded only on Turkish pages
+FAIL: tr/features/water-mash-yeast/water-profiles/index.html: inter Turkish subset is preloaded only on Turkish pages
+FAIL: tr/features/water-mash-yeast/water-profiles/index.html: plus-jakarta-sans Turkish subset is preloaded only on Turkish pages
+FAIL: tr/features/water-mash-yeast/yeast-preparation/index.html: inter Turkish subset is preloaded only on Turkish pages
+FAIL: tr/features/water-mash-yeast/yeast-preparation/index.html: plus-jakarta-sans Turkish subset is preloaded only on Turkish pages
+
+--- WP-15 candidate 9 turn 4
+[]
+/index.html (+4ms) 
+14:54:36   ├─ /tr/how-it-works/homebrewers/index.html (+2ms) 
+14:54:36   ├─ /tr/how-it-works/index.html (+2ms) 
+14:54:36   ├─ /tr/legal/index.html (+2ms) 
+14:54:36   ├─ /tr/modules/index.html (+5ms) 
+14:54:36   ├─ /tr/pricing/index.html (+3ms) 
+14:54:36   ├─ /tr/privacy/index.html (+2ms) 
+14:54:36   ├─ /tr/product/recipes-and-process/index.html (+2ms) 
+14:54:36   ├─ /tr/product/brewing-and-fermentation/index.html (+2ms) 
+14:54:36   ├─ /tr/product/brewery-operations/index.html (+2ms) 
+14:54:36   ├─ /tr/product/platform-and-data/index.html (+2ms) 
+14:54:36   ├─ /tr/styleguide/index.html (+4ms) 
+14:54:36   ├─ /tr/technical-principles/methods/gravity-alcohol-colour/index.html (+2ms) 
+14:54:36   ├─ /tr/technical-principles/methods/hops-bitterness/index.html (+1ms) 
+14:54:36   ├─ /tr/technical-principles/methods/water-mash-ph/index.html (+2ms) 
+14:54:36   ├─ /tr/technical-principles/methods/yeast-carbonation/index.html (+2ms) 
+14:54:36   ├─ /tr/technical-principles/methods/mash-volumes/index.html (+1ms) 
+14:54:36   ├─ /tr/technical-principles/index.html (+3ms) 
+14:54:36   ├─ /tr/terms/index.html (+2ms) 
+14:54:36   ├─ /tr/index.html (+3ms) 
+14:54:36   ├─ /index.html (+2ms) 
+14:54:36 ✓ Completed in 261ms.
+
+14:54:36 [build] ✓ Completed in 834ms.
+14:54:36 [build] 90 page(s) built in 889ms
+14:54:36 [build] Complete!
+Static site validation: 24660 checks passed, 1 failures.
+FAIL: product directory copy establishes Business-first hierarchy and separate Homebrewers path
+
+--- WP-25 candidate 1 turn 5
+[]
+r/technical-principles/index.html (+3ms) 
+14:55:02   ├─ /tr/terms/index.html (+2ms) 
+14:55:02   ├─ /tr/index.html (+3ms) 
+14:55:02   ├─ /index.html (+2ms) 
+14:55:02 ✓ Completed in 273ms.
+
+14:55:02 [build] ✓ Completed in 884ms.
+14:55:02 [build] 92 page(s) built in 940ms
+14:55:02 [build] Complete!
+Static site validation: 25161 checks passed, 17 failures.
+FAIL: sitemap inclusion follows production vs preview policy: /roadmap/
+FAIL: sitemap Turkish route follows production vs preview policy: /tr/roadmap/
+FAIL: sitemap inclusion follows production vs preview policy: /tr/roadmap/
+FAIL: roadmap/index.html: exactly one canonical
+FAIL: roadmap/index.html: exactly one Open Graph locale
+FAIL: roadmap/index.html: canonical URL is present
+FAIL: tr/roadmap/index.html: exactly one canonical
+FAIL: tr/roadmap/index.html: Turkish page declares lang="tr"
+FAIL: tr/roadmap/index.html: exactly one Open Graph locale
+FAIL: tr/roadmap/index.html: Open Graph locale matches the page language
+FAIL: tr/roadmap/index.html: language is declared
+FAIL: tr/roadmap/index.html: canonical URL is present
+FAIL: tr/roadmap/index.html: language switch points to equivalent route in the other language
+FAIL: tr/roadmap/index.html: Professional Breweries precedes Homebrewers in desktop navigation
+FAIL: tr/roadmap/index.html: broken local reference /tr/tr/roadmap/ -> tr/tr/roadmap/index.html
+FAIL: roadmap/index.html: hreflang en points to the page itself
+FAIL: tr/roadmap/index.html: hreflang tr points to the page itself
+
