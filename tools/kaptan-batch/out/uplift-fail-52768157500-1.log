@@ -1,260 +1,4 @@
-L: early-access/index.html: indexing policy matches production vs preview host
-FAIL: early-access/index.html: Open Graph image has descriptive alt text in the page language
-FAIL: early-access/index.html: Twitter image has descriptive alt text in the page language
-FAIL: early-access/index.html: no duplicate HTML IDs
-FAIL: early-access/index.html: skip link targets main content
-FAIL: tr/early-access/index.html: indexing policy matches production vs preview host
-FAIL: tr/early-access/index.html: Open Graph image has descriptive alt text in the page language
-FAIL: tr/early-access/index.html: Twitter image has descriptive alt text in the page language
-FAIL: tr/early-access/index.html: Open Graph image is the social card of the page language
-FAIL: tr/early-access/index.html: Open Graph image target exists
-FAIL: tr/early-access/index.html: Twitter image target exists
-FAIL: tr/early-access/index.html: no duplicate HTML IDs
-FAIL: tr/early-access/index.html: skip link targets main content
-FAIL: tr/early-access/index.html: language switch points to equivalent route in the other language
-FAIL: tr/early-access/index.html: Professional Breweries precedes Homebrewers in desktop navigation
-FAIL: tr/early-access/index.html: broken local reference /tr/tr/early-access/ -> tr/tr/early-access/index.html
-FAIL: tr/early-access/index.html: inter Turkish subset is preloaded only on Turkish pages
-FAIL: tr/early-access/index.html: plus-jakarta-sans Turkish subset is preloaded only on Turkish pages
-
---- WP-12 candidate 0 turn 3
-[]
- points to the English page
-FAIL: tr/index.html: hreflang x-default points to the English page
-FAIL: tr/legal/index.html: hreflang x-default points to the English page
-FAIL: tr/modules/index.html: hreflang x-default points to the English page
-FAIL: tr/pricing/index.html: hreflang x-default points to the English page
-FAIL: tr/privacy/index.html: hreflang x-default points to the English page
-FAIL: tr/product/brewery-operations/index.html: hreflang x-default points to the English page
-FAIL: tr/product/brewing-and-fermentation/index.html: hreflang x-default points to the English page
-FAIL: tr/product/platform-and-data/index.html: hreflang x-default points to the English page
-FAIL: tr/product/recipes-and-process/index.html: hreflang x-default points to the English page
-FAIL: tr/technical-principles/index.html: hreflang x-default points to the English page
-FAIL: tr/technical-principles/methods/gravity-alcohol-colour/index.html: hreflang x-default points to the English page
-FAIL: tr/technical-principles/methods/hops-bitterness/index.html: hreflang x-default points to the English page
-FAIL: tr/technical-principles/methods/mash-volumes/index.html: hreflang x-default points to the English page
-FAIL: tr/technical-principles/methods/water-mash-ph/index.html: hreflang x-default points to the English page
-FAIL: tr/technical-principles/methods/yeast-carbonation/index.html: hreflang x-default points to the English page
-FAIL: tr/terms/index.html: hreflang x-default points to the English page
-
---- WP-24 candidate 0 turn 3
-[]
-[0m'breadcrumbData' is declared but its value is never read.
-
-[7m30[0m const breadcrumbData = buildBreadcrumbList(breadcrumbItems);
-[7m  [0m [91m      ~~~~~~~~~~~~~~[0m
-[96msrc/pages/tr/contact.astro[0m:[93m17[0m:[93m7[0m - [91merror[0m[90m ts(6133): [0m'structuredData' is declared but its value is never read.
-
-[7m17[0m const structuredData = {
-[7m  [0m [91m      ~~~~~~~~~~~~~~[0m
-[96msrc/pages/tr/contact.astro[0m:[93m6[0m:[93m1[0m - [91merror[0m[90m ts(6133): [0m'Icon' is declared but its value is never read.
-
-[7m6[0m import Icon from "../../components/ui/Icon.astro";
-[7m [0m [91m~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
-[96msrc/pages/tr/contact.astro[0m:[93m5[0m:[93m1[0m - [91merror[0m[90m ts(6133): [0m'Breadcrumbs' is declared but its value is never read.
-
-[7m5[0m import Breadcrumbs from "../../components/Breadcrumbs.astro";
-[7m [0m [91m~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
-[96msrc/pages/tr/contact.astro[0m:[93m4[0m:[93m1[0m - [91merror[0m[90m ts(6133): [0m'BaseLayout' is declared but its value is never read.
-
-[7m4[0m import BaseLayout from "../../layouts/BaseLayout.astro";
-[7m [0m [91m~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
-[96msrc/pages/tr/contact.astro[0m:[93m31[0m:[93m1[0m - [91merror[0m[90m astro: [0mexpected `---` but instead the file ends
-
-[7m31[0m 
-[7m  [0m [91m[0m
-
-Result (138 files): 
-- 12 errors
-- 0 warnings
-- 0 hints
-
-
---- WP-27 candidate 1 turn 4
-["src/data/languageAlternates.ts: SEARCH text found 0 times:   '/tr/contact/',"]
-[91merror[0m[90m ts(2345): [0mArgument of type 'string' is not assignable to parameter of type '{ language: SiteLanguage; hasPair: boolean; }'.
-  Type 'string' is not assignable to type '{ language: SiteLanguage; hasPair: boolean; }'.
-
-[7m29[0m   return new Response(localizeHeadMetadata(insertLanguageAlternates(html, alternates), page), {
-[7m  [0m [91m                                                                                       ~~~~[0m
-[96msrc/middleware.ts[0m:[93m24[0m:[93m54[0m - [91merror[0m[90m ts(2345): [0mArgument of type '{ base: string; routes: readonly string[]; }' is not assignable to parameter of type 'string'.
-
-[7m24[0m   const page = getPageLanguage(context.url.pathname, { base, routes });
-[7m  [0m [91m                                                     ~~~~~~~~~~~~~~~~[0m
-[96msrc/middleware.ts[0m:[93m13[0m:[93m3[0m - [91merror[0m[90m ts(2554): [0mExpected 0 arguments, but got 4.
-
-[7m13[0m   features.map((feature) => feature.slug),
-[7m  [0m [91m  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
-[7m14[0m   featuresTr.map((feature) => feature.slug),
-[7m  [0m [91m~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
-[7m15[0m   methodFamilies.map((family) => family.slug),
-[7m  [0m [91m~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
-[7m16[0m   methodFamiliesTr.map((family) => family.slug),
-[7m  [0m [91m~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
-
-Result (138 files): 
-- 3 errors
-- 0 warnings
-- 0 hints
-
-
---- WP-12 candidate 0 turn 4
-[]
-ge language
-FAIL: tr/technical-principles/methods/mash-volumes/index.html: Open Graph image is the social card of the page language
-FAIL: tr/technical-principles/methods/mash-volumes/index.html: exactly one Open Graph locale
-FAIL: tr/technical-principles/methods/mash-volumes/index.html: Open Graph locale matches the page language
-FAIL: tr/technical-principles/methods/water-mash-ph/index.html: Open Graph image has descriptive alt text in the page language
-FAIL: tr/technical-principles/methods/water-mash-ph/index.html: Twitter image has descriptive alt text in the page language
-FAIL: tr/technical-principles/methods/water-mash-ph/index.html: Open Graph image is the social card of the page language
-FAIL: tr/technical-principles/methods/water-mash-ph/index.html: exactly one Open Graph locale
-FAIL: tr/technical-principles/methods/water-mash-ph/index.html: Open Graph locale matches the page language
-FAIL: tr/technical-principles/methods/yeast-carbonation/index.html: Open Graph image has descriptive alt text in the page language
-FAIL: tr/technical-principles/methods/yeast-carbonation/index.html: Twitter image has descriptive alt text in the page language
-FAIL: tr/technical-principles/methods/yeast-carbonation/index.html: Open Graph image is the social card of the page language
-FAIL: tr/technical-principles/methods/yeast-carbonation/index.html: exactly one Open Graph locale
-FAIL: tr/technical-principles/methods/yeast-carbonation/index.html: Open Graph locale matches the page language
-
---- WP-24 candidate 2 turn 3
-['src/components/LegalDocument.astro: SEARCH text found 0 times:       <section class="shell explain-page-hero">\n        <p class="eyebrow"><span class="eyebrow-line"></span> {eyebrow}</p>\n        <h1>{heading}</h1>\n        <p>{intro}</p>\n      </section>\n      <se']
-ethods/mash-volumes/index.html (+1ms) 
-14:25:25   ├─ /tr/technical-principles/index.html (+3ms) 
-14:25:25   ├─ /tr/terms/index.html (+2ms) 
-14:25:25   ├─ /tr/index.html (+3ms) 
-14:25:25   ├─ /index.html (+2ms) 
-14:25:25 ✓ Completed in 229ms.
-
-14:25:25 [build] ✓ Completed in 782ms.
-14:25:25 [build] 78 page(s) built in 835ms
-14:25:25 [build] Complete!
-Static site validation: 22104 checks passed, 0 failures.
-Routes, sitemap targets, GRISTORA brand, social metadata, local links, anchors and legacy-claim checks passed.
-  ...
-# Subtest: a bad Turkish source fails and leaves both cards unchanged
-ok 85 - a bad Turkish source fails and leaves both cards unchanged
-  ---
-  duration_ms: 47.731704
-  type: 'test'
-  ...
-# Subtest: reports a missing dist folder
-ok 86 - reports a missing dist folder
-  ---
-  duration_ms: 35.716845
-  type: 'test'
-  ...
-# Subtest: reports a missing sitemap without aborting other checks
-ok 87 - reports a missing sitemap without aborting other checks
-  ---
-  duration_ms: 33.800749
-  type: 'test'
-  ...
-# Subtest: reports an invalid first sitemap URL: not a URL
-ok 88 - reports an invalid first sitemap URL: not a URL
-  ---
-  duration_ms: 28.58985
-  type: 'test'
-  ...
-# Subtest: reports an invalid first sitemap URL: mailto:hello@example.com
-ok 89 - reports an invalid first sitemap URL: mailto:hello@example.com
-  ---
-  duration_ms: 37.068883
-  type: 'test'
-  ...
-1..89
-# tests 121
-# suites 6
-# pass 121
-# fail 0
-# cancelled 0
-# skipped 0
-# todo 0
-# duration_ms 658.03126
-
---- WP-25 candidate 0 turn 3
-[]
-stead?
-
-[7m7[0m import { buildLanguageRoutes, getLanguageAlternates, getPageLanguage, insertLanguageAlternates } from "./data/languageAlternates";
-[7m [0m [91m         ~~~~~~~~~~~~~~~~~~~[0m
-
-[96msrc/data/headMetadata.ts[0m:[93m68[0m:[93m95[0m - [91merror[0m[90m ts(2345): [0mArgument of type 'string | undefined' is not assignable to parameter of type 'string'.
-  Type 'undefined' is not assignable to type 'string'.
-
-[7m68[0m     const toTurkishAlt = (content: string) => (content === socialCardAlt.en ? escapeAttribute(socialCardAlt.tr) : content);
-[7m  [0m [91m                                                                                              ~~~~~~~~~~~~~~~~[0m
-[96msrc/data/headMetadata.ts[0m:[93m9[0m:[93m15[0m - [91merror[0m[90m ts(2614): [0mModule '"./languageAlternates"' has no exported member 'SiteLanguage'. Did you mean to use 'import SiteLanguage from "./languageAlternates"' instead?
-
-[7m9[0m import type { SiteLanguage } from "./languageAlternates";
-[7m [0m [91m              ~~~~~~~~~~~~[0m
-
-[96msrc/layouts/BaseLayout.astro[0m:[93m18[0m:[93m15[0m - [91merror[0m[90m ts(2614): [0mModule '"../data/languageAlternates"' has no exported member 'SiteLanguage'. Did you mean to use 'import SiteLanguage from "../data/languageAlternates"' instead?
-
-[7m18[0m import type { SiteLanguage } from "../data/languageAlternates";
-[7m  [0m [91m              ~~~~~~~~~~~~[0m
-
-Result (140 files): 
-- 7 errors
-- 0 warnings
-- 0 hints
-
-
---- WP-27 candidate 1 turn 5
-[]
-14:26:08 [types] Generated 63ms
-14:26:08 [check] Getting diagnostics for Astro files in /site...
-[96msrc/middleware.ts[0m:[93m27[0m:[93m74[0m - [91merror[0m[90m ts(2353): [0mObject literal may only specify known properties, and 'site' does not exist in type 'LanguagePage | LanguageRouteOptions'.
-
-[7m27[0m   const alternates = getLanguageAlternates(context.url.pathname, { base, site: import.meta.env.SITE, routes });
-[7m  [0m [91m                                                                         ~~~~[0m
-
-Result (138 files): 
-- 1 error
-- 0 warnings
-- 0 hints
-
-
---- WP-27 candidate 1 turn 6
-[]
-s/team-notifications/index.html: hreflang x-default points to the English page
-FAIL: tr/features/water-mash-yeast/index.html: hreflang x-default points to the English page
-FAIL: tr/get-started/index.html: hreflang x-default points to the English page
-FAIL: tr/homebrewers/index.html: hreflang x-default points to the English page
-FAIL: tr/how-it-works/index.html: hreflang x-default points to the English page
-FAIL: tr/index.html: hreflang x-default points to the English page
-FAIL: tr/legal/index.html: hreflang x-default points to the English page
-FAIL: tr/modules/index.html: hreflang x-default points to the English page
-FAIL: tr/pricing/index.html: hreflang x-default points to the English page
-FAIL: tr/privacy/index.html: hreflang x-default points to the English page
-FAIL: tr/technical-principles/index.html: hreflang x-default points to the English page
-FAIL: tr/technical-principles/methods/gravity-alcohol-colour/index.html: hreflang x-default points to the English page
-FAIL: tr/technical-principles/methods/hops-bitterness/index.html: hreflang x-default points to the English page
-FAIL: tr/technical-principles/methods/mash-volumes/index.html: hreflang x-default points to the English page
-FAIL: tr/technical-principles/methods/water-mash-ph/index.html: hreflang x-default points to the English page
-FAIL: tr/technical-principles/methods/yeast-carbonation/index.html: hreflang x-default points to the English page
-FAIL: tr/terms/index.html: hreflang x-default points to the English page
-
---- WP-27 candidate 1 turn 7
-[]
-6:36   ├─ /tr/technical-principles/index.html (+3ms) 
-14:26:36   ├─ /tr/terms/index.html (+2ms) 
-14:26:36   ├─ /tr/index.html (+3ms) 
-14:26:36   ├─ /index.html (+2ms) 
-14:26:36 ✓ Completed in 255ms.
-
-14:26:36 [build] ✓ Completed in 823ms.
-14:26:36 [build] 80 page(s) built in 876ms
-14:26:36 [build] Complete!
-Static site validation: 22567 checks passed, 15 failures.
-FAIL: sitemap inclusion follows production vs preview policy: /early-access/
-FAIL: sitemap Turkish route follows production vs preview policy: /tr/early-access/
-FAIL: sitemap inclusion follows production vs preview policy: /tr/early-access/
-FAIL: early-access/index.html: canonical URL is present
-FAIL: early-access/index.html: BreadcrumbList structured data exists
-FAIL: early-access/index.html: JSON-LD structured data exists
-FAIL: tr/early-access/index.html: Turkish page declares lang="tr"
-FAIL: tr/early-access/index.html: Open Graph locale matches the page language
-FAIL: tr/early-access/index.html: language is declared
-FAIL: tr/early-access/index.html: canonical URL is present
+t
 FAIL: tr/early-access/index.html: BreadcrumbList structured data exists
 FAIL: tr/early-access/index.html: JSON-LD structured data exists
 FAIL: tr/early-access/index.html: language switch points to equivalent route in the other language
@@ -3469,4 +3213,309 @@ DIAG_END
     at async callMiddleware (file:///site/dist/.prerender/prerender-entry.DhNDLkRj.mjs:2655:9)
     at async handleMiddleware (file:///site/dist/.prerender/prerender-entry.DhNDLkRj.mjs:2736:14)
     at async render (file:///site/dist/.prerender/prerender-entry.DhNDLkRj.mjs:4285:15)
+
+--- WP-15 candidate 1 turn 5
+[]
+/index.html (+2ms) 
+15:12:13   ├─ /tr/how-it-works/homebrewers/index.html (+2ms) 
+15:12:13   ├─ /tr/how-it-works/index.html (+2ms) 
+15:12:13   ├─ /tr/legal/index.html (+2ms) 
+15:12:13   ├─ /tr/modules/index.html (+6ms) 
+15:12:13   ├─ /tr/pricing/index.html (+3ms) 
+15:12:13   ├─ /tr/privacy/index.html (+2ms) 
+15:12:13   ├─ /tr/product/recipes-and-process/index.html (+2ms) 
+15:12:13   ├─ /tr/product/brewing-and-fermentation/index.html (+2ms) 
+15:12:13   ├─ /tr/product/brewery-operations/index.html (+2ms) 
+15:12:13   ├─ /tr/product/platform-and-data/index.html (+2ms) 
+15:12:13   ├─ /tr/styleguide/index.html (+5ms) 
+15:12:13   ├─ /tr/technical-principles/methods/gravity-alcohol-colour/index.html (+2ms) 
+15:12:13   ├─ /tr/technical-principles/methods/hops-bitterness/index.html (+1ms) 
+15:12:13   ├─ /tr/technical-principles/methods/water-mash-ph/index.html (+1ms) 
+15:12:13   ├─ /tr/technical-principles/methods/yeast-carbonation/index.html (+1ms) 
+15:12:13   ├─ /tr/technical-principles/methods/mash-volumes/index.html (+1ms) 
+15:12:13   ├─ /tr/technical-principles/index.html (+3ms) 
+15:12:13   ├─ /tr/terms/index.html (+2ms) 
+15:12:13   ├─ /tr/index.html (+4ms) 
+15:12:13   ├─ /index.html (+3ms) 
+15:12:13 ✓ Completed in 276ms.
+
+15:12:13 [build] ✓ Completed in 894ms.
+15:12:13 [build] 90 page(s) built in 949ms
+15:12:13 [build] Complete!
+Static site validation: 24687 checks passed, 1 failures.
+FAIL: product directory copy establishes Business-first hierarchy and separate Homebrewers path
+
+--- WP-25 candidate 9 turn 3
+[]
+nical URL of this page. The middleware adds hreflang links after it. */
+  canonicalUrl: string;
+  language?: SiteLanguage;
+  canonicalUrl,
+  language = "en",
+} = Astro.props;
+const socialImageUrl = new URL(`${base}${socialCardFiles[language as SiteLanguage]}`, import.meta.env.SITE).href;
+<html lang={language}>
+    <link rel="canonical" href={canonicalUrl} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:locale" content={ogLocales[language as SiteLanguage]} />
+    <meta property="og:image:alt" content={socialCardAlt[language as SiteLanguage]} />
+END
+  Stack trace:
+    at file:///site/dist/.prerender/chunks/roadmap_DyvTJDey.mjs:48:8
+    at roadmap (file:///site/dist/.prerender/chunks/SiteFooter_DJSc5j_b.mjs:12:10)
+    at callComponentAsTemplateResultOrResponse (file:///site/dist/.prerender/chunks/server_BtKyJryu.mjs:2574:30)
+    at renderToString (file:///site/dist/.prerender/chunks/server_BtKyJryu.mjs:2564:31)
+    at renderPage (file:///site/dist/.prerender/chunks/server_BtKyJryu.mjs:3118:16)
+    at handlePages (file:///site/dist/.prerender/prerender-entry.B-a_BM7Q.mjs:1769:22)
+    at async file:///site/dist/.prerender/chunks/_virtual_astro_middleware_C_FUXZop.mjs:10:19
+    at async callMiddleware (file:///site/dist/.prerender/prerender-entry.B-a_BM7Q.mjs:2655:9)
+    at async handleMiddleware (file:///site/dist/.prerender/prerender-entry.B-a_BM7Q.mjs:2736:14)
+    at async render (file:///site/dist/.prerender/prerender-entry.B-a_BM7Q.mjs:4285:15)
+
+--- WP-25 candidate 9 turn 4
+[]
+le, so the schema question count always matches the visible items.
+//
+// Sections are grouped by topic. Each group is a plain <details> list with a chevron that
+// rotates when it opens (see src/styles/support-pages.css).
+import BaseLayout from "../layouts/BaseLayout.astro";
+import Breadcrumbs from "../components/Breadcrumbs.astro";
+import PagePhoto from "
+TRFAQ|MISSING /tr/faq.astro
+HEADER|interface Props {
+  current?: NavId;
+  /** Home pages put the header inside the hero, so the wordmark links to #top. */
+  home?: boolean;
+  alternatePath?: string;
+  lang?: "en" | "tr";
+}
+END
+  Stack trace:
+    at file:///site/dist/.prerender/chunks/roadmap_DlMviJ-x.mjs:45:8
+    at roadmap (file:///site/dist/.prerender/chunks/SiteFooter_DJSc5j_b.mjs:12:10)
+    at callComponentAsTemplateResultOrResponse (file:///site/dist/.prerender/chunks/server_BtKyJryu.mjs:2574:30)
+    at renderToString (file:///site/dist/.prerender/chunks/server_BtKyJryu.mjs:2564:31)
+    at renderPage (file:///site/dist/.prerender/chunks/server_BtKyJryu.mjs:3118:16)
+    at handlePages (file:///site/dist/.prerender/prerender-entry.BaTKdenf.mjs:1769:22)
+    at async file:///site/dist/.prerender/chunks/_virtual_astro_middleware_C_FUXZop.mjs:10:19
+    at async callMiddleware (file:///site/dist/.prerender/prerender-entry.BaTKdenf.mjs:2655:9)
+    at async handleMiddleware (file:///site/dist/.prerender/prerender-entry.BaTKdenf.mjs:2736:14)
+    at async render (file:///site/dist/.prerender/prerender-entry.BaTKdenf.mjs:4285:15)
+
+--- WP-25 candidate 9 turn 5
+[]
+15:12:41 [types] Generated 65ms
+15:12:41 [check] Getting diagnostics for Astro files in /site...
+[96msrc/pages/tr/roadmap.astro[0m:[93m7[0m:[93m7[0m - [91merror[0m[90m ts(6133): [0m'jsonLd' is declared but its value is never read.
+
+[7m7[0m const jsonLd = getRoadmapJsonLd('tr', getSiteOrigin(Astro.site));
+[7m [0m [91m      ~~~~~~[0m
+
+Result (160 files): 
+- 1 error
+- 0 warnings
+- 0 hints
+
+
+--- WP-15 candidate 0 turn 3
+[]
+/index.html (+2ms) 
+15:12:54   ├─ /tr/how-it-works/homebrewers/index.html (+3ms) 
+15:12:54   ├─ /tr/how-it-works/index.html (+2ms) 
+15:12:54   ├─ /tr/legal/index.html (+2ms) 
+15:12:54   ├─ /tr/modules/index.html (+5ms) 
+15:12:54   ├─ /tr/pricing/index.html (+3ms) 
+15:12:54   ├─ /tr/privacy/index.html (+2ms) 
+15:12:54   ├─ /tr/product/recipes-and-process/index.html (+2ms) 
+15:12:54   ├─ /tr/product/brewing-and-fermentation/index.html (+2ms) 
+15:12:54   ├─ /tr/product/brewery-operations/index.html (+2ms) 
+15:12:54   ├─ /tr/product/platform-and-data/index.html (+2ms) 
+15:12:54   ├─ /tr/styleguide/index.html (+4ms) 
+15:12:54   ├─ /tr/technical-principles/methods/gravity-alcohol-colour/index.html (+2ms) 
+15:12:54   ├─ /tr/technical-principles/methods/hops-bitterness/index.html (+1ms) 
+15:12:54   ├─ /tr/technical-principles/methods/water-mash-ph/index.html (+1ms) 
+15:12:54   ├─ /tr/technical-principles/methods/yeast-carbonation/index.html (+3ms) 
+15:12:54   ├─ /tr/technical-principles/methods/mash-volumes/index.html (+1ms) 
+15:12:54   ├─ /tr/technical-principles/index.html (+3ms) 
+15:12:54   ├─ /tr/terms/index.html (+2ms) 
+15:12:54   ├─ /tr/index.html (+4ms) 
+15:12:54   ├─ /index.html (+3ms) 
+15:12:54 ✓ Completed in 270ms.
+
+15:12:54 [build] ✓ Completed in 931ms.
+15:12:54 [build] 90 page(s) built in 988ms
+15:12:54 [build] Complete!
+Static site validation: 24597 checks passed, 1 failures.
+FAIL: product directory copy establishes Business-first hierarchy and separate Homebrewers path
+
+--- WP-25 candidate 9 turn 6
+[]
+th?: string;
+  lang?: "en" | "tr";
+const { current, home = false, lang = "en", alternatePath } = Astro.props;
+const tr = lang === "tr";
+const languageHref = alternatePath ?? (tr
+const items = getPrimaryNav(lang);
+const groups = getMobileNav(lang);
+const cta = getHeaderCta(lang);
+      ? <MegaMenu menu={item.menu} root={root} lang={lang} current={current} />
+  <a class="lang-switch" href={languageHref} hreflang={tr ? "en" : "tr"} lang={tr ? "en" : "tr"}>{tr ? "EN" : "TR"}</a>
+  <a class="header-cta" href={`${root}${cta.path}`}>{cta.label} <span aria-hidden="true">→</span></a>
+END
+  Stack trace:
+    at file:///site/dist/.prerender/chunks/roadmap_DxOdOMwI.mjs:50:8
+    at roadmap (file:///site/dist/.prerender/chunks/SiteFooter_DJSc5j_b.mjs:12:10)
+    at callComponentAsTemplateResultOrResponse (file:///site/dist/.prerender/chunks/server_BtKyJryu.mjs:2574:30)
+    at renderToString (file:///site/dist/.prerender/chunks/server_BtKyJryu.mjs:2564:31)
+    at renderPage (file:///site/dist/.prerender/chunks/server_BtKyJryu.mjs:3118:16)
+    at handlePages (file:///site/dist/.prerender/prerender-entry.BZORLCG8.mjs:1769:22)
+    at async file:///site/dist/.prerender/chunks/_virtual_astro_middleware_C_FUXZop.mjs:10:19
+    at async callMiddleware (file:///site/dist/.prerender/prerender-entry.BZORLCG8.mjs:2655:9)
+    at async handleMiddleware (file:///site/dist/.prerender/prerender-entry.BZORLCG8.mjs:2736:14)
+    at async render (file:///site/dist/.prerender/prerender-entry.BZORLCG8.mjs:4285:15)
+
+--- WP-15 candidate 0 turn 4
+[]
+/index.html (+2ms) 
+15:13:30   ├─ /tr/how-it-works/homebrewers/index.html (+3ms) 
+15:13:30   ├─ /tr/how-it-works/index.html (+2ms) 
+15:13:30   ├─ /tr/legal/index.html (+2ms) 
+15:13:30   ├─ /tr/modules/index.html (+5ms) 
+15:13:30   ├─ /tr/pricing/index.html (+3ms) 
+15:13:30   ├─ /tr/privacy/index.html (+3ms) 
+15:13:30   ├─ /tr/product/recipes-and-process/index.html (+2ms) 
+15:13:30   ├─ /tr/product/brewing-and-fermentation/index.html (+2ms) 
+15:13:30   ├─ /tr/product/brewery-operations/index.html (+2ms) 
+15:13:30   ├─ /tr/product/platform-and-data/index.html (+2ms) 
+15:13:30   ├─ /tr/styleguide/index.html (+4ms) 
+15:13:30   ├─ /tr/technical-principles/methods/gravity-alcohol-colour/index.html (+2ms) 
+15:13:30   ├─ /tr/technical-principles/methods/hops-bitterness/index.html (+1ms) 
+15:13:30   ├─ /tr/technical-principles/methods/water-mash-ph/index.html (+1ms) 
+15:13:30   ├─ /tr/technical-principles/methods/yeast-carbonation/index.html (+2ms) 
+15:13:30   ├─ /tr/technical-principles/methods/mash-volumes/index.html (+1ms) 
+15:13:30   ├─ /tr/technical-principles/index.html (+3ms) 
+15:13:30   ├─ /tr/terms/index.html (+2ms) 
+15:13:30   ├─ /tr/index.html (+4ms) 
+15:13:30   ├─ /index.html (+3ms) 
+15:13:30 ✓ Completed in 260ms.
+
+15:13:30 [build] ✓ Completed in 873ms.
+15:13:30 [build] 90 page(s) built in 926ms
+15:13:30 [build] Complete!
+Static site validation: 24597 checks passed, 1 failures.
+FAIL: product directory copy establishes Business-first hierarchy and separate Homebrewers path
+
+--- WP-15 candidate 1 turn 6
+[]
+ivacy/index.html (+2ms) 
+15:13:40   ├─ /tr/product/recipes-and-process/index.html (+2ms) 
+15:13:40   ├─ /tr/product/brewing-and-fermentation/index.html (+2ms) 
+15:13:40   ├─ /tr/product/brewery-operations/index.html (+2ms) 
+15:13:40   ├─ /tr/product/platform-and-data/index.html (+2ms) 
+15:13:40   ├─ /tr/styleguide/index.html (+5ms) 
+15:13:40   ├─ /tr/technical-principles/methods/gravity-alcohol-colour/index.html (+2ms) 
+15:13:40   ├─ /tr/technical-principles/methods/hops-bitterness/index.html (+1ms) 
+15:13:40   ├─ /tr/technical-principles/methods/water-mash-ph/index.html (+1ms) 
+15:13:40   ├─ /tr/technical-principles/methods/yeast-carbonation/index.html (+1ms) 
+15:13:40   ├─ /tr/technical-principles/methods/mash-volumes/index.html (+1ms) 
+15:13:40   ├─ /tr/technical-principles/index.html (+3ms) 
+15:13:40   ├─ /tr/terms/index.html (+2ms) 
+15:13:40   ├─ /tr/index.html (+4ms) 
+15:13:40   ├─ /index.html (+3ms) 
+15:13:40 ✓ Completed in 264ms.
+
+15:13:40 [build] ✓ Completed in 845ms.
+15:13:40 [build] 90 page(s) built in 898ms
+15:13:40 [build] Complete!
+Static site validation: 24684 checks passed, 4 failures.
+FAIL: product directory copy establishes Business-first hierarchy and separate Homebrewers path
+FAIL: tr/features/index.html: meta description is between 40 and 220 characters (found 221)
+FAIL: tr/features/index.html: Open Graph description is between 30 and 220 characters (found 221)
+FAIL: tr/features/index.html: Twitter description is between 30 and 220 characters (found 221)
+
+--- WP-29 candidate 1 turn 1
+['OG-IMAGES.md: this path is not writable']
+s/mash-volumes/index.html (+1ms) 
+15:13:49   ├─ /tr/technical-principles/index.html (+3ms) 
+15:13:49   ├─ /tr/terms/index.html (+2ms) 
+15:13:49   ├─ /tr/index.html (+4ms) 
+15:13:49   ├─ /index.html (+3ms) 
+15:13:49 ✓ Completed in 265ms.
+
+15:13:49 [build] ✓ Completed in 846ms.
+15:13:49 [build] 90 page(s) built in 899ms
+15:13:49 [build] Complete!
+Static site validation: 24630 checks passed, 0 failures.
+Routes, sitemap targets, GRISTORA brand, social metadata, local links, anchors and legacy-claim checks passed.
+  ...
+# Subtest: a bad Turkish source fails and leaves both cards unchanged
+ok 97 - a bad Turkish source fails and leaves both cards unchanged
+  ---
+  duration_ms: 44.430597
+  type: 'test'
+  ...
+# Subtest: reports a missing dist folder
+ok 98 - reports a missing dist folder
+  ---
+  duration_ms: 35.325247
+  type: 'test'
+  ...
+# Subtest: reports a missing sitemap without aborting other checks
+ok 99 - reports a missing sitemap without aborting other checks
+  ---
+  duration_ms: 39.836085
+  type: 'test'
+  ...
+# Subtest: reports an invalid first sitemap URL: not a URL
+ok 100 - reports an invalid first sitemap URL: not a URL
+  ---
+  duration_ms: 28.031559
+  type: 'test'
+  ...
+# Subtest: reports an invalid first sitemap URL: mailto:hello@example.com
+ok 101 - reports an invalid first sitemap URL: mailto:hello@example.com
+  ---
+  duration_ms: 27.475883
+  type: 'test'
+  ...
+1..101
+# tests 133
+# suites 6
+# pass 131
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 620.844815
+
+--- WP-15 candidate 0 turn 5
+[]
+/index.html (+2ms) 
+15:14:17   ├─ /tr/how-it-works/homebrewers/index.html (+3ms) 
+15:14:17   ├─ /tr/how-it-works/index.html (+2ms) 
+15:14:17   ├─ /tr/legal/index.html (+2ms) 
+15:14:17   ├─ /tr/modules/index.html (+5ms) 
+15:14:17   ├─ /tr/pricing/index.html (+3ms) 
+15:14:17   ├─ /tr/privacy/index.html (+2ms) 
+15:14:17   ├─ /tr/product/recipes-and-process/index.html (+2ms) 
+15:14:17   ├─ /tr/product/brewing-and-fermentation/index.html (+2ms) 
+15:14:17   ├─ /tr/product/brewery-operations/index.html (+2ms) 
+15:14:17   ├─ /tr/product/platform-and-data/index.html (+2ms) 
+15:14:17   ├─ /tr/styleguide/index.html (+4ms) 
+15:14:17   ├─ /tr/technical-principles/methods/gravity-alcohol-colour/index.html (+2ms) 
+15:14:17   ├─ /tr/technical-principles/methods/hops-bitterness/index.html (+1ms) 
+15:14:17   ├─ /tr/technical-principles/methods/water-mash-ph/index.html (+1ms) 
+15:14:17   ├─ /tr/technical-principles/methods/yeast-carbonation/index.html (+3ms) 
+15:14:17   ├─ /tr/technical-principles/methods/mash-volumes/index.html (+1ms) 
+15:14:17   ├─ /tr/technical-principles/index.html (+3ms) 
+15:14:17   ├─ /tr/terms/index.html (+2ms) 
+15:14:17   ├─ /tr/index.html (+4ms) 
+15:14:17   ├─ /index.html (+3ms) 
+15:14:17 ✓ Completed in 272ms.
+
+15:14:17 [build] ✓ Completed in 867ms.
+15:14:17 [build] 90 page(s) built in 922ms
+15:14:17 [build] Complete!
+Static site validation: 24605 checks passed, 1 failures.
+FAIL: product directory copy establishes Business-first hierarchy and separate Homebrewers path
 
