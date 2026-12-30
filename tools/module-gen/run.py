@@ -255,14 +255,20 @@ def candidate(task, context, deadline, won, near, seed=None):
     return None
 
 
+DONE = set()  # tasks that are committed; a second writer of the same task adds nothing
+
+
 def commit(task, diff):
     with REPO:
+        if task["id"] in DONE:
+            return True
         applied = sh(["git", "apply", "--3way", "--index", "-"], input=diff)
         if applied.returncode:
             print(task["id"], "conflict", applied.stderr[-300:], flush=True)
             sh(["git", "reset", "-q", "--hard", "HEAD"])
             return False
         sh(["git", "commit", "-q", "-m", f"modgen: {task['id']} [skip ci]"])
+        DONE.add(task["id"])
     return True
 
 
@@ -393,7 +399,7 @@ def main():
             if group_of(ident) == GROUP:
                 state["done"].setdefault(ident, record)
     prepare()
-    lock, active = threading.Lock(), set()
+    lock, active = threading.Lock(), {}  # task id -> providers at work
 
     def record_of(ident):
         if ident in state["done"] or not GROUP or group_of(ident) == GROUP:
@@ -418,13 +424,15 @@ def main():
                 return True
         return False
 
-    def pick():
+    def pick(name):
         with lock:
             queue_ = tasks + [t for n in range(state["round"] + 1) for t in (extra_round(tasks, n) if n < state["round"] else [])]
             if GROUP:
                 queue_ = [t for t in queue_ if group_of(t["id"]) == GROUP]
-            ready = [t for t in queue_ if not settled(t["id"]) and t["id"] not in active
-                     and all(passed(d) for d in t["deps"])]
+            open_ = [t for t in queue_ if not settled(t["id"]) and all(passed(d) for d in t["deps"])]
+            ready = [t for t in open_ if t["id"] not in active]
+            if not ready and name == "kaptan":  # prepaid and expires: race DeepSeek on its tasks
+                ready = [t for t in open_ if "kaptan" not in active.get(t["id"], {"kaptan"})]
             if not ready and not active and GROUP and any(
                     not settled(t["id"]) and waits_for_others(t) for t in queue_ if t["id"] in by_id):
                 return None, False
@@ -433,14 +441,14 @@ def main():
                 return None, False
             ready.sort(key=lambda t: state["done"].get(t["id"], 0))
             if ready:
-                active.add(ready[0]["id"])
+                active.setdefault(ready[0]["id"], set()).add(name)
                 return ready[0], False
             return None, not active
 
     def lane(name):
         lib.use(name)
         while time.time() < deadline - 900:
-            task, finished = pick()
+            task, finished = pick(name)
             if finished:
                 return
             if task is None:
@@ -450,7 +458,10 @@ def main():
             try:
                 good = run_task(task, deadline, config.get(f"{name}_candidates", 2))
                 with lock:
-                    state["done"][task["id"]] = "pass" if good else state["done"].get(task["id"], 0) + 1
+                    if good:
+                        state["done"][task["id"]] = "pass"
+                    elif state["done"].get(task["id"]) != "pass":
+                        state["done"][task["id"]] = state["done"].get(task["id"], 0) + 1
             except lib.ProviderStop as error:
                 print(error, flush=True)
                 return
@@ -460,10 +471,13 @@ def main():
             except Exception as error:  # one broken task must not end the lane
                 print(task["id"], "runner error", type(error).__name__, str(error)[:300], flush=True)
                 with lock:
-                    state["done"][task["id"]] = state["done"].get(task["id"], 0) + 1
+                    if state["done"].get(task["id"]) != "pass":
+                        state["done"][task["id"]] = state["done"].get(task["id"], 0) + 1
             finally:
                 with lock:
-                    active.discard(task["id"])
+                    active.get(task["id"], set()).discard(name)
+                    if not active.get(task["id"]):
+                        active.pop(task["id"], None)
             with lock:
                 save(state, stamp)
 
@@ -475,8 +489,8 @@ def main():
                 save(state, stamp)
 
     threading.Thread(target=heartbeat, daemon=True).start()
-    names = ["deepseek"] * config["ds_lanes"] if lib.DS_KEY else []
-    names += ["kaptan"] * config["kaptan_lanes"] if lib.KEY else []
+    names = ["kaptan"] * config["kaptan_lanes"] if lib.KEY else []  # first pick goes to Kaptan
+    names += ["deepseek"] * config["ds_lanes"] if lib.DS_KEY else []
     with futures.ThreadPoolExecutor(len(names)) as pool:
         for job in [pool.submit(lane, n) for n in names]:
             job.result()
