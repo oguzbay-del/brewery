@@ -493,3 +493,68 @@ For more information about an error, try `rustc --explain E0277`.
 error: could not compile `api` (lib) due to 3 previous errors
 error: could not compile `api` (lib test) due to 3 previous errors
 
+--- s1-api kaptan turn 5
+[]
+error: unexpected closing delimiter: `}`
+   --> /repo/sunucu/crates/api/src/trade_master.rs:442:5
+    |
+434 | fn page(query: &ListQuery) -> ApiResult<(Option<Uuid>, i64)> {
+    |                                                              - the nearest open delimiter
+435 |     let limit = query.limit.unwrap_or(LIMIT_DEFAULT);
+436 |     if !(1..=LIMIT_MAX).contains(&limit) {
+    |                                          - the nearest open delimiter
+437 |         return Err(validation(vec![issue(
+    |                   - the nearest open delimiter
+...
+441 |         .with_params(json!({"min": 1, "max": LIMIT_MAX}))])]));
+    |                                                            --- missing open `(` for this delimiter
+    |                                                            ||
+    |                                                            |missing open `(` for this delimiter
+    |                                                            missing open `[` for this delimiter
+442 |     }
+    |     ^ unexpected closing delimiter
+
+Error writing files: failed to resolve mod `trade_master`: cannot parse /repo/sunucu/crates/api/src/trade_master.rs
+
+--- s1-api kaptan turn 6
+[]
+                             +
+
+error[E0271]: type mismatch resolving `<Result<Vec<FieldIssue>, ApiError> as IntoIterator>::Item == FieldIssue`
+    --> crates/api/src/trade_master.rs:1319:19
+     |
+1319 |     issues.extend(check_references(&state.db, ws, &body).await);
+     |            ------ ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ expected `FieldIssue`, found `Vec<FieldIssue>`
+     |            |
+     |            required by a bound introduced by this call
+     |
+     = note: expected struct `error::FieldIssue`
+                found struct `std::vec::Vec<error::FieldIssue>`
+note: required by a bound in `std::iter::Extend::extend`
+    --> /rustc/2d8144b7880597b6e6d3dfd63a9a9efae3f533d3/library/core/src/iter/traits/collect.rs:416:4
+
+error[E0271]: type mismatch resolving `<Result<Vec<FieldIssue>, ApiError> as IntoIterator>::Item == FieldIssue`
+    --> crates/api/src/trade_master.rs:1380:19
+     |
+1380 |     issues.extend(check_references(&state.db, ws, &body).await);
+     |            ------ ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ expected `FieldIssue`, found `Vec<FieldIssue>`
+     |            |
+     |            required by a bound introduced by this call
+     |
+     = note: expected struct `error::FieldIssue`
+                found struct `std::vec::Vec<error::FieldIssue>`
+note: required by a bound in `std::iter::Extend::extend`
+    --> /rustc/2d8144b7880597b6e6d3dfd63a9a9efae3f533d3/library/core/src/iter/traits/collect.rs:416:4
+
+error[E0277]: dynamic SQL strings should be audited for possible injections
+    --> crates/api/src/trade_master.rs:1535:27
+     |
+1535 |     let row = sqlx::query(&sql)
+     |               ----------- ^^^^ dynamic SQL string
+     |               |
+     |               required by a bound introduced by this call
+     |
+     = help: the trait `sqlx::SqlSafeStr` is not implemented for `&std::string::String`
+     = note: prefer literal SQL strings with bind parameters or `QueryBuilder` to add dynamic data to a query.
+             
+
