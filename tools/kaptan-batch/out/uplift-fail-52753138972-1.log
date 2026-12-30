@@ -1675,3 +1675,58 @@ FAIL: tr/pricing/index.html: language switch points to equivalent route in the o
 FAIL: tr/pricing/index.html: Professional Breweries precedes Homebrewers in desktop navigation
 FAIL: tr/pricing/index.html: broken local reference /tr/tr/pricing/ -> tr/tr/pricing/index.html
 
+--- WP-23 candidate 9 turn 2
+[]
+l (+1ms) 
+14:13:19   ├─ /tr/technical-principles/index.html (+3ms) 
+14:13:19   ├─ /tr/terms/index.html (+3ms) 
+14:13:19   ├─ /tr/index.html (+4ms) 
+14:13:19   ├─ /index.html (+3ms) 
+14:13:19 ✓ Completed in 330ms.
+
+14:13:19 [build] ✓ Completed in 1.10s.
+14:13:19 [build] 78 page(s) built in 1.18s
+14:13:19 [build] Complete!
+Static site validation: 22015 checks passed, 16 failures.
+FAIL: get-started/index.html: input radio has an accessible name
+FAIL: get-started/index.html: input radio has an accessible name
+FAIL: get-started/index.html: input radio has an accessible name
+FAIL: get-started/index.html: input radio has an accessible name
+FAIL: get-started/index.html: input radio has an accessible name
+FAIL: get-started/index.html: input radio has an accessible name
+FAIL: get-started/index.html: input radio has an accessible name
+FAIL: get-started/index.html: input radio has an accessible name
+FAIL: get-started/index.html: input radio has an accessible name
+FAIL: get-started/index.html: input radio has an accessible name
+FAIL: tr/compare/index.html: Turkish page declares lang="tr"
+FAIL: tr/compare/index.html: Open Graph locale matches the page language
+FAIL: tr/compare/index.html: language is declared
+FAIL: tr/compare/index.html: language switch points to equivalent route in the other language
+FAIL: tr/compare/index.html: Professional Breweries precedes Homebrewers in desktop navigation
+FAIL: tr/compare/index.html: broken local reference /tr/tr/compare/ -> tr/tr/compare/index.html
+
+--- WP-24 candidate 1 turn 2
+[]
+14:13:41 [types] Generated 90ms
+14:13:41 [check] Getting diagnostics for Astro files in /site...
+Result (138 files): 
+- 0 errors
+- 0 warnings
+- 0 hints
+
+14:13:49 [types] Generated 50ms
+14:13:49 [build] output: "static"
+14:13:49 [build] mode: "static"
+14:13:49 [build] directory: /site/dist/
+14:13:49 [build] Collecting build info...
+14:13:49 [build] ✓ Completed in 76ms.
+14:13:49 [build] Building static entrypoints...
+14:13:49 [ERROR] [vite] ✗ Build failed in 426ms
+[lightningcss minify] Invalid empty selector
+  Location:
+    undefined:20:0
+  Stack trace:
+    at Module.<anonymous> (/site/node_modules/lightningcss/node/index.js:56:14)
+    at minifyCSS (file:///site/node_modules/vite/dist/node/chunks/node.js:32886:59)
+    at async finalizeCss (file:///site/node_modules/vite/dist/node/chunks/node.js:32720:36)
+
