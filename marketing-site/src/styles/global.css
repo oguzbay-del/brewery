@@ -325,11 +325,12 @@ h1 em, h2 em { color: var(--amber); font-weight: 400; }
 }
 
 /* Original explanatory SVG assets */
-.visual-diagram { margin: 34px 0 42px; padding: 14px; border: 1px solid var(--line); background: var(--band); }
+/* The diagram SVG owns its own surface, so the figure is a plain wrapper (DS v2 section 4, rule 4). */
+.visual-diagram { margin: 34px 0 42px; }
 .visual-diagram img { display: block; width: 100%; height: auto; }
-.visual-diagram figcaption { padding: 12px 8px 4px; color: var(--muted); font-size: 14px; line-height: 1.5; }
+.visual-diagram figcaption { max-width: var(--measure-body); margin: var(--stack-s) 0 0; color: var(--muted); font-size: var(--fs-small); line-height: 1.5; text-wrap: pretty; }
 .technical-visual { padding-block: 24px 48px; }
-@media (max-width: 640px) { .visual-diagram { margin: 24px 0 30px; padding: 8px; } .visual-diagram figcaption { font-size: 12px; } }
+@media (max-width: 640px) { .visual-diagram { margin: 24px 0 30px; } }
 
 
 /* Technical visual library — responsive explanatory graphics */

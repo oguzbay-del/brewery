@@ -251,7 +251,8 @@
 @media (min-width: 621px) {
   .how-page .explain-business-section .explain-flow-item:last-child:nth-child(odd) { grid-column: span 2; }
 }
-.how-page .visual-diagram { border-radius: var(--radius-panel); background: var(--sx-card); border: 0; box-shadow: var(--card-shadow); }
+/* The diagram SVG draws its own white card, so this page must not add a second frame. */
+.how-page .visual-diagram { border-radius: 0; background: transparent; border: 0; box-shadow: none; }
 .how-page .scope-inline { align-items: center; border-radius: var(--radius-panel); background: var(--sx-card); box-shadow: var(--card-shadow); }
 .how-page .audience-comparison-section .role-table-wrap { border: 0; background: var(--sx-card); box-shadow: var(--card-shadow); border-radius: var(--radius-panel); }
 .how-page .explain-disclaimer { background: var(--forest); }
@@ -377,7 +378,7 @@
   content: counter(ev); position: absolute; left: 24px; top: 50%; display: grid; place-items: center; width: 30px; height: 30px; margin-top: -15px;
   border-radius: 50%; background: var(--sx-soft); color: var(--amber); font-family: var(--display); font-size: 13px; font-weight: 700;
 }
-.principles-page .technical-visual .visual-diagram { border: 0; border-radius: var(--radius-panel); background: var(--sx-card); box-shadow: var(--card-shadow); }
+.principles-page .technical-visual .visual-diagram { border: 0; border-radius: 0; background: transparent; box-shadow: none; }
 .principles-page .explain-disclaimer { background: var(--forest); }
 .principles-page .explain-disclaimer .eyebrow { color: var(--sx-amber-on-dark); }
 .principles-page .explain-disclaimer .eyebrow-line { background: var(--sx-amber-on-dark); }
