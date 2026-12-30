@@ -1,6 +1,7 @@
 {
  "done": {
   "blend-api": 1,
+  "cost-api": 1,
   "mash-api": 2,
   "water-api": 1,
   "yeast-api": 1
