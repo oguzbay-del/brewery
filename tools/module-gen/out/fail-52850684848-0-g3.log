@@ -1,0 +1,70 @@
+--- r-authz deepseek turn 0
+['sunucu/crates/api/tests/authz.rs: SEARCH found 0 times:     #[test]\n    fn preset_roles_follow_the_plan_matrix() {']
+me(1244), routine: Some("scanner_yyerror") }), 310)
+
+---- the_scans_detect_an_unprotected_partition_and_a_single_column_reference stdout ----
+
+thread 'the_scans_detect_an_unprotected_partition_and_a_single_column_reference' (1313) panicked at /cargo/registry/src/index.crates.io-1949cf8c6b5b557f/sqlx-core-0.9.0/src/testing/mod.rs:262:14:
+failed to apply migrations: ExecuteMigration(Database(PgDatabaseError { severity: Error, code: "42601", message: "syntax error at or near \"=======\"", detail: None, hint: None, position: Some(Original(3041)), where: None, schema: None, table: None, column: None, data_type: None, constraint: None, file: Some("scan.l"), line: Some(1244), routine: Some("scanner_yyerror") }), 310)
+
+---- workspace_references_use_composite_foreign_keys stdout ----
+
+thread 'workspace_references_use_composite_foreign_keys' (1315) panicked at /cargo/registry/src/index.crates.io-1949cf8c6b5b557f/sqlx-core-0.9.0/src/testing/mod.rs:262:14:
+failed to apply migrations: ExecuteMigration(Database(PgDatabaseError { severity: Error, code: "42601", message: "syntax error at or near \"=======\"", detail: None, hint: None, position: Some(Original(3041)), where: None, schema: None, table: None, column: None, data_type: None, constraint: None, file: Some("scan.l"), line: Some(1244), routine: Some("scanner_yyerror") }), 310)
+
+
+failures:
+    application_roles_hold_only_the_intended_rights
+    every_workspace_table_has_forced_rls_and_a_policy
+    measurement_partitions_exist_and_are_protected
+    mutable_tables_carry_the_common_columns
+    owner_policies_exist_only_where_a_definer_function_needs_them
+    references_to_shared_tables_are_checked_by_trigger
+    the_scan_detects_unprotected_tables
+    the_scans_detect_an_unprotected_partition_and_a_single_column_reference
+    workspace_references_use_composite_foreign_keys
+
+test result: FAILED. 0 passed; 9 failed; 0 ignored; 0 measured; 0 filtered out; finished in 15.17s
+
+error: test failed, to rerun pass `-p db --test catalog`
+
+--- s6-api kaptan turn 0
+[]
+t `sqlx::sqlx_postgres::PgDatabaseError` in the current scope
+   --> crates/api/src/finished_goods.rs:456:58
+    |
+456 |                         sqlx::postgres::PgDatabaseError::new(
+    |                                                          ^^^ associated function or constant not found in `sqlx::sqlx_postgres::PgDatabaseError`
+
+error[E0277]: dynamic SQL strings should be audited for possible injections
+   --> crates/api/src/finished_goods.rs:514:35
+    |
+514 |               let row = sqlx::query(&format!(
+    |  _______________________-----------_^
+    | |                       |
+    | |                       required by a bound introduced by this call
+515 | |                 "SELECT {LOT_COLUMNS} FROM finished_goods_lots WHERE id = $1"
+516 | |             ))
+    | |_____________^ dynamic SQL string
+    |
+    = help: the trait `sqlx::SqlSafeStr` is not implemented for `&std::string::String`
+    = note: prefer literal SQL strings with bind parameters or `QueryBuilder` to add dynamic data to a query.
+            
+            To bypass this error, manually audit for potential injection vulnerabilities and wrap with `AssertSqlSafe()`.
+            For details, see the docs for `SqlSafeStr`.
+            
+    = note: this trait is only implemented for `&'static str`, not all `&str` like the compiler error may suggest
+help: the trait `sqlx::SqlSafeStr` is implemented for `&str`
+   --> /cargo/registry/src/index.crates.io-1949cf8c6b5b557f/sqlx-core-0.9.0/src/sql_str.rs:52:1
+    |
+ 52 | impl SqlSafeStr for &'static str {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+note: required by a bound in `sqlx::query`
+   --> /cargo/registry/src/index.crates.io-1949cf8c6b5b557f/sqlx-core-0.9.0/src/query.rs:653:32
+    |
+653 | pub fn query<'a, DB>(sql: impl SqlSafeStr) -> Query<'a, DB, <DB as Database>::Arguments>
+    |                                ^^^^^^^^^^ required by this bound in `query`
+
+error[E0631]: type mismatch in function arguments
+   --> crates/api/src/finished_goods.rs:521:39
+
