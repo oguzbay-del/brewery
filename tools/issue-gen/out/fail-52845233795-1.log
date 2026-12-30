@@ -609,3 +609,171 @@ For more information about this error, try `rustc --explain E0063`.
 error: could not compile `api` (lib) due to 2 previous errors
 error: could not compile `api` (lib test) due to 2 previous errors
 
+--- mash-api deepseek turn 2
+[]
+error[E0308]: mismatched types
+  --> crates/api/src/modules.rs:55:5
+   |
+55 |     crate::tools_mash::MODULE,
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^ expected `Module`, found `&str`
+
+For more information about this error, try `rustc --explain E0308`.
+error: could not compile `api` (lib) due to 1 previous error
+error: could not compile `api` (lib test) due to 1 previous error
+
+--- cost-api deepseek turn 2
+[]
+ missing `# Panics` section
+   --> crates/api/tests/support/oauth.rs:130:1
+    |
+130 | pub async fn register<W: TestWorld>(w: &W) -> String {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+note: first possible panic found here
+   --> crates/api/tests/support/oauth.rs:142:5
+    |
+142 |     assert_eq!(r.status, StatusCode::CREATED, "{:?}", r.body);
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#missing_panics_doc
+
+error: this function could have a `#[must_use]` attribute
+   --> crates/api/tests/support/oauth.rs:146:8
+    |
+146 | pub fn authorize_query(client: &str, scope: &str, resource: &str, method: &str) -> String {
+    |        ^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#must_use_candidate
+    = note: `-D clippy::must-use-candidate` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(clippy::must_use_candidate)]`
+help: add the attribute
+    |
+146 + #[must_use]
+147 | pub fn authorize_query(client: &str, scope: &str, resource: &str, method: &str) -> String {
+    |
+
+error: docs for function which may panic missing `# Panics` section
+   --> crates/api/tests/support/oauth.rs:162:1
+    |
+162 | pub fn query_of(location: &str, name: &str) -> Option<String> {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+note: first possible panic found here
+   --> crates/api/tests/support/oauth.rs:163:5
+    |
+163 | /     Url::parse(location)
+164 | |         .unwrap()
+    | |_________________^
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#missing_panics_doc
+
+error: this function could have a `#[must_use]` attribute
+   --> crates/api/tests/support/oauth.rs:162:8
+    |
+162 | pub fn query_of(location: &str, name: &str) -> Option<String> {
+    |        ^^^^^^^^
+
+--- sensor-api deepseek turn 3
+[]
+error: you seem to be trying to use `match` for destructuring a single pattern. Consider using `if let`
+   --> crates/api/src/tools_sensor.rs:141:20
+    |
+141 |           Some(v) => match v.as_u64().and_then(|n| u32::try_from(n).ok()) {
+    |  ____________________^
+142 | |             Some(n) => Some(n),
+143 | |             None => {
+144 | |                 r.fail("degree", "invalid_type");
+...   |
+147 | |         },
+    | |_________^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#single_match_else
+    = note: `-D clippy::single-match-else` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(clippy::single_match_else)]`
+help: try
+    |
+141 ~         Some(v) => if let Some(n) = v.as_u64().and_then(|n| u32::try_from(n).ok()) { Some(n) } else {
+142 +             r.fail("degree", "invalid_type");
+143 +             None
+144 ~         },
+    |
+
+error: could not compile `api` (lib) due to 1 previous error
+error: could not compile `api` (lib test) due to 1 previous error
+
+--- yeast-api deepseek turn 3
+['sunucu/crates/api/tests/tools_yeast.rs: SEARCH found 6 times:     let pool = support::pool().await;']
+error[E0425]: cannot find function `db` in module `support`
+  --> crates/api/tests/tools_yeast.rs:13:14
+   |
+13 |     support::db().await
+   |              ^^ not found in `support`
+
+error[E0425]: cannot find function `pool` in module `support`
+  --> crates/api/tests/tools_yeast.rs:18:25
+   |
+18 |     let pool = support::pool().await;
+   |                         ^^^^ not found in `support`
+
+error[E0425]: cannot find function `pool` in module `support`
+  --> crates/api/tests/tools_yeast.rs:41:25
+   |
+41 |     let pool = support::pool().await;
+   |                         ^^^^ not found in `support`
+
+error[E0425]: cannot find function `pool` in module `support`
+  --> crates/api/tests/tools_yeast.rs:57:25
+   |
+57 |     let pool = support::pool().await;
+   |                         ^^^^ not found in `support`
+
+error[E0425]: cannot find function `pool` in module `support`
+  --> crates/api/tests/tools_yeast.rs:78:25
+   |
+78 |     let pool = support::pool().await;
+   |                         ^^^^ not found in `support`
+
+error[E0425]: cannot find function `pool` in module `support`
+  --> crates/api/tests/tools_yeast.rs:94:25
+   |
+94 |     let pool = support::pool().await;
+   |                         ^^^^ not found in `support`
+
+error[E0425]: cannot find function `pool` in module `support`
+   --> crates/api/tests/tools_yeast.rs:116:25
+    |
+116 |     let pool = support::pool().await;
+    |                         ^^^^ not found in `support`
+
+For more information about this error, try `rustc --explain E0425`.
+error: could not compile `api` (test "tools_yeast") due to 7 previous errors
+
+--- blend-tests deepseek turn 3
+[]
+
+running 174 tests
+....................................................................................... 87/174
+....................................................................................... 174/174
+
+test result: ok. 174 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.71s
+
+
+running 12 tests
+blend_refuses_out_of_range_and_missing_components --- FAILED
+...........
+failures:
+
+---- blend_refuses_out_of_range_and_missing_components stdout ----
+
+thread 'blend_refuses_out_of_range_and_missing_components' (3385) panicked at crates/api/tests/tools_blend.rs:23:5:
+assertion `left == right` failed: blend: {"abv_pct":6.499805029245613,"co2_vol":2.4,"color_srm":19.998200269959508,"engine_version":"0.1.4","extract_p":13.99977638737198,"ibu":54.99700044993251,"source":"engine","volume_l":100015.0}
+  left: 200
+ right: 422
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    blend_refuses_out_of_range_and_missing_components
+
+test result: FAILED. 11 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.54s
+
+error: test failed, to rerun pass `-p api --test tools_blend`
+
