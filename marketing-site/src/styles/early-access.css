@@ -1,0 +1,365 @@
+/* WP-27 early access page.
+ *
+ * Rules:
+ * - Every value comes from src/styles/tokens.css.
+ * - No literal colour, radius or shadow value is written here.
+ * - The form states use icons or text. They never use colour alone.
+ */
+
+.early-access-page .ea-hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  gap: var(--stack-xl);
+  align-items: start;
+}
+
+.early-access-page .ea-copy {
+  min-inline-size: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--stack-m);
+}
+
+.early-access-page .ea-title {
+  margin: 0;
+  color: var(--forest-900);
+  font-family: var(--font-display);
+  font-size: var(--fs-h1);
+  font-weight: 650;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+  text-wrap: balance;
+}
+
+.early-access-page .ea-lead {
+  max-width: var(--measure-lead);
+  margin: 0;
+  color: var(--slate-600);
+  font-size: var(--fs-lead);
+  line-height: var(--lh-lead);
+  text-wrap: pretty;
+}
+
+.early-access-page .ea-points {
+  display: grid;
+  gap: var(--stack-s);
+  margin: var(--stack-s) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.early-access-page .ea-point {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--stack-s);
+  color: var(--forest-900);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  text-wrap: pretty;
+}
+
+.early-access-page .ea-point-icon {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--amber-text);
+}
+
+.early-access-page .ea-form-card {
+  min-inline-size: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--stack-m);
+  padding: clamp(20px, 3vw, 32px);
+  background: var(--white);
+  border: 1px solid var(--stone-2);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-1);
+}
+
+.early-access-page .ea-form-title {
+  margin: 0;
+  color: var(--forest-900);
+  font-family: var(--font-display);
+  font-size: var(--fs-h3);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+.early-access-page .ea-form-intro {
+  margin: 0;
+  color: var(--slate-600);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  text-wrap: pretty;
+}
+
+.early-access-page .ea-form {
+  display: grid;
+  gap: var(--stack-m);
+}
+
+.early-access-page .ea-field {
+  min-inline-size: 0;
+  display: grid;
+  gap: var(--stack-xs);
+}
+
+.early-access-page .ea-fieldset {
+  min-inline-size: 0;
+  display: grid;
+  gap: var(--stack-xs);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.early-access-page .ea-label {
+  margin: 0;
+  padding: 0;
+  color: var(--forest-900);
+  font-family: var(--font-display);
+  font-size: var(--fs-body);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.early-access-page .ea-help {
+  margin: 0;
+  color: var(--slate-600);
+  font-size: var(--fs-small);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.early-access-page .ea-input {
+  inline-size: 100%;
+  min-block-size: 44px;
+  padding: 0 var(--stack-s);
+  background: var(--white);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  color: var(--forest-900);
+  font: inherit;
+}
+
+.early-access-page .ea-input::placeholder { color: var(--slate-600); }
+
+.early-access-page .ea-input:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+  border-color: var(--focus-ring);
+}
+
+.early-access-page .ea-input[aria-invalid="true"] { border-color: var(--amber-text); }
+
+.early-access-page .ea-choice-grid {
+  display: grid;
+  gap: var(--stack-s);
+}
+
+.early-access-page .ea-choice {
+  min-block-size: 44px;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--stack-s);
+  padding: var(--stack-m);
+  background: var(--white);
+  border: 1px solid var(--stone-3);
+  border-radius: var(--radius-card);
+  color: var(--forest-900);
+  cursor: pointer;
+  transition: background var(--dur-1) var(--ease-out), border-color var(--dur-1) var(--ease-out);
+}
+
+.early-access-page .ea-choice:hover { border-color: var(--forest-700); }
+
+.early-access-page .ea-choice:has(input:checked) {
+  background: var(--forest-100);
+  border-color: var(--forest-700);
+}
+
+.early-access-page .ea-choice:has(input:focus-visible) {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.early-access-page .ea-choice input {
+  flex: 0 0 auto;
+  inline-size: 18px;
+  block-size: 18px;
+  margin: 2px 0 0;
+  accent-color: var(--forest-900);
+}
+
+.early-access-page .ea-choice span {
+  min-inline-size: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.early-access-page .ea-choice strong {
+  font-size: var(--fs-body);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.early-access-page .ea-choice small {
+  color: var(--slate-600);
+  font-size: var(--fs-small);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.early-access-page .ea-submit { justify-self: start; }
+
+.early-access-page .ea-form-note {
+  margin: 0;
+  color: var(--slate-600);
+  font-size: var(--fs-small);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.early-access-page .ea-form-note a {
+  color: var(--amber-text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.early-access-page .ea-honeypot {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.early-access-page .ea-status {
+  max-width: var(--measure-body);
+  margin: 0;
+  padding: var(--stack-s) var(--stack-m);
+  background: var(--stone-1);
+  border: 1px solid var(--stone-2);
+  border-radius: var(--radius-sm);
+  color: var(--slate-600);
+  font-size: var(--fs-small);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.early-access-page .ea-status:empty { display: none; }
+
+.early-access-page .ea-status[data-state="success"] {
+  background: var(--forest-100);
+  border-color: var(--forest-700);
+  color: var(--forest-900);
+}
+
+.early-access-page .ea-status[data-state="error"] {
+  background: var(--amber-100);
+  border-color: var(--amber-text);
+  color: var(--amber-text);
+}
+
+.early-access-page .ea-status:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.early-access-page .ea-more {
+  display: flex;
+  flex-direction: column;
+  gap: var(--stack-m);
+}
+
+.early-access-page .ea-h2 {
+  margin: 0;
+  color: var(--forest-900);
+  font-family: var(--font-display);
+  font-size: var(--fs-h2);
+  font-weight: 650;
+  letter-spacing: -0.025em;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+.early-access-page .ea-more-lead {
+  max-width: var(--measure-lead);
+  margin: 0;
+  color: var(--slate-600);
+  font-size: var(--fs-lead);
+  line-height: var(--lh-lead);
+  text-wrap: pretty;
+}
+
+.early-access-page .ea-more-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--stack-s);
+}
+
+.early-access-page .ea-more-card {
+  min-inline-size: 0;
+  min-block-size: 44px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--stack-xs);
+  padding: var(--stack-m);
+  background: var(--white);
+  border: 1px solid var(--stone-2);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-1);
+  color: var(--forest-900);
+  text-decoration: none;
+  transition: box-shadow var(--dur-2) var(--ease-out);
+}
+
+.early-access-page .ea-more-card:hover { box-shadow: var(--shadow-2); }
+
+.early-access-page .ea-more-card:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.early-access-page .ea-more-title {
+  font-family: var(--font-display);
+  font-size: var(--fs-body);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.early-access-page .ea-more-text {
+  color: var(--slate-600);
+  font-size: var(--fs-small);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+@media (max-width: 920px) {
+  .early-access-page .ea-hero-grid { grid-template-columns: minmax(0, 1fr); }
+  .early-access-page .ea-more-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 620px) {
+  .early-access-page .ea-more-grid { grid-template-columns: minmax(0, 1fr); }
+  .early-access-page .ea-submit { justify-self: stretch; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .early-access-page .ea-choice,
+  .early-access-page .ea-more-card { transition: none; }
+}
+
+@media (forced-colors: active) {
+  .early-access-page .ea-form-card,
+  .early-access-page .ea-choice,
+  .early-access-page .ea-more-card,
+  .early-access-page .ea-status { border: 1px solid CanvasText; }
+  .early-access-page .ea-point-icon { color: CanvasText; }
+}

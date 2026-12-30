@@ -1,0 +1,270 @@
+---
+// Turkish early access page (WP-27). Same structure as the English page.
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Button from "../../components/ui/Button.astro";
+import Eyebrow from "../../components/ui/Eyebrow.astro";
+import Icon from "../../components/ui/Icon.astro";
+import { buildBreadcrumbList } from "../../data/breadcrumbs";
+
+import "../../styles/early-access.css";
+
+const base = import.meta.env.BASE_URL;
+const homeUrl = new URL(`${base}tr/`, import.meta.env.SITE).href;
+const canonicalUrl = new URL(`${base}tr/early-access/`, import.meta.env.SITE).href;
+const endpoint = `${base}api/early-access`;
+
+const title = "Erken erişim | GRISTORA";
+const description =
+  "GRISTORA erken erişim listesine katılın. GRISTORA, profesyonel bira üreticileri ve ev biracıları için geliştirme aşamasındaki bira yazılımıdır.";
+
+const structuredData = {
+  "@context": "https://schema.org",
+  "@type": "WebPage",
+  name: title,
+  description,
+  url: canonicalUrl,
+  inLanguage: "tr",
+  isPartOf: { "@type": "WebSite", name: "GRISTORA", url: homeUrl },
+};
+
+const breadcrumbItems = [
+  { name: "Ana sayfa", url: homeUrl },
+  { name: "Erken erişim", url: canonicalUrl },
+];
+const breadcrumbData = buildBreadcrumbList(breadcrumbItems);
+---
+<BaseLayout
+  language="tr"
+  title={title}
+  description={description}
+  canonicalUrl={canonicalUrl}
+  mainClass="early-access-page"
+  skipLinkText="Ana içeriğe geç"
+  structuredData={[structuredData, breadcrumbData]}
+>
+  <Breadcrumbs lang="tr" items={breadcrumbItems} />
+
+  <section class="section section--tight">
+    <div class="container ea-hero-grid">
+      <div class="ea-copy">
+        <Eyebrow text="Erken erişim" line />
+        <h1 class="ea-title">Erken erişim <em>listesine katılın.</em></h1>
+        <p class="ea-lead">
+          GRISTORA geliştirme aşamasındaki bir bira yazılımıdır. E-posta adresinizi ekleyin; erken erişim açıldığında sizinle iletişime geçelim. Bu form bir hesap, deneme veya abonelik oluşturmaz.
+        </p>
+        <ul class="ea-points">
+          <li class="ea-point">
+            <span class="ea-point-icon"><Icon name="check" /></span>
+            <span>Profesyonel bira üreticileri ve ev biracıları için tek liste.</span>
+          </li>
+          <li class="ea-point">
+            <span class="ea-point-icon"><Icon name="check" /></span>
+            <span>Şimdi hesap, kart veya ödeme gerekmez.</span>
+          </li>
+          <li class="ea-point">
+            <span class="ea-point-icon"><Icon name="check" /></span>
+            <span>Adresinizi göndermeden önce gizlilik sayfasını okuyun.</span>
+          </li>
+        </ul>
+      </div>
+
+      <div class="ea-form-card">
+        <h2 class="ea-form-title">E-posta adresinizi ekleyin</h2>
+        <p class="ea-form-intro">Bira yapımınıza hangi yolun uyduğunu söyleyin.</p>
+
+        <form id="early-access-form" class="ea-form" method="post" action={endpoint} data-locale="tr">
+          <input type="hidden" name="locale" value="tr" />
+          <input type="hidden" name="source" value="early-access-page" />
+
+          <div class="ea-honeypot" aria-hidden="true">
+            <label for="early-access-company">Şirket</label>
+            <input id="early-access-company" name="company" type="text" tabindex="-1" autocomplete="off" />
+          </div>
+
+          <div class="ea-field">
+            <label class="ea-label" for="early-access-email">E-posta adresiniz</label>
+            <input
+              class="ea-input"
+              id="early-access-email"
+              name="email"
+              type="email"
+              autocomplete="email"
+              inputmode="email"
+              autocapitalize="none"
+              spellcheck="false"
+              required
+              aria-describedby="early-access-email-help"
+            />
+            <p class="ea-help" id="early-access-email-help">Erken erişim haberlerini almak istediğiniz adresi kullanın.</p>
+          </div>
+
+          <fieldset class="ea-fieldset" aria-describedby="early-access-audience-help">
+            <legend class="ea-label">Hangi yol size uygun?</legend>
+            <p class="ea-help" id="early-access-audience-help">Birini seçin.</p>
+            <div class="ea-choice-grid">
+              <label class="ea-choice">
+                <input
+                  type="radio"
+                  name="audience"
+                  value="brewery"
+                  aria-label="Profesyonel bira üreticisi"
+                  required
+                />
+                <span>
+                  <strong>Profesyonel bira üreticisi</strong>
+                  <small>Üretim kayıtları ve planlama için bir ekip çalışma alanı.</small>
+                </span>
+              </label>
+              <label class="ea-choice">
+                <input
+                  type="radio"
+                  name="audience"
+                  value="homebrewer"
+                  aria-label="Ev biracısı"
+                  required
+                />
+                <span>
+                  <strong>Ev biracısı</strong>
+                  <small>Reçeteler, demleme günleri ve parti öğrenimi için kişisel bir çalışma alanı.</small>
+                </span>
+              </label>
+            </div>
+          </fieldset>
+
+          <Button type="submit" size="lg" icon="arrow-right" class="ea-submit">Erken erişim listesine katıl</Button>
+
+          <p class="ea-form-note">
+            Bu form e-posta adresinizi ve seçtiğiniz yolu erken erişim listesi için saklar.
+            <a href={`${base}tr/privacy/`}>Gizlilik sayfasına</a> bakın. Bir hesap, deneme veya abonelik oluşturmaz.
+          </p>
+
+          <p id="early-access-status" class="ea-status" role="status" aria-live="polite" aria-atomic="true" tabindex="-1"></p>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--tight section--band">
+    <div class="container ea-more">
+      <Eyebrow text="Daha fazla okuyun" />
+      <h2 class="ea-h2">Katılmadan önce <em>kapsamı</em> görün.</h2>
+      <p class="ea-more-lead">GRISTORA geliştirme aşamasındadır. Bu sayfalar planlanan özellikleri ve iki bira üretimi yolunu açıklar.</p>
+      <div class="ea-more-grid">
+        <a class="ea-more-card" href={`${base}tr/features/`}>
+          <span class="ea-more-title">Ürün özellikleri</span>
+          <span class="ea-more-text">Kategoriye ve aşamaya göre planlanan özellikler.</span>
+        </a>
+        <a class="ea-more-card" href={`${base}tr/compare/`}>
+          <span class="ea-more-title">Yolları karşılaştırın</span>
+          <span class="ea-more-text">Ev biracısı ve Profesyonel bira üreticisi özellikleri yan yana.</span>
+        </a>
+        <a class="ea-more-card" href={`${base}tr/faq/`}>
+          <span class="ea-more-title">SSS</span>
+          <span class="ea-more-text">Ürün aşaması, kapsam ve teknik sorular.</span>
+        </a>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<script>
+  // @ts-nocheck
+  const form = document.querySelector("#early-access-form");
+  if (form) {
+    const status = document.getElementById("early-access-status");
+    const emailInput = form.querySelector('input[name="email"]');
+    const submitButton = form.querySelector('button[type="submit"]');
+    const locale = form.dataset.locale === "tr" ? "tr" : "en";
+    const messages = locale === "tr"
+      ? {
+          sending: "Gönderiliyor…",
+          success: "Teşekkürler. E-posta adresiniz erken erişim listesine eklendi. Hesap veya deneme oluşturulmadı.",
+          duplicate: "Bu e-posta adresi zaten erken erişim listesinde.",
+          invalidEmail: "E-posta adresinizi kontrol edin.",
+          invalidAudience: "Lütfen bir yol seçin.",
+          rateLimited: "Çok fazla istek alındı. Lütfen daha sonra tekrar deneyin.",
+          unavailable: "Form şu anda kullanılamıyor. Lütfen daha sonra tekrar deneyin.",
+          network: "İstek gönderilemedi. Bağlantınızı kontrol edip tekrar deneyin.",
+          generic: "Bir hata oluştu. Lütfen tekrar deneyin.",
+        }
+      : {
+          sending: "Sending…",
+          success: "Thank you. Your email address is on the early access list. No account or trial was created.",
+          duplicate: "This email address is already on the early access list.",
+          invalidEmail: "Check your email address.",
+          invalidAudience: "Choose one path.",
+          rateLimited: "Too many requests. Try again later.",
+          unavailable: "The form is not available right now. Try again later.",
+          network: "The request did not send. Check your connection and try again.",
+          generic: "Something went wrong. Try again.",
+        };
+
+    const setStatus = (text, state) => {
+      if (!status) return;
+      status.textContent = text;
+      if (state) status.dataset.state = state;
+      else delete status.dataset.state;
+    };
+
+    const setBusy = (busy) => {
+      if (submitButton) submitButton.disabled = busy;
+      form.setAttribute("aria-busy", busy ? "true" : "false");
+    };
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if (!form.reportValidity()) return;
+
+      if (emailInput) emailInput.removeAttribute("aria-invalid");
+
+      const data = new FormData(form);
+      const payload = {
+        email: String(data.get("email") ?? "").trim(),
+        audience: String(data.get("audience") ?? ""),
+        locale: String(data.get("locale") ?? "tr"),
+        company: String(data.get("company") ?? ""),
+      };
+
+      setStatus(messages.sending, "pending");
+      setBusy(true);
+
+      try {
+        const endpoint = form.getAttribute("action") || "";
+        const response = await fetch(endpoint, {
+          method: "POST",
+          credentials: "same-origin",
+          headers: {
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+          },
+          body: JSON.stringify(payload),
+        });
+        const result = await response.json().catch(() => ({}));
+
+        if (response.ok) {
+          setStatus(result.duplicate ? messages.duplicate : messages.success, "success");
+          form.reset();
+          if (emailInput) emailInput.removeAttribute("aria-invalid");
+          if (status) status.focus();
+          return;
+        }
+
+        if (response.status === 429) setStatus(messages.rateLimited, "error");
+        else if (response.status === 503) setStatus(messages.unavailable, "error");
+        else if (result.error === "invalid_email") {
+          if (emailInput) {
+            emailInput.setAttribute("aria-invalid", "true");
+            emailInput.focus();
+          }
+          setStatus(messages.invalidEmail, "error");
+        } else if (result.error === "invalid_audience") setStatus(messages.invalidAudience, "error");
+        else setStatus(messages.generic, "error");
+      } catch {
+        setStatus(messages.network, "error");
+      } finally {
+        setBusy(false);
+      }
+    });
+  }
+</script>

@@ -1,0 +1,272 @@
+---
+// English early access page (WP-27, owner decision D-04).
+//
+// The form posts to the Cloudflare Pages Function at /api/early-access.
+// The function stores the address in the EARLY_ACCESS KV binding.
+// The page does not promise a date, a trial or an account.
+import BaseLayout from "../layouts/BaseLayout.astro";
+import Breadcrumbs from "../components/Breadcrumbs.astro";
+import Button from "../components/ui/Button.astro";
+import Eyebrow from "../components/ui/Eyebrow.astro";
+import Icon from "../components/ui/Icon.astro";
+import { buildBreadcrumbList } from "../data/breadcrumbs";
+
+import "../styles/early-access.css";
+
+const base = import.meta.env.BASE_URL;
+const homeUrl = new URL(base, import.meta.env.SITE).href;
+const canonicalUrl = new URL(`${base}early-access/`, import.meta.env.SITE).href;
+const endpoint = `${base}api/early-access`;
+
+const title = "Early access | GRISTORA";
+const description =
+  "Join the GRISTORA early access list. GRISTORA is brewing software in development for professional breweries and homebrewers.";
+
+const structuredData = {
+  "@context": "https://schema.org",
+  "@type": "WebPage",
+  name: title,
+  description,
+  url: canonicalUrl,
+  inLanguage: "en",
+  isPartOf: { "@type": "WebSite", name: "GRISTORA", url: homeUrl },
+};
+
+const breadcrumbItems = [
+  { name: "Home", url: homeUrl },
+  { name: "Early access", url: canonicalUrl },
+];
+const breadcrumbData = buildBreadcrumbList(breadcrumbItems);
+---
+<BaseLayout
+  title={title}
+  description={description}
+  canonicalUrl={canonicalUrl}
+  mainClass="early-access-page"
+  structuredData={[structuredData, breadcrumbData]}
+>
+  <Breadcrumbs items={breadcrumbItems} />
+
+  <section class="section section--tight">
+    <div class="container ea-hero-grid">
+      <div class="ea-copy">
+        <Eyebrow text="Early access" line />
+        <h1 class="ea-title">Join the <em>early access</em> list.</h1>
+        <p class="ea-lead">
+          GRISTORA is brewing software in development. Add your email address and we will contact you when early access opens. This form does not create an account, trial or subscription.
+        </p>
+        <ul class="ea-points">
+          <li class="ea-point">
+            <span class="ea-point-icon"><Icon name="check" /></span>
+            <span>One list for professional breweries and homebrewers.</span>
+          </li>
+          <li class="ea-point">
+            <span class="ea-point-icon"><Icon name="check" /></span>
+            <span>No account, card or payment is needed now.</span>
+          </li>
+          <li class="ea-point">
+            <span class="ea-point-icon"><Icon name="check" /></span>
+            <span>Read the privacy page before you send your address.</span>
+          </li>
+        </ul>
+      </div>
+
+      <div class="ea-form-card">
+        <h2 class="ea-form-title">Add your email address</h2>
+        <p class="ea-form-intro">Tell us which path fits your brewing.</p>
+
+        <form id="early-access-form" class="ea-form" method="post" action={endpoint} data-locale="en">
+          <input type="hidden" name="locale" value="en" />
+          <input type="hidden" name="source" value="early-access-page" />
+
+          <div class="ea-honeypot" aria-hidden="true">
+            <label for="early-access-company">Company</label>
+            <input id="early-access-company" name="company" type="text" tabindex="-1" autocomplete="off" />
+          </div>
+
+          <div class="ea-field">
+            <label class="ea-label" for="early-access-email">Email address</label>
+            <input
+              class="ea-input"
+              id="early-access-email"
+              name="email"
+              type="email"
+              autocomplete="email"
+              inputmode="email"
+              autocapitalize="none"
+              spellcheck="false"
+              required
+              aria-describedby="early-access-email-help"
+            />
+            <p class="ea-help" id="early-access-email-help">Use the address where you want to receive early access news.</p>
+          </div>
+
+          <fieldset class="ea-fieldset" aria-describedby="early-access-audience-help">
+            <legend class="ea-label">Which path fits your brewing?</legend>
+            <p class="ea-help" id="early-access-audience-help">Choose one.</p>
+            <div class="ea-choice-grid">
+              <label class="ea-choice">
+                <input
+                  type="radio"
+                  name="audience"
+                  value="brewery"
+                  aria-label="Professional brewery"
+                  required
+                />
+                <span>
+                  <strong>Professional brewery</strong>
+                  <small>A team workspace for production records and planning.</small>
+                </span>
+              </label>
+              <label class="ea-choice">
+                <input
+                  type="radio"
+                  name="audience"
+                  value="homebrewer"
+                  aria-label="Homebrewer"
+                  required
+                />
+                <span>
+                  <strong>Homebrewer</strong>
+                  <small>A personal workspace for recipes, brew days and batch learning.</small>
+                </span>
+              </label>
+            </div>
+          </fieldset>
+
+          <Button type="submit" size="lg" icon="arrow-right" class="ea-submit">Join the early access list</Button>
+
+          <p class="ea-form-note">
+            This form stores your email address and selected path for the early access list. See the
+            <a href={`${base}privacy/`}>privacy page</a>. It does not create an account, trial or subscription.
+          </p>
+
+          <p id="early-access-status" class="ea-status" role="status" aria-live="polite" aria-atomic="true" tabindex="-1"></p>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--tight section--band">
+    <div class="container ea-more">
+      <Eyebrow text="Read more" />
+      <h2 class="ea-h2">See the <em>scope</em> before you join.</h2>
+      <p class="ea-more-lead">GRISTORA is in development. These pages explain the planned features and the two brewing paths.</p>
+      <div class="ea-more-grid">
+        <a class="ea-more-card" href={`${base}features/`}>
+          <span class="ea-more-title">Product features</span>
+          <span class="ea-more-text">Planned features by category and stage.</span>
+        </a>
+        <a class="ea-more-card" href={`${base}compare/`}>
+          <span class="ea-more-title">Compare paths</span>
+          <span class="ea-more-text">Homebrewer and Professional Brewery functions side by side.</span>
+        </a>
+        <a class="ea-more-card" href={`${base}faq/`}>
+          <span class="ea-more-title">FAQ</span>
+          <span class="ea-more-text">Product stage, scope and technical questions.</span>
+        </a>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<script>
+  // @ts-nocheck
+  const form = document.querySelector("#early-access-form");
+  if (form) {
+    const status = document.getElementById("early-access-status");
+    const emailInput = form.querySelector('input[name="email"]');
+    const submitButton = form.querySelector('button[type="submit"]');
+    const locale = form.dataset.locale === "tr" ? "tr" : "en";
+    const messages = locale === "tr"
+      ? {
+          sending: "Gönderiliyor…",
+          success: "Teşekkürler. E-posta adresiniz erken erişim listesine eklendi. Hesap veya deneme oluşturulmadı.",
+          duplicate: "Bu e-posta adresi zaten erken erişim listesinde.",
+          invalidEmail: "E-posta adresinizi kontrol edin.",
+          invalidAudience: "Lütfen bir yol seçin.",
+          rateLimited: "Çok fazla istek alındı. Lütfen daha sonra tekrar deneyin.",
+          unavailable: "Form şu anda kullanılamıyor. Lütfen daha sonra tekrar deneyin.",
+          network: "İstek gönderilemedi. Bağlantınızı kontrol edip tekrar deneyin.",
+          generic: "Bir hata oluştu. Lütfen tekrar deneyin.",
+        }
+      : {
+          sending: "Sending…",
+          success: "Thank you. Your email address is on the early access list. No account or trial was created.",
+          duplicate: "This email address is already on the early access list.",
+          invalidEmail: "Check your email address.",
+          invalidAudience: "Choose one path.",
+          rateLimited: "Too many requests. Try again later.",
+          unavailable: "The form is not available right now. Try again later.",
+          network: "The request did not send. Check your connection and try again.",
+          generic: "Something went wrong. Try again.",
+        };
+
+    const setStatus = (text, state) => {
+      if (!status) return;
+      status.textContent = text;
+      if (state) status.dataset.state = state;
+      else delete status.dataset.state;
+    };
+
+    const setBusy = (busy) => {
+      if (submitButton) submitButton.disabled = busy;
+      form.setAttribute("aria-busy", busy ? "true" : "false");
+    };
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if (!form.reportValidity()) return;
+
+      if (emailInput) emailInput.removeAttribute("aria-invalid");
+
+      const data = new FormData(form);
+      const payload = {
+        email: String(data.get("email") ?? "").trim(),
+        audience: String(data.get("audience") ?? ""),
+        locale: String(data.get("locale") ?? "en"),
+        company: String(data.get("company") ?? ""),
+      };
+
+      setStatus(messages.sending, "pending");
+      setBusy(true);
+
+      try {
+        const endpoint = form.getAttribute("action") || "";
+        const response = await fetch(endpoint, {
+          method: "POST",
+          credentials: "same-origin",
+          headers: {
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+          },
+          body: JSON.stringify(payload),
+        });
+        const result = await response.json().catch(() => ({}));
+
+        if (response.ok) {
+          setStatus(result.duplicate ? messages.duplicate : messages.success, "success");
+          form.reset();
+          if (emailInput) emailInput.removeAttribute("aria-invalid");
+          if (status) status.focus();
+          return;
+        }
+
+        if (response.status === 429) setStatus(messages.rateLimited, "error");
+        else if (response.status === 503) setStatus(messages.unavailable, "error");
+        else if (result.error === "invalid_email") {
+          if (emailInput) {
+            emailInput.setAttribute("aria-invalid", "true");
+            emailInput.focus();
+          }
+          setStatus(messages.invalidEmail, "error");
+        } else if (result.error === "invalid_audience") setStatus(messages.invalidAudience, "error");
+        else setStatus(messages.generic, "error");
+      } catch {
+        setStatus(messages.network, "error");
+      } finally {
+        setBusy(false);
+      }
+    });
+  }
+</script>

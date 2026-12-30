@@ -55,6 +55,7 @@ const STATIC_PAIRS: readonly RoutePair[] = [
   { en: "get-started/", tr: "tr/get-started/" },
   { en: "faq/", tr: "tr/faq/" },
   { en: "contact/", tr: "tr/contact/" },
+  { en: "early-access/", tr: "tr/early-access/" },
   { en: "legal/", tr: "tr/legal/" },
   { en: "privacy/", tr: "tr/privacy/" },
   { en: "terms/", tr: "tr/terms/" },
