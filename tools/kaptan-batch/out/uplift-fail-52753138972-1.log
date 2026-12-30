@@ -216,3 +216,120 @@ FAIL: styleguide/index.html: primary header CTA leads to Professional Breweries
 FAIL: styleguide/index.html: every image has an alt attribute
 FAIL: styleguide/index.html: hreflang en points to the page itself
 
+--- WP-12 candidate 0 turn 3
+[]
+ort { coreLink } from "../../data/navigation";
+[7m  [0m [91m                         ~~~~~~~~~~~~~~~~~~~~~~~[0m
+[96msrc/pages/tr/product/[category].astro[0m:[93m9[0m:[93m8[0m - [91merror[0m[90m ts(2307): [0mCannot find module '../../data/categories' or its corresponding type declarations.
+
+[7m9[0m } from "../../data/categories";
+[7m [0m [91m       ~~~~~~~~~~~~~~~~~~~~~~~[0m
+[96msrc/pages/tr/product/[category].astro[0m:[93m4[0m:[93m37[0m - [91merror[0m[90m ts(2307): [0mCannot find module '../../data/breadcrumbs' or its corresponding type declarations.
+
+[7m4[0m import { buildBreadcrumbList } from "../../data/breadcrumbs";
+[7m [0m [91m                                    ~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[96msrc/pages/tr/product/[category].astro[0m:[93m3[0m:[93m26[0m - [91merror[0m[90m ts(2307): [0mCannot find module '../../components/CategoryPage.astro' or its corresponding type declarations.
+
+[7m3[0m import CategoryPage from "../../components/CategoryPage.astro";
+[7m [0m [91m                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[96msrc/pages/tr/product/[category].astro[0m:[93m2[0m:[93m24[0m - [91merror[0m[90m ts(2307): [0mCannot find module '../../layouts/BaseLayout.astro' or its corresponding type declarations.
+
+[7m2[0m import BaseLayout from "../../layouts/BaseLayout.astro";
+[7m [0m [91m                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+
+Result (132 files): 
+- 102 errors
+- 0 warnings
+- 0 hints
+
+
+--- WP-12 candidate 2 turn 2
+[]
+m-and-data/index.html: canonical URL is present
+FAIL: tr/product/platform-and-data/index.html: first breadcrumb points to the site home
+FAIL: tr/product/platform-and-data/index.html: final breadcrumb points to the canonical page URL
+FAIL: tr/product/platform-and-data/index.html: language switch points to equivalent route in the other language
+FAIL: tr/product/platform-and-data/index.html: Professional Breweries precedes Homebrewers in desktop navigation
+FAIL: tr/product/platform-and-data/index.html: broken local reference /tr/tr/product/platform-and-data/ -> tr/tr/product/platform-and-data/index.html
+FAIL: tr/product/recipes-and-process/index.html: Turkish page declares lang="tr"
+FAIL: tr/product/recipes-and-process/index.html: Open Graph locale matches the page language
+FAIL: tr/product/recipes-and-process/index.html: language is declared
+FAIL: tr/product/recipes-and-process/index.html: canonical URL is present
+FAIL: tr/product/recipes-and-process/index.html: first breadcrumb points to the site home
+FAIL: tr/product/recipes-and-process/index.html: final breadcrumb points to the canonical page URL
+FAIL: tr/product/recipes-and-process/index.html: language switch points to equivalent route in the other language
+FAIL: tr/product/recipes-and-process/index.html: Professional Breweries precedes Homebrewers in desktop navigation
+FAIL: tr/product/recipes-and-process/index.html: broken local reference /tr/tr/product/recipes-and-process/ -> tr/tr/product/recipes-and-process/index.html
+
+--- WP-13 candidate 0 turn 3
+['src/data/languageAlternates.ts: SEARCH text found 0 times: export const languageAlternates: readonly LanguageAlternate[] = [', 'src/data/breadcrumbs.ts: SEARCH text found 0 times: export const breadcrumbs: readonly BreadcrumbEntry[] = [', 'scripts/validate-site.mjs: SEARCH text found 0 times: const requiredPages = [', 'README-WP13.md: this path is not writable']
+tr/features/fermentation-tracking/batch-progress/index.html: inter Turkish subset is preloaded only on Turkish pages
+FAIL: tr/features/fermentation-tracking/batch-progress/index.html: plus-jakarta-sans Turkish subset is preloaded only on Turkish pages
+FAIL: tr/features/fermentation-tracking/temperature-log/index.html: inter Turkish subset is preloaded only on Turkish pages
+FAIL: tr/features/fermentation-tracking/temperature-log/index.html: plus-jakarta-sans Turkish subset is preloaded only on Turkish pages
+FAIL: tr/features/inventory-costing/batch-costing/index.html: inter Turkish subset is preloaded only on Turkish pages
+FAIL: tr/features/inventory-costing/batch-costing/index.html: plus-jakarta-sans Turkish subset is preloaded only on Turkish pages
+FAIL: tr/features/inventory-costing/ingredient-stock/index.html: inter Turkish subset is preloaded only on Turkish pages
+FAIL: tr/features/inventory-costing/ingredient-stock/index.html: plus-jakarta-sans Turkish subset is preloaded only on Turkish pages
+FAIL: tr/features/recipe-design/recipe-scaling/index.html: inter Turkish subset is preloaded only on Turkish pages
+FAIL: tr/features/recipe-design/recipe-scaling/index.html: plus-jakarta-sans Turkish subset is preloaded only on Turkish pages
+FAIL: tr/features/recipe-design/recipe-versions/index.html: inter Turkish subset is preloaded only on Turkish pages
+FAIL: tr/features/recipe-design/recipe-versions/index.html: plus-jakarta-sans Turkish subset is preloaded only on Turkish pages
+
+--- WP-12 candidate 1 turn 3
+[]
+ssignable to type '24 | 20 | undefined'.
+
+[7m154[0m                     <Icon name={interfaceIcons.next} size={16} />
+[7m   [0m [91m                                                     ~~~~[0m
+[96msrc/pages/product/[category].astro[0m:[93m95[0m:[93m46[0m - [91merror[0m[90m ts(2322): [0mType '16' is not assignable to type '24 | 20 | undefined'.
+
+[7m95[0m             <Icon name={interfaceIcons.next} size={16} />
+[7m  [0m [91m                                             ~~~~[0m
+
+[96msrc/pages/tr/product/[category].astro[0m:[93m219[0m:[93m46[0m - [91merror[0m[90m ts(2322): [0mType '16' is not assignable to type '24 | 20 | undefined'.
+
+[7m219[0m             <Icon name={interfaceIcons.next} size={16} />
+[7m   [0m [91m                                             ~~~~[0m
+[96msrc/pages/tr/product/[category].astro[0m:[93m156[0m:[93m54[0m - [91merror[0m[90m ts(2322): [0mType '16' is not assignable to type '24 | 20 | undefined'.
+
+[7m156[0m                     <Icon name={interfaceIcons.next} size={16} />
+[7m   [0m [91m                                                     ~~~~[0m
+[96msrc/pages/tr/product/[category].astro[0m:[93m97[0m:[93m46[0m - [91merror[0m[90m ts(2322): [0mType '16' is not assignable to type '24 | 20 | undefined'.
+
+[7m97[0m             <Icon name={interfaceIcons.next} size={16} />
+[7m  [0m [91m                                             ~~~~[0m
+
+Result (131 files): 
+- 6 errors
+- 0 warnings
+- 0 hints
+
+
+--- WP-12 candidate 0 turn 4
+[]
+port { coreLink } from "../../data/navigation";
+[7m  [0m [91m                         ~~~~~~~~~~~~~~~~~~~~~~~[0m
+[96msrc/pages/tr/product/[category].astro[0m:[93m9[0m:[93m8[0m - [91merror[0m[90m ts(2307): [0mCannot find module '../../data/categories' or its corresponding type declarations.
+
+[7m9[0m } from "../../data/categories";
+[7m [0m [91m       ~~~~~~~~~~~~~~~~~~~~~~~[0m
+[96msrc/pages/tr/product/[category].astro[0m:[93m4[0m:[93m37[0m - [91merror[0m[90m ts(2307): [0mCannot find module '../../data/breadcrumbs' or its corresponding type declarations.
+
+[7m4[0m import { buildBreadcrumbList } from "../../data/breadcrumbs";
+[7m [0m [91m                                    ~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[96msrc/pages/tr/product/[category].astro[0m:[93m3[0m:[93m26[0m - [91merror[0m[90m ts(2307): [0mCannot find module '../../components/CategoryPage.astro' or its corresponding type declarations.
+
+[7m3[0m import CategoryPage from "../../components/CategoryPage.astro";
+[7m [0m [91m                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[96msrc/pages/tr/product/[category].astro[0m:[93m2[0m:[93m24[0m - [91merror[0m[90m ts(2307): [0mCannot find module '../../layouts/BaseLayout.astro' or its corresponding type declarations.
+
+[7m2[0m import BaseLayout from "../../layouts/BaseLayout.astro";
+[7m [0m [91m                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+
+Result (132 files): 
+- 11 errors
+- 0 warnings
+- 0 hints
+
+
