@@ -333,3 +333,342 @@ Result (132 files):
 - 0 hints
 
 
+--- WP-13 candidate 2 turn 7
+['docs/WP-13-visual-test.md: this path is not writable', 'docs/WP-13-qa-report-template.md: this path is not writable', 'docs/WP-13-INDEX.md: this path is not writable']
+ant="link" icon="workflow" title="Bağlantı kartı" text="Kartın tamamı tek bağlantıdır; erişilebilir ad kart metnidir." href="#main-content" linkLabel="Devamını oku" />
+[7m   [0m [91m                             ~~~~[0m
+[96msrc/pages/tr/styleguide.astro[0m:[93m114[0m:[93m33[0m - [91merror[0m[90m ts(2322): [0mType '"book-open"' is not assignable to type '"arrow-left" | "arrow-right" | "beaker" | "chart-column" | "check" | "clipboard-check" | "clock" | "database" | "droplet" | "flask" | "layers" | "package" | "shield-check" | "sparkles" | "thermometer" | "users" | undefined'.
+
+[7m114[0m         <Card variant="feature" icon="book-open" title="Özellik kartı" text="Tek ikon, tek başlık, tek kısa paragraf. Numara işareti yok." chips={["Ortak"]} />
+[7m   [0m [91m                                ~~~~[0m
+
+[96msrc/pages/tr/features/[slug]/[capability].astro[0m:[93m38[0m:[93m7[0m - [91merror[0m[90m ts(6133): [0m'siblings' is declared but its value is never read.
+
+[7m38[0m const siblings = ordered
+[7m  [0m [91m      ~~~~~~~~[0m
+[96msrc/pages/tr/features/[slug]/[capability].astro[0m:[93m6[0m:[93m27[0m - [91merror[0m[90m ts(2724): [0m'"../../../../data/capabilities"' has no exported member named 'CapabilityLink'. Did you mean 'Capability'?
+
+[7m6[0m import type { Capability, CapabilityLink } from '../../../../data/capabilities';
+[7m [0m [91m                          ~~~~~~~~~~~~~~[0m
+
+Result (146 files): 
+- 26 errors
+- 0 warnings
+- 0 hints
+
+
+--- WP-12 candidate 0 turn 5
+[]
+n local reference /tr/tr/product/brewing-and-fermentation/ -> tr/tr/product/brewing-and-fermentation/index.html
+FAIL: tr/product/platform-and-data/index.html: Turkish page declares lang="tr"
+FAIL: tr/product/platform-and-data/index.html: Open Graph locale matches the page language
+FAIL: tr/product/platform-and-data/index.html: language is declared
+FAIL: tr/product/platform-and-data/index.html: canonical URL is present
+FAIL: tr/product/platform-and-data/index.html: language switch points to equivalent route in the other language
+FAIL: tr/product/platform-and-data/index.html: Professional Breweries precedes Homebrewers in desktop navigation
+FAIL: tr/product/platform-and-data/index.html: broken local reference /tr/tr/product/platform-and-data/ -> tr/tr/product/platform-and-data/index.html
+FAIL: tr/product/recipes-and-process/index.html: Turkish page declares lang="tr"
+FAIL: tr/product/recipes-and-process/index.html: Open Graph locale matches the page language
+FAIL: tr/product/recipes-and-process/index.html: language is declared
+FAIL: tr/product/recipes-and-process/index.html: canonical URL is present
+FAIL: tr/product/recipes-and-process/index.html: language switch points to equivalent route in the other language
+FAIL: tr/product/recipes-and-process/index.html: Professional Breweries precedes Homebrewers in desktop navigation
+FAIL: tr/product/recipes-and-process/index.html: broken local reference /tr/tr/product/recipes-and-process/ -> tr/tr/product/recipes-and-process/index.html
+
+--- WP-13 candidate 1 turn 3
+['CAPABILITIES.md: this path is not writable']
+ish subset is preloaded only on Turkish pages
+FAIL: tr/features/team-notifications/home-and-business-workspaces/index.html: plus-jakarta-sans Turkish subset is preloaded only on Turkish pages
+FAIL: tr/features/team-notifications/notifications-and-approvals/index.html: inter Turkish subset is preloaded only on Turkish pages
+FAIL: tr/features/team-notifications/notifications-and-approvals/index.html: plus-jakarta-sans Turkish subset is preloaded only on Turkish pages
+FAIL: tr/features/team-notifications/team-roles-and-shared-devices/index.html: inter Turkish subset is preloaded only on Turkish pages
+FAIL: tr/features/team-notifications/team-roles-and-shared-devices/index.html: plus-jakarta-sans Turkish subset is preloaded only on Turkish pages
+FAIL: tr/features/water-mash-yeast/mash-planning/index.html: inter Turkish subset is preloaded only on Turkish pages
+FAIL: tr/features/water-mash-yeast/mash-planning/index.html: plus-jakarta-sans Turkish subset is preloaded only on Turkish pages
+FAIL: tr/features/water-mash-yeast/water-profiles/index.html: inter Turkish subset is preloaded only on Turkish pages
+FAIL: tr/features/water-mash-yeast/water-profiles/index.html: plus-jakarta-sans Turkish subset is preloaded only on Turkish pages
+FAIL: tr/features/water-mash-yeast/yeast-preparation/index.html: inter Turkish subset is preloaded only on Turkish pages
+FAIL: tr/features/water-mash-yeast/yeast-preparation/index.html: plus-jakarta-sans Turkish subset is preloaded only on Turkish pages
+
+--- WP-13 candidate 0 turn 5
+[]
+e-design/recipe-versions/index.html: Professional Breweries precedes Homebrewers in desktop navigation
+FAIL: tr/features/recipe-design/recipe-versions/index.html: broken local reference /tr/tr/features/recipe-design/recipe-versions/ -> tr/tr/features/recipe-design/recipe-versions/index.html
+FAIL: features/fermentation-monitoring/batch-progress/index.html: hreflang en points to the page itself
+FAIL: features/fermentation-monitoring/temperature-log/index.html: hreflang en points to the page itself
+FAIL: features/inventory-costing/batch-costing/index.html: hreflang en points to the page itself
+FAIL: features/inventory-costing/ingredient-stock/index.html: hreflang en points to the page itself
+FAIL: features/recipe-design/recipe-scaling/index.html: hreflang en points to the page itself
+FAIL: features/recipe-design/recipe-versions/index.html: hreflang en points to the page itself
+FAIL: tr/features/fermentation-monitoring/batch-progress/index.html: hreflang tr points to the page itself
+FAIL: tr/features/fermentation-monitoring/temperature-log/index.html: hreflang tr points to the page itself
+FAIL: tr/features/inventory-costing/batch-costing/index.html: hreflang tr points to the page itself
+FAIL: tr/features/inventory-costing/ingredient-stock/index.html: hreflang tr points to the page itself
+FAIL: tr/features/recipe-design/recipe-scaling/index.html: hreflang tr points to the page itself
+FAIL: tr/features/recipe-design/recipe-versions/index.html: hreflang tr points to the page itself
+
+--- WP-12 candidate 1 turn 4
+[]
+IL: tr/product/recipes-and-process/index.html: Open Graph locale matches the page language
+FAIL: tr/product/recipes-and-process/index.html: Open Graph alternate locale names the other language
+FAIL: tr/product/recipes-and-process/index.html: language is declared
+FAIL: tr/product/recipes-and-process/index.html: canonical URL is present
+FAIL: tr/product/recipes-and-process/index.html: first breadcrumb points to the site home
+FAIL: tr/product/recipes-and-process/index.html: language switch points to equivalent route in the other language
+FAIL: tr/product/recipes-and-process/index.html: Professional Breweries precedes Homebrewers in desktop navigation
+FAIL: tr/product/recipes-and-process/index.html: broken local reference /tr/tr/product/recipes-and-process/ -> tr/tr/product/recipes-and-process/index.html
+FAIL: product/brewery-operations/index.html: hreflang en points to the page itself
+FAIL: product/brewing-and-fermentation/index.html: hreflang en points to the page itself
+FAIL: product/platform-and-data/index.html: hreflang en points to the page itself
+FAIL: product/recipes-and-process/index.html: hreflang en points to the page itself
+FAIL: tr/product/brewery-operations/index.html: hreflang tr points to the page itself
+FAIL: tr/product/brewing-and-fermentation/index.html: hreflang tr points to the page itself
+FAIL: tr/product/platform-and-data/index.html: hreflang tr points to the page itself
+FAIL: tr/product/recipes-and-process/index.html: hreflang tr points to the page itself
+
+--- WP-12 candidate 0 turn 6
+[]
+13:10:33 [types] Generated 72ms
+13:10:33 [check] Getting diagnostics for Astro files in /site...
+[96msrc/pages/tr/product/[category].astro[0m:[93m50[0m:[93m7[0m - [91merror[0m[90m ts(6133): [0m'trRoute' is declared but its value is never read.
+
+[7m50[0m const trRoute = `tr/${categoryRoute}`;
+[7m  [0m [91m      ~~~~~~~[0m
+
+Result (132 files): 
+- 1 error
+- 0 warnings
+- 0 hints
+
+
+--- WP-12 candidate 2 turn 3
+[]
+m-and-data/index.html: canonical URL is present
+FAIL: tr/product/platform-and-data/index.html: first breadcrumb points to the site home
+FAIL: tr/product/platform-and-data/index.html: final breadcrumb points to the canonical page URL
+FAIL: tr/product/platform-and-data/index.html: language switch points to equivalent route in the other language
+FAIL: tr/product/platform-and-data/index.html: Professional Breweries precedes Homebrewers in desktop navigation
+FAIL: tr/product/platform-and-data/index.html: broken local reference /tr/tr/product/platform-and-data/ -> tr/tr/product/platform-and-data/index.html
+FAIL: tr/product/recipes-and-process/index.html: Turkish page declares lang="tr"
+FAIL: tr/product/recipes-and-process/index.html: Open Graph locale matches the page language
+FAIL: tr/product/recipes-and-process/index.html: language is declared
+FAIL: tr/product/recipes-and-process/index.html: canonical URL is present
+FAIL: tr/product/recipes-and-process/index.html: first breadcrumb points to the site home
+FAIL: tr/product/recipes-and-process/index.html: final breadcrumb points to the canonical page URL
+FAIL: tr/product/recipes-and-process/index.html: language switch points to equivalent route in the other language
+FAIL: tr/product/recipes-and-process/index.html: Professional Breweries precedes Homebrewers in desktop navigation
+FAIL: tr/product/recipes-and-process/index.html: broken local reference /tr/tr/product/recipes-and-process/ -> tr/tr/product/recipes-and-process/index.html
+
+--- WP-13 candidate 2 turn 9
+[]
+Unexpected token. Did you mean `{'}'}` or `&rbrace;`?
+
+[7m42[0m {markup ? {@html markup} : null}
+[7m  [0m [91m                               ~[0m
+[96msrc/components/ui/Icon.astro[0m:[93m42[0m:[93m24[0m - [91merror[0m[90m ts(1381): [0mUnexpected token. Did you mean `{'}'}` or `&rbrace;`?
+
+[7m42[0m {markup ? {@html markup} : null}
+[7m  [0m [91m                       ~[0m
+[96msrc/components/ui/Icon.astro[0m:[93m42[0m:[93m12[0m - [91merror[0m[90m ts(1136): [0mProperty assignment expected.
+
+[7m42[0m {markup ? {@html markup} : null}
+[7m  [0m [91m           ~[0m
+[96msrc/components/ui/Icon.astro[0m:[93m42[0m:[93m12[0m - [91merror[0m[90m astro: [0mExpected a property, a shorthand property, a getter, a setter, or a method but instead found '@html markup'.
+
+[7m42[0m {markup ? {@html markup} : null}
+[7m  [0m [91m           ~~~~~~~~~~~~[0m
+
+[96msrc/lib/capability-routes.ts[0m:[93m101[0m:[93m44[0m - [91merror[0m[90m ts(2339): [0mProperty 'backHref' does not exist on type 'Capability'.
+
+[7m101[0m     { label: labels.back, href: capability.backHref },
+[7m   [0m [91m                                           ~~~~~~~~[0m
+
+[96msrc/lib/capability-seo.ts[0m:[93m23[0m:[93m10[0m - [91merror[0m[90m ts(6133): [0m'withTrPrefix' is declared but its value is never read.
+
+[7m23[0m function withTrPrefix(path: string): string {
+[7m  [0m [91m         ~~~~~~~~~~~~[0m
+
+Result (146 files): 
+- 6 errors
+- 0 warnings
+- 0 hints
+
+
+--- WP-12 candidate 1 turn 5
+[]
+IL: tr/product/recipes-and-process/index.html: Open Graph locale matches the page language
+FAIL: tr/product/recipes-and-process/index.html: Open Graph alternate locale names the other language
+FAIL: tr/product/recipes-and-process/index.html: language is declared
+FAIL: tr/product/recipes-and-process/index.html: canonical URL is present
+FAIL: tr/product/recipes-and-process/index.html: first breadcrumb points to the site home
+FAIL: tr/product/recipes-and-process/index.html: language switch points to equivalent route in the other language
+FAIL: tr/product/recipes-and-process/index.html: Professional Breweries precedes Homebrewers in desktop navigation
+FAIL: tr/product/recipes-and-process/index.html: broken local reference /tr/tr/product/recipes-and-process/ -> tr/tr/product/recipes-and-process/index.html
+FAIL: product/brewery-operations/index.html: hreflang en points to the page itself
+FAIL: product/brewing-and-fermentation/index.html: hreflang en points to the page itself
+FAIL: product/platform-and-data/index.html: hreflang en points to the page itself
+FAIL: product/recipes-and-process/index.html: hreflang en points to the page itself
+FAIL: tr/product/brewery-operations/index.html: hreflang tr points to the page itself
+FAIL: tr/product/brewing-and-fermentation/index.html: hreflang tr points to the page itself
+FAIL: tr/product/platform-and-data/index.html: hreflang tr points to the page itself
+FAIL: tr/product/recipes-and-process/index.html: hreflang tr points to the page itself
+
+--- WP-12 candidate 0 turn 7
+[]
+n local reference /tr/tr/product/brewing-and-fermentation/ -> tr/tr/product/brewing-and-fermentation/index.html
+FAIL: tr/product/platform-and-data/index.html: Turkish page declares lang="tr"
+FAIL: tr/product/platform-and-data/index.html: Open Graph locale matches the page language
+FAIL: tr/product/platform-and-data/index.html: language is declared
+FAIL: tr/product/platform-and-data/index.html: canonical URL is present
+FAIL: tr/product/platform-and-data/index.html: language switch points to equivalent route in the other language
+FAIL: tr/product/platform-and-data/index.html: Professional Breweries precedes Homebrewers in desktop navigation
+FAIL: tr/product/platform-and-data/index.html: broken local reference /tr/tr/product/platform-and-data/ -> tr/tr/product/platform-and-data/index.html
+FAIL: tr/product/recipes-and-process/index.html: Turkish page declares lang="tr"
+FAIL: tr/product/recipes-and-process/index.html: Open Graph locale matches the page language
+FAIL: tr/product/recipes-and-process/index.html: language is declared
+FAIL: tr/product/recipes-and-process/index.html: canonical URL is present
+FAIL: tr/product/recipes-and-process/index.html: language switch points to equivalent route in the other language
+FAIL: tr/product/recipes-and-process/index.html: Professional Breweries precedes Homebrewers in desktop navigation
+FAIL: tr/product/recipes-and-process/index.html: broken local reference /tr/tr/product/recipes-and-process/ -> tr/tr/product/recipes-and-process/index.html
+
+--- WP-12 candidate 2 turn 4
+[]
+m-and-data/index.html: canonical URL is present
+FAIL: tr/product/platform-and-data/index.html: first breadcrumb points to the site home
+FAIL: tr/product/platform-and-data/index.html: final breadcrumb points to the canonical page URL
+FAIL: tr/product/platform-and-data/index.html: language switch points to equivalent route in the other language
+FAIL: tr/product/platform-and-data/index.html: Professional Breweries precedes Homebrewers in desktop navigation
+FAIL: tr/product/platform-and-data/index.html: broken local reference /tr/tr/product/platform-and-data/ -> tr/tr/product/platform-and-data/index.html
+FAIL: tr/product/recipes-and-process/index.html: Turkish page declares lang="tr"
+FAIL: tr/product/recipes-and-process/index.html: Open Graph locale matches the page language
+FAIL: tr/product/recipes-and-process/index.html: language is declared
+FAIL: tr/product/recipes-and-process/index.html: canonical URL is present
+FAIL: tr/product/recipes-and-process/index.html: first breadcrumb points to the site home
+FAIL: tr/product/recipes-and-process/index.html: final breadcrumb points to the canonical page URL
+FAIL: tr/product/recipes-and-process/index.html: language switch points to equivalent route in the other language
+FAIL: tr/product/recipes-and-process/index.html: Professional Breweries precedes Homebrewers in desktop navigation
+FAIL: tr/product/recipes-and-process/index.html: broken local reference /tr/tr/product/recipes-and-process/ -> tr/tr/product/recipes-and-process/index.html
+
+--- WP-13 candidate 0 turn 7
+['README-WP13.md: this path is not writable']
+e-design/recipe-versions/index.html: Professional Breweries precedes Homebrewers in desktop navigation
+FAIL: tr/features/recipe-design/recipe-versions/index.html: broken local reference /tr/tr/features/recipe-design/recipe-versions/ -> tr/tr/features/recipe-design/recipe-versions/index.html
+FAIL: features/fermentation-monitoring/batch-progress/index.html: hreflang en points to the page itself
+FAIL: features/fermentation-monitoring/temperature-log/index.html: hreflang en points to the page itself
+FAIL: features/inventory-costing/batch-costing/index.html: hreflang en points to the page itself
+FAIL: features/inventory-costing/ingredient-stock/index.html: hreflang en points to the page itself
+FAIL: features/recipe-design/recipe-scaling/index.html: hreflang en points to the page itself
+FAIL: features/recipe-design/recipe-versions/index.html: hreflang en points to the page itself
+FAIL: tr/features/fermentation-monitoring/batch-progress/index.html: hreflang tr points to the page itself
+FAIL: tr/features/fermentation-monitoring/temperature-log/index.html: hreflang tr points to the page itself
+FAIL: tr/features/inventory-costing/batch-costing/index.html: hreflang tr points to the page itself
+FAIL: tr/features/inventory-costing/ingredient-stock/index.html: hreflang tr points to the page itself
+FAIL: tr/features/recipe-design/recipe-scaling/index.html: hreflang tr points to the page itself
+FAIL: tr/features/recipe-design/recipe-versions/index.html: hreflang tr points to the page itself
+
+--- WP-13 candidate 1 turn 4
+[]
+ata/fontPreloads.ts[0m:[93m119[0m:[93m12[0m - [91merror[0m[90m ts(18048): [0m'href' is possibly 'undefined'.
+
+[7m119[0m       if (!href.startsWith('/') && !/^https?:\/\//.test(href)) continue;
+[7m   [0m [91m           ~~~~[0m
+[96msrc/data/fontPreloads.ts[0m:[93m118[0m:[93m24[0m - [91merror[0m[90m ts(2345): [0mArgument of type 'string | undefined' is not assignable to parameter of type 'string'.
+  Type 'undefined' is not assignable to type 'string'.
+
+[7m118[0m       if (!MARKER.test(href)) continue;
+[7m   [0m [91m                       ~~~~[0m
+[96msrc/data/fontPreloads.ts[0m:[93m21[0m:[93m31[0m - [91merror[0m[90m ts(2307): [0mCannot find module 'node:url' or its corresponding type declarations.
+
+[7m21[0m import { fileURLToPath } from 'node:url';
+[7m  [0m [91m                              ~~~~~~~~~~[0m
+[96msrc/data/fontPreloads.ts[0m:[93m20[0m:[93m22[0m - [91merror[0m[90m ts(2307): [0mCannot find module 'node:path' or its corresponding type declarations.
+
+[7m20[0m import { join } from 'node:path';
+[7m  [0m [91m                     ~~~~~~~~~~~[0m
+[96msrc/data/fontPreloads.ts[0m:[93m19[0m:[93m53[0m - [91merror[0m[90m ts(2307): [0mCannot find module 'node:fs' or its corresponding type declarations.
+
+[7m19[0m import { readFileSync, readdirSync, statSync } from 'node:fs';
+[7m  [0m [91m                                                    ~~~~~~~~~[0m
+
+Result (137 files): 
+- 7 errors
+- 0 warnings
+- 0 hints
+
+
+--- WP-12 candidate 2 turn 5
+[]
+m-and-data/index.html: canonical URL is present
+FAIL: tr/product/platform-and-data/index.html: first breadcrumb points to the site home
+FAIL: tr/product/platform-and-data/index.html: final breadcrumb points to the canonical page URL
+FAIL: tr/product/platform-and-data/index.html: language switch points to equivalent route in the other language
+FAIL: tr/product/platform-and-data/index.html: Professional Breweries precedes Homebrewers in desktop navigation
+FAIL: tr/product/platform-and-data/index.html: broken local reference /tr/tr/product/platform-and-data/ -> tr/tr/product/platform-and-data/index.html
+FAIL: tr/product/recipes-and-process/index.html: Turkish page declares lang="tr"
+FAIL: tr/product/recipes-and-process/index.html: Open Graph locale matches the page language
+FAIL: tr/product/recipes-and-process/index.html: language is declared
+FAIL: tr/product/recipes-and-process/index.html: canonical URL is present
+FAIL: tr/product/recipes-and-process/index.html: first breadcrumb points to the site home
+FAIL: tr/product/recipes-and-process/index.html: final breadcrumb points to the canonical page URL
+FAIL: tr/product/recipes-and-process/index.html: language switch points to equivalent route in the other language
+FAIL: tr/product/recipes-and-process/index.html: Professional Breweries precedes Homebrewers in desktop navigation
+FAIL: tr/product/recipes-and-process/index.html: broken local reference /tr/tr/product/recipes-and-process/ -> tr/tr/product/recipes-and-process/index.html
+
+--- WP-13 candidate 1 turn 5
+[]
+ish subset is preloaded only on Turkish pages
+FAIL: tr/features/team-notifications/home-and-business-workspaces/index.html: plus-jakarta-sans Turkish subset is preloaded only on Turkish pages
+FAIL: tr/features/team-notifications/notifications-and-approvals/index.html: inter Turkish subset is preloaded only on Turkish pages
+FAIL: tr/features/team-notifications/notifications-and-approvals/index.html: plus-jakarta-sans Turkish subset is preloaded only on Turkish pages
+FAIL: tr/features/team-notifications/team-roles-and-shared-devices/index.html: inter Turkish subset is preloaded only on Turkish pages
+FAIL: tr/features/team-notifications/team-roles-and-shared-devices/index.html: plus-jakarta-sans Turkish subset is preloaded only on Turkish pages
+FAIL: tr/features/water-mash-yeast/mash-planning/index.html: inter Turkish subset is preloaded only on Turkish pages
+FAIL: tr/features/water-mash-yeast/mash-planning/index.html: plus-jakarta-sans Turkish subset is preloaded only on Turkish pages
+FAIL: tr/features/water-mash-yeast/water-profiles/index.html: inter Turkish subset is preloaded only on Turkish pages
+FAIL: tr/features/water-mash-yeast/water-profiles/index.html: plus-jakarta-sans Turkish subset is preloaded only on Turkish pages
+FAIL: tr/features/water-mash-yeast/yeast-preparation/index.html: inter Turkish subset is preloaded only on Turkish pages
+FAIL: tr/features/water-mash-yeast/yeast-preparation/index.html: plus-jakarta-sans Turkish subset is preloaded only on Turkish pages
+
+--- WP-13 candidate 0 turn 8
+[]
+13:12:43 [types] Generated 89ms
+13:12:43 [check] Getting diagnostics for Astro files in /site...
+[96msrc/components/ui/CapabilityPage.astro[0m:[93m42[0m:[93m7[0m - [91merror[0m[90m ts(6133): [0m'otherUrl' is declared but its value is never read.
+
+[7m42[0m const otherUrl = absolute(links.langSwitch);
+[7m  [0m [91m      ~~~~~~~~[0m
+
+[96msrc/data/capabilities.ts[0m:[93m354[0m:[93m3[0m - [91merror[0m[90m ts(6133): [0m'locale' is declared but its value is never read.
+
+[7m354[0m   locale: Locale,
+[7m   [0m [91m  ~~~~~~[0m
+
+Result (136 files): 
+- 2 errors
+- 0 warnings
+- 0 hints
+
+
+--- WP-13 candidate 1 turn 6
+[]
+13:13:08 [types] Generated 83ms
+13:13:08 [check] Getting diagnostics for Astro files in /site...
+[96msrc/data/fontPreloads.ts[0m:[93m124[0m:[93m10[0m - [91merror[0m[90m ts(6133): [0m'add' is declared but its value is never read.
+
+[7m124[0m function add(
+[7m   [0m [91m         ~~~[0m
+[96msrc/data/fontPreloads.ts[0m:[93m51[0m:[93m7[0m - [91merror[0m[90m ts(6133): [0m'FONT_EXT_PATTERN' is declared but its value is never read.
+
+[7m51[0m const FONT_EXT_PATTERN = /\.(woff2|woff|ttf)$/i;
+[7m  [0m [91m      ~~~~~~~~~~~~~~~~[0m
+[96msrc/data/fontPreloads.ts[0m:[93m46[0m:[93m7[0m - [91merror[0m[90m ts(6133): [0m'HREF_STATIC_PATTERN' is declared but its value is never read.
+
+[7m46[0m const HREF_STATIC_PATTERN = /\bhref\s*=\s*"([^"]+)"/i;
+[7m  [0m [91m      ~~~~~~~~~~~~~~~~~~~[0m
+
+Result (137 files): 
+- 3 errors
+- 0 warnings
+- 0 hints
+
+
