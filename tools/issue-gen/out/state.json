@@ -2,6 +2,7 @@
  "done": {
   "blend-api": 2,
   "cost-api": 1,
+  "ferm-api": 1,
   "mash-api": 2,
   "panel-1": "pass",
   "sensor-api": 2,
