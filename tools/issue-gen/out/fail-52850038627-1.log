@@ -518,3 +518,66 @@ For more information about an error, try `rustc --explain E0425`.
 error: could not compile `api` (lib) due to 10 previous errors
 error: could not compile `api` (lib test) due to 10 previous errors
 
+--- water-api deepseek turn 2
+[]
+ool_profile_describe", None, None, crate::tools::CALC),
+     |                                                                                ^^^^ not found in `crate::tools`
+     |
+note: these constants exist but are inaccessible
+    --> crates/api/src/batch_cost_report.rs:544:5
+     |
+ 544 | /     const CALC: &[ErrorCode] = &[
+ 545 | |         Unauthenticated,
+ 546 | |         Forbidden,
+ 547 | |         NotFound,
+...    |
+ 553 | |         Unavailable,
+ 554 | |     ];
+     | |______^ `crate::batch_cost_report::spec::CALC`: not accessible
+     |
+    ::: crates/api/src/calibration.rs:324:5
+     |
+ 324 | /     const CALC: &[ErrorCode] = &[
+ 325 | |         Unauthenticated,
+ 326 | |         Forbidden,
+ 327 | |         NotFound,
+...    |
+ 333 | |         Unavailable,
+ 334 | |     ];
+     | |______^ `crate::calibration::spec::CALC`: not accessible
+     |
+    ::: crates/api/src/recipe_cost.rs:502:5
+     |
+ 502 | /     const CALC: &[ErrorCode] = &[
+ 503 | |         Unauthenticated,
+ 504 | |         Forbidden,
+ 505 | |         NotFound,
+...    |
+ 511 | |         Unavailable,
+ 512 | |     ];
+     | |______^ `crate::recipe_cost::spec::CALC`: not accessible
+     |
+    ::: crates/api/src/recipes.rs:4342:5
+     |
+4342 | /     const CALC: &[ErrorCode] = &[
+4343 | |         MalformedRequest,
+4344 | |         Unauthenticated,
+4345 | |         Forbidden,
+...    |
+4354 | |         Unavailable,
+4355 | |     ];
+     | |______^ `crate::recipes::spec::CALC`: not accessible
+help: consider importing this constant
+     |
+   5 + use crate::tools::spec::CALC;
+     |
+help: if you import `CALC`, refer to it directly
+     |
+ 185 -     crate::openapi::file_op("tool_profile_describe", None, None, crate::tools::CALC),
+ 185 +     crate::openapi::file_op("tool_profile_describe", None, None, CALC),
+     |
+
+For more information about this error, try `rustc --explain E0425`.
+error: could not compile `api` (lib) due to 2 previous errors
+error: could not compile `api` (lib test) due to 2 previous errors
+
