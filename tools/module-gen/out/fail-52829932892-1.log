@@ -58,3 +58,72 @@ test result: FAILED. 0 passed; 9 failed; 0 ignored; 0 measured; 0 filtered out; 
 
 error: test failed, to rerun pass `-p db --test catalog`
 
+--- r-authz deepseek turn 1
+[]
+:
+
+---- an_invitation_works_once_for_seven_days_and_can_be_revoked stdout ----
+
+thread 'an_invitation_works_once_for_seven_days_and_can_be_revoked' (5484) panicked at crates/api/tests/authz.rs:1176:5:
+assertion `left == right` failed
+  left: 12
+ right: 5
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- every_cell_of_the_matrix_holds_for_every_preset_role stdout ----
+
+thread 'every_cell_of_the_matrix_holds_for_every_preset_role' (5486) panicked at crates/api/tests/authz.rs:409:5:
+assertion `left == right` failed
+  left: 13
+ right: 12
+
+---- missing_permission_is_403_and_foreign_workspace_records_are_404 stdout ----
+
+thread 'missing_permission_is_403_and_foreign_workspace_records_are_404' (5496) panicked at crates/api/tests/authz.rs:576:5:
+assertion `left == right` failed
+  left: 13
+ right: 12
+
+---- roles_can_be_created_copied_edited_and_deleted_and_changes_apply_at_once stdout ----
+
+thread 'roles_can_be_created_copied_edited_and_deleted_and_changes_apply_at_once' (5500) panicked at crates/api/tests/authz.rs:782:5:
+assertion `left == right` failed
+  left: Array [String("batch.record"), String("checklists.manage"), String("checklists.view"), String("container.manage"), String("container.status"), String("field.view"), String("packaging.manage"), String("packaging.view"), String("planning.view"), String("purchasing.request"), String("quality.record"), String("recipe.view")]
+ right: Array [String("batch.record"), String("container.status"), String("field.view"), String("quality.record"), String("recipe.view")]
+
+
+failures:
+    an_invitation_works_once_for_seven_days_and_can_be_revoked
+    every_cell_of_the_matrix_holds_for_every_preset_role
+    missing_permission_is_403_and_foreign_workspace_records_are_404
+    roles_can_be_created_copied_edited_and_deleted_and_changes_apply_at_once
+
+test result: FAILED. 16 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 15.10s
+
+error: test failed, to rerun pass `-p api --test authz`
+
+--- f-db kaptan turn 0
+[]
+"), line: Some(635), routine: Some("op_error") }), 312)
+
+---- workspace_references_use_composite_foreign_keys stdout ----
+
+thread 'workspace_references_use_composite_foreign_keys' (1316) panicked at /cargo/registry/src/index.crates.io-1949cf8c6b5b557f/sqlx-core-0.9.0/src/testing/mod.rs:262:14:
+failed to apply migrations: ExecuteMigration(Database(PgDatabaseError { severity: Error, code: "42883", message: "operator does not exist: name[] = text[]", detail: None, hint: Some("No operator matches the given name and argument types. You might need to add explicit type casts."), position: Some(Internal { position: 439, query: "EXISTS (\n           SELECT 1\n             FROM pg_constraint c\n            WHERE c.conrelid = 'container_event'::regclass\n              AND c.contype IN ('p', 'u')\n              AND (SELECT array_agg(a.attname ORDER BY k.ord)\n                     FROM unnest(c.conkey) WITH ORDINALITY AS k(attnum, ord)\n                     JOIN pg_attribute a\n                       ON a.attrelid = c.conrelid AND a.attnum = k.attnum)\n                   = ARRAY['workspace_id', 'id']\n       )" }), where: Some("PL/pgSQL function inline_code_block line 3 at IF"), schema: None, table: None, column: None, data_type: None, constraint: None, file: Some("parse_oper.c"), line: Some(635), routine: Some("op_error") }), 312)
+
+
+failures:
+    application_roles_hold_only_the_intended_rights
+    every_workspace_table_has_forced_rls_and_a_policy
+    measurement_partitions_exist_and_are_protected
+    mutable_tables_carry_the_common_columns
+    owner_policies_exist_only_where_a_definer_function_needs_them
+    references_to_shared_tables_are_checked_by_trigger
+    the_scan_detects_unprotected_tables
+    the_scans_detect_an_unprotected_partition_and_a_single_column_reference
+    workspace_references_use_composite_foreign_keys
+
+test result: FAILED. 0 passed; 9 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.13s
+
+error: test failed, to rerun pass `-p db --test catalog`
+
