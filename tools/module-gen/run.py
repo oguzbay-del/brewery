@@ -285,6 +285,10 @@ def candidate(task, context, deadline, won, near, seed=None):
             FAILS.append(f"--- {task['id']} {lib.provider()} turn {turn}\n{problems[:4]}\n{log[-2000:]}\n")
             errors = len(re.findall(r"^error", log, re.M)) or 999
             near.append({"score": errors, "files": dict(files), "log": log})
+            keep = OUT / "near" / f"{task['id']}.json"  # the closest failed try, to finish by hand
+            keep.parent.mkdir(parents=True, exist_ok=True)
+            if not keep.is_file() or errors <= json.loads(keep.read_text())["score"]:
+                keep.write_text(json.dumps({"score": errors, "files": files, "log": log[-6000:]}))
             follow = ("The build failed or some blocks did not apply. Fix it. Send only the files "
                       "that change.\n" + "\n".join(problems[:8]) + "\n\nLOG:\n" + log)
         if sum(len(m["content"]) for m in messages) > 500000:
