@@ -1,6 +1,7 @@
 {
  "done": {
   "d-db": "pass",
+  "f-db": "pass",
   "p-db": "pass",
   "s1-api": "pass",
   "s1-authz": "pass",
