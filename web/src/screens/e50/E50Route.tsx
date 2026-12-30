@@ -1,10 +1,11 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
+import { formatDay } from '../../i18n/dates';
 import { formatNumber, withUnit } from '../../i18n/numbers';
 import { Button } from '../../kit';
 import { ApiError } from '../../api/errors';
 import { E50Screen, type E50ScreenState, type E50TraceRow } from './E50Screen';
 import { findStockLots, getLotTrace, type RecallContainer, type StockLot } from './api';
-import { e50Text, type E50Text } from './text';
+import { e50Locale, e50Text, type E50Text } from './text';
 
 export interface E50RouteProps {
   workspaceId: string;
@@ -26,7 +27,7 @@ function toRow(text: E50Text, container: RecallContainer): E50TraceRow {
       : { label: text.statusFilled, tone: 'info' },
     reference: `${container.serial_number} · ${container.package_type_name}`,
     quantity: withUnit(formatNumber(container.volume_l), text.volumeUnit),
-    date: container.filled_at ?? '',
+    date: container.filled_at ? formatDay(container.filled_at, e50Locale()) : '',
   };
 }
 
