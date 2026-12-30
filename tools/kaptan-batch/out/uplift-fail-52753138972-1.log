@@ -804,3 +804,123 @@ FAIL: tr/features/water-mash-yeast/mash-planning/index.html: hreflang tr points 
 FAIL: tr/features/water-mash-yeast/water-profiles/index.html: hreflang tr points to the page itself
 FAIL: tr/features/water-mash-yeast/yeast-preparation/index.html: hreflang tr points to the page itself
 
+--- WP-12 candidate 9 turn 3
+[]
+n local reference /tr/tr/product/brewing-and-fermentation/ -> tr/tr/product/brewing-and-fermentation/index.html
+FAIL: tr/product/platform-and-data/index.html: Turkish page declares lang="tr"
+FAIL: tr/product/platform-and-data/index.html: Open Graph locale matches the page language
+FAIL: tr/product/platform-and-data/index.html: language is declared
+FAIL: tr/product/platform-and-data/index.html: canonical URL is present
+FAIL: tr/product/platform-and-data/index.html: language switch points to equivalent route in the other language
+FAIL: tr/product/platform-and-data/index.html: Professional Breweries precedes Homebrewers in desktop navigation
+FAIL: tr/product/platform-and-data/index.html: broken local reference /tr/tr/product/platform-and-data/ -> tr/tr/product/platform-and-data/index.html
+FAIL: tr/product/recipes-and-process/index.html: Turkish page declares lang="tr"
+FAIL: tr/product/recipes-and-process/index.html: Open Graph locale matches the page language
+FAIL: tr/product/recipes-and-process/index.html: language is declared
+FAIL: tr/product/recipes-and-process/index.html: canonical URL is present
+FAIL: tr/product/recipes-and-process/index.html: language switch points to equivalent route in the other language
+FAIL: tr/product/recipes-and-process/index.html: Professional Breweries precedes Homebrewers in desktop navigation
+FAIL: tr/product/recipes-and-process/index.html: broken local reference /tr/tr/product/recipes-and-process/ -> tr/tr/product/recipes-and-process/index.html
+
+--- WP-13 candidate 9 turn 3
+[]
+ish subset is preloaded only on Turkish pages
+FAIL: tr/features/team-notifications/home-and-business-workspaces/index.html: plus-jakarta-sans Turkish subset is preloaded only on Turkish pages
+FAIL: tr/features/team-notifications/notifications-and-approvals/index.html: inter Turkish subset is preloaded only on Turkish pages
+FAIL: tr/features/team-notifications/notifications-and-approvals/index.html: plus-jakarta-sans Turkish subset is preloaded only on Turkish pages
+FAIL: tr/features/team-notifications/team-roles-and-shared-devices/index.html: inter Turkish subset is preloaded only on Turkish pages
+FAIL: tr/features/team-notifications/team-roles-and-shared-devices/index.html: plus-jakarta-sans Turkish subset is preloaded only on Turkish pages
+FAIL: tr/features/water-mash-yeast/mash-planning/index.html: inter Turkish subset is preloaded only on Turkish pages
+FAIL: tr/features/water-mash-yeast/mash-planning/index.html: plus-jakarta-sans Turkish subset is preloaded only on Turkish pages
+FAIL: tr/features/water-mash-yeast/water-profiles/index.html: inter Turkish subset is preloaded only on Turkish pages
+FAIL: tr/features/water-mash-yeast/water-profiles/index.html: plus-jakarta-sans Turkish subset is preloaded only on Turkish pages
+FAIL: tr/features/water-mash-yeast/yeast-preparation/index.html: inter Turkish subset is preloaded only on Turkish pages
+FAIL: tr/features/water-mash-yeast/yeast-preparation/index.html: plus-jakarta-sans Turkish subset is preloaded only on Turkish pages
+
+--- WP-12 candidate 9 turn 4
+[]
+n local reference /tr/tr/product/brewing-and-fermentation/ -> tr/tr/product/brewing-and-fermentation/index.html
+FAIL: tr/product/platform-and-data/index.html: Turkish page declares lang="tr"
+FAIL: tr/product/platform-and-data/index.html: Open Graph locale matches the page language
+FAIL: tr/product/platform-and-data/index.html: language is declared
+FAIL: tr/product/platform-and-data/index.html: canonical URL is present
+FAIL: tr/product/platform-and-data/index.html: language switch points to equivalent route in the other language
+FAIL: tr/product/platform-and-data/index.html: Professional Breweries precedes Homebrewers in desktop navigation
+FAIL: tr/product/platform-and-data/index.html: broken local reference /tr/tr/product/platform-and-data/ -> tr/tr/product/platform-and-data/index.html
+FAIL: tr/product/recipes-and-process/index.html: Turkish page declares lang="tr"
+FAIL: tr/product/recipes-and-process/index.html: Open Graph locale matches the page language
+FAIL: tr/product/recipes-and-process/index.html: language is declared
+FAIL: tr/product/recipes-and-process/index.html: canonical URL is present
+FAIL: tr/product/recipes-and-process/index.html: language switch points to equivalent route in the other language
+FAIL: tr/product/recipes-and-process/index.html: Professional Breweries precedes Homebrewers in desktop navigation
+FAIL: tr/product/recipes-and-process/index.html: broken local reference /tr/tr/product/recipes-and-process/ -> tr/tr/product/recipes-and-process/index.html
+
+--- WP-13 candidate 9 turn 4
+[]
+ish subset is preloaded only on Turkish pages
+FAIL: tr/features/team-notifications/home-and-business-workspaces/index.html: plus-jakarta-sans Turkish subset is preloaded only on Turkish pages
+FAIL: tr/features/team-notifications/notifications-and-approvals/index.html: inter Turkish subset is preloaded only on Turkish pages
+FAIL: tr/features/team-notifications/notifications-and-approvals/index.html: plus-jakarta-sans Turkish subset is preloaded only on Turkish pages
+FAIL: tr/features/team-notifications/team-roles-and-shared-devices/index.html: inter Turkish subset is preloaded only on Turkish pages
+FAIL: tr/features/team-notifications/team-roles-and-shared-devices/index.html: plus-jakarta-sans Turkish subset is preloaded only on Turkish pages
+FAIL: tr/features/water-mash-yeast/mash-planning/index.html: inter Turkish subset is preloaded only on Turkish pages
+FAIL: tr/features/water-mash-yeast/mash-planning/index.html: plus-jakarta-sans Turkish subset is preloaded only on Turkish pages
+FAIL: tr/features/water-mash-yeast/water-profiles/index.html: inter Turkish subset is preloaded only on Turkish pages
+FAIL: tr/features/water-mash-yeast/water-profiles/index.html: plus-jakarta-sans Turkish subset is preloaded only on Turkish pages
+FAIL: tr/features/water-mash-yeast/yeast-preparation/index.html: inter Turkish subset is preloaded only on Turkish pages
+FAIL: tr/features/water-mash-yeast/yeast-preparation/index.html: plus-jakarta-sans Turkish subset is preloaded only on Turkish pages
+
+--- WP-12 candidate 9 turn 7
+[]
+n local reference /tr/tr/product/brewing-and-fermentation/ -> tr/tr/product/brewing-and-fermentation/index.html
+FAIL: tr/product/platform-and-data/index.html: Turkish page declares lang="tr"
+FAIL: tr/product/platform-and-data/index.html: Open Graph locale matches the page language
+FAIL: tr/product/platform-and-data/index.html: language is declared
+FAIL: tr/product/platform-and-data/index.html: canonical URL is present
+FAIL: tr/product/platform-and-data/index.html: language switch points to equivalent route in the other language
+FAIL: tr/product/platform-and-data/index.html: Professional Breweries precedes Homebrewers in desktop navigation
+FAIL: tr/product/platform-and-data/index.html: broken local reference /tr/tr/product/platform-and-data/ -> tr/tr/product/platform-and-data/index.html
+FAIL: tr/product/recipes-and-process/index.html: Turkish page declares lang="tr"
+FAIL: tr/product/recipes-and-process/index.html: Open Graph locale matches the page language
+FAIL: tr/product/recipes-and-process/index.html: language is declared
+FAIL: tr/product/recipes-and-process/index.html: canonical URL is present
+FAIL: tr/product/recipes-and-process/index.html: language switch points to equivalent route in the other language
+FAIL: tr/product/recipes-and-process/index.html: Professional Breweries precedes Homebrewers in desktop navigation
+FAIL: tr/product/recipes-and-process/index.html: broken local reference /tr/tr/product/recipes-and-process/ -> tr/tr/product/recipes-and-process/index.html
+
+--- WP-12 candidate 9 turn 8
+[]
+n local reference /tr/tr/product/brewing-and-fermentation/ -> tr/tr/product/brewing-and-fermentation/index.html
+FAIL: tr/product/platform-and-data/index.html: Turkish page declares lang="tr"
+FAIL: tr/product/platform-and-data/index.html: Open Graph locale matches the page language
+FAIL: tr/product/platform-and-data/index.html: language is declared
+FAIL: tr/product/platform-and-data/index.html: canonical URL is present
+FAIL: tr/product/platform-and-data/index.html: language switch points to equivalent route in the other language
+FAIL: tr/product/platform-and-data/index.html: Professional Breweries precedes Homebrewers in desktop navigation
+FAIL: tr/product/platform-and-data/index.html: broken local reference /tr/tr/product/platform-and-data/ -> tr/tr/product/platform-and-data/index.html
+FAIL: tr/product/recipes-and-process/index.html: Turkish page declares lang="tr"
+FAIL: tr/product/recipes-and-process/index.html: Open Graph locale matches the page language
+FAIL: tr/product/recipes-and-process/index.html: language is declared
+FAIL: tr/product/recipes-and-process/index.html: canonical URL is present
+FAIL: tr/product/recipes-and-process/index.html: language switch points to equivalent route in the other language
+FAIL: tr/product/recipes-and-process/index.html: Professional Breweries precedes Homebrewers in desktop navigation
+FAIL: tr/product/recipes-and-process/index.html: broken local reference /tr/tr/product/recipes-and-process/ -> tr/tr/product/recipes-and-process/index.html
+
+--- WP-12 candidate 9 turn 9
+[]
+n local reference /tr/tr/product/brewing-and-fermentation/ -> tr/tr/product/brewing-and-fermentation/index.html
+FAIL: tr/product/platform-and-data/index.html: Turkish page declares lang="tr"
+FAIL: tr/product/platform-and-data/index.html: Open Graph locale matches the page language
+FAIL: tr/product/platform-and-data/index.html: language is declared
+FAIL: tr/product/platform-and-data/index.html: canonical URL is present
+FAIL: tr/product/platform-and-data/index.html: language switch points to equivalent route in the other language
+FAIL: tr/product/platform-and-data/index.html: Professional Breweries precedes Homebrewers in desktop navigation
+FAIL: tr/product/platform-and-data/index.html: broken local reference /tr/tr/product/platform-and-data/ -> tr/tr/product/platform-and-data/index.html
+FAIL: tr/product/recipes-and-process/index.html: Turkish page declares lang="tr"
+FAIL: tr/product/recipes-and-process/index.html: Open Graph locale matches the page language
+FAIL: tr/product/recipes-and-process/index.html: language is declared
+FAIL: tr/product/recipes-and-process/index.html: canonical URL is present
+FAIL: tr/product/recipes-and-process/index.html: language switch points to equivalent route in the other language
+FAIL: tr/product/recipes-and-process/index.html: Professional Breweries precedes Homebrewers in desktop navigation
+FAIL: tr/product/recipes-and-process/index.html: broken local reference /tr/tr/product/recipes-and-process/ -> tr/tr/product/recipes-and-process/index.html
+
