@@ -1181,3 +1181,176 @@ Result (145 files):
 - 0 hints
 
 
+--- WP-12 candidate 0 turn 7
+[]
+index.html: indexing policy matches production vs preview host
+FAIL: tr/technical-principles/methods/mash-volumes/index.html: Open Graph image has descriptive alt text in the page language
+FAIL: tr/technical-principles/methods/mash-volumes/index.html: Twitter image has descriptive alt text in the page language
+FAIL: tr/technical-principles/methods/mash-volumes/index.html: Open Graph image is the social card of the page language
+FAIL: tr/technical-principles/methods/water-mash-ph/index.html: indexing policy matches production vs preview host
+FAIL: tr/technical-principles/methods/water-mash-ph/index.html: Open Graph image has descriptive alt text in the page language
+FAIL: tr/technical-principles/methods/water-mash-ph/index.html: Twitter image has descriptive alt text in the page language
+FAIL: tr/technical-principles/methods/water-mash-ph/index.html: Open Graph image is the social card of the page language
+FAIL: tr/technical-principles/methods/yeast-carbonation/index.html: indexing policy matches production vs preview host
+FAIL: tr/technical-principles/methods/yeast-carbonation/index.html: Open Graph image has descriptive alt text in the page language
+FAIL: tr/technical-principles/methods/yeast-carbonation/index.html: Twitter image has descriptive alt text in the page language
+FAIL: tr/technical-principles/methods/yeast-carbonation/index.html: Open Graph image is the social card of the page language
+FAIL: tr/terms/index.html: indexing policy matches production vs preview host
+
+--- WP-25 candidate 0 turn 8
+[]
+t-works/index.html (+2ms) 
+14:30:09   ├─ /tr/legal/index.html (+2ms) 
+14:30:09   ├─ /tr/modules/index.html (+5ms) 
+14:30:09   ├─ /tr/pricing/index.html (+3ms) 
+14:30:09   ├─ /tr/privacy/index.html (+2ms) 
+14:30:09   ├─ /tr/roadmap/index.html (+2ms) 
+14:30:09   ├─ /tr/styleguide/index.html (+5ms) 
+14:30:09   ├─ /tr/technical-principles/methods/gravity-alcohol-colour/index.html (+2ms) 
+14:30:09   ├─ /tr/technical-principles/methods/hops-bitterness/index.html (+1ms) 
+14:30:09   ├─ /tr/technical-principles/methods/water-mash-ph/index.html (+1ms) 
+14:30:09   ├─ /tr/technical-principles/methods/yeast-carbonation/index.html (+1ms) 
+14:30:09   ├─ /tr/technical-principles/methods/mash-volumes/index.html (+1ms) 
+14:30:09   ├─ /tr/technical-principles/index.html (+3ms) 
+14:30:09   ├─ /tr/terms/index.html (+2ms) 
+14:30:09   ├─ /tr/index.html (+3ms) 
+14:30:09   ├─ /index.html (+2ms) 
+14:30:09 ✓ Completed in 244ms.
+
+14:30:09 [build] ✓ Completed in 798ms.
+14:30:09 [build] 80 page(s) built in 853ms
+14:30:09 [build] Complete!
+Static site validation: 22668 checks passed, 7 failures.
+FAIL: sitemap uses the standard XML namespace
+FAIL: roadmap/index.html: exactly one canonical
+FAIL: roadmap/index.html: canonical URL is present
+FAIL: tr/roadmap/index.html: exactly one canonical
+FAIL: tr/roadmap/index.html: Open Graph locale matches the page language
+FAIL: tr/roadmap/index.html: canonical URL is present
+FAIL: tr/roadmap/index.html: Professional Breweries precedes Homebrewers in desktop navigation
+
+--- WP-27 candidate 0 turn 6
+[]
+    <SiteFooter lang={language} backText={footerBackText} backHref={footerBackHref} />\n    <script is:inline src={`${base}scripts/reveal.js`}></script>\n  </body>\n</html>\n"
+}PROBE_END
+  Hint:
+    Browser APIs are not available on the server.
+    
+    If the code is in a framework component, try to access these objects after rendering using lifecycle methods or use a `client:only` directive to make the component exclusively run on the client.
+    
+    See https://docs.astro.build/en/guides/troubleshooting/#document-or-window-is-not-defined for more information.
+    		
+  Stack trace:
+    at file:///site/dist/.prerender/chunks/early-access_C5EJMN6V.mjs:20:8
+    at early-access (file:///site/dist/.prerender/chunks/compiler_B3ltJ76B.mjs:10:10)
+    at callComponentAsTemplateResultOrResponse (file:///site/dist/.prerender/chunks/server_BtKyJryu.mjs:2574:30)
+    at renderToString (file:///site/dist/.prerender/chunks/server_BtKyJryu.mjs:2564:31)
+    at renderPage (file:///site/dist/.prerender/chunks/server_BtKyJryu.mjs:3118:16)
+    at handlePages (file:///site/dist/.prerender/prerender-entry.BA0L1_f5.mjs:1757:22)
+    at async file:///site/dist/.prerender/chunks/_virtual_astro_middleware_B9kldY2e.mjs:133:19
+    at async callMiddleware (file:///site/dist/.prerender/prerender-entry.BA0L1_f5.mjs:2643:9)
+    at async handleMiddleware (file:///site/dist/.prerender/prerender-entry.BA0L1_f5.mjs:2724:14)
+    at async render (file:///site/dist/.prerender/prerender-entry.BA0L1_f5.mjs:4273:15)
+
+--- WP-12 candidate 1 turn 7
+[]
+/recipes-and-process/
+FAIL: sitemap Turkish route follows production vs preview policy: /tr/technical-principles/
+FAIL: sitemap inclusion follows production vs preview policy: /tr/technical-principles/
+FAIL: sitemap Turkish route follows production vs preview policy: /tr/technical-principles/methods/gravity-alcohol-colour/
+FAIL: sitemap inclusion follows production vs preview policy: /tr/technical-principles/methods/gravity-alcohol-colour/
+FAIL: sitemap Turkish route follows production vs preview policy: /tr/technical-principles/methods/hops-bitterness/
+FAIL: sitemap inclusion follows production vs preview policy: /tr/technical-principles/methods/hops-bitterness/
+FAIL: sitemap Turkish route follows production vs preview policy: /tr/technical-principles/methods/mash-volumes/
+FAIL: sitemap inclusion follows production vs preview policy: /tr/technical-principles/methods/mash-volumes/
+FAIL: sitemap Turkish route follows production vs preview policy: /tr/technical-principles/methods/water-mash-ph/
+FAIL: sitemap inclusion follows production vs preview policy: /tr/technical-principles/methods/water-mash-ph/
+FAIL: sitemap Turkish route follows production vs preview policy: /tr/technical-principles/methods/yeast-carbonation/
+FAIL: sitemap inclusion follows production vs preview policy: /tr/technical-principles/methods/yeast-carbonation/
+FAIL: sitemap Turkish route follows production vs preview policy: /tr/terms/
+FAIL: sitemap inclusion follows production vs preview policy: /tr/terms/
+
+--- WP-27 candidate 0 turn 7
+[]
+edeki verileriniz.\"\n          href={`${base}tr/legal/`}\n          linkLabel=\"Yasal bildirimi okuyun\"\n        />\n      </div>\n    </div>\n  </section>\n</BaseLayout>\n"
+}PROBE_END
+  Hint:
+    Browser APIs are not available on the server.
+    
+    If the code is in a framework component, try to access these objects after rendering using lifecycle methods or use a `client:only` directive to make the component exclusively run on the client.
+    
+    See https://docs.astro.build/en/guides/troubleshooting/#document-or-window-is-not-defined for more information.
+    		
+  Stack trace:
+    at file:///site/dist/.prerender/chunks/early-access_CJlNWgja.mjs:18:8
+    at early-access (file:///site/dist/.prerender/chunks/compiler_B3ltJ76B.mjs:10:10)
+    at callComponentAsTemplateResultOrResponse (file:///site/dist/.prerender/chunks/server_BtKyJryu.mjs:2574:30)
+    at renderToString (file:///site/dist/.prerender/chunks/server_BtKyJryu.mjs:2564:31)
+    at renderPage (file:///site/dist/.prerender/chunks/server_BtKyJryu.mjs:3118:16)
+    at handlePages (file:///site/dist/.prerender/prerender-entry.CNEEtp6G.mjs:1757:22)
+    at async file:///site/dist/.prerender/chunks/_virtual_astro_middleware_B9kldY2e.mjs:133:19
+    at async callMiddleware (file:///site/dist/.prerender/prerender-entry.CNEEtp6G.mjs:2643:9)
+    at async handleMiddleware (file:///site/dist/.prerender/prerender-entry.CNEEtp6G.mjs:2724:14)
+    at async render (file:///site/dist/.prerender/prerender-entry.CNEEtp6G.mjs:4273:15)
+
+--- WP-27 candidate 0 turn 8
+[]
+ndex > breweriesNavIndex, rel + ": Professional Breweries precedes Homebrewers in desktop navigation");
+
+  const headerCta = html.match(/<a class=["']header-cta["'][^>]*href=["']([^"']+)["']/)?.[1];
+  if (pagePath !== "/breweries/") {
+    const headerCtaPath = headerCta ? new URL(headerCta, pageUrl).pathname : "";
+    assert(headerCtaPath.endsWith("/breweries/"), rel + ": primary header CTA leads to Professional Breweries");
+  }
+
+  if (pagePath === "/") {
+    const primaryCta = html.match(/<a class=["']button button-primary["'][^>]*href=["']([^"']+)["']/)?.[1];PROBE_END
+  Stack trace:
+    at file:///site/dist/.prerender/chunks/early-access_Bc1A1Zx1.mjs:15:8
+    at early-access (file:///site/dist/.prerender/chunks/compiler_B3ltJ76B.mjs:10:10)
+    at callComponentAsTemplateResultOrResponse (file:///site/dist/.prerender/chunks/server_BtKyJryu.mjs:2574:30)
+    at renderToString (file:///site/dist/.prerender/chunks/server_BtKyJryu.mjs:2564:31)
+    at renderPage (file:///site/dist/.prerender/chunks/server_BtKyJryu.mjs:3118:16)
+    at handlePages (file:///site/dist/.prerender/prerender-entry.CmZG4Kie.mjs:1757:22)
+    at async file:///site/dist/.prerender/chunks/_virtual_astro_middleware_B9kldY2e.mjs:133:19
+    at async callMiddleware (file:///site/dist/.prerender/prerender-entry.CmZG4Kie.mjs:2643:9)
+    at async handleMiddleware (file:///site/dist/.prerender/prerender-entry.CmZG4Kie.mjs:2724:14)
+    at async render (file:///site/dist/.prerender/prerender-entry.CmZG4Kie.mjs:4273:15)
+
+--- WP-12 candidate 0 turn 8
+[]
+14:31:01 [types] Generated 65ms
+14:31:01 [check] Getting diagnostics for Astro files in /site...
+[96msrc/middleware.ts[0m:[93m39[0m:[93m20[0m - [91merror[0m[90m ts(2322): [0mType 'string | undefined' is not assignable to type 'string | null'.
+  Type 'undefined' is not assignable to type 'string | null'.
+
+[7m39[0m   return content ? content[1] : null;
+[7m  [0m [91m                   ~~~~~~~~~~[0m
+
+Result (142 files): 
+- 1 error
+- 0 warnings
+- 0 hints
+
+
+--- WP-27 candidate 0 turn 9
+[]
+14:31:08 [types] Generated 69ms
+14:31:08 [check] Getting diagnostics for Astro files in /site...
+[96msrc/pages/early-access.astro[0m:[93m15[0m:[93m47[0m - [91merror[0m[90m ts(2345): [0mArgument of type 'string | undefined' is not assignable to parameter of type 'string'.
+  Type 'undefined' is not assignable to type 'string'.
+
+[7m15[0m idList.forEach((id) => seen.set(id, (seen.get(id) ?? 0) + 1));
+[7m  [0m [91m                                              ~~[0m
+[96msrc/pages/early-access.astro[0m:[93m15[0m:[93m33[0m - [91merror[0m[90m ts(2345): [0mArgument of type 'string | undefined' is not assignable to parameter of type 'string'.
+  Type 'undefined' is not assignable to type 'string'.
+
+[7m15[0m idList.forEach((id) => seen.set(id, (seen.get(id) ?? 0) + 1));
+[7m  [0m [91m                                ~~[0m
+
+Result (145 files): 
+- 2 errors
+- 0 warnings
+- 0 hints
+
+
