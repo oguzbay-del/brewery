@@ -37,3 +37,41 @@ error[E0277]: the trait bound `time::OffsetDateTime: sqlx::Type<sqlx::Postgres>`
 note: required by a bound in `sqlx::query_as`
    --> /cargo/registry/src/index.crates.io-1949cf8c6b5b557f/sqlx-core-0.9.0/src/query_as.rs:344:8
 
+--- s1-api kaptan turn 8
+[]
+    std::convert::From<bool>
+               std::convert::From<deranged::RangedI32<MIN, MAX>>
+               std::convert::From<engine_client::proto::AcidKind>
+               std::convert::From<engine_client::proto::AdjustStatus>
+               std::convert::From<engine_client::proto::AdjustTarget>
+               std::convert::From<engine_client::proto::AleType>
+               std::convert::From<engine_client::proto::BacksweetenAgent>
+               std::convert::From<engine_client::proto::CalibrationOutcome>
+             and 72 others
+     = note: required for `f64` to implement `std::convert::Into<i32>`
+     = note: required for `i32` to implement `std::convert::TryFrom<f64>`
+
+error[E0277]: the trait bound `i32: std::convert::From<f64>` is not satisfied
+    --> crates/api/src/trade_master.rs:1309:23
+     |
+1309 |         .and_then(|n| i32::try_from(n).ok()))
+     |                       ^^^^^^^^^^^^^^^^ the trait `std::convert::From<f64>` is not implemented for `i32`
+     |
+     = help: `i32` implements trait `std::convert::From<T>`:
+               std::convert::From<bool>
+               std::convert::From<deranged::RangedI32<MIN, MAX>>
+               std::convert::From<engine_client::proto::AcidKind>
+               std::convert::From<engine_client::proto::AdjustStatus>
+               std::convert::From<engine_client::proto::AdjustTarget>
+               std::convert::From<engine_client::proto::AleType>
+               std::convert::From<engine_client::proto::BacksweetenAgent>
+               std::convert::From<engine_client::proto::CalibrationOutcome>
+             and 72 others
+     = note: required for `f64` to implement `std::convert::Into<i32>`
+     = note: required for `i32` to implement `std::convert::TryFrom<f64>`
+
+Some errors have detailed explanations: E0277, E0308.
+For more information about an error, try `rustc --explain E0277`.
+error: could not compile `api` (lib) due to 3 previous errors
+error: could not compile `api` (lib test) due to 3 previous errors
+
