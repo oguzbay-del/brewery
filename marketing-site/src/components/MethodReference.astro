@@ -1,45 +1,190 @@
 ---
-import { methodFamilies } from "../data/methods";
-import { methodFamiliesTr } from "../data/methods.tr";
-import { methodCopy } from "../data/method-copy";
-import "../styles/method-reference.css";
+/**
+ * WP-22 — Calculation method blocks.
+ *
+ * Structure of one block:
+ *   heading + intro, formula card, variable table, numbered steps,
+ *   numbered sources.
+ *
+ * Notes:
+ * - No KaTeX and no monospace font. The math line uses the display font
+ *   with tabular numbers.
+ * - The variable table is a native table in a scrollable region. It has a
+ *   caption, column headers with scope, and row headers with scope.
+ * - Labels come from `src/data/method-labels.ts`, so EN and TR stay in step.
+ * - Pass `method` to render one record. If you do not pass it, the
+ *   component reads the records for `lang` from the data files.
+ * - Section ids are `<method id>-formula`, `-variables`, `-steps`,
+ *   `-sources`. `methodTocEntries()` in `src/data/method-view.ts` returns
+ *   the same ids, so a table of contents can never point at a missing
+ *   section. A record without an id or a title is not rendered.
+ * - The wrapper keeps the id `method-reference`. Other pages link to
+ *   `/technical-principles/#method-reference`, so that anchor must exist.
+ */
 
-interface Props {
-  lang?: "en" | "tr";
+import {
+  methodRecords,
+  toMethodView,
+} from '../data/method-view';
+import type { MethodInput } from '../data/method-view';
+import { enMethodLabels, trMethodLabels } from '../data/method-labels';
+import '../styles/technical-principles.css';
+
+export interface MethodLabels {
+  onThisPage: string;
+  formula: string;
+  variables: string;
+  sources: string;
+  steps: string;
+  related: string;
+  back: string;
+  caption: string;
+  head: string[];
 }
 
-const { lang = "en" } = Astro.props;
-const families = lang === "tr" ? methodFamiliesTr : methodFamilies;
-const copy = methodCopy[lang];
-const base = import.meta.env.BASE_URL;
-const prefix = lang === "tr" ? `${base}tr/` : base;
----
-<section class="method-reference section-pad" id="method-reference" aria-labelledby="method-reference-title">
-  <div class="shell">
-    <div class="method-reference-head">
-      <div>
-        <p class="eyebrow"><span class="eyebrow-line"></span> {copy.eyebrow}</p>
-        <h2 id="method-reference-title">{copy.headingStart} <em>{copy.headingEm}</em></h2>
-      </div>
-      <div>
-        <p class="method-reference-intro">{copy.intro}</p>
-        <div class="method-scope" role="note">
-          <strong>{copy.scopeLabel}</strong>
-          <p>{copy.scope}</p>
-        </div>
-      </div>
-    </div>
+interface Props {
+  /** One method record. When absent, records are read from the data files. */
+  method?: MethodInput | undefined;
+  /** Language of the labels and of the data. */
+  lang?: 'en' | 'tr' | undefined;
+  /** Same as `lang`. Use this name for new code. */
+  locale?: 'en' | 'tr' | undefined;
+  /** Render only these method ids. Empty means all records. */
+  ids?: string[] | undefined;
+  /** Override the label set. */
+  labels?: MethodLabels | undefined;
+}
 
-    <ol class="method-card-list" aria-label={copy.listLabel}>
-      {families.map((family) => (
-        <li class="method-card">
-          <span class="method-family-number">{family.number}</span>
-          <h3><a href={`${prefix}technical-principles/methods/${family.slug}/`}>{family.title}</a></h3>
-          <p>{family.summary}</p>
-          <p class="method-card-meta">{copy.methodCount(family.methods.length)} · {family.goldenTest.status}</p>
-          <span class="method-card-cta" aria-hidden="true">{copy.openFamily} →</span>
-        </li>
-      ))}
-    </ol>
-  </div>
-</section>
+const { method, lang, locale, ids, labels } = Astro.props;
+
+const pathLocale: 'en' | 'tr' = /^\/tr(\/|$)/.test(Astro.url.pathname) ? 'tr' : 'en';
+const chosen: 'en' | 'tr' = locale ?? lang ?? pathLocale;
+const set: MethodLabels = labels ?? (chosen === 'tr' ? trMethodLabels : enMethodLabels);
+
+const wanted = (ids ?? []).filter((value) => typeof value === 'string' && value.length > 0);
+
+const records: MethodInput[] = method ? [method] : methodRecords(chosen);
+
+const blocks = records
+  .map((record) => toMethodView(record))
+  .filter((view) => view.id.length > 0 && view.title.length > 0)
+  .filter((view) => (wanted.length === 0 ? true : wanted.includes(view.id)));
+
+const [headSymbol = '', headName = '', headUnit = '', headNote = ''] = set.head;
+---
+
+<div class="tp-methods" id="method-reference">
+  {
+    blocks.map((view) => (
+      <article class="tp-method" id={view.id} aria-labelledby={`${view.id}-title`}>
+        <h2 class="tp-method__title" id={`${view.id}-title`}>
+          {view.title}
+        </h2>
+
+        {view.intro.length > 0 && <p class="tp-method__intro">{view.intro}</p>}
+
+        {view.formulaLines.length > 0 && (
+          <section
+            class="tp-card"
+            id={`${view.id}-formula`}
+            aria-labelledby={`${view.id}-formula-label`}
+          >
+            <h3 class="tp-card__label" id={`${view.id}-formula-label`}>
+              {set.formula}
+            </h3>
+            <div class="tp-formula">
+              {view.formulaLines.map((line) => (
+                <p class="tp-formula__line">{line}</p>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {view.variables.length > 0 && (
+          <section class="tp-variables" id={`${view.id}-variables`}>
+            <h3 class="tp-card__label" id={`${view.id}-variables-label`}>
+              {set.variables}
+            </h3>
+            <div
+              class="tp-table-wrap"
+              role="region"
+              aria-labelledby={`${view.id}-variables-label`}
+              tabindex="0"
+            >
+              <table class="tp-table">
+                <caption>{set.caption}</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">{headSymbol}</th>
+                    <th scope="col">{headName}</th>
+                    <th scope="col">{headUnit}</th>
+                    <th scope="col">{headNote}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {view.variables.map((row) => (
+                    <tr>
+                      {row.symbol.length > 0 ? (
+                        <th scope="row">{row.symbol}</th>
+                      ) : (
+                        <td></td>
+                      )}
+                      <td>{row.name}</td>
+                      <td>{row.unit}</td>
+                      <td>{row.note}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        )}
+
+        {view.steps.length > 0 && (
+          <section
+            class="tp-steps"
+            id={`${view.id}-steps`}
+            aria-labelledby={`${view.id}-steps-label`}
+          >
+            <h3 class="tp-steps__label" id={`${view.id}-steps-label`}>
+              {set.steps}
+            </h3>
+            <ol class="tp-steps__list">
+              {view.steps.map((step) => (
+                <li>{step}</li>
+              ))}
+            </ol>
+          </section>
+        )}
+
+        {view.sources.length > 0 && (
+          <section
+            class="tp-sources"
+            id={`${view.id}-sources`}
+            aria-labelledby={`${view.id}-sources-label`}
+          >
+            <h3 class="tp-sources__label" id={`${view.id}-sources-label`}>
+              {set.sources}
+            </h3>
+            <ol class="tp-sources__list">
+              {view.sources.map((source) => (
+                <li>
+                  {source.href.length > 0 ? (
+                    <a href={source.href} rel="nofollow">
+                      {source.label}
+                    </a>
+                  ) : (
+                    <span>{source.label}</span>
+                  )}
+                  {source.note.length > 0 && (
+                    <span class="tp-sources__note"> — {source.note}</span>
+                  )}
+                </li>
+              ))}
+            </ol>
+          </section>
+        )}
+      </article>
+    ))
+  }
+</div>

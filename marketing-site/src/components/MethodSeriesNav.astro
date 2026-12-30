@@ -1,0 +1,68 @@
+---
+/**
+ * WP-22 — End of a calculation method block.
+ *
+ * Gives three ways out: back to the technical principles page, and to the
+ * previous and next method. All three are plain links, so the component
+ * works with no JavaScript.
+ *
+ * The back link sits outside the labelled nav, because it is not part of
+ * the "other calculation methods" group.
+ *
+ * Labels come from `src/data/method-labels.ts`, so EN and TR stay in step.
+ */
+
+import { enMethodLabels, trMethodLabels } from '../data/method-labels';
+import type { MethodLabels } from './MethodReference.astro';
+
+interface Props {
+  /** Link to the method that comes before, in page order. */
+  previous?: { href: string; label: string } | undefined;
+  /** Link to the method that comes after, in page order. */
+  next?: { href: string; label: string } | undefined;
+  /** Set to "tr" on Turkish pages. Otherwise the /tr/ path decides. */
+  locale?: 'en' | 'tr' | undefined;
+  /** Override the label set. */
+  labels?: Partial<Pick<MethodLabels, 'back' | 'related'>> | undefined;
+}
+
+const { previous, next, locale, labels } = Astro.props;
+
+const pathLocale: 'en' | 'tr' = /^\/tr(\/|$)/.test(Astro.url.pathname) ? 'tr' : 'en';
+const chosen: 'en' | 'tr' = locale ?? pathLocale;
+const base: MethodLabels = chosen === 'tr' ? trMethodLabels : enMethodLabels;
+
+const backLabel = labels?.back ?? base.back;
+const groupLabel = labels?.related ?? base.related;
+const backHref = chosen === 'tr' ? '/tr/technical-principles/' : '/technical-principles/';
+
+const prev = previous && previous.href.length > 0 && previous.label.trim().length > 0
+  ? { href: previous.href, label: previous.label.trim() }
+  : null;
+const after = next && next.href.length > 0 && next.label.trim().length > 0
+  ? { href: next.href, label: next.label.trim() }
+  : null;
+
+const hasLinks = prev !== null || after !== null;
+---
+
+<div class="tp-series">
+  <a class="tp-series__link" href={backHref}>{backLabel}</a>
+
+  {hasLinks && (
+    <nav class="tp-series__nav" aria-label={groupLabel}>
+      <ul class="tp-series__list">
+        {prev && (
+          <li class="tp-series__item">
+            <a class="tp-series__link" href={prev.href} rel="prev">{prev.label}</a>
+          </li>
+        )}
+        {after && (
+          <li class="tp-series__item">
+            <a class="tp-series__link" href={after.href} rel="next">{after.label}</a>
+          </li>
+        )}
+      </ul>
+    </nav>
+  )}
+</div>

@@ -1,0 +1,629 @@
+/* WP-22 — Technical principles and calculation method pages.
+   Tokens only. No literal colour values in this file. */
+
+/* ---------- 1. Page frame ---------- */
+
+.tp-wrap {
+  max-width: var(--container-narrow);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+.tp-head {
+  display: grid;
+  gap: var(--stack-s);
+  padding-block: var(--section-y-tight) var(--stack-m);
+}
+
+.tp-eyebrow {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: var(--fs-eyebrow);
+  font-weight: 650;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--amber-text);
+}
+
+.tp-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--fs-h1);
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  font-weight: 650;
+  color: var(--forest-900);
+  text-wrap: balance;
+}
+
+.tp-title em {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 500;
+}
+
+.tp-lead {
+  margin: 0;
+  max-width: 56ch;
+  font-size: var(--fs-lead);
+  line-height: 1.6;
+  color: var(--slate-600);
+  text-wrap: pretty;
+}
+
+.tp-hero {
+  margin-block: 0 var(--section-y-tight);
+}
+
+/* ---------- 2. Layout with sticky index ---------- */
+
+.tp-layout {
+  max-width: var(--container-narrow);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+@media (min-width: 1200px) {
+  .tp-layout--index {
+    max-width: calc(
+      var(--container-narrow) + 260px + var(--stack-l) + (var(--gutter) * 2)
+    );
+    display: grid;
+    grid-template-columns: 260px minmax(0, 1fr);
+    gap: var(--stack-l);
+    align-items: start;
+  }
+
+  .tp-layout--index > .tp-index {
+    position: sticky;
+    top: var(--stack-xl);
+    max-height: calc(100vh - (var(--stack-xl) * 2));
+    overflow-y: auto;
+  }
+}
+
+/* ---------- 3. Sticky index (table of contents) ---------- */
+
+.tp-index {
+  margin-block: 0 var(--stack-l);
+  padding: var(--stack-m);
+  background: var(--white);
+  border: 1px solid var(--stone-2);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-1);
+}
+
+.tp-index__title {
+  margin: 0 0 var(--stack-s);
+  font-size: var(--fs-eyebrow);
+  font-weight: 650;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--slate-600);
+}
+
+.tp-index__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.tp-index__item {
+  margin: 0;
+}
+
+.tp-index__link {
+  display: block;
+  padding: 6px 8px;
+  border-radius: var(--radius-sm);
+  font-size: var(--fs-small);
+  line-height: 1.45;
+  color: var(--slate-600);
+  text-decoration: none;
+  transition: color var(--dur-1) var(--ease-out),
+    background-color var(--dur-1) var(--ease-out);
+}
+
+.tp-index__link:hover {
+  color: var(--forest-900);
+  background: var(--stone-1);
+}
+
+.tp-index__link:focus-visible {
+  outline: 2px solid var(--forest-900);
+  outline-offset: 2px;
+  color: var(--forest-900);
+}
+
+.tp-index__link[aria-current] {
+  color: var(--forest-900);
+  font-weight: 650;
+  background: var(--forest-100);
+}
+
+/* ---------- 4. Editorial prose column ---------- */
+
+.tp-prose {
+  display: grid;
+  gap: var(--stack-m);
+  max-width: 68ch;
+}
+
+.tp-prose > * {
+  margin: 0;
+}
+
+.tp-prose h2 {
+  font-family: var(--font-display);
+  font-size: var(--fs-h2);
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+  font-weight: 650;
+  color: var(--forest-900);
+  text-wrap: balance;
+  padding-top: var(--stack-s);
+  scroll-margin-top: var(--stack-xl);
+}
+
+.tp-prose h2 em {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 500;
+}
+
+.tp-prose h3 {
+  font-family: var(--font-display);
+  font-size: var(--fs-h3);
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  font-weight: 600;
+  color: var(--forest-900);
+  scroll-margin-top: var(--stack-xl);
+}
+
+.tp-prose p,
+.tp-prose li {
+  font-size: var(--fs-body);
+  line-height: 1.6;
+  color: var(--forest-900);
+  text-wrap: pretty;
+}
+
+.tp-prose ul,
+.tp-prose ol {
+  padding-left: 1.25em;
+  display: grid;
+  gap: var(--stack-xs);
+}
+
+.tp-prose a {
+  color: var(--forest-900);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.tp-prose a:hover {
+  text-decoration-color: var(--amber-text);
+}
+
+.tp-prose :focus-visible {
+  outline: 2px solid var(--forest-900);
+  outline-offset: 2px;
+}
+
+/* ---------- 5. Pull quote ---------- */
+
+.tp-quote {
+  margin-block: var(--stack-l);
+  padding-inline-start: var(--stack-m);
+  border-left: 3px solid var(--amber-500);
+}
+
+.tp-quote__body {
+  margin: 0;
+}
+
+.tp-quote__text {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 500;
+  font-size: clamp(1.375rem, 1.1rem + 1vw, 1.875rem);
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: var(--forest-900);
+  text-wrap: pretty;
+}
+
+.tp-quote__cite {
+  margin-top: var(--stack-xs);
+  font-size: var(--fs-small);
+  line-height: 1.5;
+  color: var(--slate-600);
+}
+
+/* ---------- 6. Method block ---------- */
+
+.tp-methods {
+  display: grid;
+  gap: var(--stack-l);
+}
+
+.tp-method {
+  display: grid;
+  gap: var(--stack-m);
+  padding-block: var(--stack-m);
+  border-top: 1px solid var(--stone-2);
+  scroll-margin-top: var(--stack-xl);
+}
+
+.tp-method:first-child {
+  border-top: 0;
+  padding-block-start: 0;
+}
+
+/* Sections inside a method block can be targets of the page index. */
+.tp-methods section[id] {
+  scroll-margin-top: var(--stack-xl);
+}
+
+.tp-variables {
+  display: grid;
+  gap: var(--stack-s);
+}
+
+.tp-method__title {
+  font-family: var(--font-display);
+  font-size: var(--fs-h3);
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  font-weight: 600;
+  color: var(--forest-900);
+  text-wrap: balance;
+}
+
+.tp-method__intro {
+  max-width: 68ch;
+  font-size: var(--fs-body);
+  line-height: 1.6;
+  color: var(--slate-600);
+  text-wrap: pretty;
+}
+
+.tp-card {
+  display: grid;
+  gap: var(--stack-s);
+  padding: var(--stack-m);
+  background: var(--white);
+  border: 1px solid var(--stone-2);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-1);
+}
+
+.tp-card__label {
+  margin: 0;
+  font-size: var(--fs-eyebrow);
+  font-weight: 650;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--slate-600);
+}
+
+/* Math line: no monospace font. */
+.tp-formula {
+  margin: 0;
+  display: grid;
+  gap: var(--stack-xs);
+}
+
+.tp-formula__line {
+  display: block;
+  font-family: var(--font-display);
+  font-size: clamp(1.0625rem, 1rem + 0.4vw, 1.375rem);
+  font-weight: 600;
+  line-height: 1.45;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums lining-nums;
+  color: var(--forest-900);
+  overflow-wrap: anywhere;
+}
+
+/* ---------- 7. Input and variable table ---------- */
+
+.tp-table-wrap {
+  background: var(--white);
+  border: 1px solid var(--stone-2);
+  border-radius: var(--radius-card);
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.tp-table-wrap:focus-visible {
+  outline: 2px solid var(--forest-900);
+  outline-offset: 2px;
+}
+
+.tp-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-small);
+  line-height: 1.5;
+}
+
+.tp-table caption {
+  caption-side: top;
+  text-align: left;
+  padding: var(--stack-s) var(--stack-m);
+  font-size: var(--fs-small);
+  color: var(--slate-600);
+}
+
+.tp-table th,
+.tp-table td {
+  padding: 12px var(--stack-m);
+  text-align: left;
+  vertical-align: top;
+  border-top: 1px solid var(--stone-2);
+}
+
+.tp-table thead th {
+  background: var(--stone-1);
+  color: var(--forest-900);
+  font-size: var(--fs-eyebrow);
+  font-weight: 650;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.tp-table tbody tr:nth-child(even) {
+  background: var(--stone-0);
+}
+
+.tp-table tbody th {
+  font-weight: 650;
+  color: var(--forest-900);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.tp-table td {
+  color: var(--slate-600);
+}
+
+/* ---------- 8. Steps and sources (real sequences) ---------- */
+
+.tp-steps__label,
+.tp-sources__label {
+  margin: 0;
+  font-size: var(--fs-eyebrow);
+  font-weight: 650;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--slate-600);
+}
+
+.tp-steps__list,
+.tp-sources__list {
+  margin: var(--stack-xs) 0 0;
+  padding-left: 1.5em;
+  display: grid;
+  gap: var(--stack-xs);
+}
+
+.tp-steps__list {
+  font-size: var(--fs-body);
+  line-height: 1.6;
+  color: var(--forest-900);
+}
+
+.tp-sources__list {
+  font-size: var(--fs-small);
+  line-height: 1.5;
+  color: var(--slate-600);
+}
+
+.tp-steps__list li::marker,
+.tp-sources__list li::marker {
+  color: var(--amber-text);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.tp-sources a {
+  color: var(--forest-900);
+  text-decoration-color: var(--stone-3);
+  text-underline-offset: 3px;
+}
+
+.tp-sources a:hover {
+  text-decoration-color: var(--forest-900);
+}
+
+.tp-sources__note {
+  color: var(--slate-600);
+}
+
+/* ---------- 9. Photo frame ---------- */
+
+.tp-photo {
+  margin: 0;
+}
+
+.tp-photo__frame {
+  position: relative;
+  border-radius: var(--radius-panel);
+  overflow: hidden;
+  background: var(--stone-2);
+}
+
+.tp-photo__img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.tp-photo--wide .tp-photo__frame {
+  aspect-ratio: 21 / 9;
+}
+
+.tp-photo--landscape .tp-photo__frame {
+  aspect-ratio: 16 / 9;
+}
+
+.tp-photo--portrait .tp-photo__frame {
+  aspect-ratio: 4 / 5;
+}
+
+/* Contrast layer for text on photos. Not a decoration. */
+.tp-photo__overlay {
+  position: absolute;
+  inset: 0;
+  background-image: var(
+    --overlay-forest,
+    linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--forest-900) 92%, transparent) 0%,
+      color-mix(in srgb, var(--forest-900) 55%, transparent) 45%,
+      transparent 75%
+    )
+  );
+}
+
+.tp-photo__caption {
+  margin-top: var(--stack-xs);
+  max-width: 68ch;
+  font-size: var(--fs-small);
+  line-height: 1.5;
+  color: var(--slate-600);
+}
+
+@media (max-width: 700px) {
+  .tp-photo--wide .tp-photo__frame {
+    aspect-ratio: 16 / 9;
+  }
+}
+
+/* ---------- 10. Motion and forced colours ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .tp-index__link,
+  .tp-sources a,
+  .tp-prose a,
+  .tp-photo__img {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .tp-card,
+  .tp-index,
+  .tp-table-wrap {
+    border: 1px solid CanvasText;
+    box-shadow: none;
+  }
+
+  .tp-photo__overlay {
+    display: none;
+  }
+
+  .tp-index__link[aria-current],
+  .tp-index__link:focus-visible,
+  .tp-table-wrap:focus-visible,
+  .tp-prose :focus-visible {
+    outline: 2px solid Highlight;
+  }
+}
+
+/* ---------- 11. Method series navigation ---------- */
+
+.tp-series {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--stack-s);
+  margin-block: var(--stack-l) 0;
+  padding-top: var(--stack-m);
+  border-top: 1px solid var(--stone-2);
+}
+
+.tp-series__label {
+  margin: 0;
+  font-size: var(--fs-eyebrow);
+  font-weight: 650;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--slate-600);
+}
+
+.tp-series__nav {
+  display: flex;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.tp-series__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--stack-xs);
+}
+
+.tp-series__item {
+  margin: 0;
+}
+
+.tp-series__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--stone-2);
+  background: var(--white);
+  font-size: var(--fs-small);
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--forest-900);
+  text-decoration: none;
+  box-shadow: var(--shadow-1);
+  transition: background-color var(--dur-1) var(--ease-out),
+    box-shadow var(--dur-1) var(--ease-out);
+}
+
+.tp-series__link:hover {
+  background: var(--stone-1);
+  box-shadow: var(--shadow-2);
+}
+
+.tp-series__link:focus-visible {
+  outline: 2px solid var(--forest-900);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tp-series__link {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .tp-series {
+    border-top: 1px solid CanvasText;
+  }
+
+  .tp-series__link {
+    border: 1px solid CanvasText;
+    box-shadow: none;
+  }
+
+  .tp-series__link:focus-visible {
+    outline: 2px solid Highlight;
+  }
+}

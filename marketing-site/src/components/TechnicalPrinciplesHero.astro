@@ -1,0 +1,79 @@
+---
+/**
+ * WP-22 — Hero for /technical-principles/ and its method pages.
+ *
+ * Editorial shape only: eyebrow, one H1, one lead, and an optional
+ * photo frame at 21/9. The copy comes from the page that renders this
+ * component. This component adds no claims.
+ */
+
+import '../styles/technical-principles.css';
+
+interface Props {
+  /** Small line above the H1. */
+  eyebrow?: string | undefined;
+  /** H1 text, plain. */
+  title: string;
+  /**
+   * One word or short phrase at the end of the H1, set in serif italic.
+   * Serif is allowed here and only inside <em>.
+   */
+  titleEm?: string | undefined;
+  /** Lead paragraph. It is capped at 56ch by the stylesheet. */
+  lead?: string | undefined;
+  /** Optional photo. Use `alt: ''` for a decorative photo. */
+  photo?: { src: string; alt: string; caption?: string } | undefined;
+  /** Photo frame ratio. `wide` is 21/9. */
+  ratio?: 'wide' | 'landscape' | 'portrait' | undefined;
+  /**
+   * Dark contrast layer for text that sits on the photo.
+   * Off by default. The hero photo carries no text, and a gradient with no
+   * text on top of it is decoration, which DS v2 (2.9) does not allow.
+   */
+  overlay?: boolean | undefined;
+}
+
+const { eyebrow, title, titleEm, lead, photo, ratio = 'wide', overlay = false } = Astro.props;
+
+const heading = title.replace(/\s+/g, ' ').trim();
+const italic = (titleEm ?? '').replace(/\s+/g, ' ').trim();
+const intro = (lead ?? '').replace(/\s+/g, ' ').trim();
+const caption = (photo?.caption ?? '').replace(/\s+/g, ' ').trim();
+const alt = photo?.alt ?? '';
+const decorative = alt.length === 0;
+
+const frameClass =
+  ratio === 'portrait'
+    ? 'tp-photo tp-photo--portrait'
+    : ratio === 'landscape'
+      ? 'tp-photo tp-photo--landscape'
+      : 'tp-photo tp-photo--wide';
+---
+
+{heading.length > 0 && (
+  <header class="tp-wrap">
+    <div class="tp-head">
+      {eyebrow && eyebrow.trim().length > 0 && <p class="tp-eyebrow">{eyebrow.trim()}</p>}
+      <h1 class="tp-title">
+        {heading}
+        {italic.length > 0 && (
+          <>
+            {' '}
+            <em>{italic}</em>
+          </>
+        )}
+      </h1>
+      {intro.length > 0 && <p class="tp-lead">{intro}</p>}
+    </div>
+
+    {photo && photo.src.length > 0 && (
+      <figure class={frameClass}>
+        <div class="tp-photo__frame">
+          <img class="tp-photo__img" src={photo.src} alt={alt} loading="eager" decoding="async" />
+          {overlay && !decorative && <span class="tp-photo__overlay" aria-hidden="true"></span>}
+        </div>
+        {caption.length > 0 && <figcaption class="tp-photo__caption">{caption}</figcaption>}
+      </figure>
+    )}
+  </header>
+)}

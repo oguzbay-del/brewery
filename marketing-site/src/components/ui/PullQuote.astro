@@ -1,0 +1,30 @@
+---
+/**
+ * Pull quote for the key sentence of a principle (WP-22).
+ *
+ * Serif italic is allowed here and only here. Heading fonts stay sans.
+ * The text must already exist in the page copy. Do not add a new claim.
+ */
+
+import '../../styles/technical-principles.css';
+
+interface Props {
+  /** The sentence, already written on the page. */
+  text: string;
+  /** Short line under the quote, for example where the idea comes from. */
+  cite?: string | undefined;
+}
+
+const { text, cite } = Astro.props;
+const body = text.replace(/\s+/g, ' ').trim();
+const attribution = (cite ?? '').replace(/\s+/g, ' ').trim();
+---
+
+{body.length > 0 && (
+  <figure class="tp-quote">
+    <blockquote class="tp-quote__body">
+      <p class="tp-quote__text">{body}</p>
+    </blockquote>
+    {attribution.length > 0 && <figcaption class="tp-quote__cite">{attribution}</figcaption>}
+  </figure>
+)}
