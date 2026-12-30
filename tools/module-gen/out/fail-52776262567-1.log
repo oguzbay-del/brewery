@@ -600,3 +600,20 @@ error[E0277]: dynamic SQL strings should be audited for possible injections
      = note: prefer literal SQL strings with bind parameters or `QueryBuilder` to add dynamic data to a query.
              
 
+--- w1 kaptan turn 9
+['belgeler/ticaret-ayarlar-kabul-web.md: this path is not writable']
+ has an 'any' type.
+src/trade/settings/WarehousesScreen.tsx(43,7): error TS2353: Object literal may only specify known properties, and 'cell' does not exist in type 'DataTableColumn<WarehouseRecord>'.
+src/trade/settings/WarehousesScreen.tsx(43,14): error TS7006: Parameter 'item' implicitly has an 'any' type.
+src/trade/settings/WarehousesScreen.tsx(48,7): error TS2353: Object literal may only specify known properties, and 'cell' does not exist in type 'DataTableColumn<WarehouseRecord>'.
+src/trade/settings/WarehousesScreen.tsx(48,14): error TS7006: Parameter 'item' implicitly has an 'any' type.
+src/trade/settings/WarehousesScreen.tsx(53,7): error TS2353: Object literal may only specify known properties, and 'cell' does not exist in type 'DataTableColumn<WarehouseRecord>'.
+src/trade/settings/WarehousesScreen.tsx(53,14): error TS7006: Parameter 'item' implicitly has an 'any' type.
+src/trade/settings/WarehousesScreen.tsx(59,8): error TS2739: Type '{ value: string; onChange: Dispatch<SetStateAction<string>>; placeholder: string; }' is missing the following properties from type 'SearchFieldProps': label, clearLabel
+src/trade/settings/WarehousesScreen.tsx(67,20): error TS2322: Type 'DataTableColumn<WarehouseRecord>[]' is not assignable to type 'DataTableColumn<{ id: string | number; }>[]'.
+  Type 'DataTableColumn<WarehouseRecord>' is not assignable to type 'DataTableColumn<{ id: string | number; }>'.
+    Type '{ id: string | number; }' is missing the following properties from type 'WarehouseRecord': code, name, kind, is_default, is_active
+src/trade/settings/WarehousesScreen.tsx(67,59): error TS7006: Parameter 'item' implicitly has an 'any' type.
+src/trade/settings/tradeSettingsRoutes.tsx(2,10): error TS2724: '"./TradeSettingsRoute"' has no exported member named 'TradeSettingsRoute'. Did you mean 'TradeSettingsRouteProps'?
+src/trade/settings/useTradeCollection.test.tsx(4,28): error TS2459: Module '"./useTradeCollection"' declares 'TradePage' locally, but it is not exported.
+
