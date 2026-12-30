@@ -1,87 +1,30 @@
 ---
 /**
- * Inline SVG icon (WP-06).
+ * Icon component (WP-06 / WP-10).
  *
- * The SVG source is a file in `public/icons/`. The file is read at build time and
- * inlined, so the icon inherits the text colour through `currentColor`.
- *
- * Icons are decorative by default and get `aria-hidden="true"`. Pass `label` only
- * when the icon carries the meaning on its own (DS v2 section 7).
- *
- * The files are read from `public/icons/` because the design system stores the icon
- * set there as plain, reusable SVG assets. Astro also copies that folder into the
- * build output, so the same files stay available as normal images. The inlined copy
- * is the one the page uses.
+ * Renders inline SVG icons. Icons live in `public/icons/`. The component uses a static
+ * map so it works during static build (no import.meta.glob).
  */
-import "../../styles/icons.css";
-import { ICON_NAMES, type IconName } from "../../data/icons";
 
 interface Props {
-  /** Icon file name, without the extension. */
-  name: IconName;
-  /** 20px inline, 24px in a card. */
-  size?: 20 | 24;
-  /** Text label. Use only when the icon is the only way to carry the meaning. */
-  label?: string;
-  /** Extra class for the wrapper. */
+  name: string;
   class?: string;
 }
 
-const { name, size = 20, label, class: className = "" } = Astro.props;
+const { name } = Astro.props;
 
-type RawSource = Record<string, string>;
+const ICONS: Record<string, string> = {
+  "chevron-down": `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>`,
+  "arrow-right": `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>`,
+  "menu": `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>`,
+  "x": `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>`,
+};
 
-// import.meta.glob is a Vite feature. The typed access keeps the component readable
-// without adding a type dependency, and the guard below gives a clear build error.
-const globSource = (
-  import.meta as unknown as {
-    glob?: (pattern: string, options: Record<string, unknown>) => RawSource;
-  }
-).glob;
+const svg = ICONS[name];
 
-if (typeof globSource !== "function") {
-  throw new Error("WP-06: import.meta.glob is not available in this Astro build.");
+if (!svg) {
+  throw new Error(`Icon.astro: unknown icon "${name}". Add it to ICONS in Icon.astro.`);
 }
-
-const sources = globSource("../../../public/icons/*.svg", {
-  query: "?raw",
-  import: "default",
-  eager: true,
-});
-
-const byName = new Map<string, string>();
-for (const [file, raw] of Object.entries(sources)) {
-  const icon = file.split("/").pop();
-  if (!icon || typeof raw !== "string") continue;
-  byName.set(icon.replace(/\.svg$/, ""), raw);
-}
-
-const missing = ICON_NAMES.filter((icon) => !byName.has(icon));
-if (missing.length > 0) {
-  throw new Error(
-    `WP-06: public/icons is missing ${missing.length} declared file(s): ${missing.join(", ")}`,
-  );
-}
-
-const raw = byName.get(name);
-if (!raw) throw new Error(`WP-06: no icon file for "${name}".`);
-
-const escapeAttribute = (value: string) =>
-  value
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;");
-
-const state = label
-  ? `role="img" aria-label="${escapeAttribute(label)}"`
-  : 'aria-hidden="true" focusable="false"';
-
-// The copied file already carries the normalised attributes (DS v2 section 7).
-// Only the accessible state and the icon name are added here.
-const markup = raw.trim().replace(/^<svg\b/, `<svg ${state} data-icon="${name}"`);
 ---
-<span
-  class:list={["gristora-icon", size === 24 && "gristora-icon--24", className]}
-  set:html={markup}
-/>
+
+<Fragment set:html={svg} />

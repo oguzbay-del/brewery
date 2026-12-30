@@ -1,8 +1,23 @@
 ---
-// Shared header, Stitch nav set B. `current` identifies the active navigation item.
-// `home` makes the wordmark an in-page link to #top (home page only).
+// Shared header (WP-10, owner decision D-02): wordmark, Product mega menu, three audience
+// and plan links, Resources mega menu, language link and one primary CTA.
+//
+// The menus and the compact mobile panel are built from `src/data/navigation.ts`, so the
+// English and Turkish headers keep the same structure and link only routes that exist.
+// The compact panel is a native <details>, so navigation works without JavaScript.
+import MegaMenu from "./ui/MegaMenu.astro";
+import {
+  getMobileNav,
+  getHeaderCta,
+  getPrimaryNav,
+  navState,
+  type NavId,
+} from "../data/navigation";
+import "../styles/site-chrome.css";
+
 interface Props {
-  current?: "product" | "modules" | "breweries" | "homebrewers" | "pricing" | "how-it-works" | "principles" | "faq";
+  current?: NavId;
+  /** Home pages put the header inside the hero, so the wordmark links to #top. */
   home?: boolean;
   alternatePath?: string;
   lang?: "en" | "tr";
@@ -16,58 +31,89 @@ const pathWithoutBase = Astro.url.pathname.startsWith(base) ? Astro.url.pathname
 const languageHref = alternatePath ?? (tr
   ? `${base}${pathWithoutBase.replace(/^tr\//, "")}`
   : `${base}tr/${pathWithoutBase}`);
-const links = [
-  { id: "product", path: "features", label: tr ? "Ürün" : "Product", group: "product" },
-  { id: "modules", path: "modules", label: tr ? "Modüller" : "Modules", group: "product" },
-  { id: "breweries", path: "breweries", label: tr ? "Bira üreticileri" : "Breweries", group: "audience" },
-  { id: "homebrewers", path: "homebrewers", label: tr ? "Ev biracıları" : "Homebrewers", group: "audience" },
-  { id: "pricing", path: "pricing", label: tr ? "Fiyatlandırma" : "Pricing", group: "plans" },
-  { id: "how-it-works", path: "how-it-works", label: tr ? "Nasıl çalışır" : "How it works", group: "product" },
-  { id: "principles", path: "technical-principles", label: tr ? "İlkeler" : "Principles", mobile: tr ? "Teknik ilkeler" : "Technical principles", group: "plans" },
-  { id: "faq", path: "faq", label: tr ? "SSS" : "FAQ", group: "plans" },
-];
-const activeLink = links.find((link) => link.id === current);
-const activeState = activeLink && Astro.url.pathname === `${root}${activeLink.path}/` ? "page" : "location";
-const mobileGroups = [
-  { id: "product", label: tr ? "Ürünü keşfet" : "Explore the product" },
-  { id: "audience", label: tr ? "Kimler için?" : "Who it’s for" },
-  { id: "plans", label: tr ? "Planlar ve kaynaklar" : "Plans and resources" },
-];
+
+const items = getPrimaryNav(lang);
+const groups = getMobileNav(lang);
+const cta = getHeaderCta(lang);
 ---
 <header class="site-header" id={home ? "top" : undefined}>
   <a class="wordmark" href={home ? "#top" : root} aria-label={tr ? "GRISTORA ana sayfa" : "GRISTORA home"}><img class="brand-symbol" src={`${base}brand/gristora-symbol.svg`} alt="" aria-hidden="true" width="130" height="160" /><span class="wordmark-text">GRISTORA</span></a>
   <nav class="desktop-nav" aria-label={tr ? "Ana gezinme" : "Main navigation"}>
-    {links.map((link) => <a href={`${root}${link.path}/`} aria-current={current === link.id ? activeState : undefined}>{link.label}</a>)}
+    {items.map((item) => item.kind === "menu"
+      ? <MegaMenu menu={item.menu} root={root} lang={lang} current={current} />
+      : <a href={`${root}${item.path}`} aria-current={current === item.id ? navState(Astro.url.pathname, root, item.path) : undefined}>{item.label}</a>)}
   </nav>
   <a class="lang-switch" href={languageHref} hreflang={tr ? "en" : "tr"} lang={tr ? "en" : "tr"}>{tr ? "EN" : "TR"}</a>
-  <a class="header-cta" href={`${root}breweries/`}>{tr ? "Bira üreticileri için" : "Explore breweries"} <span aria-hidden="true">→</span></a>
+  <a class="header-cta" href={`${root}${cta.path}`}>{cta.label} <span aria-hidden="true">→</span></a>
   <details class="mobile-menu">
     <summary aria-label={tr ? "Gezinme menüsü" : "Navigation menu"}><span></span><span></span></summary>
     <nav aria-label={tr ? "Mobil gezinme" : "Mobile navigation"}>
-      {mobileGroups.map((group) => (
-        <div role="group" aria-labelledby={`nav-${group.id}`}>
+      {groups.map((group) => (
+        <div class="mobile-group" role="group" aria-labelledby={`nav-${group.id}`}>
           <p class="mobile-group-label" id={`nav-${group.id}`}>{group.label}</p>
-          {links.filter((link) => link.group === group.id).map((link) => (
-            <a href={`${root}${link.path}/`} aria-current={current === link.id ? activeState : undefined}>{link.mobile ?? link.label}</a>
+          {group.links.map((link) => (
+            <a href={`${root}${link.path}`} aria-current={Astro.url.pathname === `${root}${link.path}` ? "page" : undefined}>{link.label}</a>
           ))}
         </div>
       ))}
+      <a class="mobile-menu-cta" href={`${root}${cta.path}`}>{cta.label}</a>
     </nav>
   </details>
 </header>
+
+<script is:inline>
+  // WP-10: the menus already open with the keyboard through <details>. This only adds hover
+  // opening for a fine pointer, and closes a menu on Escape, on focus leave and on scroll.
+  (() => {
+    const fine = window.matchMedia("(hover: hover) and (pointer: fine)");
+    if (!fine.matches) return;
+    document.querySelectorAll(".site-header").forEach((header) => {
+      const menus = Array.from(header.querySelectorAll(".nav-disclosure"));
+      let timer = 0;
+      menus.forEach((menu) => {
+        menu.addEventListener("pointerenter", () => {
+          window.clearTimeout(timer);
+          menus.forEach((other) => { if (other !== menu) other.open = false; });
+          menu.open = true;
+        });
+        menu.addEventListener("pointerleave", () => {
+          timer = window.setTimeout(() => { menu.open = false; }, 180);
+        });
+        menu.addEventListener("focusout", (event) => {
+          if (!menu.contains(event.relatedTarget)) menu.open = false;
+        });
+        menu.addEventListener("keydown", (event) => {
+          if (event.key !== "Escape") return;
+          menu.open = false;
+          menu.querySelector(".nav-trigger").focus();
+        });
+      });
+      window.addEventListener("scroll", () => {
+        window.clearTimeout(timer);
+        menus.forEach((menu) => { menu.open = false; });
+      }, { passive: true });
+    });
+  })();
+</script>
+
 <style>
   .mobile-menu nav {
-    gap: 1rem;
-    max-block-size: min(32rem, calc(100dvh - 7rem));
+    gap: var(--stack-s);
+    max-block-size: min(34rem, calc(100dvh - 7rem));
     overflow-y: auto;
     overscroll-behavior: contain;
   }
+  .mobile-group { display: grid; gap: 2px; }
   .mobile-group-label {
     margin: 0;
-    color: var(--muted);
-    font-size: .875rem;
-    font-weight: 600;
+    color: var(--slate-600);
+    font-size: var(--fs-eyebrow);
+    font-weight: 650;
+    letter-spacing: .1em;
+    line-height: var(--lh-eyebrow);
+    text-transform: uppercase;
   }
-  :global(.sx-home-hero) .mobile-group-label { color: var(--amber-fill); }
+  :global(.sx-home-hero) .mobile-group-label { color: var(--amber-500); }
   .mobile-menu nav a[aria-current] { text-decoration: underline; text-underline-offset: .25em; }
 </style>
+

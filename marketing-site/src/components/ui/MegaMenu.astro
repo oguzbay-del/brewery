@@ -1,0 +1,80 @@
+---
+/**
+ * WP-10 mega menu (owner decision D-02).
+ *
+ * The disclosure is a native <details>/<summary> pair, so both menus open with the keyboard
+ * and with JavaScript switched off. SiteHeader.astro adds a short hover script for fine
+ * pointers only.
+ *
+ * Column titles are plain paragraphs, not headings: the menu must not change the heading
+ * outline of the page. Link labels come from the navigation data, so the English and Turkish
+ * menus read the feature titles of the feature pages.
+ */
+import Icon from "./Icon.astro";
+import type { MegaMenu as MegaMenuSpec, NavId } from "../../data/navigation";
+
+interface Props {
+  menu: MegaMenuSpec;
+  /** Language root, base plus "tr/" on Turkish pages. */
+  root: string;
+  lang: "en" | "tr";
+  current?: NavId | undefined;
+}
+
+const { menu, root, lang, current } = Astro.props;
+const tr = lang === "tr";
+const menuCoversCurrent = menu.covers.includes(current as NavId);
+const state = menu.width === "wide" ? "nav-disclosure--wide" : "nav-disclosure--narrow";
+---
+
+<details class:list={["nav-disclosure", state]}>
+  <summary class="nav-trigger">
+    <span>{menu.trigger}</span>
+    <span class="sr-only">{tr ? "menüsünü aç" : " menu"}</span>
+    <Icon name="chevron-down" class="nav-chevron" />
+    {
+      menuCoversCurrent && (
+        <span class="nav-current-mark">
+          <span class="sr-only">{tr ? "Bu menüde bulunduğunuz sayfa var" : "current page in this menu"}</span>
+        </span>
+      )
+    }
+  </summary>
+
+  <div class="nav-panel">
+    <div class="nav-panel-inner">
+      <div class="nav-columns">
+        {
+          menu.columns.map((column) => (
+            <div class="nav-column">
+              <p class="nav-column-title">{column.title}</p>
+              <ul class="nav-link-list">
+                {column.links.map((link) => (
+                  <li>
+                    <a
+                      href={`${root}${link.path}`}
+                      aria-current={Astro.url.pathname === `${root}${link.path}` ? "page" : undefined}
+                    >
+                      {link.label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))
+        }
+      </div>
+
+      {menu.shortcuts.length > 0 && (
+        <div class="nav-shortcuts">
+          {menu.shortcuts.map((shortcut) => (
+            <a class="nav-shortcut" href={`${root}${shortcut.path}`}>
+              {shortcut.label}
+              <Icon name="arrow-right" />
+            </a>
+          ))}
+        </div>
+      )}
+    </div>
+  </div>
+</details>
