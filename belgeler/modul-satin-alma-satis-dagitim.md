@@ -41,25 +41,34 @@ ile başlar ve `RESET ROLE;` ile biter; silme yok (iptal/pasif, `deleted_at`); p
 Kimse kendi siparişini onaylayamaz. Hazır roller: yönetici hepsi; satın alma sorumlusu, satış ofisi,
 saha satış, depo, şoför, muhasebe rolleri gereksinim belgesindeki tabloya göre eklenir.
 
+## Kapsam v2 (Oğuz, 30.12.2026)
+
+Kaynak: [urun-kapsami-v2.md](urun-kapsami-v2.md). Bu belgenin eski maddeleriyle çelişirse v2 geçerlidir:
+
+- Fatura eşleştirme, tedarikçi faturası, ödeme ve tahsilat yoktur. Muhasebeye yalnız xlsx/CSV aktarım vardır.
+- Kredi limiti kontrolü yoktur; müşteri elle "sevke kapalı" yapılır.
+- Satın alma onayı: ayarlanabilir limit; altı otomatik, üstü yönetici; kimse kendi siparişini onaylayamaz. Bu kural yukarıdaki üç basamaklı onay matrisinin yerine geçer.
+- Paketleme ve mamul lot, satıştan önce gelir.
+- Yeni roller: satış, saha satış, şoför, satın alma, teknik servis.
+
 ## Aşamalar
 
-Onay matrisi (ayarlanabilir): 25.000 altı otomatik; 25.000–250.000 bir onaylayıcı; üstü yönetici.
-Dövizde ana para karşılığı esas alınır.
+| Aşama (v2) | Göç | İçerik | Kabul ölçütü |
+| --- | --- | --- | --- |
+| 1 Roller, yetkiler, ayarlar | 0295, 0310 | kalemler, depo, mamul kartı, yetkiler, onay limitleri | rol yalnız izinli ekranı görür |
+| 2 Tedarikçi ve satın alma siparişi | 0296, 0297, 0311 | tedarikçi, talep, sipariş, onay, anlaşma, PDF | talepten siparişe, onay |
+| 3 Mal kabul bağlantısı | 0298 | kabul, ters kayıt, tolerans %5 | 100'e 60 kabul kalan 40; tekrar bir kez |
+| 4 Paketleme ve mamul lot | 0300, 0305 | ürün kataloğu, iş emri, dolum, lot, hareket defteri | tanktan fıçıya dolum, lot oluşur |
+| 5 Müşteri, fiyat, sipariş | 0299, 0301, 0311 | müşteri, fiyat listesi, rezervasyon | son birim iki siparişe verilmez |
+| 6 Sevkiyat ve teslimat | 0302 | sefer, durak, yükleme, teslim | yüklenen = teslim + dönen |
+| 7 Fıçı müşteri takibi ve depozito | 0303 | müşterideki fıçı, depozito, yaşlandırma | teslimde borç, iadede alacak |
+| 8 Şikayet ve iade | 0306 | şikayet, iade, karar | karar verilmeden iade satılmaz |
+| 9 Planlama | 0307 | vaat edilebilir stok, demleme önerisi | siparişten öneri |
+| 10 Müşteri ekipmanı ve servis | 0308 | ekipman, zimmet, temizlik, ziyaret | zimmet, temizlik, ziyaret |
+| 11 Talimat ve kontrol listeleri | 0309 | talimat, şablon, görev, imza | zorunlu adım boşsa kapanmaz |
+| 12 Ajan ve API genişletmesi | – | okuma ve taslak ekleme | onay denemesi reddedilir |
 
-| Aşama | Göç | Sunucu | Web | Kabul ölçütü |
-| --- | --- | --- | --- | --- |
-| 1 Temel tanımlar ve roller | 0295 | kalemler, birim dönüşümü, depo, mamul kartı, yetkiler | Ayarlar: kalem, depo, mamul | rol ver, ürün ve depo tanımla |
-| 2 Tedarikçi | 0296 | tedarikçi, iletişim, fiyat listesi, belge tarihi, durum | tedarikçiler | aynı vergi no ikinci kez açılmaz |
-| 3 Satın alma siparişi | 0297 | talep, sipariş, satır, durum akışı, onay, revizyon | talepler, siparişler | talepten sipariş, onay |
-| 4 Mal kabul bağlantısı | 0298 | kabul, ters kayıt, tolerans %5, stok hareketi | siparişte kabul paneli | 100'e 60 kabul kalan 40; aynı receiptId bir kez |
-| 5 Müşteri | 0299 | müşteri, teslimat noktası, fiyat listesi, kredi limiti, ziyaret | müşteriler | limit ve belge tarihi kaydı |
-| 6 Mamul stok | 0300 | mamul lot, hareket defteri, FEFO, bloke, izleme | mamul stok | lot bloke, hangi müşteriye gitti |
-| 7 Satış siparişi | 0301 | sipariş, rezervasyon, onay kontrolleri | satış siparişleri | son birim iki siparişe verilmez |
-| 8 Sevkiyat ve teslimat | 0302 | sefer, durak, yükleme, teslim, mutabakat | sevkiyat planı | yüklenen = teslim + dönen |
-| 9 Fıçı takibi ve iadesi | 0303 | müşterideki fıçı, depozito, iade, yaşlandırma | fıçı bakiyeleri | teslimde borç, iadede alacak |
-| 10 Fatura eşleştirme ve raporlar | 0304 | üçlü eşleştirme (%2), CSV aktarım, raporlar | fatura, raporlar | fark tolerans dışındaysa bloke |
-
-Göç numaraları `main` bu sırada ilerlerse birleştirmeden önce yeniden verilir.
+0304 göçü muhasebeye aktarım ve raporlar içindir. Göç numaraları birleştirmeden önce yeniden verilebilir.
 
 ## Teslim ve birleştirme
 

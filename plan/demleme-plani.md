@@ -10,7 +10,7 @@ Oct 31, 2026 · @Oguz
 | --- | --- |
 | Segmentler | Ev modu ve İşletme modu; tek uygulama, aynı veri modeli |
 | Kapsam | Tarif, demleme, fermantasyon, üretim, envanter, maliyet, mevzuat raporları |
-| Kapsam dışı | Muhasebe, resmi e-belge gönderimi, CRM, e-ticaret ve taproom kasası (satın alma ve satış-dağıtım (Oğuz, 30 Aralık 2026) kapsama alındı). Topluluk ve herkese açık tarif paylaşımı (kullanıcılar mevcut platformları kullanır; bizde içe ve dışa aktarma var) |
+| Kapsam dışı | Fatura, resmi e-belge, muhasebe, cari bakiye, tahsilat, ödeme, e-ticaret, taproom kasası, bayi portalı, araçtan sıcak satış, otomatik rota optimizasyonu (satış, sipariş, müşteri yönetimi, sevkiyat ve satın alma 30 Aralık 2026’da kapsama alındı). Topluluk ve herkese açık tarif paylaşımı (kullanıcılar mevcut platformları kullanır; bizde içe ve dışa aktarma var) |
 | Platformlar | iPad (tam), iPhone (veri görüntüleme, demleme günü ve saha işleri), web (Windows, macOS, Linux ve ChromeOS tarayıcıları, tam). Apple Watch ileride opsiyonel |
 | Desteklenmeyen | Android, ayrı Mac ve Windows uygulaması; Apple Watch şimdilik yok (tasarımı konseptte duruyor, ileride opsiyonel eklenebilir) |
 | Mimari | Apple: native SwiftUI. Web: React + TypeScript. Hesap motoru: Rust, yalnız sunucuda, ayrı servis; istemciler tek API ile kullanır. Altı katman, Kubernetes üzerinde, bulut sağlayıcıdan bağımsız |
@@ -68,8 +68,11 @@ Mod çalışma alanı bazında seçilir. **Açık:** modda tam çalışır. **Sa
 | Operatör görünümü | Kapalı | Açık | Cihaz başına açılır | Üretim |
 | Onay kutusu, kalite, sapma kaydı | Kapalı | Açık |  | Kalite |
 | Tank detayı, tank hareketi, günlük tank turu | Kapalı | Açık | Ev'de birden fazla fermentor parti listesinde izlenir | Üretim |
-| Fıçı ve kap takibi (QR etiket, tarama, lot bağı) | Kapalı | Açık | İşletme 2. sürüm; fıçının müşteride takibi ve depozito yok | Üretim |
+| Fıçı ve kap takibi (QR etiket, tarama, lot bağı) | Kapalı | Açık | Müşteride takip, depozito kaydı, yaşlandırma ve kayıp onayı dahil (30 Aralık 2026) | Üretim; Satış ve dağıtım |
 | Saha görünümü (iPhone: tank, lot, fıçı tarama) | Kapalı | Açık | Yalnız iPhone; Saha yetkisi; İşletme 2. sürüm | Üretim |
+| Satın alma; müşteri, fiyat, satış siparişi, sevkiyat ve teslimat | Kapalı | Açık | Teslimat iPad ve iPhone’da | Satın alma; Satış ve dağıtım |
+| Paketleme ve mamul lot; talep ve üretim planlama | Kapalı | Açık | Dolum için mevcut ambalaj kaydı kullanılır | Paketleme ve mamul lot; Planlama |
+| Müşteri ekipmanı ve musluk servisi; iade ve şikayet; talimat ve kontrol listeleri | Kapalı | Açık | | Servis; İade ve şikayet; Talimat ve kontrol listeleri |
 | Lot izlenebilirlik, etiket bilgisi, raporlar ve mevzuat raporu | Kapalı | Açık | Mevzuat raporu ve etiket İşletme 2. sürüm | Kalite; Vergi ve uyum |
 | Maliyet | Sade (tarif maliyeti, isteğe bağlı) | Açık (parti ve litre, FIFO) | Parti maliyeti Ev'de açılabilir | Maliyet ve raporlar (Ev'de sade: Çekirdek) |
 | **Sistem** |  |  |  |  |
@@ -99,15 +102,20 @@ Moddan moda geçişte veri silinmez; Ev'e dönülse de İşletme kayıtları (on
 | Cihazlar | iSpindel, RAPT, Tilt, webhook, kalibrasyon; İşletmede tank sensörleri | İkisi | – |
 | Stok | Malzeme stoğu, lot, mal kabul, sayım, ayırma, düşük stok uyarısı, alışveriş listesi, hafif satın alma | İkisi (Ev'de sade) | Tedarikçi faturası, ödeme, muhasebe |
 | Üretim | Tanklar ve doluluk, transfer, üretim panosu, takvim, ambalaj kaydı, fıçı ve kap takibi (QR), Saha görünümü (iPhone tarama), ekipman bakımı | İşletme | Satış ve sevkiyat Satış ve dağıtım modülündedir |
-| Satın alma | Tedarikçi, talep, satın alma siparişi, onay, mal kabul bağlantısı, fatura eşleştirme | İşletme | Tedarikçi ödemesi, muhasebe kaydı, resmi e-belge gönderimi |
-| Satış ve dağıtım | Müşteri, fiyat listesi, satış siparişi, mamul stok, sevkiyat ve teslimat, fıçı takibi ve depozito, iade | İşletme | Muhasebe, resmi e-fatura ve e-irsaliye gönderimi, taproom kasası, e-ticaret |
+| Satın alma | Tedarikçi, talep ve öneri, satın alma siparişi, onay, yıllık anlaşma, mal kabul bağlantısı, muhasebeye dosyayla aktarım | İşletme | Tedarikçi faturası ve ödeme, muhasebe kaydı, resmi e-belge |
+| Satış ve dağıtım | Müşteri, ziyaret, fiyat listesi, satış siparişi, mamul stok, sevkiyat ve teslimat, fıçı müşteri takibi ve depozito, muhasebeye dosyayla aktarım | İşletme | Fatura, irsaliye, tahsilat, cari bakiye, taproom kasası, e-ticaret |
+| Paketleme ve mamul lot | Ürün kataloğu, paketleme iş emri, dolumdan mamul lot, fıçı okutma, fire ve mutabakat, etiket | İşletme | İkinci bir dolum ekranı |
+| Planlama | Vaat edilebilir stok, ihtiyaç listesi, demleme önerisi, etkilenen siparişler | İşletme | Uydurma tarih; otomatik parti başlatma |
+| Servis | Müşteri ekipmanı, zimmet, hat temizliği planı, servis talebi ve ziyaret | İşletme | Üretim ekipmanı bakımı (Üretim modülünde) |
+| İade ve şikayet | Şikayet, lota bağlama, iade girişi ve karar, telafi bilgisi | İşletme | Karar verilmemiş iadenin satışı |
+| Talimat ve kontrol listeleri | Sürümlü talimat, liste şablonu, tetikleyici, imzalı kayıt | İşletme | Demleme günü rehberinin yerini almak |
 | Kalite | Spesifikasyon, laboratuvar sonucu, serbest bırakma, CIP, maya jenerasyonu, geri çağırma raporu | İşletme | – |
 | Maliyet ve raporlar | Parti ve litre maliyeti, ay sonu stok değerleme, xlsx ve CSV dışa aktarma | İşletme | Muhasebe kaydı ve fatura (yalnız dosyayla aktarım) |
 | Vergi ve uyum | TTB ve HMRC hesapları, beyannameye hazır rapor, saklama ve yasal tutma | İşletme | Beyannamenin otomatik gönderilmesi (doğrulanacak) |
 | Ekip | Roller, yetki, ortak cihaz, onay akışı, denetim kaydı | İşletme | – |
 | Bağlantılar | MCP ile kendi ajanını bağla, açık API | İkisi (Ev 2. sürüm, İşletme 2. sürüm) | – |
 
-**Satın alma ve satış-dağıtım kapsama alındı (Oğuz, 30 Aralık 2026).** İki modül İşletme modunda yazılır; ayrıntı ve aşamalar: [modül planı](../belgeler/modul-satin-alma-satis-dagitim.md). Kapsam dışı kalanlar: muhasebe, resmi e-belge gönderimi, CRM, e-ticaret ve taproom kasası. Bu karar, 20 Kasım 2026 tarihli ERP sınırının satış, sipariş, sevkiyat ve depozito kısmını kaldırır.
+**Kapsam v2 (Oğuz, 30 Aralık 2026).** Satın alma, satış ve dağıtım, paketleme ve mamul lot, talep ve üretim planlama, müşteri ekipmanı ve musluk servisi, iade ve şikayet, talimat ve kontrol listeleri kapsamdadır. Yeni modüller Ev modunda görünmez; mod değişiminde veri silinmez. Ayrıntı, ekranlar, yetki matrisi, kabul testleri ve açık kararlar: [kapsam v2](../belgeler/urun-kapsami-v2.md); yazım aşamaları: [modül planı](../belgeler/modul-satin-alma-satis-dagitim.md).
 
 ## Platformlar ve mimari
 
@@ -127,7 +135,7 @@ iPhone veri görür ve sahadaki kısa işleri yapar; tasarım, planlama, yöneti
 
 | iPhone'da | Ekranlar ve işler |
 | --- | --- |
-| Tam (kısa işler) | Demleme günü ve Live Activity; kâğıt tarama ve adımı kapatma; ölçüm girişi; araçlar; Bugün (görev kapatma); Saha: tank, lot ve fıçı tarama, seri tarama; CIP adımları; barkodla mal kabul ve sayım; alışveriş listesi; cihaz eşleştirme (Bluetooth); bildirim kutusu; kişisel ayarlar (bildirim, görünüm); parti özetinde kalibrasyon önerisini kabul; Ev'de tarif sihirbazı, ekipman sihirbazı ve hızlı parti başlatma; ilk açılış, giriş, hesap, abonelik (StoreKit), yardım; davet kabulü; arama |
+| Tam (kısa işler) | Demleme günü ve Live Activity; kâğıt tarama ve adımı kapatma; ölçüm girişi; araçlar; Bugün (görev kapatma); Saha: tank, lot ve fıçı tarama, seri tarama; teslimat, sefer sonu, hızlı sipariş, müşteri ziyareti, hızlı şikayet, servis ziyareti, kontrol listesi doldurma; CIP adımları; barkodla mal kabul ve sayım; alışveriş listesi; cihaz eşleştirme (Bluetooth); bildirim kutusu; kişisel ayarlar (bildirim, görünüm); parti özetinde kalibrasyon önerisini kabul; Ev'de tarif sihirbazı, ekipman sihirbazı ve hızlı parti başlatma; ilk açılış, giriş, hesap, abonelik (StoreKit), yardım; davet kabulü; arama |
 | Salt görüntüleme | Tarif ve alt sekmeleri (su, mash, fermantasyon profili, kaynatma, mead); malzeme detayı; stil kılavuzu; "Nasıl hesaplandı"; fermantasyon; parti özeti (tadım notu eklenir); üretim panosu; tank detayı; takvim (liste); onay bekleyenler; maya yönetimi; rapor özetleri; lot izlenebilirlik |
 | Yok (iPad ve web) | Tarif editörü, karşılaştırma, ölçekleme, içe aktarma eşleştirmesi, kendi malzemen, su raporu, uyarı kuralları; parti planlama ve tank ataması; Bugün düzenleme; operatör görünümü; onay ve serbest bırakma; kalite; ambalaj kaydı; tank hareketi; sapma analizi; etiket; tank turu çıktısı; fıçı listesi ve QR etiket yazdırma; kullanıcı daveti ve roller; denetim kaydı; ekipman, kaplar, kalibrasyon; çalışma alanı ayarları |
 
@@ -920,6 +928,11 @@ Tarif sürümleri kendiliğinden çoğalmamalı (Grainfather'da birikmiş sürü
 | Depo | Mal kabul, lot, sayım, stok hareketi | Stok |
 | İzleyici / Denetçi | Salt okunur; raporlar ve denetim kaydı | Pano |
 | Saha (iPhone) | Fıçı, tank ve lot tarama; fıçı durumu; yetkisi varsa ölçüm ve stok hareketi | Tara |
+| Satış | Müşteri, fiyat, sipariş | Siparişler |
+| Saha satış | Ziyaret, hızlı sipariş, şikayet | Ziyaretlerim |
+| Şoför | Sefer, teslimat, boş fıçı toplama (fiyat ve maliyet görmez) | Bugünkü seferim |
+| Satın alma | Tedarikçi, talep, satın alma siparişi | Beklenen teslimatlar |
+| Teknik servis | Müşteri ekipmanı, hat temizliği, servis | Servis takvimi |
 
 ### Yetki matrisi (varsayılan)
 
@@ -1252,7 +1265,7 @@ Her kayıtta UUID, güncelleme zamanı, silinme zamanı ve sürüm numarası bul
 
 Geliştirme 11 Kasım 2026'da başladı; aşamalar ve işler depoda gelistirme/ISLER.md'de (Temel, hesap motoru, çekirdek API, web, iOS, Ev MVP beta, İşletme). Görüşmeler ve altın test kodun değil betanın kapısıdır; beta (20–50 ev biracısı) tamamlanınca yayın ve ardından İşletme modu gelir. Tarih henüz belirlenmedi; ekip ve bütçe netleşince eklenecek.
 
-Satın alma ve satış-dağıtım modülleri (Oğuz, 30 Aralık 2026) on aşamada yazılır (#2263–#2272): temel tanımlar, tedarikçi, satın alma siparişi, mal kabul bağlantısı, müşteri, mamul stok, satış siparişi, sevkiyat ve teslimat, fıçı iadesi, fatura eşleştirme ve raporlar. İlk dalga veritabanı, sunucu ve web; iPad ekranları sonraki dalgadadır.
+Kapsam v2 (Oğuz, 30 Aralık 2026) on iki aşamada yazılır: roller ve ayarlar; tedarikçi ve satın alma siparişi; mal kabul bağlantısı; paketleme ve mamul lot; müşteri, fiyat ve sipariş; sevkiyat ve teslimat; fıçı müşteri takibi ve depozito; şikayet ve iade; planlama; müşteri ekipmanı ve servis; talimat ve kontrol listeleri; ajan ve API genişletmesi. İlk dalga veritabanı, sunucu ve web; iPad ve iPhone ekranları sonraki dalgadadır.
 
 Ek özelliklerin aşamalara dağılımı "Ek özellikler" tablosunda: Ev MVP'ye ekipman kalibrasyonu, otomatik uyarılar, tarif karşılaştırma, geriye planlama, dekoksiyon aracı, kalori, ekstrakt araçları, parti fotoğrafı, favoriler ve şişe başına maliyet; İşletme modu çekirdeğine çoklu kullanıcı ve roller, lota özel hammadde, spesifikasyon ve serbest bırakma, CIP kaydı, verim analizi, maya jenerasyon takibi.
 
