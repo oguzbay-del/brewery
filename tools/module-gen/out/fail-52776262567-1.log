@@ -558,3 +558,45 @@ error[E0277]: dynamic SQL strings should be audited for possible injections
      = note: prefer literal SQL strings with bind parameters or `QueryBuilder` to add dynamic data to a query.
              
 
+--- s1-api kaptan turn 8
+[]
+                             +
+
+error[E0271]: type mismatch resolving `<Result<Vec<FieldIssue>, ApiError> as IntoIterator>::Item == FieldIssue`
+    --> crates/api/src/trade_master.rs:1319:19
+     |
+1319 |     issues.extend(check_references(&state.db, ws, &body).await);
+     |            ------ ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ expected `FieldIssue`, found `Vec<FieldIssue>`
+     |            |
+     |            required by a bound introduced by this call
+     |
+     = note: expected struct `error::FieldIssue`
+                found struct `std::vec::Vec<error::FieldIssue>`
+note: required by a bound in `std::iter::Extend::extend`
+    --> /rustc/2d8144b7880597b6e6d3dfd63a9a9efae3f533d3/library/core/src/iter/traits/collect.rs:416:4
+
+error[E0271]: type mismatch resolving `<Result<Vec<FieldIssue>, ApiError> as IntoIterator>::Item == FieldIssue`
+    --> crates/api/src/trade_master.rs:1380:19
+     |
+1380 |     issues.extend(check_references(&state.db, ws, &body).await);
+     |            ------ ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ expected `FieldIssue`, found `Vec<FieldIssue>`
+     |            |
+     |            required by a bound introduced by this call
+     |
+     = note: expected struct `error::FieldIssue`
+                found struct `std::vec::Vec<error::FieldIssue>`
+note: required by a bound in `std::iter::Extend::extend`
+    --> /rustc/2d8144b7880597b6e6d3dfd63a9a9efae3f533d3/library/core/src/iter/traits/collect.rs:416:4
+
+error[E0277]: dynamic SQL strings should be audited for possible injections
+    --> crates/api/src/trade_master.rs:1535:27
+     |
+1535 |     let row = sqlx::query(&sql)
+     |               ----------- ^^^^ dynamic SQL string
+     |               |
+     |               required by a bound introduced by this call
+     |
+     = help: the trait `sqlx::SqlSafeStr` is not implemented for `&std::string::String`
+     = note: prefer literal SQL strings with bind parameters or `QueryBuilder` to add dynamic data to a query.
+             
+

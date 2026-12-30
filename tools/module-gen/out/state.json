@@ -1,6 +1,6 @@
 {
  "done": {
-  "s1-api": 2,
+  "s1-api": "pass",
   "s1-authz": "pass",
   "s1-db": "pass",
   "s10-db": "pass",
