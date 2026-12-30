@@ -196,3 +196,140 @@ error: strict comparison of `f32` or `f64`
 error: could not compile `api` (lib) due to 6 previous errors
 error: could not compile `api` (lib test) due to 7 previous errors
 
+--- s5-api deepseek turn 4
+[]
+5e3173f6bdfad36a0a0f2403","status":500,"title":"Internal error","type":"/errors/internal"}
+  left: 500
+ right: 201
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- licences_expiry_and_delivery_points stdout ----
+
+thread 'licences_expiry_and_delivery_points' (6416) panicked at crates/api/tests/customers.rs:40:5:
+assertion `left == right` failed: {"code":"internal","request_id":"01a2c8f75dfd72bd95c18e280c26ff6f","status":500,"title":"Internal error","type":"/errors/internal"}
+  left: 500
+ right: 201
+
+---- price_tiers_resolve_by_customer_and_date stdout ----
+
+thread 'price_tiers_resolve_by_customer_and_date' (6417) panicked at crates/api/tests/customers.rs:51:5:
+assertion `left == right` failed: {"code":"forbidden","request_id":"01a2c8f75e3774d59bc1baab1ec417aa","status":403,"title":"Forbidden","type":"/errors/forbidden"}
+  left: 403
+ right: 201
+
+---- customer_create_get_update_audit_and_permissions stdout ----
+
+thread 'customer_create_get_update_audit_and_permissions' (6415) panicked at crates/api/tests/customers.rs:84:5:
+assertion `left == right` failed: {"code":"internal","request_id":"01a2c8f75ea77173be0e3353707e74c1","status":500,"title":"Internal error","type":"/errors/internal"}
+  left: 500
+ right: 201
+
+---- visits_list_follow_the_customer stdout ----
+
+thread 'visits_list_follow_the_customer' (6423) panicked at crates/api/tests/customers.rs:40:5:
+assertion `left == right` failed: {"code":"internal","request_id":"01a2c8f76ac7731f94d9779ab61d48c5","status":500,"title":"Internal error","type":"/errors/internal"}
+  left: 500
+ right: 201
+
+
+failures:
+    customer_create_get_update_audit_and_permissions
+    licences_expiry_and_delivery_points
+    price_tiers_resolve_by_customer_and_date
+    tax_number_is_unique_and_import_reports_failed_rows
+    visits_list_follow_the_customer
+
+test result: FAILED. 0 passed; 5 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.52s
+
+error: test failed, to rerun pass `-p api --test customers`
+
+--- s5-api kaptan turn 4
+[]
+  -------- required by a bound in this function
+...
+344 |     O: for<'r> FromRow<'r, DB::Row>,
+    |        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^ required by this bound in `query_as`
+
+error[E0277]: the trait bound `T: sqlx::Type<_>` is not satisfied
+   --> crates/api/src/customers.rs:147:20
+    |
+147 |     Row::try_get::<T, _>(row, name).map_err(ApiError::from)
+    |                    ^ the trait `sqlx::Type<_>` is not implemented for `T`
+    |
+help: the trait `sqlx::Type<_>` is not implemented for `T`
+      but it is implemented for `&_`
+   --> /cargo/registry/src/index.crates.io-1949cf8c6b5b557f/sqlx-core-0.9.0/src/types/mod.rs:236:1
+    |
+236 | impl<T: ?Sized + Type<DB>, DB: Database> Type<DB> for &'_ T {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    = help: for that trait implementation, expected `&_`, found `T`
+note: required by a bound in `sqlx::Row::try_get`
+   --> /cargo/registry/src/index.crates.io-1949cf8c6b5b557f/sqlx-core-0.9.0/src/row.rs:115:41
+    |
+112 |     fn try_get<'r, T, I>(&'r self, index: I) -> Result<T, Error>
+    |        ------- required by a bound in this associated function
+...
+115 |         T: Decode<'r, Self::Database> + Type<Self::Database>,
+    |                                         ^^^^^^^^^^^^^^^^^^^^ required by this bound in `Row::try_get`
+
+error[E0277]: the trait bound `T: sqlx::Type<_>` is not satisfied
+   --> crates/api/src/customers.rs:154:20
+    |
+154 |     Row::try_get::<Option<T>, _>(row, name).map_err(ApiError::from)
+    |                    ^^^^^^^^^ the trait `sqlx::Type<_>` is not implemented for `T`
+    |
+help: the trait `sqlx::Type<_>` is not implemented for `T`
+      but it is implemented for `&_`
+   --> /cargo/registry/src/index.crates.io-1949cf8c6b5b557f/sqlx-core-0.9.0/src/types/mod.rs:236:1
+    |
+236 | impl<T: ?Sized + Type<DB>, DB: Database> Type<DB> for &'_ T {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    = help: for that trait implementation, expected `&_`, found `T`
+
+--- s5-api deepseek turn 5
+[]
+9","status":403,"title":"Forbidden","type":"/errors/forbidden"}
+  left: 403
+ right: 201
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- licences_expiry_and_delivery_points stdout ----
+
+thread 'licences_expiry_and_delivery_points' (3367) panicked at crates/api/tests/customers.rs:46:5:
+assertion `left == right` failed: {"code":"internal","request_id":"01a2c8f9516273d4b7a4d8f62f7026a1","status":500,"title":"Internal error","type":"/errors/internal"}
+  left: 500
+ right: 201
+
+---- customer_create_get_update_audit_and_permissions stdout ----
+
+thread 'customer_create_get_update_audit_and_permissions' (3366) panicked at crates/api/tests/customers.rs:90:5:
+assertion `left == right` failed: {"code":"internal","request_id":"01a2c8f9538776bd8e9cfc189fbb66f2","status":500,"title":"Internal error","type":"/errors/internal"}
+  left: 500
+ right: 201
+
+---- tax_number_is_unique_and_import_reports_failed_rows stdout ----
+
+thread 'tax_number_is_unique_and_import_reports_failed_rows' (3369) panicked at crates/api/tests/customers.rs:397:5:
+assertion `left == right` failed: {"code":"internal","request_id":"01a2c8f9540b709a86c9fa0d483b7915","status":500,"title":"Internal error","type":"/errors/internal"}
+  left: 500
+ right: 201
+
+---- visits_list_follow_the_customer stdout ----
+
+thread 'visits_list_follow_the_customer' (3374) panicked at crates/api/tests/customers.rs:46:5:
+assertion `left == right` failed: {"code":"internal","request_id":"01a2c8f967797368a933e436bcec5902","status":500,"title":"Internal error","type":"/errors/internal"}
+  left: 500
+ right: 201
+
+
+failures:
+    customer_create_get_update_audit_and_permissions
+    licences_expiry_and_delivery_points
+    price_tiers_resolve_by_customer_and_date
+    tax_number_is_unique_and_import_reports_failed_rows
+    visits_list_follow_the_customer
+
+test result: FAILED. 0 passed; 5 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.57s
+
+error: test failed, to rerun pass `-p api --test customers`
+
