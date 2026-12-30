@@ -2,6 +2,7 @@
  "done": {
   "blend-api": "pass",
   "blend-tests": "pass",
+  "cost-api": "pass",
   "ferm-api": "pass",
   "ferm-tests": "pass",
   "mash-api": "pass",
