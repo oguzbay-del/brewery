@@ -247,13 +247,13 @@ def pick_files(task):
     return "\n".join(shown)
 
 
-def candidate(ident, number, task, context, deadline):
+def candidate(ident, number, task, context, deadline, won):
     messages = [{"role": "system", "content": SYSTEM},
                 {"role": "user", "content": f"{task}\n\nFILE TREE (bytes):\n{tree()}\n\n"
                                             f"CURRENT FILES:\n{context}"}]
     files = {}
-    for turn in range(10):
-        if time.time() > deadline:
+    for turn in range(8):
+        if time.time() > deadline or won.is_set():
             return None
         reply, finish = ask(messages, think=turn < 2 or number == 0)
         problems = apply(files, reply)
@@ -269,7 +269,9 @@ def candidate(ident, number, task, context, deadline):
                 print(ident, "candidate", number, "turn", turn, "files", len(files),
                       "PASS" if ok and not problems else "fail", flush=True)
                 if ok and not problems:
+                    won.set()
                     return {"files": files, "diff": diff}
+                print("---", ident, number, "problems:", problems[:4], "\n", log[-1200:], flush=True)
                 follow = ("The build failed or some blocks did not apply. Fix it. Send only the "
                           "files that change (full FILE blocks for files you wrote before).\n"
                           + "\n".join(problems[:8]) + "\n\nLOG:\n" + log)
@@ -306,16 +308,26 @@ def review(ident, task, result, deadline, rounds=2):
     return files
 
 
-def commit(ident, files):
+def commit(ident, diff):
+    """Apply the change on the present HEAD (the other lane can have committed) and check it."""
     with SANDBOX:
         reset_tree()
-        write_files(files)
-        git("add", "marketing-site")
-        if subprocess.run(["git", "diff", "--cached", "--quiet"], cwd=ROOT).returncode == 0:
-            reset_tree()
-            return False
-        git("commit", "-q", "-m", f"kaptan uplift: {ident} [skip ci]")
-    return True
+        applied = subprocess.run(["git", "apply", "--3way", "--index", "-"], cwd=ROOT, input=diff,
+                                 text=True, capture_output=True)
+        good = applied.returncode == 0
+        if good:
+            good, log = verify()
+            if not good:
+                print(ident, "fails on new head", log[-800:], flush=True)
+        else:
+            print(ident, "conflict", applied.stderr[-400:], flush=True)
+        if good and subprocess.run(["git", "diff", "--cached", "--quiet"], cwd=ROOT).returncode:
+            git("commit", "-q", "-m", f"kaptan uplift: {ident} [skip ci]")
+        else:
+            good = False
+            git("reset", "-q", "--hard", "HEAD")
+        reset_tree()
+    return good
 
 
 def save(state, stamp):
@@ -336,8 +348,9 @@ def save(state, stamp):
 
 def run_package(ident, task, deadline, candidates):
     context = pick_files(task)
+    won = threading.Event()
     with futures.ThreadPoolExecutor(candidates) as pool:
-        results = list(pool.map(lambda n: candidate(ident, n, task, context, deadline),
+        results = list(pool.map(lambda n: candidate(ident, n, task, context, deadline, won),
                                 range(candidates)))
     passing = [r for r in results if r and r["diff"]]
     if not passing:
@@ -351,7 +364,61 @@ def run_package(ident, task, deadline, candidates):
         number = re.findall(r"\d", answer)
         if number and int(number[-1]) < len(passing):
             best = passing[int(number[-1])]
-    return commit(ident, review(ident, task, best, deadline))
+    best["files"] = review(ident, task, best, deadline)
+    ok, _, diff = try_files(best["files"])
+    return ok and commit(ident, diff)
+
+
+DEPS = {"04": ["03"], "05": ["03"], "10": ["05"], "11": [], "12": ["11"], "13": ["11"],
+        "14a": ["13"], "14b": ["13"], "14c": ["13"], "14d": ["13"], "15": ["12"], "16": ["13"],
+        "20": ["05"], "17": ["20"], "18": ["05"], "19": ["18"], "21": ["05"], "22": ["05"],
+        "23": ["05"], "24": ["05"], "25": ["11"], "27": ["05"], "28": ["17"], "29": ["12"],
+        "30": ["17", "18", "19", "14d"], "31": ["30", "28", "29"]}
+
+
+def settled(state, ident):
+    record = state["done"].get(ident)
+    return record == "pass" or (record or 0) >= 2
+
+
+def run_lanes(state, packages, head, deadline, config, stamp):
+    lock, active, stopped = threading.Lock(), set(), []
+
+    def lane():
+        while time.time() < deadline - 600 and not stopped:
+            with lock:
+                open_ = [i for i in ORDER if i in packages and not settled(state, i)]
+                if not open_:
+                    return
+                ready = [i for i in open_ if i not in active
+                         and all(settled(state, d) for d in DEPS.get(i, []))]
+                # Fewest attempts first: a second try does not block the others.
+                ready.sort(key=lambda i: state["done"].get(i, 0))
+                ident = ready[0] if ready else None
+                if ident:
+                    active.add(ident)
+            if not ident:
+                time.sleep(20)
+                continue
+            try:
+                print("==== WP", ident, flush=True)
+                passed = run_package(f"WP-{ident}", head + packages[ident], deadline,
+                                     config["candidates"])
+                with lock:
+                    state["done"][ident] = "pass" if passed else state["done"].get(ident, 0) + 1
+                    print("==== WP", ident, "->", state["done"][ident], flush=True)
+                    save(state, stamp)
+            except Stop as error:
+                stopped.append(error)
+            finally:
+                with lock:
+                    active.discard(ident)
+
+    with futures.ThreadPoolExecutor(config.get("lanes", 2)) as pool:
+        for job in [pool.submit(lane) for _ in range(config.get("lanes", 2))]:
+            job.result()
+    if stopped:
+        raise stopped[0]
 
 
 def main():
@@ -380,16 +447,7 @@ def main():
         raise SystemExit("The untouched site does not pass. Fix the check first.")
     head = f"{preamble}\n\nDESIGN SYSTEM v2 AND INFORMATION ARCHITECTURE:\n{spec}\n\nYOUR TASK:\n"
     try:
-        for ident in ORDER:
-            if time.time() > deadline - 600 or ident not in packages:
-                continue
-            record = state["done"].get(ident)
-            if record == "pass" or (record or 0) == 2:
-                continue
-            print("==== WP", ident, flush=True)
-            passed = run_package(f"WP-{ident}", head + packages[ident], deadline, config["candidates"])
-            state["done"][ident] = "pass" if passed else (record or 0) + 1
-            save(state, stamp)
+        run_lanes(state, packages, head, deadline, config, stamp)
         # Remaining budget: polish rounds, one page at a time, each verified.
         while time.time() < deadline - 600 and state["polish"] < config.get("polish", 80):
             page = POLISH[state["polish"] % len(POLISH)]
