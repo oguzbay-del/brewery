@@ -48,6 +48,13 @@ pub mod support;
 pub mod support_access;
 pub mod tank_plan;
 pub mod tools;
+pub mod tools_blend;
+pub mod tools_cost;
+pub mod tools_ferm;
+pub mod tools_mash;
+pub mod tools_sensor;
+pub mod tools_water;
+pub mod tools_yeast;
 pub mod trash;
 
 use std::sync::Arc;

@@ -203,3 +203,9 @@ Her konuda birinci seçenek önerilendir. Hiçbiri henüz uygulanmadı.
 
 - **Decision:** ChatGPT and Codex are off. Claude does their work and can give it to a Claude Code session. Source: owner message in the Claude chat of 2026-12-30.
 - **State on that day:** no open issue with `assigned-chatgpt` and no open pull request. Full rule: `gelistirme/dongu/README.md`, top.
+
+## 2026-12-31: eksik madde issue'ları (#2282–#2286), otomatik kabul
+
+- **#2286 (otomatik kabul):** 26 motor hesabının hepsi API ucu aldı (`/v1/workspaces/{ws}/tools/...`). Ekranları yapılmadı; hangi hesabın ekran alacağı açık.
+- **#2285 (otomatik kabul):** destek panelinde müşteriye yanıt onay ister, iç not istemez. GitHub bağlantısı yalnız derlemede `VITE_SUPPORT_GITHUB_REPO` verilince link olur. Giriş kurulumu ve yayın sahibindir.
+- **#2284 (açık):** E65–E90 matrise eklendi. Claude Docs planının ekran listesine eklemek sahibin onayını bekliyor.
