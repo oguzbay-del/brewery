@@ -1109,3 +1109,187 @@ test result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; 
 
 error: test failed, to rerun pass `-p api --test finished_goods`
 
+--- k-api deepseek turn 8
+[]
+tion_and_instruction_version_is_frozen --- FAILED
+
+failures:
+
+---- a_run_with_an_empty_mandatory_step_cannot_be_completed stdout ----
+
+thread 'a_run_with_an_empty_mandatory_step_cannot_be_completed' (1219) panicked at crates/api/tests/checklists.rs:46:5:
+assertion `left == right` failed: {"code":"internal","request_id":"01a2c8fd3593775abddca669c8766d9a","status":500,"title":"Internal error","type":"/errors/internal"}
+  left: 500
+ right: 201
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_completed_run_cannot_change stdout ----
+
+thread 'a_completed_run_cannot_change' (1218) panicked at crates/api/tests/checklists.rs:46:5:
+assertion `left == right` failed: {"code":"internal","request_id":"01a2c8fd37127455bba1919bc3827c5e","status":500,"title":"Internal error","type":"/errors/internal"}
+  left: 500
+ right: 201
+
+---- permissions_page_and_idempotency stdout ----
+
+thread 'permissions_page_and_idempotency' (1221) panicked at crates/api/tests/checklists.rs:46:5:
+assertion `left == right` failed: {"code":"internal","request_id":"01a2c8fd37237181b54ea9006497bbb2","status":500,"title":"Internal error","type":"/errors/internal"}
+  left: 500
+ right: 201
+
+---- out_of_limit_value_suggests_a_deviation_and_instruction_version_is_frozen stdout ----
+
+thread 'out_of_limit_value_suggests_a_deviation_and_instruction_version_is_frozen' (1220) panicked at crates/api/tests/checklists.rs:46:5:
+assertion `left == right` failed: {"code":"internal","request_id":"01a2c8fd381d74cda94763ea5f338ce8","status":500,"title":"Internal error","type":"/errors/internal"}
+  left: 500
+ right: 201
+
+
+failures:
+    a_completed_run_cannot_change
+    a_run_with_an_empty_mandatory_step_cannot_be_completed
+    out_of_limit_value_suggests_a_deviation_and_instruction_version_is_frozen
+    permissions_page_and_idempotency
+
+test result: FAILED. 0 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.47s
+
+error: test failed, to rerun pass `-p api --test checklists`
+
+--- s6-api deepseek turn 2
+[]
+error: unused import: `Value`
+  --> crates/api/tests/finished_goods.rs:10:18
+   |
+10 | use serde_json::{Value, json};
+   |                  ^^^^^
+   |
+   = note: `-D unused-imports` implied by `-D warnings`
+   = help: to override `-D warnings` add `#[allow(unused_imports)]`
+
+error[E0308]: mismatched types
+   --> crates/api/tests/finished_goods.rs:477:39
+    |
+477 |     let reply = support::send(&w.app, request).await;
+    |                 -------------         ^^^^^^^ expected `Request<Body>`, found `Builder`
+    |                 |
+    |                 arguments to this function are incorrect
+    |
+    = note: expected struct `axum::http::Request<axum::body::Body>`
+               found struct `axum::http::request::Builder`
+note: function defined here
+   --> crates/api/tests/support/mod.rs:394:14
+    |
+394 | pub async fn send(app: &Router, request: Request<Body>) -> Reply {
+    |              ^^^^               ----------------------
+
+For more information about this error, try `rustc --explain E0308`.
+error: could not compile `api` (test "finished_goods") due to 2 previous errors
+
+--- k-api kaptan turn 9
+[]
+
+running 9 tests
+.........
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.81s
+
+
+running 4 tests
+....
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.01s
+
+
+running 7 tests
+.......
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.30s
+
+
+running 3 tests
+completed_run_cannot_change --- FAILED
+deviation_suggested_and_instructions --- FAILED
+run_with_empty_mandatory_step_cannot_be_completed --- FAILED
+
+failures:
+
+---- completed_run_cannot_change stdout ----
+
+thread 'completed_run_cannot_change' (1213) panicked at crates/api/tests/checklists.rs:29:5:
+assertion `left == right` failed: {"code":"internal","request_id":"01a2c8ff72727343bc9f8d451eae77bb","status":500,"title":"Internal error","type":"/errors/internal"}
+  left: 500
+ right: 201
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- deviation_suggested_and_instructions stdout ----
+
+thread 'deviation_suggested_and_instructions' (1214) panicked at crates/api/tests/checklists.rs:219:5:
+assertion `left == right` failed: {"code":"internal","request_id":"01a2c8ff735874d5bb026280df236261","status":500,"title":"Internal error","type":"/errors/internal"}
+  left: 500
+ right: 201
+
+---- run_with_empty_mandatory_step_cannot_be_completed stdout ----
+
+thread 'run_with_empty_mandatory_step_cannot_be_completed' (1215) panicked at crates/api/tests/checklists.rs:29:5:
+assertion `left == right` failed: {"code":"internal","request_id":"01a2c8ff737a743fbf3f9cadcb70a0fa","status":500,"title":"Internal error","type":"/errors/internal"}
+  left: 500
+ right: 201
+
+
+failures:
+    completed_run_cannot_change
+    deviation_suggested_and_instructions
+    run_with_empty_mandatory_step_cannot_be_completed
+
+test result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.58s
+
+error: test failed, to rerun pass `-p api --test checklists`
+
+--- s6-api kaptan turn 8
+[]
+
+running 9 tests
+.........
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.52s
+
+
+running 4 tests
+....
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.34s
+
+
+running 7 tests
+.......
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.48s
+
+
+running 3 tests
+fefo_order_is_by_expiry --- FAILED
+no_double_entry_for_one_packaging_run_line --- FAILED
+blocked_lot_not_available_for_fefo --- FAILED
+
+failures:
+
+---- fefo_order_is_by_expiry stdout ----
+
+thread 'fefo_order_is_by_expiry' (1219) panicked at crates/api/src/modules.rs:75:49:
+Overlapping method route. Handler for `GET /v1/workspaces/{ws}/finished-goods/stock` already exists
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- no_double_entry_for_one_packaging_run_line stdout ----
+
+thread 'no_double_entry_for_one_packaging_run_line' (1220) panicked at crates/api/src/modules.rs:75:49:
+Overlapping method route. Handler for `POST /v1/workspaces/{ws}/finished-goods/lots/{lot_id}/blind-count` already exists
+
+---- blocked_lot_not_available_for_fefo stdout ----
+
+thread 'blocked_lot_not_available_for_fefo' (1218) panicked at crates/api/src/modules.rs:75:49:
+Overlapping method route. Handler for `GET /v1/workspaces/{ws}/finished-goods/lots/{lot_id}` already exists
+
+
+failures:
+    blocked_lot_not_available_for_fefo
+    fefo_order_is_by_expiry
+    no_double_entry_for_one_packaging_run_line
+
+test result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.50s
+
+error: test failed, to rerun pass `-p api --test finished_goods`
+
