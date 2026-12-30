@@ -6,7 +6,7 @@
   "deps": [
    "s1-authz"
   ],
-  "prompt": "Extend sunucu/crates/api/src/authz.rs to the permission matrix in tools/module-gen/spec/roles.md: permissions for packaging, planning, service, complaints and checklists, and the preset roles sales, field sales, driver, purchasing and technical service. When the database CHECK on role_permissions needs the new codes, write the migration sunucu/migrations/0310_yetkiler_v2.sql. Add tests: driver, warehouse and operator cannot read cost or purchase prices.",
+  "prompt": "Extend sunucu/crates/api/src/authz.rs to the permission matrix in tools/module-gen/spec/roles.md: permissions for packaging, planning, service, complaints and checklists, and the preset roles sales, field sales, driver, purchasing and technical service. When the database CHECK on role_permissions needs the new codes, write the migration sunucu/migrations/0310_yetkiler_v2.sql. Add tests: driver, warehouse and operator cannot read cost or purchase prices. The permission code is already written. Keep every existing test in sunucu/crates/api/tests/authz.rs and update or add only what the new roles need, until the whole file passes.",
   "context": [
    "tools/module-gen/spec/roles.md",
    "belgeler/modul-satin-alma-satis-dagitim.md",
@@ -97,6 +97,28 @@
    "sunucu/crates/api/tests/domain/mod.rs",
    "sunucu/migrations/0295_ticaret_temel.sql",
    "sunucu/crates/api/src/authz.rs"
+  ]
+ },
+ {
+  "id": "s1-tests",
+  "stage": 1,
+  "kind": "server",
+  "deps": [
+   "s1-api"
+  ],
+  "prompt": "The module sunucu/crates/api/src/trade_master.rs has no tests. Write sqlx tests in sunucu/crates/api/tests/trade_master.rs: items, unit conversion, warehouses, products, permissions and workspace isolation. Fix real defects that the tests find.",
+  "context": [
+   "belgeler/modul-satin-alma-satis-dagitim.md",
+   "sunucu/CLAUDE.md",
+   "sunucu/crates/api/src/events.rs",
+   "sunucu/crates/api/src/modules.rs",
+   "sunucu/crates/api/src/lib.rs",
+   "sunucu/crates/api/tests/containers.rs",
+   "sunucu/crates/api/tests/domain/mod.rs",
+   "sunucu/migrations/0295_ticaret_temel.sql",
+   "sunucu/crates/api/src/authz.rs",
+   "sunucu/crates/api/src/trade_master.rs",
+   "sunucu/crates/api/tests/containers.rs"
   ]
  },
  {

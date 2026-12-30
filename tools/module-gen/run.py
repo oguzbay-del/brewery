@@ -173,8 +173,43 @@ def check(kind, tree, files):
     return docker("node:22", tree, "web", command)
 
 
-def try_files(kind, files):
+def gate(task, tree, files):
+    """A green build is not enough: the task's files must exist and nothing may be gutted."""
+    problems = []
+    prompt, review = task["prompt"], "-review" in task["id"]
+    for path, text in files.items():
+        if re.search(r"^(<<<<<<< .*|=======|>>>>>>> .*)$", text, re.M):
+            problems.append(f"{path}: it contains SEARCH/REPLACE marker lines")
+        old = sh(["git", "show", f"HEAD:{path}"], cwd=tree)
+        if old.returncode:
+            continue
+        if path.startswith("sunucu/migrations/") and path not in prompt:
+            problems.append(f"{path}: do not change this existing migration")
+            continue
+        stat = sh(["git", "diff", "--numstat", "HEAD", "--", path], cwd=tree).stdout.split()
+        removed = int(stat[1]) if len(stat) > 1 and stat[1].isdigit() else 0
+        total = old.stdout.count("\n")
+        test = "/tests/" in path or ".test." in path
+        if (test and removed > 15) or (removed > 40 and removed > 0.15 * total):
+            problems.append(f"{path}: you removed {removed} of {total} lines. Keep the existing code "
+                            "and tests; change it with EDIT blocks.")
+    if review:
+        return problems
+    for path in re.findall(r"sunucu/migrations/\d{4}_\w+\.sql|sunucu/crates/api/(?:src|tests)/\w+\.rs", prompt):
+        target = tree / path
+        if not target.is_file():
+            problems.append(f"{path}: this file is required and is missing")
+        elif "/tests/" in path and len(re.findall(r"#\[(?:sqlx|tokio)::test", target.read_text())) < 2:
+            problems.append(f"{path}: write at least two real tests")
+    for folder in re.findall(r"web/src/[\w/-]+/", prompt):
+        if not list((tree / folder).rglob("*.tsx")) or not list((tree / folder).rglob("*.test.tsx")):
+            problems.append(f"{folder}: screens and their vitest tests are required")
+    return problems
+
+
+def try_files(task, files):
     """Build the candidate on the present head. Returns (ok, log, diff)."""
+    kind = task["kind"]
     tree = TREES[kind]
     with LOCKS[kind]:
         sha = head()
@@ -188,6 +223,10 @@ def try_files(kind, files):
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_text(text, encoding="utf-8")
         ok, log = check(kind, tree, files)
+        if ok:
+            refused = gate(task, tree, files)
+            if refused:
+                ok, log = False, "error: not accepted\n" + "\n".join(refused)
         diff = ""
         if ok:
             sh(["git", "add", "-A"], cwd=tree)
@@ -237,7 +276,7 @@ def candidate(task, context, deadline, won, near, seed=None):
                 return {"files": {}, "diff": ""}
             follow = "No file block found. Answer with FILE or EDIT blocks."
         else:
-            ok, log, diff = try_files(kind, files)
+            ok, log, diff = try_files(task, files)
             print(task["id"], lib.provider(), "turn", turn, "PASS" if ok and not problems else "fail",
                   flush=True)
             if ok and not problems:
