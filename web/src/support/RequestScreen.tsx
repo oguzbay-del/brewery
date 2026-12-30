@@ -3,6 +3,7 @@ import {
   Button,
   Callout,
   DataTable,
+  Dialog,
   StateView,
   StatusBadge,
   TextField,
@@ -58,11 +59,25 @@ function typeLabel(locale: Locale, message: SupportRequestMessage): string {
   return translate(locale, 'request.typeSupport');
 }
 
-function githubUrl(issueNumber: number): string {
-  return `https://github.com/gristora/gristora/issues/${issueNumber}`;
+/** The private support repository (`owner/name`). The owner sets it at build time. */
+function githubUrl(issueNumber: number): string | null {
+  const repo = import.meta.env.VITE_SUPPORT_GITHUB_REPO as string | undefined;
+  return repo ? `https://github.com/${repo}/issues/${String(issueNumber)}` : null;
 }
 
 type MessageRow = SupportRequestMessage & { id: string };
+
+function GithubReference({ locale, issue }: { locale: Locale; issue: number | null }) {
+  if (issue === null) return translate(locale, 'request.noGithubLink');
+  const label = translate(locale, 'request.githubLink', { issue: String(issue) });
+  const url = githubUrl(issue);
+  if (url === null) return label;
+  return (
+    <TextLink href={url} target="_blank" rel="noreferrer">
+      {label}
+    </TextLink>
+  );
+}
 
 export function RequestScreen({ locale, number, onBack }: RequestScreenProps) {
   const [reason, setReason] = useState('');
@@ -78,6 +93,7 @@ export function RequestScreen({ locale, number, onBack }: RequestScreenProps) {
   const [validation, setValidation] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
+  const [confirming, setConfirming] = useState(false);
 
   const load = useCallback(
     async (why: string) => {
@@ -97,7 +113,8 @@ export function RequestScreen({ locale, number, onBack }: RequestScreenProps) {
   );
 
   const checkReason = (value: string): boolean => {
-    const problem = validateReason(value, locale);
+    const violation = validateReason(value);
+    const problem = violation ? translate(locale, violation.key) : null;
     setReasonError(problem);
     return problem === null;
   };
@@ -113,7 +130,7 @@ export function RequestScreen({ locale, number, onBack }: RequestScreenProps) {
     void load(reason.trim());
   };
 
-  const send = async () => {
+  const submit = () => {
     if (draft.trim().length === 0) {
       setValidation(translate(locale, 'validation.bodyRequired'));
       return;
@@ -124,6 +141,13 @@ export function RequestScreen({ locale, number, onBack }: RequestScreenProps) {
     }
     if (!checkReason(reason)) return;
     setValidation(null);
+    // A reply reaches the customer, so it needs a confirmation. An internal note does not.
+    if (internal) void send();
+    else setConfirming(true);
+  };
+
+  const send = async () => {
+    setConfirming(false);
     setSendError(null);
     setSent(false);
     setSending(true);
@@ -255,19 +279,7 @@ export function RequestScreen({ locale, number, onBack }: RequestScreenProps) {
               <Detail>{request.workspace_id}</Detail>
               <Term>{translate(locale, 'request.githubLabel')}</Term>
               <Detail>
-                {request.github_issue_number !== null ? (
-                  <TextLink
-                    href={githubUrl(request.github_issue_number)}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    {translate(locale, 'request.githubLink', {
-                      issue: String(request.github_issue_number),
-                    })}
-                  </TextLink>
-                ) : (
-                  translate(locale, 'request.noGithubLink')
-                )}
+                <GithubReference locale={locale} issue={request.github_issue_number} />
               </Detail>
             </DescList>
           </div>
@@ -319,12 +331,23 @@ export function RequestScreen({ locale, number, onBack }: RequestScreenProps) {
             label={translate(locale, 'request.internalLabel')}
           />
           <div className="support-inline-actions">
-            <Button onPress={() => void send()} aria-busy={sending}>
+            <Button onPress={submit} isDisabled={sending} aria-busy={sending}>
               {internal
                 ? translate(locale, 'request.sendNote')
                 : translate(locale, 'request.sendReply')}
             </Button>
           </div>
+          <Dialog
+            variant="confirmation"
+            isOpen={confirming}
+            onOpenChange={setConfirming}
+            title={translate(locale, 'dialog.confirmTitle')}
+            cancelLabel={translate(locale, 'dialog.cancel')}
+            confirmLabel={translate(locale, 'dialog.confirm')}
+            onConfirm={() => void send()}
+          >
+            <p>{translate(locale, 'request.replyConfirm')}</p>
+          </Dialog>
           {sent && (
             <p className="support-notice" role="status">
               {translate(locale, 'request.sent')}

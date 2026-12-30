@@ -48,7 +48,7 @@ describe('RequestScreen', () => {
 
     expect(screen.getByText('Support request')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Open request' }));
-    expect(await screen.findByText('A reason is required.')).toBeTruthy();
+    expect(await screen.findByText('Enter a reason.')).toBeTruthy();
     expect(getSpy).not.toHaveBeenCalled();
 
     fireEvent.change(screen.getByLabelText('Reason'), { target: { value: 'checking' } });
@@ -67,8 +67,7 @@ describe('RequestScreen', () => {
 
     expect(await screen.findByText('Merhaba')).toBeTruthy();
     expect(screen.getByText('İç not')).toBeTruthy();
-    const link = screen.getByRole('link', { name: 'GitHub #7' });
-    expect(link.getAttribute('href')).toBe('https://github.com/gristora/gristora/issues/7');
+    expect(screen.getByText('GitHub #7')).toBeTruthy();
   });
 
   it('shows a clear state on 403', async () => {
@@ -80,7 +79,7 @@ describe('RequestScreen', () => {
     fireEvent.change(screen.getByLabelText('Reason'), { target: { value: 'checking' } });
     fireEvent.click(screen.getByRole('button', { name: 'Open request' }));
 
-    expect(await screen.findByText('Access denied')).toBeTruthy();
+    expect(await screen.findByText('Access is not allowed')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull();
   });
 

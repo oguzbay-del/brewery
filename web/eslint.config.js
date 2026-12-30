@@ -46,7 +46,16 @@ const reactAriaPatterns = [
 ];
 
 export default tseslint.config(
-  { ignores: ['dist', 'dist-kit', 'dist-support', 'playwright-report', 'test-results', 'node_modules'] },
+  {
+    ignores: [
+      'dist',
+      'dist-kit',
+      'dist-support',
+      'playwright-report',
+      'test-results',
+      'node_modules',
+    ],
+  },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
@@ -56,7 +65,13 @@ export default tseslint.config(
     rules: { ...reactHooks.configs.recommended.rules },
   },
   {
-    files: ['scripts/**/*.mjs', 'vite.config.ts', 'vite.support.config.ts', 'playwright.config.ts', 'e2e/**/*.ts'],
+    files: [
+      'scripts/**/*.mjs',
+      'vite.config.ts',
+      'vite.support.config.ts',
+      'playwright.config.ts',
+      'e2e/**/*.ts',
+    ],
     languageOptions: { globals: globals.node },
   },
 

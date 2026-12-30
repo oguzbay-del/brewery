@@ -6,7 +6,7 @@ import { searchWorkspaces, type WorkspaceSearchResult } from './api';
 import { translate, type Locale } from './catalog';
 import { describeSupportError } from './errorState';
 import { formatTimestamp } from './format';
-import { parseRequestNumber, validateQuery } from './forms';
+import { parseRequestNumber } from './forms';
 
 interface SearchScreenProps {
   locale: Locale;
@@ -26,16 +26,20 @@ export function SearchScreen({ locale, onSelect, onOpenRequest }: SearchScreenPr
   const [numberValidation, setNumberValidation] = useState<string | null>(null);
 
   const runSearch = async () => {
-    const problem = validateQuery(query, locale);
-    if (problem) {
-      setValidation(problem);
+    const trimmed = query.trim();
+    if (!trimmed) {
+      setValidation(translate(locale, 'validation.queryRequired'));
+      return;
+    }
+    if (Array.from(trimmed).length > 100) {
+      setValidation(translate(locale, 'validation.queryTooLong'));
       return;
     }
     setValidation(null);
     setError(null);
     setLoading(true);
     try {
-      const found = await searchWorkspaces(query.trim());
+      const found = await searchWorkspaces(trimmed);
       setResults(found.map((item) => ({ ...item, id: item.workspace_id })));
     } catch (caught) {
       setResults(null);
@@ -47,13 +51,13 @@ export function SearchScreen({ locale, onSelect, onOpenRequest }: SearchScreenPr
 
   const openRequest = () => {
     if (!onOpenRequest) return;
-    const parsed = parseRequestNumber(requestNumber, locale);
-    if (typeof parsed === 'string') {
-      setNumberValidation(parsed);
+    const parsed = parseRequestNumber(requestNumber);
+    if (!parsed.ok) {
+      setNumberValidation(translate(locale, parsed.key));
       return;
     }
     setNumberValidation(null);
-    onOpenRequest(parsed);
+    onOpenRequest(parsed.number);
   };
 
   const columns: DataTableColumn<ResultRow>[] = [

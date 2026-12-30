@@ -56,21 +56,11 @@
   border-left-style: solid;
 }
 
+.support-footer {
+  opacity: 0.8;
+}
+
 .support-message-body {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-}
-
-.support-title {
-  margin: 0;
-  font-size: 1.5rem;
-}
-
-.support-subtitle {
-  margin: 0.25rem 0 0;
-  opacity: 0.8;
-}
-
-.support-footer {
-  opacity: 0.8;
 }
