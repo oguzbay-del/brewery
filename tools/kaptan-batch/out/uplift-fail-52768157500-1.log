@@ -3222,3 +3222,239 @@ FAIL: tr/roadmap/index.html: broken local reference /tr/tr/roadmap/ -> tr/tr/roa
 FAIL: roadmap/index.html: hreflang en points to the page itself
 FAIL: tr/roadmap/index.html: hreflang tr points to the page itself
 
+--- WP-25 candidate 1 turn 6
+["src/data/languageAlternates.ts: SEARCH text found 0 times:   { en: '/pricing/', tr: '/tr/pricing/' },", "src/data/languageAlternates.ts: SEARCH text found 0 times:   '/pricing/': '/tr/pricing/',", "src/data/languageAlternates.ts: SEARCH text found 0 times:     en: '/pricing/',\n    tr: '/tr/pricing/',"]
+hods/mash-volumes/index.html (+1ms) 
+14:55:53   ├─ /tr/technical-principles/index.html (+3ms) 
+14:55:53   ├─ /tr/terms/index.html (+2ms) 
+14:55:53   ├─ /tr/index.html (+4ms) 
+14:55:53   ├─ /index.html (+3ms) 
+14:55:53 ✓ Completed in 270ms.
+
+14:55:53 [build] ✓ Completed in 869ms.
+14:55:53 [build] 92 page(s) built in 923ms
+14:55:53 [build] Complete!
+Static site validation: 25205 checks passed, 15 failures.
+FAIL: sitemap inclusion follows production vs preview policy: /roadmap/
+FAIL: sitemap Turkish route follows production vs preview policy: /tr/roadmap/
+FAIL: sitemap inclusion follows production vs preview policy: /tr/roadmap/
+FAIL: roadmap/index.html: Open Graph alternate locale names the other language
+FAIL: roadmap/index.html: canonical URL is present
+FAIL: tr/roadmap/index.html: Turkish page declares lang="tr"
+FAIL: tr/roadmap/index.html: Open Graph locale matches the page language
+FAIL: tr/roadmap/index.html: Open Graph alternate locale names the other language
+FAIL: tr/roadmap/index.html: language is declared
+FAIL: tr/roadmap/index.html: canonical URL is present
+FAIL: tr/roadmap/index.html: language switch points to equivalent route in the other language
+FAIL: tr/roadmap/index.html: Professional Breweries precedes Homebrewers in desktop navigation
+FAIL: tr/roadmap/index.html: broken local reference /tr/tr/roadmap/ -> tr/tr/roadmap/index.html
+FAIL: roadmap/index.html: hreflang en points to the page itself
+FAIL: tr/roadmap/index.html: hreflang tr points to the page itself
+
+--- WP-15 candidate 9 turn 5
+[]
+/index.html (+4ms) 
+14:56:16   ├─ /tr/how-it-works/homebrewers/index.html (+2ms) 
+14:56:16   ├─ /tr/how-it-works/index.html (+2ms) 
+14:56:16   ├─ /tr/legal/index.html (+2ms) 
+14:56:16   ├─ /tr/modules/index.html (+5ms) 
+14:56:16   ├─ /tr/pricing/index.html (+4ms) 
+14:56:16   ├─ /tr/privacy/index.html (+3ms) 
+14:56:16   ├─ /tr/product/recipes-and-process/index.html (+2ms) 
+14:56:16   ├─ /tr/product/brewing-and-fermentation/index.html (+2ms) 
+14:56:16   ├─ /tr/product/brewery-operations/index.html (+2ms) 
+14:56:16   ├─ /tr/product/platform-and-data/index.html (+2ms) 
+14:56:16   ├─ /tr/styleguide/index.html (+4ms) 
+14:56:16   ├─ /tr/technical-principles/methods/gravity-alcohol-colour/index.html (+2ms) 
+14:56:16   ├─ /tr/technical-principles/methods/hops-bitterness/index.html (+3ms) 
+14:56:16   ├─ /tr/technical-principles/methods/water-mash-ph/index.html (+1ms) 
+14:56:16   ├─ /tr/technical-principles/methods/yeast-carbonation/index.html (+1ms) 
+14:56:16   ├─ /tr/technical-principles/methods/mash-volumes/index.html (+1ms) 
+14:56:16   ├─ /tr/technical-principles/index.html (+3ms) 
+14:56:16   ├─ /tr/terms/index.html (+2ms) 
+14:56:16   ├─ /tr/index.html (+4ms) 
+14:56:16   ├─ /index.html (+3ms) 
+14:56:16 ✓ Completed in 290ms.
+
+14:56:16 [build] ✓ Completed in 926ms.
+14:56:16 [build] 90 page(s) built in 981ms
+14:56:16 [build] Complete!
+Static site validation: 24710 checks passed, 1 failures.
+FAIL: product directory copy establishes Business-first hierarchy and separate Homebrewers path
+
+--- WP-25 candidate 1 turn 7
+[]
+nical-principles/methods/hops-bitterness/index.html (+3ms) 
+14:56:34   ├─ /tr/technical-principles/methods/water-mash-ph/index.html (+1ms) 
+14:56:34   ├─ /tr/technical-principles/methods/yeast-carbonation/index.html (+1ms) 
+14:56:34   ├─ /tr/technical-principles/methods/mash-volumes/index.html (+1ms) 
+14:56:34   ├─ /tr/technical-principles/index.html (+3ms) 
+14:56:34   ├─ /tr/terms/index.html (+2ms) 
+14:56:34   ├─ /tr/index.html (+4ms) 
+14:56:34   ├─ /index.html (+3ms) 
+14:56:34 ✓ Completed in 272ms.
+
+14:56:34 [build] ✓ Completed in 859ms.
+14:56:34 [build] 92 page(s) built in 914ms
+14:56:34 [build] Complete!
+Static site validation: 25219 checks passed, 11 failures.
+FAIL: sitemap inclusion follows production vs preview policy: /roadmap/
+FAIL: sitemap Turkish route follows production vs preview policy: /tr/roadmap/
+FAIL: sitemap inclusion follows production vs preview policy: /tr/roadmap/
+FAIL: tr/roadmap/index.html: Turkish page declares lang="tr"
+FAIL: tr/roadmap/index.html: Open Graph locale matches the page language
+FAIL: tr/roadmap/index.html: language is declared
+FAIL: tr/roadmap/index.html: language switch points to equivalent route in the other language
+FAIL: tr/roadmap/index.html: Professional Breweries precedes Homebrewers in desktop navigation
+FAIL: tr/roadmap/index.html: broken local reference /tr/tr/roadmap/ -> tr/tr/roadmap/index.html
+FAIL: roadmap/index.html: hreflang en points to the page itself
+FAIL: tr/roadmap/index.html: hreflang tr points to the page itself
+
+--- WP-15 candidate 9 turn 6
+[]
+/index.html (+4ms) 
+14:57:17   ├─ /tr/how-it-works/homebrewers/index.html (+2ms) 
+14:57:17   ├─ /tr/how-it-works/index.html (+2ms) 
+14:57:17   ├─ /tr/legal/index.html (+2ms) 
+14:57:17   ├─ /tr/modules/index.html (+5ms) 
+14:57:17   ├─ /tr/pricing/index.html (+3ms) 
+14:57:17   ├─ /tr/privacy/index.html (+2ms) 
+14:57:17   ├─ /tr/product/recipes-and-process/index.html (+2ms) 
+14:57:17   ├─ /tr/product/brewing-and-fermentation/index.html (+2ms) 
+14:57:17   ├─ /tr/product/brewery-operations/index.html (+2ms) 
+14:57:17   ├─ /tr/product/platform-and-data/index.html (+2ms) 
+14:57:17   ├─ /tr/styleguide/index.html (+4ms) 
+14:57:17   ├─ /tr/technical-principles/methods/gravity-alcohol-colour/index.html (+2ms) 
+14:57:17   ├─ /tr/technical-principles/methods/hops-bitterness/index.html (+3ms) 
+14:57:17   ├─ /tr/technical-principles/methods/water-mash-ph/index.html (+2ms) 
+14:57:17   ├─ /tr/technical-principles/methods/yeast-carbonation/index.html (+2ms) 
+14:57:17   ├─ /tr/technical-principles/methods/mash-volumes/index.html (+1ms) 
+14:57:17   ├─ /tr/technical-principles/index.html (+3ms) 
+14:57:17   ├─ /tr/terms/index.html (+2ms) 
+14:57:17   ├─ /tr/index.html (+4ms) 
+14:57:17   ├─ /index.html (+3ms) 
+14:57:17 ✓ Completed in 273ms.
+
+14:57:17 [build] ✓ Completed in 882ms.
+14:57:17 [build] 90 page(s) built in 937ms
+14:57:17 [build] Complete!
+Static site validation: 24710 checks passed, 1 failures.
+FAIL: product directory copy establishes Business-first hierarchy and separate Homebrewers path
+
+--- WP-25 candidate 1 turn 8
+["src/data/languageAlternates.ts: SEARCH text found 0 times:   { en: '/faq/', tr: '/tr/faq/' },", "src/data/languageAlternates.ts: SEARCH text found 0 times:   {\n    en: '/faq/',\n    tr: '/tr/faq/',\n  },", "src/data/languageAlternates.ts: SEARCH text found 0 times:     en: '/faq/',\n    tr: '/tr/faq/',", "src/data/languageAlternates.ts: SEARCH text found 0 times:   '/faq/': '/tr/faq/',"]
+nical-principles/methods/hops-bitterness/index.html (+3ms) 
+14:57:29   ├─ /tr/technical-principles/methods/water-mash-ph/index.html (+1ms) 
+14:57:29   ├─ /tr/technical-principles/methods/yeast-carbonation/index.html (+1ms) 
+14:57:29   ├─ /tr/technical-principles/methods/mash-volumes/index.html (+1ms) 
+14:57:29   ├─ /tr/technical-principles/index.html (+3ms) 
+14:57:30   ├─ /tr/terms/index.html (+2ms) 
+14:57:30   ├─ /tr/index.html (+4ms) 
+14:57:30   ├─ /index.html (+3ms) 
+14:57:30 ✓ Completed in 283ms.
+
+14:57:30 [build] ✓ Completed in 913ms.
+14:57:30 [build] 92 page(s) built in 972ms
+14:57:30 [build] Complete!
+Static site validation: 25219 checks passed, 11 failures.
+FAIL: sitemap inclusion follows production vs preview policy: /roadmap/
+FAIL: sitemap Turkish route follows production vs preview policy: /tr/roadmap/
+FAIL: sitemap inclusion follows production vs preview policy: /tr/roadmap/
+FAIL: tr/roadmap/index.html: Turkish page declares lang="tr"
+FAIL: tr/roadmap/index.html: Open Graph locale matches the page language
+FAIL: tr/roadmap/index.html: language is declared
+FAIL: tr/roadmap/index.html: language switch points to equivalent route in the other language
+FAIL: tr/roadmap/index.html: Professional Breweries precedes Homebrewers in desktop navigation
+FAIL: tr/roadmap/index.html: broken local reference /tr/tr/roadmap/ -> tr/tr/roadmap/index.html
+FAIL: roadmap/index.html: hreflang en points to the page itself
+FAIL: tr/roadmap/index.html: hreflang tr points to the page itself
+
+--- WP-25 candidate 0 turn 3
+[]
+east-carbonation/index.html (+2ms) 
+14:57:57   ├─ /tr/technical-principles/methods/mash-volumes/index.html (+1ms) 
+14:57:57   ├─ /tr/technical-principles/index.html (+3ms) 
+14:57:57   ├─ /tr/terms/index.html (+2ms) 
+14:57:57   ├─ /tr/index.html (+4ms) 
+14:57:57   ├─ /index.html (+3ms) 
+14:57:57 ✓ Completed in 276ms.
+
+14:57:57 [build] ✓ Completed in 856ms.
+14:57:57 [build] 92 page(s) built in 912ms
+14:57:57 [build] Complete!
+Static site validation: 25345 checks passed, 15 failures.
+FAIL: sitemap inclusion follows production vs preview policy: /roadmap/
+FAIL: sitemap Turkish route follows production vs preview policy: /tr/roadmap/
+FAIL: sitemap inclusion follows production vs preview policy: /tr/roadmap/
+FAIL: roadmap/index.html: exactly one canonical
+FAIL: roadmap/index.html: exactly one Open Graph locale
+FAIL: roadmap/index.html: canonical URL is present
+FAIL: tr/roadmap/index.html: exactly one canonical
+FAIL: tr/roadmap/index.html: Turkish page declares lang="tr"
+FAIL: tr/roadmap/index.html: exactly one Open Graph locale
+FAIL: tr/roadmap/index.html: Open Graph locale matches the page language
+FAIL: tr/roadmap/index.html: language is declared
+FAIL: tr/roadmap/index.html: canonical URL is present
+FAIL: tr/roadmap/index.html: language switch points to equivalent route in the other language
+FAIL: tr/roadmap/index.html: Professional Breweries precedes Homebrewers in desktop navigation
+FAIL: tr/roadmap/index.html: broken local reference /tr/tr/roadmap/ -> tr/tr/roadmap/index.html
+
+--- WP-25 candidate 1 turn 9
+["src/data/languageAlternates.ts: SEARCH text found 0 times:   '/tr/faq/',", "src/data/languageAlternates.ts: SEARCH text found 0 times:     '/tr/faq/',", "src/data/languageAlternates.ts: SEARCH text found 0 times:   '/faq/': '/tr/faq/',", "src/data/languageAlternates.ts: SEARCH text found 0 times:     '/faq/': '/tr/faq/',"]
+nical-principles/methods/hops-bitterness/index.html (+3ms) 
+14:58:07   ├─ /tr/technical-principles/methods/water-mash-ph/index.html (+1ms) 
+14:58:07   ├─ /tr/technical-principles/methods/yeast-carbonation/index.html (+1ms) 
+14:58:07   ├─ /tr/technical-principles/methods/mash-volumes/index.html (+1ms) 
+14:58:07   ├─ /tr/technical-principles/index.html (+3ms) 
+14:58:07   ├─ /tr/terms/index.html (+2ms) 
+14:58:07   ├─ /tr/index.html (+4ms) 
+14:58:07   ├─ /index.html (+3ms) 
+14:58:07 ✓ Completed in 292ms.
+
+14:58:07 [build] ✓ Completed in 898ms.
+14:58:07 [build] 92 page(s) built in 954ms
+14:58:07 [build] Complete!
+Static site validation: 25219 checks passed, 11 failures.
+FAIL: sitemap inclusion follows production vs preview policy: /roadmap/
+FAIL: sitemap Turkish route follows production vs preview policy: /tr/roadmap/
+FAIL: sitemap inclusion follows production vs preview policy: /tr/roadmap/
+FAIL: tr/roadmap/index.html: Turkish page declares lang="tr"
+FAIL: tr/roadmap/index.html: Open Graph locale matches the page language
+FAIL: tr/roadmap/index.html: language is declared
+FAIL: tr/roadmap/index.html: language switch points to equivalent route in the other language
+FAIL: tr/roadmap/index.html: Professional Breweries precedes Homebrewers in desktop navigation
+FAIL: tr/roadmap/index.html: broken local reference /tr/tr/roadmap/ -> tr/tr/roadmap/index.html
+FAIL: roadmap/index.html: hreflang en points to the page itself
+FAIL: tr/roadmap/index.html: hreflang tr points to the page itself
+
+--- WP-15 candidate 9 turn 7
+[]
+/index.html (+4ms) 
+14:58:34   ├─ /tr/how-it-works/homebrewers/index.html (+2ms) 
+14:58:34   ├─ /tr/how-it-works/index.html (+2ms) 
+14:58:34   ├─ /tr/legal/index.html (+2ms) 
+14:58:34   ├─ /tr/modules/index.html (+5ms) 
+14:58:34   ├─ /tr/pricing/index.html (+3ms) 
+14:58:34   ├─ /tr/privacy/index.html (+2ms) 
+14:58:34   ├─ /tr/product/recipes-and-process/index.html (+2ms) 
+14:58:34   ├─ /tr/product/brewing-and-fermentation/index.html (+2ms) 
+14:58:34   ├─ /tr/product/brewery-operations/index.html (+2ms) 
+14:58:34   ├─ /tr/product/platform-and-data/index.html (+2ms) 
+14:58:34   ├─ /tr/styleguide/index.html (+4ms) 
+14:58:34   ├─ /tr/technical-principles/methods/gravity-alcohol-colour/index.html (+2ms) 
+14:58:34   ├─ /tr/technical-principles/methods/hops-bitterness/index.html (+1ms) 
+14:58:34   ├─ /tr/technical-principles/methods/water-mash-ph/index.html (+3ms) 
+14:58:34   ├─ /tr/technical-principles/methods/yeast-carbonation/index.html (+2ms) 
+14:58:34   ├─ /tr/technical-principles/methods/mash-volumes/index.html (+1ms) 
+14:58:34   ├─ /tr/technical-principles/index.html (+3ms) 
+14:58:34   ├─ /tr/terms/index.html (+2ms) 
+14:58:34   ├─ /tr/index.html (+4ms) 
+14:58:34   ├─ /index.html (+3ms) 
+14:58:34 ✓ Completed in 269ms.
+
+14:58:34 [build] ✓ Completed in 857ms.
+14:58:34 [build] 90 page(s) built in 912ms
+14:58:34 [build] Complete!
+Static site validation: 24710 checks passed, 1 failures.
+FAIL: product directory copy establishes Business-first hierarchy and separate Homebrewers path
+
