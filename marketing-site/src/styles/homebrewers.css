@@ -1,0 +1,407 @@
+/*
+ * WP-19 — /homebrewers/ audience page.
+ * Shared by src/pages/homebrewers.astro and src/pages/tr/homebrewers.astro.
+ *
+ * Rules for this file:
+ * - No literal colour value. Every colour, radius, shadow, font, space and motion
+ *   value comes from src/styles/tokens.css (DS v2 section 1).
+ * - Class names are prefixed `hb-`, so they cannot collide with the shared `gr-`
+ *   component classes or with the rules of the /breweries/ page.
+ * - Section rhythm comes from `.gr-section` and `.gr-section--tight`. This file
+ *   never sets a section `padding-block` (DS v2 section 3).
+ */
+
+/* 1. Hero. */
+.hb-hero {
+  display: grid;
+  gap: var(--stack-s);
+}
+
+.hb-hero__title {
+  margin: var(--stack-xs) 0 0;
+  font-family: var(--font-display);
+  font-size: var(--fs-h1);
+  font-weight: 650;
+  letter-spacing: -.03em;
+  line-height: 1.05;
+  text-wrap: balance;
+}
+
+/*
+ * The lead measure token caps the reading width (DS v2 section 2.2). Body copy
+ * uses the wider body measure so a table note never runs the full column.
+ */
+.hb-hero__lead {
+  /* Fallbacks are the DS v2 lead measure and line height. */
+  max-width: var(--measure-lead, 56ch);
+  margin: 0;
+  color: var(--slate-600);
+  font-size: var(--fs-lead);
+  line-height: var(--lh-lead, 1.6);
+  text-wrap: pretty;
+}
+
+.hb-hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--stack-s);
+  margin-block-start: var(--stack-xs);
+}
+
+.page-photo.hb-hero-photo {
+  max-width: none;
+  margin-block: var(--stack-l) 0;
+  padding: 0;
+}
+
+.page-photo.hb-hero-photo img {
+  aspect-ratio: 21 / 9;
+  /* The ratio is fixed here, so the image must fill it without stretching. */
+  object-fit: cover;
+  object-position: center;
+  border-radius: var(--radius-panel);
+  background-color: var(--photo-fallback, var(--stone-2));
+}
+
+@media (max-width: 700px) {
+  .page-photo.hb-hero-photo img {
+    aspect-ratio: 4 / 3;
+  }
+}
+
+/*
+ * 2. Workflow. Six steps, and a brew really does move in this order, so the
+ * numbers stay (DS v2 section 6). Three columns keep each card readable.
+ * The short rule joins a step with the next step in the same row only.
+ */
+.hb-steps {
+  display: grid;
+  gap: var(--stack-l);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hb-step {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--stack-xs);
+  min-inline-size: 0;
+}
+
+.hb-step::after {
+  content: "";
+  position: absolute;
+  inset-block-start: 20px;
+  inset-inline-start: 52px;
+  inset-inline-end: calc(-1 * var(--stack-l));
+  block-size: 1px;
+  background: var(--stone-3);
+  display: none;
+}
+
+.hb-step__number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 40px;
+  block-size: 40px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: var(--forest-100);
+  color: var(--forest-900);
+  font-family: var(--font-display);
+  font-size: var(--fs-small);
+  font-weight: 650;
+  line-height: 1;
+}
+
+.hb-step__title {
+  margin: var(--stack-xs) 0 0;
+  font-family: var(--font-display);
+  font-size: var(--fs-h3);
+  font-weight: 600;
+  letter-spacing: -.01em;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+.hb-step__question {
+  margin: 0;
+  color: var(--forest-900);
+  font-size: var(--fs-small);
+  font-weight: 650;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.hb-step__text {
+  max-width: var(--measure-body, 68ch);
+  margin: 0;
+  color: var(--slate-600);
+  font-size: var(--fs-small);
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+
+/*
+ * Amber 600 is the hover fill of the primary button. As text on a paper
+ * background it does not reach 4.5:1, so the hover state moves to forest text
+ * and adds an underline. The focus ring keeps a fallback, so the ring is drawn
+ * even if the focus token is missing.
+ */
+.hb-step__link,
+.hb-note-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--stack-xs);
+  margin-block-start: var(--stack-xs);
+  color: var(--amber-text);
+  font-size: var(--fs-small);
+  font-weight: 650;
+  text-decoration: none;
+  transition: color var(--dur-1) var(--ease-out);
+}
+
+.hb-step__link:hover,
+.hb-note-link:hover {
+  color: var(--forest-900);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.hb-step__link:focus-visible,
+.hb-note-link:focus-visible {
+  outline: 3px solid var(--focus-ring, var(--forest-900));
+  outline-offset: 3px;
+  border-radius: var(--radius-sm);
+}
+
+@media (min-width: 700px) and (max-width: 1099px) {
+  .hb-steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--stack-l) var(--stack-m);
+  }
+
+  .hb-step:nth-child(odd)::after {
+    display: block;
+    inset-inline-end: calc(-1 * var(--stack-m));
+  }
+}
+
+@media (min-width: 1100px) {
+  .hb-steps {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: var(--stack-l);
+    row-gap: var(--stack-xl);
+  }
+
+  .hb-step:not(:nth-child(3n))::after {
+    display: block;
+  }
+}
+
+/* 3. The planned agent connection: one quiet card, with a chip instead of a number. */
+.hb-agent {
+  margin-block-start: var(--stack-l);
+}
+
+.hb-agent__question {
+  margin: 0;
+  color: var(--forest-900);
+  font-size: var(--fs-small);
+  font-weight: 650;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+/* 4. The home brew record loop. */
+.hb-record {
+  display: grid;
+  gap: var(--stack-l);
+}
+
+.hb-record-table {
+  min-width: 44rem;
+}
+
+.hb-record-table th[scope="row"] {
+  min-width: 12rem;
+}
+
+.hb-record-table td {
+  min-width: 16rem;
+}
+
+/*
+ * This note is body copy, not a label. A small size and a normal reading
+ * measure keep it out of the eyebrow rhythm (DS v2 section 2.2).
+ */
+.hb-record-note {
+  max-width: var(--measure-body, 68ch);
+  margin: 0;
+  color: var(--slate-600);
+  font-size: var(--fs-small);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+/*
+ * One diagram is enough on this page. The narrower box keeps the labels large
+ * and the page short at 1440px.
+ */
+.hb-diagram {
+  max-width: 760px;
+  margin: 0 auto;
+}
+
+/* 5. Category cards. One stretched link per card: the title is the link. */
+.hb-category-card {
+  position: relative;
+  transition: box-shadow var(--dur-2) var(--ease-out);
+}
+
+.hb-category-card:hover {
+  box-shadow: var(--shadow-2);
+}
+
+.hb-category-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.hb-category-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-card);
+}
+
+/*
+ * The link hit area is the whole card, so the focus ring is drawn on the card.
+ * A ring around the title text alone is too small to read as a focus state.
+ */
+.hb-category-card:focus-within {
+  outline: 3px solid var(--focus-ring, var(--forest-900));
+  outline-offset: 3px;
+}
+
+/*
+ * The heading column is a flexible track, so a long Turkish heading never
+ * breaks into one word per line.
+ */
+.hb-faq .gr-section-head,
+.hb-record .gr-section-head {
+  max-width: none;
+}
+
+.hb-faq .gr-section-head__title,
+.hb-record .gr-section-head__title {
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+
+/* 6. Frequently asked questions. Native disclosure, no script. */
+.hb-faq {
+  display: grid;
+  gap: var(--stack-l);
+  align-items: start;
+}
+
+@media (min-width: 900px) {
+  .hb-faq {
+    grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr);
+    gap: var(--stack-xl);
+  }
+}
+
+.hb-faq-list {
+  border-block-start: 1px solid var(--stone-3);
+}
+
+.hb-faq-item {
+  border-block-end: 1px solid var(--stone-3);
+}
+
+.hb-faq-item > summary {
+  position: relative;
+  padding: var(--stack-s) var(--stack-xl) var(--stack-s) 0;
+  color: var(--forest-900);
+  font-family: var(--font-display);
+  font-size: var(--fs-body);
+  font-weight: 600;
+  line-height: 1.4;
+  list-style: none;
+  cursor: pointer;
+  text-wrap: pretty;
+}
+
+.hb-faq-item > summary::-webkit-details-marker {
+  display: none;
+}
+
+.hb-faq-item > summary::after {
+  content: "+";
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-end: 4px;
+  transform: translateY(-50%);
+  color: var(--amber-text);
+  font-family: var(--font-body);
+  font-size: var(--fs-h3);
+  font-weight: 400;
+  line-height: 1;
+}
+
+.hb-faq-item[open] > summary::after {
+  content: "\2212";
+}
+
+.hb-faq-item > p {
+  max-width: var(--measure-body, 68ch);
+  margin: 0;
+  padding: 0 var(--stack-xl) var(--stack-m) 0;
+  color: var(--slate-600);
+  font-size: var(--fs-small);
+  line-height: 1.65;
+  text-wrap: pretty;
+}
+
+.hb-faq-item > summary:focus-visible {
+  outline: 3px solid var(--focus-ring, var(--forest-900));
+  outline-offset: 3px;
+  border-radius: var(--radius-sm);
+}
+
+/* 7. Reduced motion and forced colours. */
+@media (prefers-reduced-motion: reduce) {
+  .hb-category-card,
+  .hb-step__link,
+  .hb-note-link {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .hb-step__number {
+    border: 1px solid CanvasText;
+    background: Canvas;
+  }
+
+  .hb-step::after {
+    background: CanvasText;
+  }
+
+  .hb-faq-list,
+  .hb-faq-item {
+    border-color: CanvasText;
+  }
+
+  .hb-category-card:hover,
+  .hb-category-card:focus-within {
+    box-shadow: none;
+  }
+}
