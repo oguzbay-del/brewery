@@ -966,3 +966,82 @@ error[E0277]: the trait bound `&mut sqlx::Transaction<'_, sqlx::Postgres>: sqlx:
 [2m            [22m [2mlearn more: https://vitest.dev/guide/improving-performance#test-environments[22m
 
 
+--- s2-api kaptan turn 1
+[]
+ype<_>` is not implemented for `T`
+      but it is implemented for `&_`
+   --> /cargo/registry/src/index.crates.io-1949cf8c6b5b557f/sqlx-core-0.9.0/src/types/mod.rs:236:1
+    |
+236 | impl<T: ?Sized + Type<DB>, DB: Database> Type<DB> for &'_ T {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    = help: for that trait implementation, expected `&_`, found `T`
+    = note: required for `std::option::Option<T>` to implement `sqlx::Type<_>`
+note: required by a bound in `sqlx::Row::try_get`
+   --> /cargo/registry/src/index.crates.io-1949cf8c6b5b557f/sqlx-core-0.9.0/src/row.rs:115:41
+    |
+112 |     fn try_get<'r, T, I>(&'r self, index: I) -> Result<T, Error>
+    |        ------- required by a bound in this associated function
+...
+115 |         T: Decode<'r, Self::Database> + Type<Self::Database>,
+    |                                         ^^^^^^^^^^^^^^^^^^^^ required by this bound in `Row::try_get`
+
+error[E0599]: no method named `columns` found for reference `&sqlx::sqlx_postgres::PgRow` in the current scope
+   --> crates/api/src/suppliers.rs:347:12
+    |
+347 |     if row.columns().iter().any(|c| c.name() == name) {
+    |            ^^^^^^^
+    |
+    = help: items from traits can only be used if the trait is in scope
+help: there is a method `column` with a similar name, but with different arguments
+   --> /cargo/registry/src/index.crates.io-1949cf8c6b5b557f/sqlx-core-0.9.0/src/row.rs:39:5
+    |
+ 39 | /     fn column<I>(&self, index: I) -> &<Self::Database as Database>::Column
+ 40 | |     where
+ 41 | |         I: ColumnIndex<Self>,
+    | |_____________________________^
+help: trait `Row` which provides `columns` is implemented but not in scope; perhaps you want to import it
+    |
+ 26 + use sqlx::Row;
+    |
+
+Some errors have detailed explanations: E0277, E0599.
+For more information about an error, try `rustc --explain E0277`.
+error: could not compile `api` (lib) due to 3 previous errors
+error: could not compile `api` (lib test) due to 3 previous errors
+
+--- s2-api kaptan turn 2
+[]
+error[E0404]: expected trait, found type alias `ColumnValue`
+   --> crates/api/src/suppliers.rs:331:8
+    |
+331 |     T: ColumnValue,
+    |        ^^^^^^^^^^^ type aliases cannot be used as traits
+
+error[E0404]: expected trait, found type alias `ColumnValue`
+   --> crates/api/src/suppliers.rs:339:8
+    |
+339 |     T: ColumnValue,
+    |        ^^^^^^^^^^^ type aliases cannot be used as traits
+
+error[E0404]: expected trait, found type alias `ColumnValue`
+   --> crates/api/src/suppliers.rs:349:8
+    |
+349 |     T: ColumnValue,
+    |        ^^^^^^^^^^^ type aliases cannot be used as traits
+
+error[E0782]: expected a type, found a trait
+   --> crates/api/src/suppliers.rs:326:23
+    |
+326 | type ColumnValue<T> = for<'a> sqlx::Decode<'a, Postgres> + sqlx::Type<Postgres>;
+    |                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+help: you can add the `dyn` keyword if you want a trait object
+    |
+326 | type ColumnValue<T> = dyn for<'a> sqlx::Decode<'a, Postgres> + sqlx::Type<Postgres>;
+    |                       +++
+
+Some errors have detailed explanations: E0404, E0782.
+For more information about an error, try `rustc --explain E0404`.
+error: could not compile `api` (lib) due to 4 previous errors
+error: could not compile `api` (lib test) due to 4 previous errors
+
