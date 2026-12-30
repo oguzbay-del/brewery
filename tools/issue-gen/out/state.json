@@ -2,7 +2,8 @@
  "done": {
   "blend-api": 1,
   "mash-api": 1,
-  "water-api": 1
+  "water-api": 1,
+  "yeast-api": 1
  },
  "round": 0
 }
