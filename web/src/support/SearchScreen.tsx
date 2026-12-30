@@ -6,36 +6,36 @@ import { searchWorkspaces, type WorkspaceSearchResult } from './api';
 import { translate, type Locale } from './catalog';
 import { describeSupportError } from './errorState';
 import { formatTimestamp } from './format';
+import { parseRequestNumber, validateQuery } from './forms';
 
 interface SearchScreenProps {
   locale: Locale;
   onSelect: (workspaceId: string) => void;
+  onOpenRequest?: (number: number) => void;
 }
 
 type ResultRow = WorkspaceSearchResult & { id: string };
 
-export function SearchScreen({ locale, onSelect }: SearchScreenProps) {
+export function SearchScreen({ locale, onSelect, onOpenRequest }: SearchScreenProps) {
   const [query, setQuery] = useState('');
   const [validation, setValidation] = useState<string | null>(null);
   const [results, setResults] = useState<ResultRow[] | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<unknown>(null);
+  const [requestNumber, setRequestNumber] = useState('');
+  const [numberValidation, setNumberValidation] = useState<string | null>(null);
 
   const runSearch = async () => {
-    const trimmed = query.trim();
-    if (!trimmed) {
-      setValidation(translate(locale, 'validation.queryRequired'));
-      return;
-    }
-    if (Array.from(trimmed).length > 100) {
-      setValidation(translate(locale, 'validation.queryTooLong'));
+    const problem = validateQuery(query, locale);
+    if (problem) {
+      setValidation(problem);
       return;
     }
     setValidation(null);
     setError(null);
     setLoading(true);
     try {
-      const found = await searchWorkspaces(trimmed);
+      const found = await searchWorkspaces(query.trim());
       setResults(found.map((item) => ({ ...item, id: item.workspace_id })));
     } catch (caught) {
       setResults(null);
@@ -43,6 +43,17 @@ export function SearchScreen({ locale, onSelect }: SearchScreenProps) {
     } finally {
       setLoading(false);
     }
+  };
+
+  const openRequest = () => {
+    if (!onOpenRequest) return;
+    const parsed = parseRequestNumber(requestNumber, locale);
+    if (typeof parsed === 'string') {
+      setNumberValidation(parsed);
+      return;
+    }
+    setNumberValidation(null);
+    onOpenRequest(parsed);
   };
 
   const columns: DataTableColumn<ResultRow>[] = [
@@ -97,13 +108,37 @@ export function SearchScreen({ locale, onSelect }: SearchScreenProps) {
           label={translate(locale, 'search.queryLabel')}
           placeholder={translate(locale, 'search.queryPlaceholder')}
           value={query}
-          onChange={setQuery}
+          onChange={(value) => {
+            setQuery(value);
+            setValidation(null);
+          }}
           errorMessage={validation ?? undefined}
         />
         <Button onPress={() => void runSearch()} aria-busy={loading}>
           {translate(locale, 'search.submit')}
         </Button>
       </div>
+
+      {onOpenRequest && (
+        <div className="support-section">
+          <Heading level={2}>{translate(locale, 'request.title')}</Heading>
+          <p>{translate(locale, 'request.reasonNotice')}</p>
+          <div className="support-field-row">
+            <TextField
+              label={translate(locale, 'request.numberLabel')}
+              value={requestNumber}
+              onChange={(value) => {
+                setRequestNumber(value);
+                setNumberValidation(null);
+              }}
+              errorMessage={numberValidation ?? undefined}
+            />
+            <Button variant="secondary" onPress={openRequest}>
+              {translate(locale, 'request.open')}
+            </Button>
+          </div>
+        </div>
+      )}
 
       {loading && <StateView kind="loading" title={translate(locale, 'search.loading')} />}
 
