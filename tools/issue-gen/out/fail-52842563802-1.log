@@ -1,0 +1,27 @@
+--- blend-api deepseek turn 0
+[]
+error: unused import: `TEMP`
+  --> crates/api/src/tools_blend.rs:16:19
+   |
+16 |     tools::{MASS, TEMP, VOL, enum_name, parse_enum, read, run, spec::CALC},
+   |                   ^^^^
+   |
+   = note: `-D unused-imports` implied by `-D warnings`
+   = help: to override `-D warnings` add `#[allow(unused_imports)]`
+
+error[E0616]: field `value` of struct `tools::Reader` is private
+  --> crates/api/src/tools_blend.rs:47:29
+   |
+47 |         let items = match r.value.get("components") {
+   |                             ^^^^^ private field
+
+error[E0616]: field `value` of struct `tools::Reader` is private
+  --> crates/api/src/tools_blend.rs:67:39
+   |
+67 |                     let component = c.value.get("source")?.as_str()?;
+   |                                       ^^^^^ private field
+
+For more information about this error, try `rustc --explain E0616`.
+error: could not compile `api` (lib) due to 3 previous errors
+error: could not compile `api` (lib test) due to 3 previous errors
+
