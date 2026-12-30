@@ -1004,3 +1004,78 @@ FAIL: tr/features/water-mash-yeast/water-profiles/index.html: plus-jakarta-sans 
 FAIL: tr/features/water-mash-yeast/yeast-preparation/index.html: inter Turkish subset is preloaded only on Turkish pages
 FAIL: tr/features/water-mash-yeast/yeast-preparation/index.html: plus-jakarta-sans Turkish subset is preloaded only on Turkish pages
 
+--- WP-20 candidate 2 turn 3
+['notes/WP-20-follow-up.md: this path is not writable']
+13:27:32 [types] Generated 86ms
+13:27:32 [check] Getting diagnostics for Astro files in /site...
+[96msrc/pages/how-it-works.astro[0m:[93m76[0m:[93m15[0m - [91merror[0m[90m ts(2322): [0mType 'string' is not assignable to type '"link" | "landmark" | "radio" | "timer" | "shield-check" | "activity" | "arrow-left-right" | "arrow-right" | "arrow-up-right" | "bar-chart-3" | "badge-check" | "book-open" | ... 20 more ... | undefined'.
+
+[7m76[0m               icon={path.icon}
+[7m  [0m [91m              ~~~~[0m
+
+[96msrc/pages/tr/how-it-works.astro[0m:[93m78[0m:[93m15[0m - [91merror[0m[90m ts(2322): [0mType 'string' is not assignable to type '"link" | "landmark" | "radio" | "timer" | "shield-check" | "activity" | "arrow-left-right" | "arrow-right" | "arrow-up-right" | "bar-chart-3" | "badge-check" | "book-open" | ... 20 more ... | undefined'.
+
+[7m78[0m               icon={path.icon}
+[7m  [0m [91m              ~~~~[0m
+
+Result (134 files): 
+- 2 errors
+- 0 warnings
+- 0 hints
+
+
+--- WP-20 candidate 0 turn 9
+[]
+tr/modules/index.html (+3ms) 
+13:28:58   ├─ /tr/pricing/index.html (+2ms) 
+13:28:58   ├─ /tr/privacy/index.html (+3ms) 
+13:28:58   ├─ /tr/styleguide/index.html (+6ms) 
+13:28:58   ├─ /tr/technical-principles/methods/gravity-alcohol-colour/index.html (+2ms) 
+13:28:58   ├─ /tr/technical-principles/methods/hops-bitterness/index.html (+2ms) 
+13:28:58   ├─ /tr/technical-principles/methods/water-mash-ph/index.html (+2ms) 
+13:28:58   ├─ /tr/technical-principles/methods/yeast-carbonation/index.html (+2ms) 
+13:28:58   ├─ /tr/technical-principles/methods/mash-volumes/index.html (+2ms) 
+13:28:58   ├─ /tr/technical-principles/index.html (+4ms) 
+13:28:58   ├─ /tr/terms/index.html (+3ms) 
+13:28:58   ├─ /tr/index.html (+4ms) 
+13:28:58   ├─ /index.html (+3ms) 
+13:28:58 ✓ Completed in 348ms.
+
+13:28:58 [build] ✓ Completed in 1.17s.
+13:28:58 [build] 82 page(s) built in 1.26s
+13:28:58 [build] Complete!
+Static site validation: 23070 checks passed, 6 failures.
+FAIL: sitemap inclusion follows production vs preview policy: /how-it-works/breweries/
+FAIL: sitemap inclusion follows production vs preview policy: /how-it-works/homebrewers/
+FAIL: sitemap Turkish route follows production vs preview policy: /tr/how-it-works/breweries/
+FAIL: sitemap inclusion follows production vs preview policy: /tr/how-it-works/breweries/
+FAIL: sitemap Turkish route follows production vs preview policy: /tr/how-it-works/homebrewers/
+FAIL: sitemap inclusion follows production vs preview policy: /tr/how-it-works/homebrewers/
+
+--- WP-20 candidate 2 turn 4
+[]
+.html (+2ms) 
+13:29:10   ├─ /tr/index.html (+4ms) 
+13:29:10   ├─ /index.html (+3ms) 
+13:29:10 ✓ Completed in 303ms.
+
+13:29:10 [build] ✓ Completed in 1.06s.
+13:29:10 [build] 82 page(s) built in 1.14s
+13:29:10 [build] Complete!
+Static site validation: 23103 checks passed, 15 failures.
+FAIL: sitemap inclusion follows production vs preview policy: /how-it-works/breweries/
+FAIL: sitemap inclusion follows production vs preview policy: /how-it-works/homebrewers/
+FAIL: sitemap Turkish route follows production vs preview policy: /tr/how-it-works/breweries/
+FAIL: sitemap inclusion follows production vs preview policy: /tr/how-it-works/breweries/
+FAIL: sitemap Turkish route follows production vs preview policy: /tr/how-it-works/homebrewers/
+FAIL: sitemap inclusion follows production vs preview policy: /tr/how-it-works/homebrewers/
+FAIL: breweries/index.html: missing anchor /how-it-works/#business-workflow
+FAIL: homebrewers/index.html: missing anchor /how-it-works/#home-workflow
+FAIL: how-it-works/breweries/index.html: exactly one primary heading
+FAIL: how-it-works/homebrewers/index.html: exactly one primary heading
+FAIL: How It Works presents Professional Breweries before Homebrewers
+FAIL: tr/breweries/index.html: missing anchor /tr/how-it-works/#business-workflow
+FAIL: tr/homebrewers/index.html: missing anchor /tr/how-it-works/#home-workflow
+FAIL: tr/how-it-works/breweries/index.html: exactly one primary heading
+FAIL: tr/how-it-works/homebrewers/index.html: exactly one primary heading
+
