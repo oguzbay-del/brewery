@@ -4,6 +4,7 @@ import Breadcrumbs from "../components/Breadcrumbs.astro";
 import PagePhoto from "../components/PagePhoto.astro";
 import ProductScreens from "../components/ProductScreens.astro";
 import StatusBar from "../components/ui/StatusBar.astro";
+import Eyebrow from "../components/ui/Eyebrow.astro";
 import Icon from "../components/ui/Icon.astro";
 import { buildBreadcrumbList } from "../data/breadcrumbs";
 import "../styles/global.css";
@@ -21,6 +22,13 @@ const structuredData = {
   description: "Brewing software being designed for professional teams working with recipe decisions and production records.",
   inLanguage: "en",
   isPartOf: { "@type": "WebSite", name: "GRISTORA", url: new URL(base, import.meta.env.SITE).href },
+};
+
+/* Interface text for the two scrollable regions. This is control text, not a product claim. */
+const regionLabels = {
+  roles: "Brewery role information table",
+  rolesHint: "Scroll the table to see all columns.",
+  diagram: "Business batch timeline diagram",
 };
 
 /* Five steps. This is a real order, so the numbers stay (DS v2 section 6). */
@@ -81,16 +89,18 @@ const breadcrumbData = buildBreadcrumbList(breadcrumbItems);
   headerCurrent="breweries"
   structuredData={[structuredData, breadcrumbData]}
 >
-  <div class="sx-audience-band">
+  {/* The hero band is a dark brand panel, so it sets the on-dark focus ring for its own
+      links (DS v2 section 1, Table B). */}
+  <div class="sx-audience-band bv-band" style={{ "--focus-ring": "var(--focus-ring-on-dark)" }}>
     <Breadcrumbs items={breadcrumbItems} />
 
     <section class="gr-shell bv-hero">
-      <p class="gr-eyebrow"><span class="gr-eyebrow__line"></span> For professional breweries</p>
+      <Eyebrow text="For professional breweries" line onDark />
       <h1 class="bv-hero__title">From recipe review to <em>production records.</em></h1>
       <p class="bv-hero__lead">GRISTORA is being designed for professional brewing teams that need a clearer view of recipe decisions, batch information and production records.</p>
       <div class="bv-hero__actions">
-        <a class="gr-button gr-button--primary gr-button--lg" href={`${base}get-started/`}>Get early access<span aria-hidden="true"> →</span></a>
-        <a class="gr-button gr-button--ghost gr-button--lg" href={`${base}how-it-works/#business-workflow`}>How it works for breweries<span aria-hidden="true"> →</span></a>
+        <a class="gr-button gr-button--on-dark gr-button--primary gr-button--lg" href={`${base}get-started/`}>Get early access<Icon name="arrow-right" /></a>
+        <a class="gr-button gr-button--on-dark gr-button--lg" href={`${base}how-it-works/#business-workflow`}>How it works for breweries<Icon name="arrow-right" /></a>
       </div>
       <PagePhoto name="breweries-hero" lang="en" eager class="audience-hero-photo bv-hero-photo" />
     </section>
@@ -101,7 +111,7 @@ const breadcrumbData = buildBreadcrumbList(breadcrumbItems);
   <section class="gr-section" id="brewery-workflow">
     <div class="gr-shell">
       <div class="gr-section-head">
-        <p class="gr-eyebrow"><span class="gr-eyebrow__line"></span> The professional brewing workflow</p>
+        <Eyebrow text="The professional brewing workflow" line />
         <h2 class="gr-section-head__title">Connect the decisions with <em>the records.</em></h2>
         <p class="gr-section-head__lead">The planned Business workflow is being shaped around brewing-specific work.</p>
       </div>
@@ -112,7 +122,7 @@ const breadcrumbData = buildBreadcrumbList(breadcrumbItems);
             <h3 class="bv-step__title">{step.title}</h3>
             <p class="bv-step__question">{step.question}</p>
             <p class="bv-step__text">{step.body}</p>
-            <a class="bv-step__link" href={`${base}features/${step.href}/`}>{step.feature}<span aria-hidden="true"> →</span></a>
+            <a class="bv-step__link" href={`${base}features/${step.href}/`}>{step.feature}<Icon name="arrow-right" /></a>
           </li>
         ))}
       </ol>
@@ -124,31 +134,35 @@ const breadcrumbData = buildBreadcrumbList(breadcrumbItems);
   <section class="gr-section gr-section--band">
     <div class="gr-shell bv-roles">
       <div class="gr-section-head">
-        <p class="gr-eyebrow"><span class="gr-eyebrow__line"></span> People and information</p>
+        <Eyebrow text="People and information" line />
         <h2 class="gr-section-head__title">Different roles. Shared <em>production context.</em></h2>
         <p class="gr-section-head__lead">These are the needs of each role in the brewery.</p>
       </div>
 
-      <div class="gr-table-wrap" role="region" aria-label="Brewery role information table" tabindex="0">
-        <table class="gr-table bv-role-table">
-          <caption>Role, primary information need and focus</caption>
-          <thead>
-            <tr><th scope="col">Role</th><th scope="col">Primary information need</th><th scope="col">Focus</th></tr>
-          </thead>
-          <tbody>
-            {roles.map((item) => (
-              <tr><th scope="row">{item.role}</th><td>{item.need}</td><td>{item.focus}</td></tr>
-            ))}
-          </tbody>
-        </table>
+      <div>
+        <div class="gr-table-wrap" role="region" aria-label={regionLabels.roles} tabindex="0">
+          <table class="gr-table bv-role-table">
+            <caption>Role, primary information need and focus</caption>
+            <thead>
+              <tr><th scope="col">Role</th><th scope="col">Primary information need</th><th scope="col">Focus</th></tr>
+            </thead>
+            <tbody>
+              {roles.map((item) => (
+                <tr><th scope="row">{item.role}</th><td>{item.need}</td><td>{item.focus}</td></tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p class="gr-table__hint">{regionLabels.rolesHint}</p>
       </div>
 
-      <article class="gr-card gr-card--quiet bv-agent">
+      <article class="gr-card bv-agent">
+        <span class="gr-card__icon"><Icon name="bot" size={24} /></span>
         <span class="gr-chip gr-chip--amber">Planned · second release</span>
         <h3 class="gr-card__title">Agent access on your terms</h3>
         <p class="bv-agent__question">Who can read what, and who can switch it off?</p>
         <p class="gr-card__text">Team members will be able to connect their own assistant within their role. Costs will need a separate permission, changes will be marked in the audit trail, and an administrator will be able to turn connections off.</p>
-        <a class="gr-card__link" href={`${base}features/connect-your-ai-agent/`}>Connect your AI agent<span aria-hidden="true"> →</span></a>
+        <a class="gr-card__link" href={`${base}features/connect-your-ai-agent/`}>Connect your AI agent<Icon name="arrow-right" /></a>
       </article>
     </div>
   </section>
@@ -156,7 +170,7 @@ const breadcrumbData = buildBreadcrumbList(breadcrumbItems);
   <section class="gr-section">
     <div class="gr-shell">
       <div class="gr-section-head">
-        <p class="gr-eyebrow"><span class="gr-eyebrow__line"></span> The record model</p>
+        <Eyebrow text="The record model" line />
         <h2 class="gr-section-head__title">Follow the context behind <em>each batch.</em></h2>
         <p class="gr-section-head__lead">The planned record model is designed to connect a brewing decision with the work, materials and observations that could explain the finished batch.</p>
       </div>
@@ -175,7 +189,11 @@ const breadcrumbData = buildBreadcrumbList(breadcrumbItems);
       <p class="bv-record-note">Traceability depends on the records captured and the supported lot relationships.</p>
 
       <figure class="visual-diagram bv-record-diagram">
-        <img src={`${base}images/diagrams/business-batch-timeline.svg`} width="960" height="500" alt="Professional brewery batch timeline connecting recipe version, batch plan, production record, vessel events and quality review." loading="lazy" />
+        {/* The diagram carries small labels, so on a narrow screen it scrolls inside a
+            labelled region instead of shrinking to an unreadable width. */}
+        <div class="visual-diagram-scroll bv-record-diagram__scroll" role="region" aria-label={regionLabels.diagram} tabindex="0">
+          <img src={`${base}images/diagrams/business-batch-timeline.svg`} width="960" height="500" alt="Professional brewery batch timeline connecting recipe version, batch plan, production record, vessel events and quality review." loading="lazy" />
+        </div>
         <figcaption>Business batch context</figcaption>
       </figure>
     </div>
@@ -184,7 +202,7 @@ const breadcrumbData = buildBreadcrumbList(breadcrumbItems);
   <section class="gr-section gr-section--tight">
     <div class="gr-shell bv-scope">
       <div class="gr-section-head">
-        <p class="gr-eyebrow"><span class="gr-eyebrow__line"></span> Product scope</p>
+        <Eyebrow text="Product scope" line />
         <h2 class="gr-section-head__title">A brewing workspace, not a <em>general ERP.</em></h2>
       </div>
       <div class="gr-callout gr-callout--scope">
@@ -200,18 +218,18 @@ const breadcrumbData = buildBreadcrumbList(breadcrumbItems);
   <section class="gr-section gr-section--band">
     <div class="gr-shell">
       <div class="gr-section-head">
-        <p class="gr-eyebrow"><span class="gr-eyebrow__line"></span> Explore the product</p>
+        <Eyebrow text="Explore the product" line />
         <h2 class="gr-section-head__title">Four areas of <em>brewing work.</em></h2>
         <p class="gr-section-head__lead">Explore the planned Business product areas.</p>
       </div>
-      <ul class="gr-card-grid">
+      <ul class="gr-card-grid bv-category-grid">
         {categories.map((item) => (
           <li>
             <article class="gr-card bv-category-card">
               <span class="gr-card__icon"><Icon name={item.icon} size={24} /></span>
               <h3 class="gr-card__title"><a class="bv-category-link" href={`${base}features/`}>{item.title}</a></h3>
               <p class="gr-card__text">{item.text}</p>
-              <span class="gr-card__link" aria-hidden="true">See all features<span> →</span></span>
+              <span class="gr-card__link">See all features<Icon name="arrow-right" /></span>
             </article>
           </li>
         ))}
@@ -222,7 +240,7 @@ const breadcrumbData = buildBreadcrumbList(breadcrumbItems);
   <section class="gr-section gr-section--tight">
     <div class="gr-shell bv-faq">
       <div class="gr-section-head">
-        <p class="gr-eyebrow"><span class="gr-eyebrow__line"></span> Brewery FAQ</p>
+        <Eyebrow text="Brewery FAQ" line />
         <h2 class="gr-section-head__title">Know the scope before <em>the detail.</em></h2>
       </div>
       <div class="bv-faq-list">
@@ -238,12 +256,13 @@ const breadcrumbData = buildBreadcrumbList(breadcrumbItems);
 
   <section class="gr-section gr-section--tight">
     <div class="gr-shell">
-      <div class="gr-cta">
-        <p class="gr-eyebrow gr-eyebrow--on-dark">Next step</p>
+      {/* The closing panel is dark, so it sets the amber focus ring for its own links. */}
+      <div class="gr-cta" style={{ "--focus-ring": "var(--focus-ring-on-dark)" }}>
+        <Eyebrow text="Next step" onDark />
         <h2 class="gr-cta__title">Build a clearer view of <em>every batch.</em></h2>
         <p class="gr-cta__lead">Compare the Homebrewer and Professional Brewery paths, then configure a plan step by step.</p>
         <div class="bv-cta-actions">
-          <a class="gr-button gr-button--on-dark gr-button--primary gr-button--lg" href={`${base}get-started/`}>Get early access<span aria-hidden="true"> →</span></a>
+          <a class="gr-button gr-button--on-dark gr-button--primary gr-button--lg" href={`${base}get-started/`}>Get early access<Icon name="arrow-right" /></a>
           <a class="gr-button gr-button--on-dark" href={`${base}pricing/`}>View plans &amp; pricing</a>
           <a class="gr-button gr-button--on-dark" href={`${base}compare/`}>Compare functions</a>
         </div>
