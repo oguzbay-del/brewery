@@ -921,3 +921,119 @@ For more information about this error, try `rustc --explain E0599`.
 error: could not compile `api` (lib) due to 1 previous error
 error: could not compile `api` (lib test) due to 1 previous error
 
+--- yeast-api deepseek turn 5
+[]
+
+running 174 tests
+....................................................................................... 87/174
+....................................................................................... 174/174
+
+test result: ok. 174 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.33s
+
+
+running 6 tests
+.... 4/6
+wine_stabilizers_invalid_input --- FAILED
+.
+failures:
+
+---- wine_stabilizers_invalid_input stdout ----
+
+thread 'wine_stabilizers_invalid_input' (1489) panicked at crates/api/tests/tools_yeast.rs:135:5:
+assertion `left == right` failed: {"engine_version":"0.1.4","kmeta_g":0.9894756846529295,"recommended_so2_ppm":5043015229.676244,"sorbate_g":6.274086243506025,"source":"engine"}
+  left: 200
+ right: 422
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    wine_stabilizers_invalid_input
+
+test result: FAILED. 5 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.05s
+
+error: test failed, to rerun pass `-p api --test tools_yeast`
+
+--- cost-api deepseek turn 5
+[]
+25 |     call_as(
+   |     ^^^^^^^ not found in this scope
+   |
+help: consider importing this function
+   |
+ 8 + use crate::domain::call_as;
+   |
+
+error[E0603]: struct import `Reply` is private
+   --> crates/api/tests/tools_cost.rs:23:69
+    |
+ 23 | async fn post(w: &world::World, path: &str, body: Value) -> domain::Reply {
+    |                                                                     ^^^^^ private struct import
+    |
+note: the struct import `Reply` is defined here...
+   --> crates/api/tests/domain/mod.rs:22:15
+    |
+ 22 |     FakeAuth, Reply, config, insert_user, insert_workspace, req, send, state_with,
+    |               ^^^^^
+note: ...and refers to the struct `Reply` which is defined here
+   --> crates/api/tests/support/mod.rs:379:1
+    |
+379 | pub struct Reply {
+    | ^^^^^^^^^^^^^^^^ you could import this directly
+help: consider importing this struct instead
+    |
+ 23 - async fn post(w: &world::World, path: &str, body: Value) -> domain::Reply {
+ 23 + async fn post(w: &world::World, path: &str, body: Value) -> support::Reply {
+    |
+help: import `Reply` directly
+    |
+ 23 - async fn post(w: &world::World, path: &str, body: Value) -> domain::Reply {
+ 23 + async fn post(w: &world::World, path: &str, body: Value) -> crate::support::Reply {
+    |
+
+error[E0433]: cannot find module or crate `world` in this scope
+  --> crates/api/tests/tools_cost.rs:15:33
+   |
+15 | async fn enable_cost_module(w: &world::World) {
+   |                                 ^^^^^ function `world` is not a crate or module
+
+error[E0433]: cannot find module or crate `world` in this scope
+  --> crates/api/tests/tools_cost.rs:23:19
+   |
+23 | async fn post(w: &world::World, path: &str, body: Value) -> domain::Reply {
+   |                   ^^^^^ function `world` is not a crate or module
+
+Some errors have detailed explanations: E0425, E0433, E0603.
+For more information about an error, try `rustc --explain E0425`.
+error: could not compile `api` (test "tools_cost") due to 4 previous errors
+
+--- sensor-api deepseek turn 6
+[]
+error: checked cast can be simplified
+  --> crates/api/src/tools_sensor.rs:83:49
+   |
+83 |             let Some(n) = v.as_u64().filter(|n| *n <= u64::from(u32::MAX)) else {
+   |                                                 ^^^^^^^^^^^^^^^^^^^^^^^^^ help: try: `u32::try_from(*n).is_ok()`
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#checked_conversions
+   = note: `-D clippy::checked-conversions` implied by `-D warnings`
+   = help: to override `-D warnings` add `#[allow(clippy::checked_conversions)]`
+
+error: casting `u64` to `u32` may truncate the value
+  --> crates/api/src/tools_sensor.rs:87:21
+   |
+87 |             let n = n as u32;
+   |                     ^^^^^^^^
+   |
+   = help: if this is intentional allow the lint with `#[allow(clippy::cast_possible_truncation)]` ...
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#cast_possible_truncation
+   = note: `-D clippy::cast-possible-truncation` implied by `-D warnings`
+   = help: to override `-D warnings` add `#[allow(clippy::cast_possible_truncation)]`
+help: ... or use `try_from` and handle the error accordingly
+   |
+87 -             let n = n as u32;
+87 +             let n = u32::try_from(n);
+   |
+
+error: could not compile `api` (lib) due to 2 previous errors
+error: could not compile `api` (lib test) due to 2 previous errors
+
