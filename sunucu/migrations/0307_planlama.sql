@@ -13,7 +13,8 @@
 -- - Veri yetersizse tarih uydurulmaz: `suggested_on` ve `needed_by` boş kalabilir, `basis`
 --   hesabın hangi veriyle yapıldığını açıklar; "hesaplanamadı" ekrandan buradan okunur.
 -- - Hacim litre olarak `double precision` tutulur (mamul hacmi 0305'te böyle); para burada yok.
--- - Silme yoktur: pasifleştirme ve durum değişikliği kullanılır.
+-- - Silme yoktur: pasifleştirme ve durum değişikliği kullanılır. Tek istisna türetilmiş ihtiyaç
+--   satırlarıdır (`plan_demand_items`): yeniden hesap eski satırı silebilir.
 SET LOCAL ROLE app_owner;
 
 -- plan_product_minimums ---------------------------------------------------------------------
@@ -93,7 +94,7 @@ CREATE TABLE plan_demand_items (
     kind                     text NOT NULL CHECK (kind IN (
                                  'open_order', 'standing_order', 'min_stock')),
     -- ISO haftanın Pazartesi günü.
-    planned_week             date NOT NULL,
+    planned_week             date NOT NULL CHECK (extract(isodow FROM planned_week) = 1),
     volume_l                 double precision NOT NULL CHECK (volume_l > 0),
     -- Karşılanması gereken en geç gün (sipariş tarihi ya da hafta sonu); hesaplanamadıysa boş.
     needed_by                date,
@@ -147,6 +148,12 @@ CREATE INDEX plan_demand_items_status_idx
 CREATE INDEX plan_demand_items_order_line_idx
     ON plan_demand_items (workspace_id, source_order_line_id)
     WHERE source_order_line_id IS NOT NULL;
+CREATE INDEX plan_demand_items_standing_order_idx
+    ON plan_demand_items (workspace_id, source_standing_order_id)
+    WHERE source_standing_order_id IS NOT NULL;
+CREATE INDEX plan_demand_items_source_minimum_idx
+    ON plan_demand_items (workspace_id, source_minimum_id)
+    WHERE source_minimum_id IS NOT NULL;
 
 -- plan_brew_suggestions --------------------------------------------------------------------
 -- Demleme önerisi. `suggested_on` boşsa tarih hesaplanamamıştır (uydrulmaz); `basis` yöntemi
@@ -184,7 +191,9 @@ CREATE TABLE plan_brew_suggestions (
     CHECK ((accepted_by IS NULL) = (accepted_at IS NULL)),
     CHECK ((rejected_by IS NULL) = (rejected_at IS NULL)),
     -- Kabul edilmiş öneri taslak partiyi gösterir; parti silinirse bağ boşalır, kayıt kalır.
-    CHECK (status <> 'accepted' OR accepted_at IS NOT NULL),
+    CHECK ((status = 'accepted') = (accepted_at IS NOT NULL)),
+    CHECK ((status = 'rejected') = (rejected_at IS NOT NULL)),
+    CHECK (accepted_batch_id IS NULL OR status = 'accepted'),
     CHECK (status <> 'rejected' OR (
         rejected_at IS NOT NULL
         AND char_length(btrim(coalesce(reject_reason, ''))) > 0)),
@@ -203,30 +212,52 @@ CREATE INDEX plan_brew_suggestions_product_idx
     ON plan_brew_suggestions (workspace_id, finished_product_id) WHERE deleted_at IS NULL;
 CREATE INDEX plan_brew_suggestions_vessel_idx
     ON plan_brew_suggestions (workspace_id, vessel_id) WHERE vessel_id IS NOT NULL;
-CREATE INDEX plan_brew_suggestions_batch_idx
+CREATE INDEX plan_brew_suggestions_recipe_idx
+    ON plan_brew_suggestions (workspace_id, recipe_id) WHERE recipe_id IS NOT NULL;
+-- Bir taslak parti tek bir öneriden doğar.
+CREATE UNIQUE INDEX plan_brew_suggestions_batch_idx
     ON plan_brew_suggestions (workspace_id, accepted_batch_id)
     WHERE accepted_batch_id IS NOT NULL;
 CREATE INDEX plan_brew_suggestions_demand_idx
     ON plan_brew_suggestions (workspace_id, demand_item_id) WHERE demand_item_id IS NOT NULL;
 
--- Kabul edilmiş ya da reddedilmiş bir öneri öneri durumuna dönmez.
+-- Öneri `proposed` açılır ve bir kez sonuçlanır; süresi geçmiş öneri kabul edilmez. Kabul bilgisi
+-- sonradan değişmez: eş zamanlı ikinci kabul (`accepted` > `accepted`) ikinci bir taslak parti
+-- bağlayamaz. Parti kalıcı silinirse yabancı anahtar eylemi bağı boşaltır.
 CREATE FUNCTION plan_brew_suggestions_guard_status() RETURNS trigger
     LANGUAGE plpgsql
     AS $$
 BEGIN
-    IF OLD.status IN ('accepted', 'rejected') AND NEW.status <> OLD.status THEN
-        RAISE EXCEPTION 'an accepted or rejected brew suggestion does not change status'
+    IF TG_OP = 'INSERT' THEN
+        IF NEW.status <> 'proposed' THEN
+            RAISE EXCEPTION 'a brew suggestion starts as proposed'
+                USING ERRCODE = 'integrity_constraint_violation';
+        END IF;
+        RETURN NEW;
+    END IF;
+    IF OLD.status = 'proposed' OR pg_trigger_depth() >= 2 THEN
+        RETURN NEW;
+    END IF;
+    IF NEW.status <> OLD.status THEN
+        RAISE EXCEPTION 'an accepted, rejected or expired brew suggestion does not change status'
+            USING ERRCODE = 'integrity_constraint_violation';
+    END IF;
+    IF (NEW.accepted_by, NEW.accepted_at, NEW.rejected_by, NEW.rejected_at)
+       IS DISTINCT FROM (OLD.accepted_by, OLD.accepted_at, OLD.rejected_by, OLD.rejected_at)
+       OR (OLD.accepted_batch_id IS NOT NULL
+           AND NEW.accepted_batch_id IS DISTINCT FROM OLD.accepted_batch_id) THEN
+        RAISE EXCEPTION 'the decision on a brew suggestion does not change'
             USING ERRCODE = 'integrity_constraint_violation';
     END IF;
     RETURN NEW;
 END
 $$;
-CREATE TRIGGER a_guard_status BEFORE UPDATE OF status ON plan_brew_suggestions
+CREATE TRIGGER a_guard_status BEFORE INSERT OR UPDATE ON plan_brew_suggestions
     FOR EACH ROW EXECUTE FUNCTION plan_brew_suggestions_guard_status();
 REVOKE ALL ON FUNCTION plan_brew_suggestions_guard_status() FROM PUBLIC;
 
-SELECT secure_workspace_table(t) FROM unnest(ARRAY[
-    'plan_product_minimums', 'plan_standing_orders', 'plan_demand_items',
-    'plan_brew_suggestions']) t;
+SELECT secure_workspace_table(t, 'standard', 'SELECT, INSERT, UPDATE') FROM unnest(ARRAY[
+    'plan_product_minimums', 'plan_standing_orders', 'plan_brew_suggestions']) t;
+SELECT secure_workspace_table('plan_demand_items');
 
 RESET ROLE;

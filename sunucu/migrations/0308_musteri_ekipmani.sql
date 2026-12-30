@@ -88,8 +88,8 @@ CREATE TABLE customer_equipment_assignments (
         REFERENCES customer_equipment (workspace_id, id),
     FOREIGN KEY (workspace_id, customer_id)
         REFERENCES customers (workspace_id, id),
-    FOREIGN KEY (workspace_id, delivery_point_id)
-        REFERENCES customer_delivery_points (workspace_id, id)
+    FOREIGN KEY (workspace_id, customer_id, delivery_point_id)
+        REFERENCES customer_delivery_points (workspace_id, customer_id, id)
         ON DELETE SET NULL (delivery_point_id)
 );
 CREATE UNIQUE INDEX customer_equipment_assignments_no_idx
@@ -104,6 +104,41 @@ CREATE INDEX customer_equipment_assignments_customer_idx
     WHERE deleted_at IS NULL;
 CREATE INDEX customer_equipment_assignments_equipment_idx
     ON customer_equipment_assignments (workspace_id, equipment_id) WHERE deleted_at IS NULL;
+
+-- Hurda, kayıp, pasif veya silinmiş ekipman zimmetlenmez (ekipman satırı kilitlenir: eş zamanlı
+-- hurdaya ayırma sıraya girer). Zimmetin ekipmanı ve müşterisi değişmez, iade geri alınmaz:
+-- imzalı tutanak bu satırı gösterir. Yeni teslim yeni zimmettir.
+CREATE FUNCTION customer_equipment_assignments_guard() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+DECLARE
+    item record;
+BEGIN
+    IF TG_OP = 'UPDATE' THEN
+        IF (NEW.equipment_id, NEW.customer_id) IS DISTINCT FROM (OLD.equipment_id, OLD.customer_id)
+           OR (OLD.returned_at IS NOT NULL AND NEW.returned_at IS DISTINCT FROM OLD.returned_at)
+        THEN
+            RAISE EXCEPTION 'an assignment keeps its equipment, customer and return time'
+                USING ERRCODE = 'integrity_constraint_violation';
+        END IF;
+        RETURN NEW;
+    END IF;
+    SELECT e.status, e.active, e.deleted_at INTO item
+      FROM customer_equipment e
+     WHERE e.workspace_id = NEW.workspace_id AND e.id = NEW.equipment_id
+       FOR NO KEY UPDATE;
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'the equipment does not exist' USING ERRCODE = 'foreign_key_violation';
+    END IF;
+    IF item.status IN ('retired', 'lost') OR NOT item.active OR item.deleted_at IS NOT NULL THEN
+        RAISE EXCEPTION 'retired, lost or inactive equipment is not assigned'
+            USING ERRCODE = 'integrity_constraint_violation';
+    END IF;
+    RETURN NEW;
+END
+$$;
+CREATE TRIGGER a_guard BEFORE INSERT OR UPDATE ON customer_equipment_assignments
+    FOR EACH ROW EXECUTE FUNCTION customer_equipment_assignments_guard();
 
 -- customer_equipment_handovers ---------------------------------------------------------------------
 -- İmzalı teslim tutanağı (defter): zimmet ve iade anı, tutanak numarası, imza ve fotoğraf.
@@ -162,8 +197,8 @@ CREATE TABLE line_cleaning_plans (
     updated_by        uuid REFERENCES users (id),
     UNIQUE (workspace_id, id),
     FOREIGN KEY (workspace_id, customer_id) REFERENCES customers (workspace_id, id),
-    FOREIGN KEY (workspace_id, delivery_point_id)
-        REFERENCES customer_delivery_points (workspace_id, id)
+    FOREIGN KEY (workspace_id, customer_id, delivery_point_id)
+        REFERENCES customer_delivery_points (workspace_id, customer_id, id)
         ON DELETE SET NULL (delivery_point_id),
     FOREIGN KEY (workspace_id, equipment_id)
         REFERENCES customer_equipment (workspace_id, id)
@@ -175,6 +210,9 @@ CREATE INDEX line_cleaning_plans_due_idx
     WHERE next_due_on IS NOT NULL AND deleted_at IS NULL;
 CREATE INDEX line_cleaning_plans_customer_idx
     ON line_cleaning_plans (workspace_id, customer_id) WHERE deleted_at IS NULL;
+
+CREATE INDEX line_cleaning_plans_equipment_idx
+    ON line_cleaning_plans (workspace_id, equipment_id) WHERE equipment_id IS NOT NULL;
 
 CREATE FUNCTION line_cleaning_plans_due_date() RETURNS trigger
     LANGUAGE plpgsql
@@ -193,7 +231,8 @@ CREATE TRIGGER set_due_date BEFORE INSERT OR UPDATE OF active, interval_days, la
     FOR EACH ROW EXECUTE FUNCTION line_cleaning_plans_due_date();
 
 -- service_tickets ----------------------------------------------------------------------------------
--- Servis talebi. Durum sırası: open > assigned > visited > resolved > closed (bir geri gidilmez).
+-- Servis talebi. Durum sırası: open > assigned > visited > resolved > closed. Talep `open` açılır; durum geri
+-- gitmez ve adım atlamaz.
 -- Ara durum sütunu, o duruma giriş zamanını taşır; `CHECK` satırı duruma göre zorunlu sütunu
 -- tutar, `guard_status` tetikleyicisi sırayı korur.
 CREATE TABLE service_tickets (
@@ -228,13 +267,14 @@ CREATE TABLE service_tickets (
     created_by        uuid REFERENCES users (id),
     updated_by        uuid REFERENCES users (id),
     UNIQUE (workspace_id, id),
-    CHECK (status <> 'assigned' OR assigned_at IS NOT NULL),
+    UNIQUE (workspace_id, customer_id, id),
+    CHECK (status = 'open' OR (assigned_at IS NOT NULL AND assigned_to IS NOT NULL)),
     CHECK (status NOT IN ('visited', 'resolved', 'closed') OR visited_at IS NOT NULL),
     CHECK (status NOT IN ('resolved', 'closed') OR resolved_at IS NOT NULL),
     CHECK (status <> 'closed' OR closed_at IS NOT NULL),
     FOREIGN KEY (workspace_id, customer_id) REFERENCES customers (workspace_id, id),
-    FOREIGN KEY (workspace_id, delivery_point_id)
-        REFERENCES customer_delivery_points (workspace_id, id)
+    FOREIGN KEY (workspace_id, customer_id, delivery_point_id)
+        REFERENCES customer_delivery_points (workspace_id, customer_id, id)
         ON DELETE SET NULL (delivery_point_id),
     FOREIGN KEY (workspace_id, equipment_id)
         REFERENCES customer_equipment (workspace_id, id)
@@ -250,6 +290,8 @@ CREATE INDEX service_tickets_status_idx
 CREATE INDEX service_tickets_assignee_idx
     ON service_tickets (workspace_id, assigned_to)
     WHERE assigned_to IS NOT NULL AND deleted_at IS NULL;
+CREATE INDEX service_tickets_equipment_idx
+    ON service_tickets (workspace_id, equipment_id) WHERE equipment_id IS NOT NULL;
 CREATE INDEX service_tickets_search_idx
     ON service_tickets USING gin (search);
 
@@ -271,14 +313,24 @@ CREATE FUNCTION service_tickets_guard_status() RETURNS trigger
     LANGUAGE plpgsql
     AS $$
 BEGIN
-    IF service_tickets_status_rank(NEW.status) < service_tickets_status_rank(OLD.status) THEN
-        RAISE EXCEPTION 'service ticket status cannot move back'
+    IF TG_OP = 'INSERT' THEN
+        IF NEW.status <> 'open' THEN
+            RAISE EXCEPTION 'a service ticket starts as open'
+                USING ERRCODE = 'integrity_constraint_violation';
+        END IF;
+        RETURN NEW;
+    END IF;
+    IF NEW.status <> OLD.status
+       AND service_tickets_status_rank(NEW.status) <> service_tickets_status_rank(OLD.status) + 1
+    THEN
+        RAISE EXCEPTION
+            'the ticket status follows open > assigned > visited > resolved > closed'
             USING ERRCODE = 'integrity_constraint_violation';
     END IF;
     RETURN NEW;
 END
 $$;
-CREATE TRIGGER guard_status BEFORE UPDATE OF status ON service_tickets
+CREATE TRIGGER guard_status BEFORE INSERT OR UPDATE OF status ON service_tickets
     FOR EACH ROW EXECUTE FUNCTION service_tickets_guard_status();
 
 -- service_ticket_events ----------------------------------------------------------------------------
@@ -331,11 +383,12 @@ CREATE TABLE service_visits (
     updated_by         uuid REFERENCES users (id),
     UNIQUE (workspace_id, id),
     CHECK (signature_file_id IS NULL OR signer_name IS NOT NULL),
-    FOREIGN KEY (workspace_id, ticket_id)
-        REFERENCES service_tickets (workspace_id, id) ON DELETE CASCADE,
+    -- Ziyaret, talebin müşterisine aittir.
+    FOREIGN KEY (workspace_id, customer_id, ticket_id)
+        REFERENCES service_tickets (workspace_id, customer_id, id),
     FOREIGN KEY (workspace_id, customer_id) REFERENCES customers (workspace_id, id),
-    FOREIGN KEY (workspace_id, delivery_point_id)
-        REFERENCES customer_delivery_points (workspace_id, id)
+    FOREIGN KEY (workspace_id, customer_id, delivery_point_id)
+        REFERENCES customer_delivery_points (workspace_id, customer_id, id)
         ON DELETE SET NULL (delivery_point_id),
     FOREIGN KEY (workspace_id, equipment_id)
         REFERENCES customer_equipment (workspace_id, id)
@@ -345,6 +398,8 @@ CREATE INDEX service_visits_customer_idx
 CREATE INDEX service_visits_ticket_idx
     ON service_visits (workspace_id, ticket_id)
     WHERE ticket_id IS NOT NULL AND deleted_at IS NULL;
+CREATE INDEX service_visits_equipment_idx
+    ON service_visits (workspace_id, equipment_id) WHERE equipment_id IS NOT NULL;
 CREATE INDEX service_visits_kind_idx
     ON service_visits (workspace_id, kind, visited_at DESC) WHERE deleted_at IS NULL;
 
@@ -382,8 +437,9 @@ CREATE INDEX service_visit_parts_product_idx
     WHERE product_id IS NOT NULL AND deleted_at IS NULL;
 
 -- line_cleaning_records ---------------------------------------------------------------------------
--- Yapılan hat temizliği. Yalnız eklenir, düzeltme yeni satırdır; `plan.last_cleaned_at` bu
--- tablodaki en yeni `performed_at` ile tetikleyiciyle güncellenir (stock_lots önbelleği gibi).
+-- Yapılan hat temizliği. Yalnız eklenir; yanlış kayıt `reverses_id` taşıyan bir ters kayıtla
+-- geri alınır. `plan.last_cleaned_at` geri alınmamış en yeni `performed_at` ile tetikleyiciyle
+-- güncellenir (stock_lots önbelleği gibi).
 CREATE TABLE line_cleaning_records (
     id               uuid PRIMARY KEY,
     workspace_id     uuid NOT NULL REFERENCES workspaces (id) ON DELETE CASCADE,
@@ -393,29 +449,67 @@ CREATE TABLE line_cleaning_records (
     performed_by     uuid REFERENCES users (id),
     duration_minutes integer CHECK (duration_minutes >= 0),
     solution         text CHECK (char_length(solution) <= 200),
+    reverses_id      uuid,
     notes            text,
     created_at       timestamptz NOT NULL DEFAULT now(),
-    updated_at       timestamptz NOT NULL DEFAULT now(),
-    deleted_at       timestamptz,
-    version          bigint NOT NULL DEFAULT 1,
     created_by       uuid REFERENCES users (id),
-    updated_by       uuid REFERENCES users (id),
     UNIQUE (workspace_id, id),
+    FOREIGN KEY (workspace_id, reverses_id)
+        REFERENCES line_cleaning_records (workspace_id, id),
     FOREIGN KEY (workspace_id, plan_id)
         REFERENCES line_cleaning_plans (workspace_id, id) ON DELETE CASCADE,
     FOREIGN KEY (workspace_id, visit_id)
         REFERENCES service_visits (workspace_id, id) ON DELETE SET NULL (visit_id)
 );
 CREATE INDEX line_cleaning_records_plan_idx
-    ON line_cleaning_records (workspace_id, plan_id, performed_at DESC) WHERE deleted_at IS NULL;
+    ON line_cleaning_records (workspace_id, plan_id, performed_at DESC);
+CREATE UNIQUE INDEX line_cleaning_records_reverses_idx
+    ON line_cleaning_records (workspace_id, reverses_id) WHERE reverses_id IS NOT NULL;
 CREATE INDEX line_cleaning_records_visit_idx
     ON line_cleaning_records (workspace_id, visit_id)
-    WHERE visit_id IS NOT NULL AND deleted_at IS NULL;
+    WHERE visit_id IS NOT NULL;
+
+-- Ters kayıt, aynı planın geri alınmamış bir temizliğini gösterir.
+CREATE FUNCTION line_cleaning_records_check() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+    IF NEW.reverses_id IS NOT NULL AND NOT EXISTS (
+        SELECT 1 FROM line_cleaning_records o
+         WHERE o.workspace_id = NEW.workspace_id AND o.id = NEW.reverses_id
+           AND o.plan_id = NEW.plan_id AND o.reverses_id IS NULL) THEN
+        RAISE EXCEPTION 'a reverse row points at a cleaning of the same plan'
+            USING ERRCODE = 'integrity_constraint_violation';
+    END IF;
+    RETURN NEW;
+END
+$$;
+CREATE TRIGGER a_check BEFORE INSERT ON line_cleaning_records
+    FOR EACH ROW EXECUTE FUNCTION line_cleaning_records_check();
 
 CREATE FUNCTION line_cleaning_records_touch_plan() RETURNS trigger
     LANGUAGE plpgsql
     AS $$
 BEGIN
+    IF NEW.reverses_id IS NOT NULL THEN
+        -- Önce kilit, sonra yeni anlık görüntüyle hesap: eş zamanlı bir temizlik kaybolmaz.
+        PERFORM 1 FROM line_cleaning_plans p
+          WHERE p.workspace_id = NEW.workspace_id AND p.id = NEW.plan_id
+            FOR NO KEY UPDATE;
+        UPDATE line_cleaning_plans AS p
+           SET last_cleaned_at = (
+                   SELECT max(r.performed_at) FROM line_cleaning_records r
+                    WHERE r.workspace_id = NEW.workspace_id AND r.plan_id = NEW.plan_id
+                      AND r.reverses_id IS NULL
+                      AND NOT EXISTS (
+                          SELECT 1 FROM line_cleaning_records x
+                           WHERE x.workspace_id = r.workspace_id AND x.reverses_id = r.id))
+         WHERE p.workspace_id = NEW.workspace_id AND p.id = NEW.plan_id
+           AND p.last_cleaned_at = (
+                   SELECT o.performed_at FROM line_cleaning_records o
+                    WHERE o.workspace_id = NEW.workspace_id AND o.id = NEW.reverses_id);
+        RETURN NULL;
+    END IF;
     UPDATE line_cleaning_plans AS p
        SET last_cleaned_at = CASE
                WHEN p.last_cleaned_at IS NULL OR p.last_cleaned_at < NEW.performed_at
@@ -429,11 +523,17 @@ $$;
 CREATE TRIGGER touch_plan AFTER INSERT ON line_cleaning_records
     FOR EACH ROW EXECUTE FUNCTION line_cleaning_records_touch_plan();
 
-SELECT secure_workspace_table(t) FROM unnest(ARRAY[
+REVOKE ALL ON FUNCTION customer_equipment_assignments_guard(), line_cleaning_plans_due_date(),
+    service_tickets_guard_status(), line_cleaning_records_check(),
+    line_cleaning_records_touch_plan() FROM PUBLIC;
+
+-- DELETE hakkı verilmez: silme, zincirle imzalı tutanağı ve olay defterini de silerdi.
+SELECT secure_workspace_table(t, 'standard', 'SELECT, INSERT, UPDATE') FROM unnest(ARRAY[
     'customer_equipment', 'customer_equipment_assignments', 'line_cleaning_plans',
-    'service_tickets', 'service_visits', 'service_visit_parts', 'line_cleaning_records']) t;
+    'service_tickets', 'service_visits', 'service_visit_parts']) t;
 -- Defter tablolari: yalniz eklenir, guncellenmez ve silinmez.
 SELECT secure_workspace_table('customer_equipment_handovers', 'append', 'SELECT, INSERT');
 SELECT secure_workspace_table('service_ticket_events', 'append', 'SELECT, INSERT');
+SELECT secure_workspace_table('line_cleaning_records', 'append', 'SELECT, INSERT');
 
 RESET ROLE;

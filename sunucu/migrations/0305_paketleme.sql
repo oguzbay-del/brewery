@@ -43,6 +43,9 @@ CREATE TABLE packaging_work_orders (
     created_by          uuid REFERENCES users (id),
     updated_by          uuid REFERENCES users (id),
     UNIQUE (workspace_id, id),
+    -- Ambalaj satırı ve mamul lotu, iş emrinin ürünüyle aynı ürünü göstermek zorundadır.
+    UNIQUE (workspace_id, id, finished_product_id),
+    CHECK (completed_at IS NULL OR started_at IS NULL OR completed_at >= started_at),
     -- Kapanmış bir iş emri gerçek adet ve bitiş zamanı olmadan kapanmaz.
     CHECK (status <> 'done' OR (actual_quantity IS NOT NULL AND completed_at IS NOT NULL)),
     CHECK (status <> 'in_progress' OR started_at IS NOT NULL),
@@ -65,22 +68,31 @@ CREATE INDEX packaging_work_orders_vessel_idx
 CREATE INDEX packaging_work_orders_product_idx
     ON packaging_work_orders (workspace_id, finished_product_id);
 
--- İptal edilmiş veya kapanmış bir iş emri açık duruma dönmez.
+-- İptal edilmiş veya kapanmış bir iş emri açık duruma dönmez; kaynağı, ürünü ve gerçekleşen
+-- değerleri de artık değişmez (izlenebilirlik ve hacim mutabakatı).
 CREATE FUNCTION packaging_work_orders_guard_status() RETURNS trigger
     LANGUAGE plpgsql
     AS $$
 BEGIN
-    IF NEW.status = OLD.status THEN
+    IF OLD.status NOT IN ('done', 'cancelled') THEN
         RETURN NEW;
     END IF;
-    IF OLD.status IN ('done', 'cancelled') THEN
+    IF NEW.status <> OLD.status THEN
         RAISE EXCEPTION 'a done or cancelled packaging work order does not change status'
+            USING ERRCODE = 'integrity_constraint_violation';
+    END IF;
+    IF (NEW.batch_id, NEW.source_vessel_id, NEW.finished_product_id, NEW.actual_quantity,
+        NEW.actual_volume_l, NEW.loss_l, NEW.started_at, NEW.completed_at)
+       IS DISTINCT FROM
+       (OLD.batch_id, OLD.source_vessel_id, OLD.finished_product_id, OLD.actual_quantity,
+        OLD.actual_volume_l, OLD.loss_l, OLD.started_at, OLD.completed_at) THEN
+        RAISE EXCEPTION 'a done or cancelled packaging work order keeps its source and results'
             USING ERRCODE = 'integrity_constraint_violation';
     END IF;
     RETURN NEW;
 END
 $$;
-CREATE TRIGGER a_guard_status BEFORE UPDATE OF status ON packaging_work_orders
+CREATE TRIGGER a_guard_status BEFORE UPDATE ON packaging_work_orders
     FOR EACH ROW EXECUTE FUNCTION packaging_work_orders_guard_status();
 
 -- packaging_work_order_materials -----------------------------------------------------------
@@ -136,7 +148,12 @@ ALTER TABLE packaging_run_lines
     REFERENCES finished_products (workspace_id, id) ON DELETE SET NULL (finished_product_id),
     ADD CONSTRAINT packaging_run_lines_work_order_fk
     FOREIGN KEY (workspace_id, work_order_id)
-    REFERENCES packaging_work_orders (workspace_id, id) ON DELETE SET NULL (work_order_id);
+    REFERENCES packaging_work_orders (workspace_id, id) ON DELETE SET NULL (work_order_id),
+    -- Satırın ürünü, iş emrinin ürünüdür (biri boşsa denetlenmez).
+    ADD CONSTRAINT packaging_run_lines_work_order_product_fk
+    FOREIGN KEY (workspace_id, work_order_id, finished_product_id)
+    REFERENCES packaging_work_orders (workspace_id, id, finished_product_id)
+    ON DELETE SET NULL (work_order_id);
 CREATE INDEX packaging_run_lines_product_idx
     ON packaging_run_lines (workspace_id, finished_product_id)
     WHERE finished_product_id IS NOT NULL;
@@ -149,14 +166,20 @@ ALTER TABLE finished_goods_lots
 ALTER TABLE finished_goods_lots
     ADD CONSTRAINT finished_goods_lots_work_order_fk
     FOREIGN KEY (workspace_id, work_order_id)
-    REFERENCES packaging_work_orders (workspace_id, id) ON DELETE SET NULL (work_order_id);
+    REFERENCES packaging_work_orders (workspace_id, id) ON DELETE SET NULL (work_order_id),
+    ADD CONSTRAINT finished_goods_lots_work_order_product_fk
+    FOREIGN KEY (workspace_id, work_order_id, finished_product_id)
+    REFERENCES packaging_work_orders (workspace_id, id, finished_product_id)
+    ON DELETE SET NULL (work_order_id);
 CREATE INDEX finished_goods_lots_work_order_idx
     ON finished_goods_lots (workspace_id, work_order_id) WHERE work_order_id IS NOT NULL;
 
 -- container_lot_links -----------------------------------------------------------------------
 -- Fıçı dolumunda her fıçı okutulur ve mamul lota bağlanır. Bağlantı yalnız eklenir: yanlış
--- okutma silinmez, `kind = 'reverse'` ve `reverses_id` ile ters kayıt yazılır. Fıçı, okutmadaki
--- kodla (QR veya barkod) ve fıçı kaydının kimliğiyle tutulur.
+-- okutma silinmez, `kind = 'reverse'` ve `reverses_id` ile ters kayıt yazılır; ters kayıttan
+-- sonra aynı fıçı yeniden okutulabilir. `scan_code` etikette okunan seri no veya barkoddur;
+-- gizli QR belirteci buraya yazılmaz (0250 yalnız özetini saklar).
+-- Fıçısı bağlı bir lot ve lota bağlı bir fıçı kalıcı silinmez (NO ACTION).
 CREATE TABLE container_lot_links (
     id                    uuid PRIMARY KEY,
     workspace_id          uuid NOT NULL REFERENCES workspaces (id) ON DELETE CASCADE,
@@ -170,21 +193,101 @@ CREATE TABLE container_lot_links (
     created_by            uuid REFERENCES users (id),
     UNIQUE (workspace_id, id),
     FOREIGN KEY (workspace_id, finished_goods_lot_id)
-        REFERENCES finished_goods_lots (workspace_id, id) ON DELETE CASCADE,
+        REFERENCES finished_goods_lots (workspace_id, id),
+    FOREIGN KEY (workspace_id, container_id) REFERENCES container (workspace_id, id),
     FOREIGN KEY (workspace_id, reverses_id)
         REFERENCES container_lot_links (workspace_id, id),
     -- Ters kayıt yalnız bir önceki kaydı gösterir; dolum kaydı göstermez.
     CHECK ((kind = 'fill') = (reverses_id IS NULL))
 );
-CREATE UNIQUE INDEX container_lot_links_fill_idx
-    ON container_lot_links (workspace_id, finished_goods_lot_id, scan_code)
-    WHERE kind = 'fill';
+-- Bir okutma en fazla bir kez geri alınır.
+CREATE UNIQUE INDEX container_lot_links_reverses_idx
+    ON container_lot_links (workspace_id, reverses_id) WHERE reverses_id IS NOT NULL;
+CREATE INDEX container_lot_links_container_idx
+    ON container_lot_links (workspace_id, container_id, created_at)
+    WHERE container_id IS NOT NULL;
 CREATE INDEX container_lot_links_scan_code_idx
     ON container_lot_links (workspace_id, scan_code, created_at);
 CREATE INDEX container_lot_links_lot_idx
     ON container_lot_links (workspace_id, finished_goods_lot_id, created_at);
 
-SELECT secure_workspace_table(t) FROM unnest(ARRAY[
+-- Okutma denetimi. Lot satırı kilitlenir: aynı lota eş zamanlı iki okutma sıraya girer, aynı
+-- fıçı lota iki kez bağlanmaz. Kayıp, hurda, bakımda veya kullanım dışı fıçıya dolum yapılamaz.
+CREATE FUNCTION container_lot_links_check() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+DECLARE
+    lot      record;
+    keg      record;
+    original record;
+BEGIN
+    SELECT l.status, l.deleted_at INTO lot
+      FROM finished_goods_lots l
+     WHERE l.workspace_id = NEW.workspace_id AND l.id = NEW.finished_goods_lot_id
+       FOR NO KEY UPDATE;
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'the finished goods lot does not exist'
+            USING ERRCODE = 'foreign_key_violation';
+    END IF;
+
+    IF NEW.kind = 'reverse' THEN
+        SELECT o.kind, o.finished_goods_lot_id, o.container_id, o.scan_code INTO original
+          FROM container_lot_links o
+         WHERE o.workspace_id = NEW.workspace_id AND o.id = NEW.reverses_id;
+        IF NOT FOUND THEN
+            RAISE EXCEPTION 'the reversed scan does not exist'
+                USING ERRCODE = 'foreign_key_violation';
+        END IF;
+        IF original.kind <> 'fill'
+           OR (original.finished_goods_lot_id, original.container_id, original.scan_code)
+              IS DISTINCT FROM (NEW.finished_goods_lot_id, NEW.container_id, NEW.scan_code) THEN
+            RAISE EXCEPTION 'a reverse row repeats the lot, container and code of a fill row'
+                USING ERRCODE = 'integrity_constraint_violation';
+        END IF;
+        RETURN NEW;
+    END IF;
+
+    IF lot.deleted_at IS NOT NULL OR lot.status = 'destroyed' THEN
+        RAISE EXCEPTION 'a deleted or destroyed lot takes no container'
+            USING ERRCODE = 'integrity_constraint_violation';
+    END IF;
+    IF NEW.container_id IS NOT NULL THEN
+        SELECT c.status, c.deleted_at INTO keg
+          FROM container c
+         WHERE c.workspace_id = NEW.workspace_id AND c.id = NEW.container_id
+           FOR NO KEY UPDATE;
+        IF NOT FOUND THEN
+            RAISE EXCEPTION 'the container does not exist'
+                USING ERRCODE = 'foreign_key_violation';
+        END IF;
+        IF keg.deleted_at IS NOT NULL
+           OR keg.status IN ('lost', 'scrapped', 'retired', 'maintenance') THEN
+            RAISE EXCEPTION 'a lost, scrapped, retired or maintenance container cannot be filled'
+                USING ERRCODE = 'integrity_constraint_violation';
+        END IF;
+    END IF;
+    IF EXISTS (
+        SELECT 1 FROM container_lot_links f
+         WHERE f.workspace_id = NEW.workspace_id
+           AND f.finished_goods_lot_id = NEW.finished_goods_lot_id
+           AND f.kind = 'fill'
+           AND (f.scan_code = NEW.scan_code OR f.container_id = NEW.container_id)
+           AND NOT EXISTS (
+               SELECT 1 FROM container_lot_links r
+                WHERE r.workspace_id = f.workspace_id AND r.reverses_id = f.id)) THEN
+        RAISE EXCEPTION 'the container is already linked to this lot'
+            USING ERRCODE = 'unique_violation';
+    END IF;
+    RETURN NEW;
+END
+$$;
+CREATE TRIGGER a_check BEFORE INSERT ON container_lot_links
+    FOR EACH ROW EXECUTE FUNCTION container_lot_links_check();
+REVOKE ALL ON FUNCTION packaging_work_orders_guard_status(), container_lot_links_check()
+    FROM PUBLIC;
+
+-- İş emri silinmez, iptal edilir; bu yüzden DELETE hakkı verilmez.
+SELECT secure_workspace_table(t, 'standard', 'SELECT, INSERT, UPDATE') FROM unnest(ARRAY[
     'packaging_work_orders', 'packaging_work_order_materials']) t;
 -- Okutma bağlantıları yalnız eklenir (düzeltme ters kayıttır).
 SELECT secure_workspace_table('container_lot_links', 'append', 'SELECT, INSERT');

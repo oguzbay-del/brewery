@@ -6,13 +6,32 @@
 --      `return_holding_movements` defterine eklemeyle değişir ve karar türüne uymayan bir
 --      hareket reddedilir.
 --   2) Şikayet durumu sabit akışı izler: yeni > inceleniyor > karar > uygulanıyor > kapatıldı.
--- Rapor (tür, ürün, lot, müşteri, çözüm süresi) indekslerle desteklenir. Sapma kaydına bağ
--- sapma kaydı tablosu geldiğinde eklenir; burada sahte bir referans bırakılmaz.
+-- Rapor (tür, ürün, lot, müşteri, çözüm süresi) indekslerle desteklenir. Şikayet,
+-- mevcut sapma kaydına (0009 `deviations`) `deviation_id` ile bağlanır.
+-- Şikayeti veya iadesi olan mamul lotu ve fıçı kalıcı silinmez (NO ACTION, izlenebilirlik).
 SET LOCAL ROLE app_owner;
 
+-- check_lot_product --------------------------------------------------------------------------
+-- Hem lot hem ürün yazılmışsa ürün, lotun ürünü olmalıdır; yoksa lot ve ürün raporları çelişir.
+CREATE FUNCTION check_lot_product() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+    IF NEW.lot_id IS NOT NULL AND NEW.product_id IS NOT NULL AND EXISTS (
+        SELECT 1 FROM finished_goods_lots l
+         WHERE l.workspace_id = NEW.workspace_id AND l.id = NEW.lot_id
+           AND l.finished_product_id <> NEW.product_id) THEN
+        RAISE EXCEPTION 'the lot belongs to another finished product'
+            USING ERRCODE = 'integrity_constraint_violation';
+    END IF;
+    RETURN NEW;
+END
+$$;
+REVOKE ALL ON FUNCTION check_lot_product() FROM PUBLIC;
+
 -- complaints ---------------------------------------------------------------------------------
--- Bir müşterinin bir ürün, bir lot veya okutulan bir fıçı hakkında açtığı şikayet. `lot_id`
--- ve `container_id` en az birinden biri doludur (şikayet sözlü kalamaz). `photos` dosya
+-- Bir müşterinin bir ürün, bir lot veya okutulan bir fıçı hakkında açtığı şikayet. Ürün, lot
+-- ve fıçıdan en az biri doludur (şikayet sözlü kalamaz). `photos` dosya
 -- kimliklerinin jsonb dizisidir; fotoğraf kişisel veri içerebilir, bu yüzden yalnız kimlik
 -- saklanır. Aynı lottan birden fazla şikayet uyarı içindir, kısıt değildir:
 -- `complaints_lot_idx` sayımı ucuz tutar.
@@ -25,6 +44,7 @@ CREATE TABLE complaints (
     product_id        uuid,
     lot_id            uuid,
     container_id      uuid,
+    deviation_id      uuid,
     kind              text NOT NULL CHECK (kind IN (
                           'taste', 'carbonation', 'cloudiness', 'leak', 'damage', 'delivery',
                           'other')),
@@ -38,7 +58,7 @@ CREATE TABLE complaints (
                       CHECK (jsonb_typeof(photos) = 'array' AND jsonb_array_length(photos) <= 10),
     occurred_at       timestamptz,
     reported_at       timestamptz NOT NULL DEFAULT now(),
-    -- Çözüm süresi raporu `closed_at - reported_at` üzerinden hesaplanır.
+    -- Çözüm süresi raporu `resolved_at - reported_at` üzerinden hesaplanır.
     resolved_at       timestamptz,
     resolution        text,
     created_at        timestamptz NOT NULL DEFAULT now(),
@@ -48,22 +68,30 @@ CREATE TABLE complaints (
     created_by        uuid REFERENCES users (id),
     updated_by        uuid REFERENCES users (id),
     UNIQUE (workspace_id, id),
+    UNIQUE (workspace_id, customer_id, id),
     CHECK (product_id IS NOT NULL OR lot_id IS NOT NULL OR container_id IS NOT NULL),
     CHECK ((resolved_at IS NULL) = (resolution IS NULL)),
+    CHECK (state <> 'closed' OR resolved_at IS NOT NULL),
+    CHECK (resolved_at IS NULL OR resolved_at >= reported_at),
     FOREIGN KEY (workspace_id, customer_id) REFERENCES customers (workspace_id, id),
-    FOREIGN KEY (workspace_id, delivery_point_id)
-        REFERENCES customer_delivery_points (workspace_id, id)
+    FOREIGN KEY (workspace_id, customer_id, delivery_point_id)
+        REFERENCES customer_delivery_points (workspace_id, customer_id, id)
         ON DELETE SET NULL (delivery_point_id),
     FOREIGN KEY (workspace_id, product_id)
         REFERENCES finished_products (workspace_id, id)
         ON DELETE SET NULL (product_id),
     FOREIGN KEY (workspace_id, lot_id)
-        REFERENCES finished_goods_lots (workspace_id, id)
-        ON DELETE SET NULL (lot_id),
+        REFERENCES finished_goods_lots (workspace_id, id),
     FOREIGN KEY (workspace_id, container_id)
-        REFERENCES container (workspace_id, id)
-        ON DELETE SET NULL (container_id)
+        REFERENCES container (workspace_id, id),
+    FOREIGN KEY (workspace_id, deviation_id)
+        REFERENCES deviations (workspace_id, id)
+        ON DELETE SET NULL (deviation_id)
 );
+CREATE TRIGGER check_lot_product BEFORE INSERT OR UPDATE OF lot_id, product_id ON complaints
+    FOR EACH ROW EXECUTE FUNCTION check_lot_product();
+CREATE INDEX complaints_deviation_idx
+    ON complaints (workspace_id, deviation_id) WHERE deviation_id IS NOT NULL;
 CREATE UNIQUE INDEX complaints_number_idx
     ON complaints (workspace_id, number) WHERE deleted_at IS NULL;
 CREATE INDEX complaints_customer_idx
@@ -82,7 +110,8 @@ CREATE INDEX complaints_kind_idx
     ON complaints (workspace_id, kind) WHERE deleted_at IS NULL;
 
 -- complaints_guard_state ----------------------------------------------------------------------
--- Durum akışı tek yönlüdür ve bir adımı atlamaz. Kapatılmış şikayet kapanır.
+-- Durum akışı tek yönlüdür ve bir adımı atlamaz; şikayet `new` olarak açılır. Kapatılmış
+-- şikayetin konusu ve çözümü değişmez (yabancı anahtar eylemi dışında).
 CREATE FUNCTION complaints_guard_state() RETURNS trigger
     LANGUAGE plpgsql
     AS $$
@@ -90,7 +119,23 @@ DECLARE
     old_rank integer;
     new_rank integer;
 BEGIN
+    IF TG_OP = 'INSERT' THEN
+        IF NEW.state <> 'new' THEN
+            RAISE EXCEPTION 'a complaint starts as new'
+                USING ERRCODE = 'integrity_constraint_violation';
+        END IF;
+        RETURN NEW;
+    END IF;
     IF NEW.state = OLD.state THEN
+        IF OLD.state = 'closed' AND pg_trigger_depth() < 2
+           AND (NEW.customer_id, NEW.product_id, NEW.lot_id, NEW.container_id,
+                NEW.reported_at, NEW.resolved_at, NEW.resolution)
+               IS DISTINCT FROM
+               (OLD.customer_id, OLD.product_id, OLD.lot_id, OLD.container_id,
+                OLD.reported_at, OLD.resolved_at, OLD.resolution) THEN
+            RAISE EXCEPTION 'a closed complaint keeps its subject and resolution'
+                USING ERRCODE = 'integrity_constraint_violation';
+        END IF;
         RETURN NEW;
     END IF;
     IF OLD.state = 'closed' THEN
@@ -120,7 +165,7 @@ BEGIN
     RETURN NEW;
 END
 $$;
-CREATE TRIGGER a_guard_state BEFORE UPDATE OF state ON complaints
+CREATE TRIGGER a_guard_state BEFORE INSERT OR UPDATE ON complaints
     FOR EACH ROW EXECUTE FUNCTION complaints_guard_state();
 
 -- complaint_events ---------------------------------------------------------------------------
@@ -175,8 +220,12 @@ CREATE TABLE customer_returns (
     updated_by            uuid REFERENCES users (id),
     UNIQUE (workspace_id, id),
     CHECK ((decision IS NULL) = (decided_at IS NULL)),
+    CHECK ((decision IS NULL) = (decided_by IS NULL)),
+    CHECK ((state = 'decided') = (decision IS NOT NULL)),
     CHECK ((compensation_kind = 'none') = (compensation_amount IS NULL)),
-    FOREIGN KEY (workspace_id, complaint_id) REFERENCES complaints (workspace_id, id)
+    -- İade, aynı müşterinin şikayetine bağlanır.
+    FOREIGN KEY (workspace_id, customer_id, complaint_id)
+        REFERENCES complaints (workspace_id, customer_id, id)
         ON DELETE SET NULL (complaint_id),
     FOREIGN KEY (workspace_id, customer_id) REFERENCES customers (workspace_id, id),
     FOREIGN KEY (workspace_id, warehouse_id) REFERENCES warehouses (workspace_id, id)
@@ -193,17 +242,41 @@ CREATE INDEX customer_returns_state_idx
 
 -- customer_returns_guard_state ---------------------------------------------------------------
 -- İade akışı ve karar tekliği. Karar yalnız iade `decided` durumuna geçerken yazılabilir ve
--- sonra değişmez; karar zamanı ve kararı veren kişi zorunludur.
+-- sonra değişmez; karar zamanı ve kararı veren kişi zorunludur. İade `expected` olarak açılır:
+-- kararı olmayan bir `decided` satırı bekleme stoğundan çıkışa izin verirdi. Bekleme stoğunda
+-- ürün varken iade iptal edilmez, yoksa ürün kararsız kalırdı.
 CREATE FUNCTION customer_returns_guard_state() RETURNS trigger
     LANGUAGE plpgsql
     AS $$
 BEGIN
+    IF TG_OP = 'INSERT' THEN
+        IF NEW.state <> 'expected' THEN
+            RAISE EXCEPTION 'a return starts as expected'
+                USING ERRCODE = 'integrity_constraint_violation';
+        END IF;
+        RETURN NEW;
+    END IF;
+    IF OLD.state = 'decided'
+       AND (NEW.customer_id, NEW.decided_at, NEW.decided_by)
+           IS DISTINCT FROM (OLD.customer_id, OLD.decided_at, OLD.decided_by) THEN
+        RAISE EXCEPTION 'a decided return keeps its customer, decision time and decider'
+            USING ERRCODE = 'integrity_constraint_violation';
+    END IF;
     IF NEW.state <> OLD.state THEN
         IF NOT (
             (OLD.state = 'expected' AND NEW.state IN ('received', 'cancelled'))
             OR (OLD.state = 'received' AND NEW.state IN ('decided', 'cancelled'))
         ) THEN
             RAISE EXCEPTION 'the return follows expected > received > decided'
+                USING ERRCODE = 'integrity_constraint_violation';
+        END IF;
+        IF NEW.state = 'cancelled' AND EXISTS (
+            SELECT 1 FROM return_holdings h
+              JOIN customer_return_lines l
+                ON l.workspace_id = h.workspace_id AND l.id = h.return_line_id
+             WHERE l.workspace_id = NEW.workspace_id AND l.return_id = NEW.id
+               AND h.quantity > 0) THEN
+            RAISE EXCEPTION 'a return with goods in the holding stock is not cancelled'
                 USING ERRCODE = 'integrity_constraint_violation';
         END IF;
         IF NEW.state = 'decided' AND NEW.decision IS NULL THEN
@@ -230,7 +303,7 @@ BEGIN
     RETURN NEW;
 END
 $$;
-CREATE TRIGGER a_guard_state BEFORE UPDATE OF state, decision ON customer_returns
+CREATE TRIGGER a_guard_state BEFORE INSERT OR UPDATE ON customer_returns
     FOR EACH ROW EXECUTE FUNCTION customer_returns_guard_state();
 
 -- customer_return_lines ----------------------------------------------------------------------
@@ -261,10 +334,13 @@ CREATE TABLE customer_return_lines (
         ON DELETE SET NULL (product_id),
     FOREIGN KEY (workspace_id, lot_id)
         REFERENCES finished_goods_lots (workspace_id, id)
-        ON DELETE SET NULL (lot_id)
 );
+CREATE TRIGGER check_lot_product
+    BEFORE INSERT OR UPDATE OF lot_id, product_id ON customer_return_lines
+    FOR EACH ROW EXECUTE FUNCTION check_lot_product();
+-- Lotu bilinmeyen satır da bir kez yazılır (NULL eşit sayılır).
 CREATE UNIQUE INDEX customer_return_lines_position_idx
-    ON customer_return_lines (workspace_id, return_id, product_id, lot_id)
+    ON customer_return_lines (workspace_id, return_id, product_id, lot_id) NULLS NOT DISTINCT
     WHERE deleted_at IS NULL;
 CREATE INDEX customer_return_lines_lot_idx
     ON customer_return_lines (workspace_id, lot_id) WHERE lot_id IS NOT NULL;
@@ -300,11 +376,12 @@ CREATE TABLE return_holdings (
         REFERENCES finished_products (workspace_id, id)
         ON DELETE SET NULL (product_id),
     FOREIGN KEY (workspace_id, lot_id)
-        REFERENCES finished_goods_lots (workspace_id, id)
-        ON DELETE SET NULL (lot_id),
+        REFERENCES finished_goods_lots (workspace_id, id),
     FOREIGN KEY (workspace_id, warehouse_id)
         REFERENCES warehouses (workspace_id, id) ON DELETE SET NULL (warehouse_id)
 );
+CREATE TRIGGER check_lot_product BEFORE INSERT OR UPDATE OF lot_id, product_id ON return_holdings
+    FOR EACH ROW EXECUTE FUNCTION check_lot_product();
 CREATE UNIQUE INDEX return_holdings_line_idx
     ON return_holdings (workspace_id, return_line_id) WHERE deleted_at IS NULL;
 CREATE INDEX return_holdings_product_idx
@@ -314,19 +391,43 @@ CREATE INDEX return_holdings_lot_idx
 CREATE INDEX return_holdings_status_idx
     ON return_holdings (workspace_id, status) WHERE deleted_at IS NULL;
 
--- `quantity` yalnız hareket tetikleyicisiyle değişir (iç içe tetikleyici derinliği >= 2).
+-- `quantity` ve `status` yalnız hareket tetikleyicisiyle değişir (iç içe tetikleyici derinliği
+-- >= 2); satır boş (`held`, 0) açılır. Hareketi olan satırın iade satırı, ürünü ve bilinen lotu
+-- değişmez; dolu satır silinmiş sayılmaz.
 CREATE FUNCTION return_holdings_guard_quantity() RETURNS trigger
     LANGUAGE plpgsql
     AS $$
 BEGIN
-    IF NEW.quantity IS DISTINCT FROM OLD.quantity AND pg_trigger_depth() < 2 THEN
-        RAISE EXCEPTION 'return_holdings.quantity changes only through return_holding_movements'
+    IF TG_OP = 'INSERT' THEN
+        IF NEW.quantity <> 0 OR NEW.status <> 'held' THEN
+            RAISE EXCEPTION 'a return holding starts empty and held'
+                USING ERRCODE = 'integrity_constraint_violation';
+        END IF;
+        RETURN NEW;
+    END IF;
+    IF pg_trigger_depth() >= 2 THEN
+        RETURN NEW;
+    END IF;
+    IF (NEW.quantity, NEW.status) IS DISTINCT FROM (OLD.quantity, OLD.status) THEN
+        RAISE EXCEPTION 'return_holdings changes only through return_holding_movements'
+            USING ERRCODE = 'integrity_constraint_violation';
+    END IF;
+    IF NEW.deleted_at IS NOT NULL AND NEW.quantity > 0 THEN
+        RAISE EXCEPTION 'a return holding with goods is not deleted'
+            USING ERRCODE = 'integrity_constraint_violation';
+    END IF;
+    IF (NEW.return_line_id <> OLD.return_line_id
+        OR (OLD.product_id IS NOT NULL AND NEW.product_id IS DISTINCT FROM OLD.product_id)
+        OR (OLD.lot_id IS NOT NULL AND NEW.lot_id IS DISTINCT FROM OLD.lot_id))
+       AND EXISTS (SELECT 1 FROM return_holding_movements m
+                    WHERE m.workspace_id = OLD.workspace_id AND m.holding_id = OLD.id) THEN
+        RAISE EXCEPTION 'a return holding with movements keeps its line, product and lot'
             USING ERRCODE = 'integrity_constraint_violation';
     END IF;
     RETURN NEW;
 END
 $$;
-CREATE TRIGGER a_guard_quantity BEFORE UPDATE ON return_holdings
+CREATE TRIGGER a_guard_quantity BEFORE INSERT OR UPDATE ON return_holdings
     FOR EACH ROW EXECUTE FUNCTION return_holdings_guard_quantity();
 
 -- return_holding_movements -------------------------------------------------------------------
@@ -357,25 +458,32 @@ CREATE TABLE return_holding_movements (
 CREATE INDEX return_holding_movements_holding_idx
     ON return_holding_movements (workspace_id, holding_id, occurred_at);
 
--- Hareketin iade durumu ve kararıyla uyumu.
+-- Hareketin iade durumu ve kararıyla uyumu. İade satırı paylaşımlı kilitlenir: eş zamanlı bir
+-- iptal veya karar, hareketle aynı anda işlenmez.
 CREATE FUNCTION return_holding_movements_check() RETURNS trigger
     LANGUAGE plpgsql
     AS $$
 DECLARE
     held record;
 BEGIN
-    SELECT rh.status, cr.state, cr.decision
+    SELECT rh.deleted_at, cr.state, cr.decision
       INTO held
       FROM return_holdings rh
       JOIN customer_return_lines rl
         ON rl.workspace_id = rh.workspace_id AND rl.id = rh.return_line_id
       JOIN customer_returns cr
         ON cr.workspace_id = rl.workspace_id AND cr.id = rl.return_id
-     WHERE rh.workspace_id = NEW.workspace_id AND rh.id = NEW.holding_id;
+     WHERE rh.workspace_id = NEW.workspace_id AND rh.id = NEW.holding_id
+       FOR SHARE OF cr;
 
     IF NOT FOUND THEN
         RAISE EXCEPTION 'the holding of the return does not exist'
             USING ERRCODE = 'foreign_key_violation';
+    END IF;
+
+    IF held.deleted_at IS NOT NULL THEN
+        RAISE EXCEPTION 'a deleted return holding has no movement'
+            USING ERRCODE = 'integrity_constraint_violation';
     END IF;
 
     IF NEW.kind = 'receive' THEN
@@ -384,8 +492,8 @@ BEGIN
                 USING ERRCODE = 'integrity_constraint_violation';
         END IF;
     ELSIF NEW.kind = 'adjust' THEN
-        IF held.state = 'cancelled' THEN
-            RAISE EXCEPTION 'a cancelled return has no holding movement'
+        IF held.state NOT IN ('received', 'decided') THEN
+            RAISE EXCEPTION 'an expected or cancelled return has no holding movement'
                 USING ERRCODE = 'integrity_constraint_violation';
         END IF;
     ELSE
@@ -408,17 +516,19 @@ $$;
 CREATE TRIGGER a_check BEFORE INSERT ON return_holding_movements
     FOR EACH ROW EXECUTE FUNCTION return_holding_movements_check();
 
--- Önbellek ve durum yalnız defterle değişir.
+-- Önbellek ve durum yalnız defterle değişir. Durum, stok sıfırlanınca ilerler: kısmi çıkışta
+-- kalan ürün hâlâ beklemededir.
 CREATE FUNCTION return_holding_movements_apply() RETURNS trigger
     LANGUAGE plpgsql
     AS $$
 BEGIN
     UPDATE return_holdings
        SET quantity = quantity + NEW.quantity,
-           status = CASE NEW.kind
-                        WHEN 'release_sellable' THEN 'released'
-                        WHEN 'destroy' THEN 'destroyed'
-                        WHEN 'reprocess' THEN 'reprocessed'
+           status = CASE
+                        WHEN quantity + NEW.quantity > 0 THEN 'held'
+                        WHEN NEW.kind = 'release_sellable' THEN 'released'
+                        WHEN NEW.kind = 'destroy' THEN 'destroyed'
+                        WHEN NEW.kind = 'reprocess' THEN 'reprocessed'
                         ELSE status
                     END
      WHERE workspace_id = NEW.workspace_id AND id = NEW.holding_id;
@@ -428,7 +538,12 @@ $$;
 CREATE TRIGGER apply AFTER INSERT ON return_holding_movements
     FOR EACH ROW EXECUTE FUNCTION return_holding_movements_apply();
 
-SELECT secure_workspace_table(t) FROM unnest(ARRAY[
+REVOKE ALL ON FUNCTION complaints_guard_state(), customer_returns_guard_state(),
+    return_holdings_guard_quantity(), return_holding_movements_check(),
+    return_holding_movements_apply() FROM PUBLIC;
+
+-- DELETE hakkı verilmez: silme, zincirle yalnız eklenen geçmişi ve defteri de silerdi.
+SELECT secure_workspace_table(t, 'standard', 'SELECT, INSERT, UPDATE') FROM unnest(ARRAY[
     'complaints', 'customer_returns', 'customer_return_lines', 'return_holdings']) t;
 SELECT secure_workspace_table('complaint_events', 'append', 'SELECT, INSERT');
 SELECT secure_workspace_table('return_holding_movements', 'append', 'SELECT, INSERT');
