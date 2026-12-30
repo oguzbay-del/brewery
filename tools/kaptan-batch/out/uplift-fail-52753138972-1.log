@@ -924,3 +924,53 @@ FAIL: tr/product/recipes-and-process/index.html: language switch points to equiv
 FAIL: tr/product/recipes-and-process/index.html: Professional Breweries precedes Homebrewers in desktop navigation
 FAIL: tr/product/recipes-and-process/index.html: broken local reference /tr/tr/product/recipes-and-process/ -> tr/tr/product/recipes-and-process/index.html
 
+--- WP-13 candidate 9 turn 7
+[]
+ish subset is preloaded only on Turkish pages
+FAIL: tr/features/team-notifications/home-and-business-workspaces/index.html: plus-jakarta-sans Turkish subset is preloaded only on Turkish pages
+FAIL: tr/features/team-notifications/notifications-and-approvals/index.html: inter Turkish subset is preloaded only on Turkish pages
+FAIL: tr/features/team-notifications/notifications-and-approvals/index.html: plus-jakarta-sans Turkish subset is preloaded only on Turkish pages
+FAIL: tr/features/team-notifications/team-roles-and-shared-devices/index.html: inter Turkish subset is preloaded only on Turkish pages
+FAIL: tr/features/team-notifications/team-roles-and-shared-devices/index.html: plus-jakarta-sans Turkish subset is preloaded only on Turkish pages
+FAIL: tr/features/water-mash-yeast/mash-planning/index.html: inter Turkish subset is preloaded only on Turkish pages
+FAIL: tr/features/water-mash-yeast/mash-planning/index.html: plus-jakarta-sans Turkish subset is preloaded only on Turkish pages
+FAIL: tr/features/water-mash-yeast/water-profiles/index.html: inter Turkish subset is preloaded only on Turkish pages
+FAIL: tr/features/water-mash-yeast/water-profiles/index.html: plus-jakarta-sans Turkish subset is preloaded only on Turkish pages
+FAIL: tr/features/water-mash-yeast/yeast-preparation/index.html: inter Turkish subset is preloaded only on Turkish pages
+FAIL: tr/features/water-mash-yeast/yeast-preparation/index.html: plus-jakarta-sans Turkish subset is preloaded only on Turkish pages
+
+--- WP-20 candidate 0 turn 2
+[]
+ [0m [91m   ~~~~~~~~~~~[0m
+
+[96msrc/pages/tr/how-it-works/homebrewers.astro[0m:[93m92[0m:[93m69[0m - [91merror[0m[90m ts(2339): [0mProperty 'compareLink' does not exist on type '{ readonly metaTitle: "Bira üreticileri ve ev biracıları için nasıl çalışır | GRISTORA"; readonly metaDescription: "İki planlanan GRISTORA iş akışı: bir bira üretim tesisi partisi ve evde yapılan bir parti."; ... 27 more ...; readonly comparisonLabel: "Profesyonel bira üreticileri ve ev biracısı iş akışlarının kaydı...'.
+
+[7m92[0m         <a href={`${base}tr/compare/`}>{workflowPageText.tr.chooser.compareLink} <Icon name="arrow-right" /></a>
+[7m  [0m [91m                                                                    ~~~~~~~~~~~[0m
+[96msrc/pages/tr/how-it-works/homebrewers.astro[0m:[93m76[0m:[93m4[0m - [91merror[0m[90m ts(2322): [0mType '{ lang: "tr"; id: string; eyebrow: "ADIM ADIM"; heading: "Dört adım, reçeteden sonraki üretime"; indexLabel: "Ev biracısı iş akışı adımları"; stepLabel: "Adım"; steps: readonly ScrollStoryStep[]; }' is not assignable to type 'IntrinsicAttributes & Props'.
+  Property 'lead' is missing in type '{ lang: "tr"; id: string; eyebrow: "ADIM ADIM"; heading: "Dört adım, reçeteden sonraki üretime"; indexLabel: "Ev biracısı iş akışı adımları"; stepLabel: "Adım"; steps: readonly ScrollStoryStep[]; }' but required in type 'Props'.
+
+[7m76[0m   <ScrollStory
+[7m  [0m [91m   ~~~~~~~~~~~[0m
+
+Result (134 files): 
+- 12 errors
+- 0 warnings
+- 0 hints
+
+
+--- WP-13 candidate 9 turn 8
+['src/data/fontPreloads.ts: SEARCH text found 0 times:  * Capability pages build their own HTML shell, so they must repeat the font\n * preload rules that the rest of the site follows:\n * - Turkish pages preload the Turkish subset.\n * - Other pages never p']
+ish subset is preloaded only on Turkish pages
+FAIL: tr/features/team-notifications/home-and-business-workspaces/index.html: plus-jakarta-sans Turkish subset is preloaded only on Turkish pages
+FAIL: tr/features/team-notifications/notifications-and-approvals/index.html: inter Turkish subset is preloaded only on Turkish pages
+FAIL: tr/features/team-notifications/notifications-and-approvals/index.html: plus-jakarta-sans Turkish subset is preloaded only on Turkish pages
+FAIL: tr/features/team-notifications/team-roles-and-shared-devices/index.html: inter Turkish subset is preloaded only on Turkish pages
+FAIL: tr/features/team-notifications/team-roles-and-shared-devices/index.html: plus-jakarta-sans Turkish subset is preloaded only on Turkish pages
+FAIL: tr/features/water-mash-yeast/mash-planning/index.html: inter Turkish subset is preloaded only on Turkish pages
+FAIL: tr/features/water-mash-yeast/mash-planning/index.html: plus-jakarta-sans Turkish subset is preloaded only on Turkish pages
+FAIL: tr/features/water-mash-yeast/water-profiles/index.html: inter Turkish subset is preloaded only on Turkish pages
+FAIL: tr/features/water-mash-yeast/water-profiles/index.html: plus-jakarta-sans Turkish subset is preloaded only on Turkish pages
+FAIL: tr/features/water-mash-yeast/yeast-preparation/index.html: inter Turkish subset is preloaded only on Turkish pages
+FAIL: tr/features/water-mash-yeast/yeast-preparation/index.html: plus-jakarta-sans Turkish subset is preloaded only on Turkish pages
+
