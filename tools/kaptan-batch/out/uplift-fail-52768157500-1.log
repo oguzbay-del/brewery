@@ -1,39 +1,4 @@
-7 candidate 1 turn 1
-[]
-early-access/
-FAIL: early-access/index.html: Open Graph alternate locale names the other language
-FAIL: early-access/index.html: canonical URL is present
-FAIL: early-access/index.html: BreadcrumbList structured data exists
-FAIL: early-access/index.html: JSON-LD structured data exists
-FAIL: tr/early-access/index.html: Turkish page declares lang="tr"
-FAIL: tr/early-access/index.html: Open Graph image has descriptive alt text in the page language
-FAIL: tr/early-access/index.html: Twitter image has descriptive alt text in the page language
-FAIL: tr/early-access/index.html: Open Graph image is the social card of the page language
-FAIL: tr/early-access/index.html: Open Graph locale matches the page language
-FAIL: tr/early-access/index.html: Open Graph alternate locale names the other language
-FAIL: tr/early-access/index.html: language is declared
-FAIL: tr/early-access/index.html: canonical URL is present
-FAIL: tr/early-access/index.html: BreadcrumbList structured data exists
-FAIL: tr/early-access/index.html: JSON-LD structured data exists
-FAIL: tr/early-access/index.html: language switch points to equivalent route in the other language
-FAIL: tr/early-access/index.html: Professional Breweries precedes Homebrewers in desktop navigation
-FAIL: tr/early-access/index.html: broken local reference /tr/tr/early-access/ -> tr/tr/early-access/index.html
-FAIL: early-access/index.html: hreflang en points to the page itself
-FAIL: tr/early-access/index.html: hreflang tr points to the page itself
-
---- WP-25 candidate 1 turn 1
-[]
-14:20:54 [types] Generated 67ms
-14:20:54 [check] Getting diagnostics for Astro files in /site...
-[96msrc/pages/roadmap.astro[0m:[93m8[0m:[93m14[0m - [91merror[0m[90m ts(2580): [0mCannot find name 'process'. Do you need to install type definitions for node? Try `npm i --save-dev @types/node`.
-
-[7m8[0m const root = process.cwd();
-[7m [0m [91m             ~~~~~~~[0m
-[96msrc/pages/roadmap.astro[0m:[93m3[0m:[93m18[0m - [91merror[0m[90m ts(2307): [0mCannot find module 'node:path' or its corresponding type declarations.
-
-[7m3[0m import path from 'node:path';
-[7m [0m [91m                 ~~~~~~~~~~~[0m
-[96msrc/pages/roadmap.astro[0m:[93m2[0m:[93m16[0m - [91merror[0m[90m ts(2307): [0mCannot find module 'node:fs' or its corresponding type declarations.
+[0m:[93m2[0m:[93m16[0m - [91merror[0m[90m ts(2307): [0mCannot find module 'node:fs' or its corresponding type declarations.
 
 [7m2[0m import fs from 'node:fs';
 [7m [0m [91m               ~~~~~~~~~[0m
@@ -3460,4 +3425,54 @@ FAIL: tr/roadmap/index.html: Professional Breweries precedes Homebrewers in desk
 FAIL: tr/roadmap/index.html: broken local reference /tr/tr/roadmap/ -> tr/tr/roadmap/index.html
 FAIL: roadmap/index.html: hreflang en points to the page itself
 FAIL: tr/roadmap/index.html: hreflang tr points to the page itself
+
+--- WP-14c candidate 0 turn 2
+[]
+15:04:24 [types] Generated 60ms
+15:04:24 [check] Getting diagnostics for Astro files in /site...
+[96msrc/data/capabilities/brewery-operations.ts[0m:[93m1202[0m:[93m51[0m - [91merror[0m[90m ts(2345): [0mArgument of type 'FeatureSection[]' is not assignable to parameter of type 'readonly CapabilitySection[]'.
+  Property 'itemCount' is missing in type 'FeatureSection' but required in type 'CapabilitySection'.
+
+[7m1202[0m     capabilityPages(capabilitySlugs(feature.slug, feature.sections)).map(
+[7m    [0m [91m                                                  ~~~~~~~~~~~~~~~~[0m
+
+Result (154 files): 
+- 1 error
+- 0 warnings
+- 0 hints
+
+
+--- WP-16 candidate 2 turn 3
+[]
+                 ~[0m
+[96msrc/components/FeatureDetail.astro[0m:[93m42[0m:[93m1[0m - [91merror[0m[90m ts(1381): [0mUnexpected token. Did you mean `{'}'}` or `&rbrace;`?
+
+[7m42[0m } from "../data/screenFrames";
+[7m  [0m [91m~[0m
+[96msrc/components/FeatureDetail.astro[0m:[93m41[0m:[93m8[0m - [91merror[0m[90m ts(1005): [0m'}' expected.
+
+[7m41[0m   type ScreenKey,
+[7m  [0m [91m       ~~~~~~~~~[0m
+[96msrc/components/FeatureDetail.astro[0m:[93m97[0m:[93m11[0m - [91merror[0m[90m astro: [0mTemplate expressions can only contain a single expression
+
+[7m97[0m       lead: `Planned scope: ${feature.summary}`,
+[7m  [0m [91m          ~[0m
+[96msrc/components/FeatureDetail.astro[0m:[93m56[0m:[93m11[0m - [91merror[0m[90m astro: [0mTemplate expressions can only contain a single expression
+
+[7m56[0m       lead: feature.summary,
+[7m  [0m [91m          ~[0m
+[96msrc/components/FeatureDetail.astro[0m:[93m48[0m:[93m26[0m - [91merror[0m[90m astro: [0mTemplate expressions can only contain a single expression
+
+[7m48[0m interface Props { feature: FeaturePage; features: FeaturePage[]; lang: "en" | "tr" }
+[7m  [0m [91m                         ~[0m
+[96msrc/components/FeatureDetail.astro[0m:[93m41[0m:[93m8[0m - [91merror[0m[90m astro: [0mTemplate expressions can only contain a single expression
+
+[7m41[0m   type ScreenKey,
+[7m  [0m [91m       ~~~~~~~~~[0m
+
+Result (153 files): 
+- 208 errors
+- 0 warnings
+- 0 hints
+
 
