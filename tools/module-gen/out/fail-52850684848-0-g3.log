@@ -68,3 +68,219 @@ note: required by a bound in `sqlx::query`
 error[E0631]: type mismatch in function arguments
    --> crates/api/src/finished_goods.rs:521:39
 
+--- r-authz kaptan turn 1
+[]
+with_the_preset_roles stdout ----
+
+thread 'a_home_workspace_becomes_a_business_workspace_with_the_preset_roles' (7057) panicked at crates/api/tests/authz.rs:1892:9:
+assertion `left == right` failed: saha
+  left: 0
+ right: 1
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- an_invitation_works_once_for_seven_days_and_can_be_revoked stdout ----
+
+thread 'an_invitation_works_once_for_seven_days_and_can_be_revoked' (7070) panicked at crates/api/tests/authz.rs:1176:5:
+assertion `left == right` failed
+  left: 12
+ right: 5
+
+---- every_cell_of_the_matrix_holds_for_every_preset_role stdout ----
+
+thread 'every_cell_of_the_matrix_holds_for_every_preset_role' (7072) panicked at crates/api/tests/authz.rs:417:13:
+assertion `left == right` failed: brewmaster x container.status
+  left: false
+ right: true
+
+---- roles_can_be_created_copied_edited_and_deleted_and_changes_apply_at_once stdout ----
+
+thread 'roles_can_be_created_copied_edited_and_deleted_and_changes_apply_at_once' (7086) panicked at crates/api/tests/authz.rs:782:5:
+assertion `left == right` failed
+  left: Array [String("batch.record"), String("checklists.manage"), String("checklists.view"), String("container.manage"), String("container.status"), String("field.view"), String("packaging.manage"), String("packaging.view"), String("planning.view"), String("purchasing.request"), String("quality.record"), String("recipe.view")]
+ right: Array [String("batch.record"), String("container.status"), String("field.view"), String("quality.record"), String("recipe.view")]
+
+
+failures:
+    a_home_workspace_becomes_a_business_workspace_with_the_preset_roles
+    an_invitation_works_once_for_seven_days_and_can_be_revoked
+    every_cell_of_the_matrix_holds_for_every_preset_role
+    roles_can_be_created_copied_edited_and_deleted_and_changes_apply_at_once
+
+test result: FAILED. 16 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 39.43s
+
+error: test failed, to rerun pass `-p api --test authz`
+
+--- s6-api deepseek turn 0
+[]
+                                                          ^^^^^^^^^
+    |
+   ::: crates/api/src/error.rs:31:1
+    |
+ 31 | pub enum ErrorCode {
+    | ------------------ similarly named enum `ErrorCode` defined here
+    |
+help: an enum with a similar name exists
+    |
+650 -         (status = 404, description = "Unknown lot", body = crate::error::ErrorBody)
+650 +         (status = 404, description = "Unknown lot", body = crate::error::ErrorCode)
+    |
+
+error[E0425]: cannot find type `ErrorBody` in module `crate::error`
+   --> crates/api/src/finished_goods.rs:714:87
+    |
+714 |         (status = 403, description = "Missing packaging.manage", body = crate::error::ErrorBody),
+    |                                                                                       ^^^^^^^^^
+    |
+   ::: crates/api/src/error.rs:31:1
+    |
+ 31 | pub enum ErrorCode {
+    | ------------------ similarly named enum `ErrorCode` defined here
+    |
+help: an enum with a similar name exists
+    |
+714 -         (status = 403, description = "Missing packaging.manage", body = crate::error::ErrorBody),
+714 +         (status = 403, description = "Missing packaging.manage", body = crate::error::ErrorCode),
+    |
+
+error[E0425]: cannot find type `ErrorBody` in module `crate::error`
+   --> crates/api/src/finished_goods.rs:715:75
+    |
+715 |         (status = 422, description = "Invalid body", body = crate::error::ErrorBody)
+    |                                                                           ^^^^^^^^^
+    |
+   ::: crates/api/src/error.rs:31:1
+    |
+ 31 | pub enum ErrorCode {
+    | ------------------ similarly named enum `ErrorCode` defined here
+    |
+help: an enum with a similar name exists
+    |
+715 -         (status = 422, description = "Invalid body", body = crate::error::ErrorBody)
+715 +         (status = 422, description = "Invalid body", body = crate::error::ErrorCode)
+    |
+
+error[E0425]: cannot find type `ErrorBody` in module `crate::error`
+   --> crates/api/src/finished_goods.rs:796:87
+
+--- k-api deepseek turn 0
+[]
+ound `T`
+    = note: required for `std::option::Option<T>` to implement `sqlx::Type<_>`
+note: required by a bound in `sqlx::Row::try_get`
+   --> /cargo/registry/src/index.crates.io-1949cf8c6b5b557f/sqlx-core-0.9.0/src/row.rs:115:41
+    |
+112 |     fn try_get<'r, T, I>(&'r self, index: I) -> Result<T, Error>
+    |        ------- required by a bound in this associated function
+...
+115 |         T: Decode<'r, Self::Database> + Type<Self::Database>,
+    |                                         ^^^^^^^^^^^^^^^^^^^^ required by this bound in `Row::try_get`
+
+error[E0631]: type mismatch in function arguments
+   --> crates/api/src/checklists.rs:304:59
+    |
+287 | fn internal(error: &dyn std::fmt::Display) -> ApiError {
+    | ------------------------------------------------------ found signature defined here
+...
+304 |     sqlx::Row::try_get::<Option<T>, _>(row, name).map_err(internal)
+    |                                                   ------- ^^^^^^^^ expected due to this
+    |                                                   |
+    |                                                   required by a bound introduced by this call
+    |
+    = note: expected function signature `fn(sqlx::Error) -> _`
+               found function signature `fn(&dyn std::fmt::Display) -> _`
+note: required by a bound in `std::result::Result::<T, E>::map_err`
+   --> /rustc/2d8144b7880597b6e6d3dfd63a9a9efae3f533d3/library/core/src/result.rs:962:4
+help: consider wrapping the function in a closure
+    |
+304 |     sqlx::Row::try_get::<Option<T>, _>(row, name).map_err(|arg0: sqlx::Error| internal(/* &dyn std::fmt::Display */))
+    |                                                           +++++++++++++++++++         ++++++++++++++++++++++++++++++
+
+Some errors have detailed explanations: E0277, E0432, E0631.
+For more information about an error, try `rustc --explain E0277`.
+error: could not compile `api` (lib) due to 5 previous errors
+error: could not compile `api` (lib test) due to 5 previous errors
+
+--- r-authz deepseek turn 1
+[]
+ect {"code": String("internal"), "request_id": String("01a2c910c084706bbf788764d871d422"), "status": Number(500), "title": String("Internal error"), "type": String("/errors/internal")}
+  left: 500
+ right: 201
+
+---- the_member_list_shows_names_of_its_own_workspace_only stdout ----
+
+thread 'the_member_list_shows_names_of_its_own_workspace_only' (3324) panicked at crates/api/tests/authz.rs:274:5:
+assertion `left == right` failed: Object {"code": String("internal"), "request_id": String("01a2c910c80775b89956c7a54bee3c40"), "status": Number(500), "title": String("Internal error"), "type": String("/errors/internal")}
+  left: 500
+ right: 201
+
+
+failures:
+    a_change_to_home_hides_the_business_records_and_a_change_back_shows_them
+    a_home_workspace_becomes_a_business_workspace_with_the_preset_roles
+    a_mode_change_does_not_move_the_end_of_the_trial
+    a_mode_change_needs_the_permission_the_second_step_and_the_version
+    a_scoped_assignment_only_holds_inside_its_scope
+    a_workspace_invitation_waits_while_the_workspace_is_in_home_mode
+    access_changes_need_a_fresh_second_step
+    an_invitation_works_once_for_seven_days_and_can_be_revoked
+    every_cell_of_the_matrix_holds_for_every_preset_role
+    home_owner_cannot_share_a_recipe_as_editor_or_viewer
+    home_workspaces_cannot_list_team_roles
+    invitation_mail_reaches_mailpit
+    invitation_preview_shows_status_to_the_token_holder
+    missing_permission_is_403_and_foreign_workspace_records_are_404
+    remaining_access_actions_need_step_up
+    roles_can_be_created_copied_edited_and_deleted_and_changes_apply_at_once
+    session_lists_sorted_permissions_for_each_workspace
+    support_grant_and_full_export_need_a_fresh_second_step
+    the_last_administrator_cannot_be_removed_and_nobody_locks_themselves_out
+    the_member_list_shows_names_of_its_own_workspace_only
+
+test result: FAILED. 0 passed; 20 failed; 0 ignored; 0 measured; 0 filtered out; finished in 37.62s
+
+error: test failed, to rerun pass `-p api --test authz`
+
+--- s6-api kaptan turn 1
+['sunucu/crates/api/src/modules.rs: SEARCH found 0 times:     crate::api_gaps::MODULE,\n    crate::tank_plan::MODULE,\n    crate::mcp::MODULE,\n];', 'sunucu/crates/api/src/modules.rs: SEARCH found 0 times:     ("tank_plan", "production"),\n    ("mcp", "core"),\n];']
+
+help: there is a method `begin_with` with a similar name, but with different arguments
+   --> /cargo/registry/src/index.crates.io-1949cf8c6b5b557f/sqlx-core-0.9.0/src/connection.rs:61:5
+    |
+ 61 | /     fn begin_with(
+ 62 | |         &mut self,
+ 63 | |         statement: impl SqlSafeStr,
+ 64 | |     ) -> impl Future<Output = Result<Transaction<'_, Self::Database>, Error>> + Send + '_
+ 65 | |     where
+ 66 | |         Self: Sized,
+    | |____________________^
+help: trait `Acquire` which provides `begin` is implemented but not in scope; perhaps you want to import it
+    |
+  7 + use sqlx::Acquire;
+    |
+
+error[E0277]: dynamic SQL strings should be audited for possible injections
+   --> crates/api/src/finished_goods.rs:993:31
+    |
+993 |       let lot_row = sqlx::query(&format!(
+    |  ___________________-----------_^
+    | |                   |
+    | |                   required by a bound introduced by this call
+994 | |         "SELECT {LOT_COLUMNS} FROM finished_goods_lots WHERE workspace_id = $1 AND id = $2 AND deleted_at IS NULL"
+995 | |     ))
+    | |_____^ dynamic SQL string
+    |
+    = help: the trait `sqlx::SqlSafeStr` is not implemented for `&std::string::String`
+    = note: prefer literal SQL strings with bind parameters or `QueryBuilder` to add dynamic data to a query.
+            
+            To bypass this error, manually audit for potential injection vulnerabilities and wrap with `AssertSqlSafe()`.
+            For details, see the docs for `SqlSafeStr`.
+            
+    = note: this trait is only implemented for `&'static str`, not all `&str` like the compiler error may suggest
+help: the trait `sqlx::SqlSafeStr` is implemented for `&str`
+   --> /cargo/registry/src/index.crates.io-1949cf8c6b5b557f/sqlx-core-0.9.0/src/sql_str.rs:52:1
+    |
+ 52 | impl SqlSafeStr for &'static str {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+note: required by a bound in `sqlx::query`
+   --> /cargo/registry/src/index.crates.io-1949cf8c6b5b557f/sqlx-core-0.9.0/src/query.rs:653:32
+
