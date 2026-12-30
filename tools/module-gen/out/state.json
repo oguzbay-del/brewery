@@ -1,5 +1,6 @@
 {
  "done": {
+  "s1-authz": "pass",
   "s1-db": "pass"
  },
  "round": 0
