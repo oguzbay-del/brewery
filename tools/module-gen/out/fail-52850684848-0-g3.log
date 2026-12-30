@@ -1481,3 +1481,121 @@ test result: FAILED. 0 passed; 9 failed; 0 ignored; 0 measured; 0 filtered out; 
 
 error: test failed, to rerun pass `-p db --test catalog`
 
+--- s6-api kaptan turn 7
+[]
+ished_goods.rs:124:5:
+assertion `left == right` failed: {"code":"internal","request_id":"01a2c93c0ec973caab80ff858b48e311","status":500,"title":"Internal error","type":"/errors/internal"}
+  left: 500
+ right: 201
+
+---- blind_count_creates_adjustment_movement stdout ----
+
+thread 'blind_count_creates_adjustment_movement' (3500) panicked at crates/api/tests/finished_goods.rs:124:5:
+assertion `left == right` failed: {"code":"internal","request_id":"01a2c93c101371778a533b2a4b222d39","status":500,"title":"Internal error","type":"/errors/internal"}
+  left: 500
+ right: 201
+
+---- fefo_order_by_expires_on stdout ----
+
+thread 'fefo_order_by_expires_on' (3502) panicked at crates/api/tests/finished_goods.rs:206:9:
+assertion `left == right` failed: {"code":"internal","request_id":"01a2c93c1019721d8dac853f99518539","status":500,"title":"Internal error","type":"/errors/internal"}
+  left: 500
+ right: 201
+
+---- trace_lot_shows_movements stdout ----
+
+thread 'trace_lot_shows_movements' (3512) panicked at crates/api/tests/finished_goods.rs:124:5:
+assertion `left == right` failed: {"code":"internal","request_id":"01a2c93c29417753af777c637592aa6c","status":500,"title":"Internal error","type":"/errors/internal"}
+  left: 500
+ right: 201
+
+---- no_double_entry_for_packaging_run_line stdout ----
+
+thread 'no_double_entry_for_packaging_run_line' (3508) panicked at crates/api/tests/finished_goods.rs:281:5:
+assertion `left == right` failed: {"code":"internal","request_id":"01a2c93c2d9472e88aa9fe063c12b0d7","status":500,"title":"Internal error","type":"/errors/internal"}
+  left: 500
+ right: 201
+
+
+failures:
+    blind_count_creates_adjustment_movement
+    blocked_lot_not_available_for_movement
+    fefo_order_by_expires_on
+    fefo_with_no_sellable_lots_returns_empty
+    no_double_entry_for_packaging_run_line
+    trace_lot_shows_movements
+
+test result: FAILED. 1 passed; 6 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.73s
+
+error: test failed, to rerun pass `-p api --test finished_goods`
+
+--- r-authz kaptan turn 0
+[]
+error[E0308]: mismatched types
+    --> crates/api/tests/authz.rs:1154:9
+     |
+1153 |     let r = call(
+     |             ---- arguments to this function are incorrect
+1154 |         w,
+     |         ^ expected `&World`, found `World`
+     |
+note: function defined here
+    --> crates/api/tests/authz.rs:141:10
+     |
+ 141 | async fn call(
+     |          ^^^^
+ 142 |     w: &World,
+     |     ---------
+help: consider borrowing here
+     |
+1154 |         &w,
+     |         +
+
+For more information about this error, try `rustc --explain E0308`.
+error: could not compile `api` (test "authz") due to 1 previous error
+
+--- s6-api deepseek turn 7
+[]
+ht: 201
+
+---- lot_list_pages_filters_and_trace_names_customers stdout ----
+
+thread 'lot_list_pages_filters_and_trace_names_customers' (3499) panicked at crates/api/tests/finished_goods.rs:122:5:
+assertion `left == right` failed: {"code":"internal","request_id":"01a2c93f75ea718484da9be36ea18ac4","status":500,"title":"Internal error","type":"/errors/internal"}
+  left: 500
+ right: 201
+
+---- blind_count_records_a_difference_and_refuses_a_negative_count stdout ----
+
+thread 'blind_count_records_a_difference_and_refuses_a_negative_count' (3496) panicked at crates/api/tests/finished_goods.rs:122:5:
+assertion `left == right` failed: {"code":"internal","request_id":"01a2c93f7637716e81bb29a177646e34","status":500,"title":"Internal error","type":"/errors/internal"}
+  left: 500
+ right: 201
+
+---- no_double_entry_for_one_packaging_run_line stdout ----
+
+thread 'no_double_entry_for_one_packaging_run_line' (3504) panicked at crates/api/tests/finished_goods.rs:343:5:
+assertion `left == right` failed: {"code":"not_found","request_id":"01a2c93f8df572719eee830de3efa158","status":404,"title":"Not found","type":"/errors/not_found"}
+  left: 404
+ right: 201
+
+---- validation_and_permissions_shape_the_writes stdout ----
+
+thread 'validation_and_permissions_shape_the_writes' (3506) panicked at crates/api/tests/finished_goods.rs:122:5:
+assertion `left == right` failed: {"code":"internal","request_id":"01a2c93f8de2742ba941bf48c2784b77","status":500,"title":"Internal error","type":"/errors/internal"}
+  left: 500
+ right: 201
+
+
+failures:
+    blind_count_records_a_difference_and_refuses_a_negative_count
+    blocked_lot_is_not_available
+    fefo_orders_by_expiry_and_skips_blocked_and_destroyed
+    lot_list_pages_filters_and_trace_names_customers
+    no_double_entry_for_one_packaging_run_line
+    validation_and_permissions_shape_the_writes
+
+test result: FAILED. 0 passed; 6 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.38s
+
+error: test failed, to rerun pass `-p api --test finished_goods`
+
