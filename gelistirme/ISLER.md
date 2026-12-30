@@ -336,6 +336,23 @@ Rules:
 |---|---|---|---|---|---|---|
 | DS-C1 | Class C gate for the DeepSeek agent: path classes, `/c-onay` approval bound to the issue text, closed paths, gate from the default branch, `class:c` label (ADR-0017) | Gate unit tests pass (23); workflow YAML is valid; README 12, SCOPE, AGENTS.md, template and task file agree | – | Claude | Opus | done (2026-11-29) |
 
+## Purchasing and Sales modules (Business mode)
+
+Decision (Oğuz, 2026-12-30): write the two modules. Plan: `belgeler/modul-satin-alma-satis-dagitim.md`. Branch: `claude/satin-alma-satis-moduller`. DeepSeek and Kaptan write; Claude reviews before merge (class C). Muhasebe and official e-documents stay out of scope. iPad screens are a later wave.
+
+| Task | Description | Issue |
+|---|---|---|
+| PS1 | Base data and roles | #2263 |
+| PS2 | Suppliers | #2264 |
+| PS3 | Purchase orders | #2265 |
+| PS4 | Goods receipt link | #2266 |
+| PS5 | Customers | #2267 |
+| PS6 | Finished goods stock | #2268 |
+| PS7 | Sales orders | #2269 |
+| PS8 | Shipment and delivery | #2270 |
+| PS9 | Keg tracking and returns | #2271 |
+| PS10 | Invoice match and reports | #2272 |
+
 ## Tasks for Oğuz (parallel)
 
 | Task | Description | Necessary for | Status |

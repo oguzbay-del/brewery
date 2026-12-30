@@ -10,7 +10,7 @@ Oct 31, 2026 · @Oguz
 | --- | --- |
 | Segmentler | Ev modu ve İşletme modu; tek uygulama, aynı veri modeli |
 | Kapsam | Tarif, demleme, fermantasyon, üretim, envanter, maliyet, mevzuat raporları |
-| Kapsam dışı | ERP katmanı: satış, sipariş, dağıtım, fıçının müşteride takibi ve depozitosu, CRM, muhasebe. Topluluk ve herkese açık tarif paylaşımı (kullanıcılar mevcut platformları kullanır; bizde içe ve dışa aktarma var) |
+| Kapsam dışı | Muhasebe, resmi e-belge gönderimi, CRM, e-ticaret ve taproom kasası (satın alma ve satış-dağıtım (Oğuz, 30 Aralık 2026) kapsama alındı). Topluluk ve herkese açık tarif paylaşımı (kullanıcılar mevcut platformları kullanır; bizde içe ve dışa aktarma var) |
 | Platformlar | iPad (tam), iPhone (veri görüntüleme, demleme günü ve saha işleri), web (Windows, macOS, Linux ve ChromeOS tarayıcıları, tam). Apple Watch ileride opsiyonel |
 | Desteklenmeyen | Android, ayrı Mac ve Windows uygulaması; Apple Watch şimdilik yok (tasarımı konseptte duruyor, ileride opsiyonel eklenebilir) |
 | Mimari | Apple: native SwiftUI. Web: React + TypeScript. Hesap motoru: Rust, yalnız sunucuda, ayrı servis; istemciler tek API ile kullanır. Altı katman, Kubernetes üzerinde, bulut sağlayıcıdan bağımsız |
@@ -98,14 +98,16 @@ Moddan moda geçişte veri silinmez; Ev'e dönülse de İşletme kayıtları (on
 | Çekirdek | Tarif, hesaplar, stil kılavuzu, demleme günü, fermantasyon, ölçüm, bildirim, içe ve dışa aktarma | Ev ve İşletme | – |
 | Cihazlar | iSpindel, RAPT, Tilt, webhook, kalibrasyon; İşletmede tank sensörleri | İkisi | – |
 | Stok | Malzeme stoğu, lot, mal kabul, sayım, ayırma, düşük stok uyarısı, alışveriş listesi, hafif satın alma | İkisi (Ev'de sade) | Tedarikçi faturası, ödeme, muhasebe |
-| Üretim | Tanklar ve doluluk, transfer, üretim panosu, takvim, ambalaj kaydı, fıçı ve kap takibi (QR), Saha görünümü (iPhone tarama), ekipman bakımı | İşletme | Bitmiş ürünün satışı ve sevkiyatı; fıçının müşteride takibi ve depozitosu |
+| Üretim | Tanklar ve doluluk, transfer, üretim panosu, takvim, ambalaj kaydı, fıçı ve kap takibi (QR), Saha görünümü (iPhone tarama), ekipman bakımı | İşletme | Satış ve sevkiyat Satış ve dağıtım modülündedir |
+| Satın alma | Tedarikçi, talep, satın alma siparişi, onay, mal kabul bağlantısı, fatura eşleştirme | İşletme | Tedarikçi ödemesi, muhasebe kaydı, resmi e-belge gönderimi |
+| Satış ve dağıtım | Müşteri, fiyat listesi, satış siparişi, mamul stok, sevkiyat ve teslimat, fıçı takibi ve depozito, iade | İşletme | Muhasebe, resmi e-fatura ve e-irsaliye gönderimi, taproom kasası, e-ticaret |
 | Kalite | Spesifikasyon, laboratuvar sonucu, serbest bırakma, CIP, maya jenerasyonu, geri çağırma raporu | İşletme | – |
 | Maliyet ve raporlar | Parti ve litre maliyeti, ay sonu stok değerleme, xlsx ve CSV dışa aktarma | İşletme | Muhasebe kaydı ve fatura (yalnız dosyayla aktarım) |
 | Vergi ve uyum | TTB ve HMRC hesapları, beyannameye hazır rapor, saklama ve yasal tutma | İşletme | Beyannamenin otomatik gönderilmesi (doğrulanacak) |
 | Ekip | Roller, yetki, ortak cihaz, onay akışı, denetim kaydı | İşletme | – |
 | Bağlantılar | MCP ile kendi ajanını bağla, açık API | İkisi (Ev 2. sürüm, İşletme 2. sürüm) | – |
 
-Kapsam dışı (ERP): satış, sipariş, müşteri yönetimi, sevkiyat, fatura, muhasebe, fıçının müşteride takibi ve depozitosu, e-ticaret ve taproom kasası. Fıçı ve kap takibi (QR etiket, durum, lot bağı) Üretim modülünde hafif biçimde vardır (Oğuz, 20 Kasım 2026). Bitmiş ürün stoğu yalnız "üretildi ve ambalajlandı" düzeyinde tutulur; satışı izlenmez. "Mod ayrımı" ve "Ek özellikler" tablolarındaki her satır bu modüllerden birine aittir.
+**Satın alma ve satış-dağıtım kapsama alındı (Oğuz, 30 Aralık 2026).** İki modül İşletme modunda yazılır; ayrıntı ve aşamalar: [modül planı](../belgeler/modul-satin-alma-satis-dagitim.md). Kapsam dışı kalanlar: muhasebe, resmi e-belge gönderimi, CRM, e-ticaret ve taproom kasası. Bu karar, 20 Kasım 2026 tarihli ERP sınırının satış, sipariş, sevkiyat ve depozito kısmını kaldırır.
 
 ## Platformlar ve mimari
 
@@ -568,7 +570,7 @@ Dört kap türü var: şişe, kutu, keg ve cask. Tür; karbonasyon yöntemini, a
 | --- | --- | --- | --- | --- | --- |
 | Şişe | 0,33 L, 0,5 L, 0,75 L; ABD 12 oz (355 mL), 22 oz | Şişede kondisyon (priming) veya karbonatlı dolum | Açık ("Şişele") | Açık | Tek kullanımlık ise ambalaj atığı (EPR) raporu; İngiltere depozito sisteminin camı kapsayıp kapsamadığı doğrulanacak |
 | Kutu | 0,33 L, 0,44 L, 0,5 L; ABD 12 oz, 16 oz (473 mL) | Karbonatlı dolum (BBT'den) | Kapalı | Açık | İngiltere depozito sistemi (1 Ekim 2027) ve EPR; dolumda çözünmüş oksijen ölçümü laboratuvar kaydında |
-| Keg | Ev: 19 L (corny). İşletme: 20, 30, 50 L; ABD 1/6 bbl (19,5 L), 1/4 bbl (29,3 L), 1/2 bbl (58,7 L) | Basınçla (zorla) veya priming | Açık ("Fıçıla") | Açık | İngiltere fıçı indirimi: 20 L ve üstü, pompa veya gazlı musluk; fıçı QR ile izlenir (Fıçılar, İşletme 2. sürüm); müşteride takip kapsam dışı |
+| Keg | Ev: 19 L (corny). İşletme: 20, 30, 50 L; ABD 1/6 bbl (19,5 L), 1/4 bbl (29,3 L), 1/2 bbl (58,7 L) | Basınçla (zorla) veya priming | Açık ("Fıçıla") | Açık | İngiltere fıçı indirimi: 20 L ve üstü, pompa veya gazlı musluk; fıçı QR ile izlenir (Fıçılar, İşletme 2. sürüm); müşteride takip Satış ve dağıtım modülünde |
 | Cask | Pin 20,5 L, firkin 40,9 L, kilderkin 81,8 L | Cask'ta priming ve durultucu (finings), düşük CO₂ | Kapalı | Açık (İngiltere) | İngiltere fıçı indirimine girer (el pompasıyla servis); pin sınırda, doğrulanacak |
 
 - **Tanım yeri:** Ayarlar › Ekipman ve tanklar › Kaplar. Her kap için tür, hacim, tek kullanımlık mi iade mi, malzeme ve boş ağırlık (EPR için) girilir; kullanıcı yeni boyut ekleyebilir.
@@ -576,7 +578,7 @@ Dört kap türü var: şişe, kutu, keg ve cask. Tür; karbonasyon yöntemini, a
 - **Ev modu:** fermantasyondaki "Şişele / fıçıla" eylemi yalnız şişe ve keg sunar; priming veya basınç kap türüne göre önerilir.
 - **Karbonasyon önerisi:** şişe → priming, kutu → karbonatlı dolum, keg → basınç, cask → cask priming. Kullanıcı değiştirebilir.
 - **Vergi ve raporlar:** fıçı indirimi uygunluğu kap türü ve hacminden; depozito ve EPR raporu kap sayısı, malzeme ve ağırlıktan gelir.
-- **Fıçı ve kap takibi (İşletme 2. sürüm):** iade edilen keg ve cask için seri numaralı QR etiket (PDF; yıkamaya dayanıklı etiket malzemesini kullanıcı seçer). iPhone'da Saha görünümüyle tarama: dolum (ambalaj kaydına bağlanır), temizlendi, dışarıda, geri döndü, bakım. Geri çağırmada lot → fıçı seri numaraları. Fıçının hangi müşteride olduğu, depozito ve geciken fıçı uyarısı kapsam dışı (ERP).
+- **Fıçı ve kap takibi (İşletme 2. sürüm):** iade edilen keg ve cask için seri numaralı QR etiket (PDF; yıkamaya dayanıklı etiket malzemesini kullanıcı seçer). iPhone'da Saha görünümüyle tarama: dolum (ambalaj kaydına bağlanır), temizlendi, dışarıda, geri döndü, bakım. Geri çağırmada lot → fıçı seri numaraları. Fıçının hangi müşteride olduğu, depozito ve geciken fıçı uyarısı Satış ve dağıtım modülündedir (30 Aralık 2026).
 
 ## Apple tasarım ilkeleri
 
@@ -836,6 +838,8 @@ ABD'deki butik bira üreticilerinin kullandığı yazılım ve cihazlar ile hede
 Kapsam dışı: distribütör satış verisi (VIP iDIG), CRM ve muhasebe. Bunlar ERP alanında kalıyor.
 
 **Not: vergi raporu ve satış verisi.** Ekos, Ollie, Beer30 ve Breww ile karşılaştırmadan sonra "ERP yok" kararı korundu: satış, sevkiyat, fatura ve muhasebe uygulamada olmayacak. Bunun sonucu olarak Mevzuat raporunda (ABD TTB, İngiltere HMRC) satış ve sevkiyat miktarları bizim sistemde doğmaz. Bu miktarlar elle girilir veya başka bir programdan dosya olarak alınır; rapor yalnız üretim ve ambalaj tarafını kendiliğinden doldurur. Rakipler bu raporu satış ve sevkiyat kayıtlarından otomatik dolduruyor; bu bilinen bir fark.
+
+**Güncelleme (30 Aralık 2026):** Satış ve sevkiyat artık Satış ve dağıtım modülündedir; muhasebe ve resmi e-belge gönderimi yine yoktur. Mevzuat raporu satış ve sevkiyat miktarlarını bu modülden alabilir.
 
 ### Cihaz entegrasyonu ilkeleri
 
@@ -1247,6 +1251,8 @@ Her kayıtta UUID, güncelleme zamanı, silinme zamanı ve sürüm numarası bul
 &#91;embedded content: yol haritası · 3 aşama, 2 kapı\]
 
 Geliştirme 11 Kasım 2026'da başladı; aşamalar ve işler depoda gelistirme/ISLER.md'de (Temel, hesap motoru, çekirdek API, web, iOS, Ev MVP beta, İşletme). Görüşmeler ve altın test kodun değil betanın kapısıdır; beta (20–50 ev biracısı) tamamlanınca yayın ve ardından İşletme modu gelir. Tarih henüz belirlenmedi; ekip ve bütçe netleşince eklenecek.
+
+Satın alma ve satış-dağıtım modülleri (Oğuz, 30 Aralık 2026) on aşamada yazılır (#2263–#2272): temel tanımlar, tedarikçi, satın alma siparişi, mal kabul bağlantısı, müşteri, mamul stok, satış siparişi, sevkiyat ve teslimat, fıçı iadesi, fatura eşleştirme ve raporlar. İlk dalga veritabanı, sunucu ve web; iPad ekranları sonraki dalgadadır.
 
 Ek özelliklerin aşamalara dağılımı "Ek özellikler" tablosunda: Ev MVP'ye ekipman kalibrasyonu, otomatik uyarılar, tarif karşılaştırma, geriye planlama, dekoksiyon aracı, kalori, ekstrakt araçları, parti fotoğrafı, favoriler ve şişe başına maliyet; İşletme modu çekirdeğine çoklu kullanıcı ve roller, lota özel hammadde, spesifikasyon ve serbest bırakma, CIP kaydı, verim analizi, maya jenerasyon takibi.
 
