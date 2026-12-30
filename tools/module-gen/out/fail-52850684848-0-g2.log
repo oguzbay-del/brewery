@@ -2311,3 +2311,50 @@ test result: FAILED. 1 passed; 7 failed; 0 ignored; 0 measured; 0 filtered out; 
 
 error: test failed, to rerun pass `-p api --test customers`
 
+--- s5-api deepseek turn 6
+[]
+ternal","request_id":"01a2c94be4097475a29ef35dfca6d549","status":500,"title":"Internal error","type":"/errors/internal"}
+  left: 500
+ right: 201
+
+---- delivery_points_and_default_flag stdout ----
+
+thread 'delivery_points_and_default_flag' (3503) panicked at crates/api/tests/customers.rs:72:5:
+assertion `left == right` failed: {"code":"internal","request_id":"01a2c94be421732cb8e84f5e1d74f782","status":500,"title":"Internal error","type":"/errors/internal"}
+  left: 500
+ right: 201
+
+---- create_customer_list_detail_and_permissions stdout ----
+
+thread 'create_customer_list_detail_and_permissions' (3501) panicked at crates/api/tests/customers.rs:87:5:
+assertion `left == right` failed: {"code":"internal","request_id":"01a2c94be4ec704ea66c866ba3d6a24d","status":500,"title":"Internal error","type":"/errors/internal"}
+  left: 500
+ right: 201
+
+---- price_tiers_resolve_by_customer_and_date stdout ----
+
+thread 'price_tiers_resolve_by_customer_and_date' (3509) panicked at crates/api/tests/customers.rs:72:5:
+assertion `left == right` failed: {"code":"internal","request_id":"01a2c94bfa70727eab673713544283de","status":500,"title":"Internal error","type":"/errors/internal"}
+  left: 500
+ right: 201
+
+---- tax_number_is_unique_and_code_is_unique stdout ----
+
+thread 'tax_number_is_unique_and_code_is_unique' (3511) panicked at crates/api/tests/customers.rs:72:5:
+assertion `left == right` failed: {"code":"internal","request_id":"01a2c94bfa93775da911cda5954b04f8","status":500,"title":"Internal error","type":"/errors/internal"}
+  left: 500
+ right: 201
+
+
+failures:
+    create_customer_list_detail_and_permissions
+    customer_create_replays_with_the_same_idempotency_key
+    delivery_points_and_default_flag
+    licence_expired_flag_follows_the_date
+    price_tiers_resolve_by_customer_and_date
+    tax_number_is_unique_and_code_is_unique
+
+test result: FAILED. 0 passed; 6 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.43s
+
+error: test failed, to rerun pass `-p api --test customers`
+
