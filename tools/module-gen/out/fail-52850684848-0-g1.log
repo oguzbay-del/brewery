@@ -2657,3 +2657,33 @@ error[E0277]: dynamic SQL strings should be audited for possible injections
     |  _______________-----------_^
     | |               |
 
+--- s1-tests deepseek turn 9
+[]
+rror { severity: Error, code: "42703", message: "column \"features\" does not exist", detail: None, hint: None, position: Some(Original(34)), where: None, schema: None, table: None, column: None, data_type: None, constraint: None, file: Some("parse_relation.c"), line: Some(3716), routine: Some("errorMissingColumn") })
+
+---- warehouse_default_flag_and_locations stdout ----
+
+thread 'warehouse_default_flag_and_locations' (3287) panicked at crates/api/tests/trade_master.rs:58:10:
+called `Result::unwrap()` on an `Err` value: Database(PgDatabaseError { severity: Error, code: "42703", message: "column \"features\" does not exist", detail: None, hint: None, position: Some(Original(34)), where: None, schema: None, table: None, column: None, data_type: None, constraint: None, file: Some("parse_relation.c"), line: Some(3716), routine: Some("errorMissingColumn") })
+
+---- workspace_isolation_and_path_workspace_mismatch stdout ----
+
+thread 'workspace_isolation_and_path_workspace_mismatch' (3289) panicked at crates/api/tests/trade_master.rs:58:10:
+called `Result::unwrap()` on an `Err` value: Database(PgDatabaseError { severity: Error, code: "42703", message: "column \"features\" does not exist", detail: None, hint: None, position: Some(Original(34)), where: None, schema: None, table: None, column: None, data_type: None, constraint: None, file: Some("parse_relation.c"), line: Some(3716), routine: Some("errorMissingColumn") })
+
+
+failures:
+    finished_product_create_list_and_shared_refs
+    idempotent_create_stores_one_row
+    permissions_shape_reads_and_writes
+    purchase_item_create_list_and_units
+    purchase_item_patch_deactivate_keeps_history
+    purchase_item_units_convert_query
+    purchase_item_validation_and_unique_code
+    warehouse_default_flag_and_locations
+    workspace_isolation_and_path_workspace_mismatch
+
+test result: FAILED. 0 passed; 9 failed; 0 ignored; 0 measured; 0 filtered out; finished in 19.55s
+
+error: test failed, to rerun pass `-p api --test trade_master`
+
