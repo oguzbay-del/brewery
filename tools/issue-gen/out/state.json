@@ -5,7 +5,7 @@
   "ferm-api": 1,
   "mash-api": 3,
   "panel-1": "pass",
-  "sensor-api": 2,
+  "sensor-api": 3,
   "water-api": 3,
   "yeast-api": 3
  },
