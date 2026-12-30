@@ -1137,3 +1137,47 @@ TypeError: Invalid URL
 
 Node.js v22.24.0
 
+--- WP-25 candidate 0 turn 7
+[]
+age
+FAIL: tr/features/water-mash-yeast/index.html: hreflang x-default points to the English page
+FAIL: tr/get-started/index.html: hreflang x-default points to the English page
+FAIL: tr/homebrewers/index.html: hreflang x-default points to the English page
+FAIL: tr/how-it-works/index.html: hreflang x-default points to the English page
+FAIL: tr/index.html: hreflang x-default points to the English page
+FAIL: tr/legal/index.html: hreflang x-default points to the English page
+FAIL: tr/modules/index.html: hreflang x-default points to the English page
+FAIL: tr/pricing/index.html: hreflang x-default points to the English page
+FAIL: tr/privacy/index.html: hreflang x-default points to the English page
+FAIL: tr/roadmap/index.html: hreflang x-default points to the English page
+FAIL: tr/technical-principles/index.html: hreflang x-default points to the English page
+FAIL: tr/technical-principles/methods/gravity-alcohol-colour/index.html: hreflang x-default points to the English page
+FAIL: tr/technical-principles/methods/hops-bitterness/index.html: hreflang x-default points to the English page
+FAIL: tr/technical-principles/methods/mash-volumes/index.html: hreflang x-default points to the English page
+FAIL: tr/technical-principles/methods/water-mash-ph/index.html: hreflang x-default points to the English page
+FAIL: tr/technical-principles/methods/yeast-carbonation/index.html: hreflang x-default points to the English page
+FAIL: tr/terms/index.html: hreflang x-default points to the English page
+
+--- WP-27 candidate 0 turn 5
+[]
+14:29:45 [types] Generated 48ms
+14:29:45 [check] Getting diagnostics for Astro files in /site...
+[96msrc/pages/early-access.astro[0m:[93m15[0m:[93m48[0m - [91merror[0m[90m ts(2580): [0mCannot find name 'process'. Do you need to install type definitions for node? Try `npm i --save-dev @types/node`.
+
+[7m15[0m       const raw = fs.readFileSync(path.resolve(process.cwd(), file), 'utf8');
+[7m  [0m [91m                                               ~~~~~~~[0m
+[96msrc/pages/early-access.astro[0m:[93m3[0m:[93m18[0m - [91merror[0m[90m ts(2307): [0mCannot find module 'node:path' or its corresponding type declarations.
+
+[7m3[0m import path from 'node:path';
+[7m [0m [91m                 ~~~~~~~~~~~[0m
+[96msrc/pages/early-access.astro[0m:[93m2[0m:[93m16[0m - [91merror[0m[90m ts(2307): [0mCannot find module 'node:fs' or its corresponding type declarations.
+
+[7m2[0m import fs from 'node:fs';
+[7m [0m [91m               ~~~~~~~~~[0m
+
+Result (145 files): 
+- 3 errors
+- 0 warnings
+- 0 hints
+
+
