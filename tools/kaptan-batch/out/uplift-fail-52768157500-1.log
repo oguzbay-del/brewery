@@ -1354,3 +1354,132 @@ Result (145 files):
 - 0 hints
 
 
+--- WP-12 candidate 0 turn 9
+[]
+L: tr/technical-principles/methods/hops-bitterness/index.html: Open Graph image has descriptive alt text in the page language
+FAIL: tr/technical-principles/methods/hops-bitterness/index.html: Twitter image has descriptive alt text in the page language
+FAIL: tr/technical-principles/methods/hops-bitterness/index.html: Open Graph image is the social card of the page language
+FAIL: tr/technical-principles/methods/mash-volumes/index.html: Open Graph image has descriptive alt text in the page language
+FAIL: tr/technical-principles/methods/mash-volumes/index.html: Twitter image has descriptive alt text in the page language
+FAIL: tr/technical-principles/methods/mash-volumes/index.html: Open Graph image is the social card of the page language
+FAIL: tr/technical-principles/methods/water-mash-ph/index.html: Open Graph image has descriptive alt text in the page language
+FAIL: tr/technical-principles/methods/water-mash-ph/index.html: Twitter image has descriptive alt text in the page language
+FAIL: tr/technical-principles/methods/water-mash-ph/index.html: Open Graph image is the social card of the page language
+FAIL: tr/technical-principles/methods/yeast-carbonation/index.html: Open Graph image has descriptive alt text in the page language
+FAIL: tr/technical-principles/methods/yeast-carbonation/index.html: Twitter image has descriptive alt text in the page language
+FAIL: tr/technical-principles/methods/yeast-carbonation/index.html: Open Graph image is the social card of the page language
+
+--- WP-25 candidate 0 turn 9
+[]
+ols/index.html (+2ms) 
+14:31:31   ├─ /tr/features/platform-security-data/index.html (+1ms) 
+14:31:31   ├─ /tr/features/analytics-reports/index.html (+1ms) 
+14:31:31   ├─ /tr/features/index.html (+2ms) 
+14:31:31   ├─ /tr/get-started/index.html (+2ms) 
+14:31:31   ├─ /tr/homebrewers/index.html (+4ms) 
+14:31:31   ├─ /tr/how-it-works/index.html (+4ms) 
+14:31:31   ├─ /tr/legal/index.html (+2ms) 
+14:31:31   ├─ /tr/modules/index.html (+5ms) 
+14:31:31   ├─ /tr/pricing/index.html (+3ms) 
+14:31:31   ├─ /tr/privacy/index.html (+2ms) 
+14:31:31   ├─ /tr/roadmap/index.html (+3ms) 
+14:31:31   ├─ /tr/styleguide/index.html (+4ms) 
+14:31:31   ├─ /tr/technical-principles/methods/gravity-alcohol-colour/index.html (+2ms) 
+14:31:31   ├─ /tr/technical-principles/methods/hops-bitterness/index.html (+1ms) 
+14:31:31   ├─ /tr/technical-principles/methods/water-mash-ph/index.html (+1ms) 
+14:31:31   ├─ /tr/technical-principles/methods/yeast-carbonation/index.html (+2ms) 
+14:31:31   ├─ /tr/technical-principles/methods/mash-volumes/index.html (+1ms) 
+14:31:31   ├─ /tr/technical-principles/index.html (+3ms) 
+14:31:31   ├─ /tr/terms/index.html (+3ms) 
+14:31:31   ├─ /tr/index.html (+4ms) 
+14:31:31   ├─ /index.html (+3ms) 
+14:31:31 ✓ Completed in 256ms.
+
+14:31:31 [build] ✓ Completed in 873ms.
+14:31:31 [build] 80 page(s) built in 927ms
+14:31:31 [build] Complete!
+Static site validation: 22676 checks passed, 1 failures.
+FAIL: tr/roadmap/index.html: Professional Breweries precedes Homebrewers in desktop navigation
+
+--- WP-27 candidate 9 turn 0
+[]
+-access/index.html: canonical URL is present
+FAIL: early-access/index.html: BreadcrumbList structured data exists
+FAIL: early-access/index.html: JSON-LD structured data exists
+FAIL: early-access/index.html: no duplicate HTML IDs
+FAIL: tr/early-access/index.html: Turkish page declares lang="tr"
+FAIL: tr/early-access/index.html: Open Graph image has descriptive alt text in the page language
+FAIL: tr/early-access/index.html: Twitter image has descriptive alt text in the page language
+FAIL: tr/early-access/index.html: Open Graph image is the social card of the page language
+FAIL: tr/early-access/index.html: Open Graph locale matches the page language
+FAIL: tr/early-access/index.html: Open Graph alternate locale names the other language
+FAIL: tr/early-access/index.html: language is declared
+FAIL: tr/early-access/index.html: canonical URL is present
+FAIL: tr/early-access/index.html: BreadcrumbList structured data exists
+FAIL: tr/early-access/index.html: JSON-LD structured data exists
+FAIL: tr/early-access/index.html: no duplicate HTML IDs
+FAIL: tr/early-access/index.html: language switch points to equivalent route in the other language
+FAIL: tr/early-access/index.html: Professional Breweries precedes Homebrewers in desktop navigation
+FAIL: tr/early-access/index.html: broken local reference /tr/tr/early-access/ -> tr/tr/early-access/index.html
+FAIL: early-access/index.html: hreflang en points to the page itself
+FAIL: tr/early-access/index.html: hreflang tr points to the page itself
+
+--- WP-25 candidate 9 turn 0
+[]
+ols/index.html (+2ms) 
+14:33:40   ├─ /tr/features/platform-security-data/index.html (+1ms) 
+14:33:40   ├─ /tr/features/analytics-reports/index.html (+1ms) 
+14:33:40   ├─ /tr/features/index.html (+3ms) 
+14:33:40   ├─ /tr/get-started/index.html (+2ms) 
+14:33:40   ├─ /tr/homebrewers/index.html (+3ms) 
+14:33:40   ├─ /tr/how-it-works/index.html (+2ms) 
+14:33:40   ├─ /tr/legal/index.html (+2ms) 
+14:33:40   ├─ /tr/modules/index.html (+5ms) 
+14:33:40   ├─ /tr/pricing/index.html (+4ms) 
+14:33:40   ├─ /tr/privacy/index.html (+2ms) 
+14:33:40   ├─ /tr/roadmap/index.html (+2ms) 
+14:33:40   ├─ /tr/styleguide/index.html (+4ms) 
+14:33:40   ├─ /tr/technical-principles/methods/gravity-alcohol-colour/index.html (+2ms) 
+14:33:40   ├─ /tr/technical-principles/methods/hops-bitterness/index.html (+1ms) 
+14:33:40   ├─ /tr/technical-principles/methods/water-mash-ph/index.html (+1ms) 
+14:33:40   ├─ /tr/technical-principles/methods/yeast-carbonation/index.html (+1ms) 
+14:33:40   ├─ /tr/technical-principles/methods/mash-volumes/index.html (+1ms) 
+14:33:40   ├─ /tr/technical-principles/index.html (+3ms) 
+14:33:40   ├─ /tr/terms/index.html (+2ms) 
+14:33:40   ├─ /tr/index.html (+3ms) 
+14:33:40   ├─ /index.html (+2ms) 
+14:33:40 ✓ Completed in 244ms.
+
+14:33:40 [build] ✓ Completed in 882ms.
+14:33:40 [build] 80 page(s) built in 943ms
+14:33:40 [build] Complete!
+Static site validation: 22678 checks passed, 1 failures.
+FAIL: tr/roadmap/index.html: Professional Breweries precedes Homebrewers in desktop navigation
+
+--- WP-27 candidate 9 turn 1
+[]
+─ /tr/technical-principles/methods/mash-volumes/index.html (+1ms) 
+14:33:49   ├─ /tr/technical-principles/index.html (+3ms) 
+14:33:49   ├─ /tr/terms/index.html (+2ms) 
+14:33:49   ├─ /tr/index.html (+4ms) 
+14:33:49   ├─ /index.html (+3ms) 
+14:33:49 ✓ Completed in 266ms.
+
+14:33:49 [build] ✓ Completed in 871ms.
+14:33:49 [build] 80 page(s) built in 931ms
+14:33:49 [build] Complete!
+Static site validation: 22673 checks passed, 13 failures.
+FAIL: early-access/index.html: indexing policy matches production vs preview host
+FAIL: early-access/index.html: Open Graph image has descriptive alt text in the page language
+FAIL: early-access/index.html: Twitter image has descriptive alt text in the page language
+FAIL: early-access/index.html: no duplicate HTML IDs
+FAIL: tr/early-access/index.html: indexing policy matches production vs preview host
+FAIL: tr/early-access/index.html: Open Graph image has descriptive alt text in the page language
+FAIL: tr/early-access/index.html: Twitter image has descriptive alt text in the page language
+FAIL: tr/early-access/index.html: Open Graph image is the social card of the page language
+FAIL: tr/early-access/index.html: Open Graph image target exists
+FAIL: tr/early-access/index.html: Twitter image target exists
+FAIL: tr/early-access/index.html: no duplicate HTML IDs
+FAIL: tr/early-access/index.html: inter Turkish subset is preloaded only on Turkish pages
+FAIL: tr/early-access/index.html: plus-jakarta-sans Turkish subset is preloaded only on Turkish pages
+
