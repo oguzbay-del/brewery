@@ -25,7 +25,15 @@ HERE = Path(__file__).resolve().parent
 OUT = HERE / "out"
 STATE = OUT / "uplift-state.json"
 KEY = os.environ.get("KAPTAN_API_KEY", "")
-SLOTS = threading.Semaphore(3)  # measured limit: 3 concurrent requests per key
+SLOTS = threading.Semaphore(4)  # measured: 3 to 4 accepted at once; a 429 is retried
+DS_URL = "https://api.deepseek.com/chat/completions"
+DS_MODEL = "deepseek-flash"
+DS_KEY = os.environ.get("DEEPSEEK_API_KEY", "")
+DS_SLOTS = threading.Semaphore(8)
+DS_CAP_USD = 8.0  # owner said about 10 USD is in the account
+DS_USAGE = {"calls": 0, "prompt_cache_hit_tokens": 0, "prompt_cache_miss_tokens": 0,
+            "completion_tokens": 0}
+LOCAL = threading.local()
 SANDBOX = threading.Lock()      # one shared working tree
 FAILS = []  # build errors, saved with the state so that they can be read during the run
 USAGE = {"calls": 0, "prompt_tokens": 0, "completion_tokens": 0, "r429": 0}
@@ -50,7 +58,58 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 OPENER = urllib.request.build_opener(NoRedirect())
 
 
+class ProviderStop(Exception):
+    pass
+
+
+def use(provider):
+    LOCAL.provider = provider
+
+
+def provider():
+    return getattr(LOCAL, "provider", "kaptan")
+
+
+def ds_cost():
+    # Peak prices (the higher ones), USD for each million tokens.
+    return (DS_USAGE["prompt_cache_hit_tokens"] * 0.006 + DS_USAGE["prompt_cache_miss_tokens"] * 0.3
+            + DS_USAGE["completion_tokens"] * 1.2) / 1e6
+
+
+def ask_deepseek(messages, max_tokens):
+    body = {"model": DS_MODEL, "messages": messages, "max_tokens": max_tokens, "stream": False}
+    errors = 0
+    while True:
+        if ds_cost() >= DS_CAP_USD:
+            raise ProviderStop("deepseek cap")
+        request = urllib.request.Request(
+            DS_URL, data=json.dumps(body).encode(), method="POST",
+            headers={"Authorization": "Bearer " + DS_KEY, "Content-Type": "application/json"})
+        try:
+            with DS_SLOTS, OPENER.open(request, timeout=1200) as response:
+                data = json.loads(response.read(8_000_000))
+            usage = data.get("usage") or {}
+            DS_USAGE["calls"] += 1
+            for name in ("prompt_cache_hit_tokens", "prompt_cache_miss_tokens", "completion_tokens"):
+                DS_USAGE[name] += usage.get(name) or 0
+            choice = data["choices"][0]
+            return (choice["message"].get("content") or "").strip(), choice.get("finish_reason")
+        except urllib.error.HTTPError as error:
+            if error.code in (401, 402, 403):
+                raise ProviderStop(f"deepseek http {error.code}")
+            errors += 1
+            print("deepseek http", error.code, flush=True)
+        except (urllib.error.URLError, TimeoutError, OSError, ValueError, KeyError) as error:
+            errors += 1
+            print("deepseek call error", type(error).__name__, flush=True)
+        if errors >= 4:
+            return "", "error"
+        time.sleep(20 * errors)
+
+
 def ask(messages, think=True, max_tokens=32000):
+    if provider() == "deepseek":
+        return ask_deepseek(messages, max_tokens if max_tokens > 8000 else 8000)
     body = {"model": MODEL, "messages": messages, "max_tokens": max_tokens, "stream": False,
             "chat_template_kwargs": {"enable_thinking": think}}
     errors = 0
@@ -349,7 +408,9 @@ def save(state, stamp):
     OUT.mkdir(exist_ok=True)
     STATE.write_text(json.dumps(state, indent=1) + "\n")
     (OUT / f"uplift-usage-{stamp}.json").write_text(json.dumps(USAGE) + "\n")
-    (OUT / f"uplift-fail-{stamp}.log").write_text("".join(FAILS)[-200000:].replace(KEY or "\0", "***"))
+    (OUT / f"deepseek-usage-{stamp}.json").write_text(
+        json.dumps({**DS_USAGE, "usd_at_peak_price": round(ds_cost(), 3)}) + "\n")
+    (OUT / f"uplift-fail-{stamp}.log").write_text("".join(FAILS)[-200000:].replace(KEY or "\0", "***").replace(DS_KEY or "\0", "***"))
     with SANDBOX:
         git("add", "tools/kaptan-batch/out")
         git("commit", "-q", "-m", "kaptan uplift: durum [skip ci]", check=False)
@@ -366,7 +427,7 @@ def run_package(ident, task, deadline, candidates):
     context = pick_files(task)
     won = threading.Event()
     near = []
-    with futures.ThreadPoolExecutor(candidates) as pool:
+    with futures.ThreadPoolExecutor(candidates, initializer=use, initargs=(provider(),)) as pool:
         results = list(pool.map(lambda n: candidate(ident, n, task, context, deadline, won,
                                                   near=near),
                                 range(candidates)))
@@ -407,7 +468,8 @@ def settled(state, ident):
 def run_lanes(state, packages, head, deadline, config, stamp):
     lock, active, stopped = threading.Lock(), set(), []
 
-    def lane():
+    def lane(name):
+        use(name)
         while time.time() < deadline - 600 and not stopped:
             with lock:
                 open_ = [i for i in ORDER if i in packages and not settled(state, i)]
@@ -425,12 +487,16 @@ def run_lanes(state, packages, head, deadline, config, stamp):
                 continue
             try:
                 print("==== WP", ident, flush=True)
+                print("==== provider", name, ident, flush=True)
                 passed = run_package(f"WP-{ident}", head + packages[ident], deadline,
-                                     config["candidates"])
+                                     config["candidates"] if name == "kaptan" else 2)
                 with lock:
                     state["done"][ident] = "pass" if passed else state["done"].get(ident, 0) + 1
                     print("==== WP", ident, "->", state["done"][ident], flush=True)
                     save(state, stamp)
+            except ProviderStop as error:
+                print(error, flush=True)
+                return
             except Stop as error:
                 stopped.append(error)
             finally:
@@ -446,8 +512,11 @@ def run_lanes(state, packages, head, deadline, config, stamp):
                 save(state, stamp)
 
     threading.Thread(target=heartbeat, daemon=True).start()
-    with futures.ThreadPoolExecutor(config.get("lanes", 2)) as pool:
-        for job in [pool.submit(lane) for _ in range(config.get("lanes", 2))]:
+    names = ["kaptan"] * config.get("lanes", 2)
+    if DS_KEY:
+        names += ["deepseek"] * config.get("ds_lanes", 0)
+    with futures.ThreadPoolExecutor(len(names)) as pool:
+        for job in [pool.submit(lane, name) for name in names]:
             job.result()
     finished.set()
     if stopped:
