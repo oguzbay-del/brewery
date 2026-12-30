@@ -1,0 +1,37 @@
+/*
+ * WP-06 icon set.
+ *
+ * The icon SVG is inlined by src/components/ui/Icon.astro, so it takes the text
+ * colour through `currentColor`. Sizes are fixed by DS v2 section 7:
+ * 20px inline and 24px inside a card.
+ */
+.gristora-icon {
+  display: inline-flex;
+  /* An inline icon sits in the middle of the text line, not on the baseline. */
+  vertical-align: middle;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  inline-size: 20px;
+  block-size: 20px;
+  color: inherit;
+}
+.gristora-icon > svg {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}
+.gristora-icon--24 {
+  inline-size: 24px;
+  block-size: 24px;
+}
+/*
+ * High-contrast mode. `none` keeps the paint that the icon file authors. The stroke
+ * stays on `currentColor`, so it follows the system text colour of this mode, and
+ * `fill="none"` stays `none`, so line icons stay lines.
+ */
+@media (forced-colors: active) {
+  .gristora-icon > svg {
+    forced-color-adjust: none;
+  }
+}
