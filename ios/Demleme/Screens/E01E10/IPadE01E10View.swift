@@ -38,20 +38,32 @@ struct IPadE01E10View: View {
         NavigationSplitView {
             List(selection: selectedScreenBinding) {
                 ForEach(IPadScreenKey.allCases) { screen in
-                    // The selected row has a grey background: the tint gets only 4.07:1 there, for the
-                    // text and for the icon. The audit reads the row as one element.
-                    Label {
-                        Text(screen.title)
-                            .fixedSize(horizontal: false, vertical: true)
-                    } icon: {
+                    // Opaque row fill: the sidebar material made the contrast audit fail on these
+                    // rows. Label text and icon keep `label` on `card` and on the selected `fill`.
+                    HStack(alignment: .firstTextBaseline, spacing: DemlemeMetric.space2) {
                         Image(systemName: screen.systemImage)
+                            .foregroundStyle(DemlemeColor.label)
+                            .accessibilityHidden(true)
+                        Text(screen.title)
+                            .foregroundStyle(DemlemeColor.label)
+                            .lineLimit(nil)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    .foregroundStyle(DemlemeColor.label)
+                    .frame(minHeight: 44)
                     .tag(screen.rawValue)
+                    .accessibilityElement(children: .combine)
+                    .accessibilityLabel(screen.title)
                     .accessibilityIdentifier("ipad.screen.\(screen.rawValue)")
+                    .listRowBackground(
+                        selectedScreen == screen ? DemlemeColor.fill : DemlemeColor.card
+                    )
                 }
             }
+            .scrollContentBackground(.hidden)
+            .background(DemlemeColor.card)
             .navigationTitle(IPadText.state("screen"))
+            .navigationBarTitleDisplayMode(.inline)
         } detail: {
             detail
                 .navigationTitle(selectedScreen.title)
