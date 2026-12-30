@@ -1,0 +1,93 @@
+--- WP-05 candidate 2 turn 4
+[]
+ label: string; short: string | undefined; tone: StageTone; onDark: boolean; }' is not assignable to type 'Props' with 'exactOptionalPropertyTypes: true'. Consider adding 'undefined' to the types of the target's properties.
+    Types of property 'short' are incompatible.
+      Type 'string | undefined' is not assignable to type 'string'.
+        Type 'undefined' is not assignable to type 'string'.
+
+[7m52[0m   {stage && <StageBadge label={stage.label} short={stage.short} tone={stage.tone ?? "core"} onDark={dark} />}
+[7m  [0m [91m             ~~~~~~~~~~[0m
+
+[96msrc/components/ui/CtaBand.astro[0m:[93m36[0m:[93m10[0m - [91merror[0m[90m ts(2375): [0mType '{ children: string; href: string; variant: ButtonVariant; size: ButtonSize; icon: string | undefined; }' is not assignable to type 'IntrinsicAttributes & Props' with 'exactOptionalPropertyTypes: true'. Consider adding 'undefined' to the types of the target's properties.
+  Type '{ children: string; href: string; variant: ButtonVariant; size: ButtonSize; icon: string | undefined; }' is not assignable to type 'Props' with 'exactOptionalPropertyTypes: true'. Consider adding 'undefined' to the types of the target's properties.
+    Types of property 'icon' are incompatible.
+      Type 'string | undefined' is not assignable to type 'string'.
+        Type 'undefined' is not assignable to type 'string'.
+
+[7m36[0m         <Button
+[7m  [0m [91m         ~~~~~~[0m
+
+Result (129 files): 
+- 3 errors
+- 0 warnings
+- 0 hints
+
+
+--- WP-05 candidate 0 turn 5
+['DESIGN-WP05-NOTES.md: this path is not writable']
+ to type 'string'.
+
+[7m48[0m     <SectionHeader eyebrow={eyebrow} heading={heading} lead={lead} />
+[7m  [0m [91m     ~~~~~~~~~~~~~[0m
+
+[96msrc/pages/styleguide/index.astro[0m:[93m156[0m:[93m25[0m - [91merror[0m[90m ts(2322): [0mType '"core"' is not assignable to type 'FeatureStage'.
+
+[7m156[0m             <StageBadge stage="core" onDark />
+[7m   [0m [91m                        ~~~~~[0m
+[96msrc/pages/styleguide/index.astro[0m:[93m152[0m:[93m27[0m - [91merror[0m[90m ts(2322): [0mType '"core" | "mvp" | "r2" | "later" | "considering"' is not assignable to type 'FeatureStage'.
+  Type '"core"' is not assignable to type 'FeatureStage'.
+
+[7m152[0m               <StageBadge stage={stage} />
+[7m   [0m [91m                          ~~~~~[0m
+
+[96msrc/pages/tr/styleguide/index.astro[0m:[93m156[0m:[93m25[0m - [91merror[0m[90m ts(2322): [0mType '"core"' is not assignable to type 'FeatureStage'.
+
+[7m156[0m             <StageBadge stage="core" lang="tr" onDark />
+[7m   [0m [91m                        ~~~~~[0m
+[96msrc/pages/tr/styleguide/index.astro[0m:[93m152[0m:[93m27[0m - [91merror[0m[90m ts(2322): [0mType '"core" | "mvp" | "r2" | "later" | "considering"' is not assignable to type 'FeatureStage'.
+  Type '"core"' is not assignable to type 'FeatureStage'.
+
+[7m152[0m               <StageBadge stage={stage} lang="tr" />
+[7m   [0m [91m                          ~~~~~[0m
+
+Result (131 files): 
+- 13 errors
+- 0 warnings
+- 0 hints
+
+
+--- WP-05 candidate 2 turn 6
+[]
+12:45:46 [types] Generated 45ms
+12:45:46 [check] Getting diagnostics for Astro files in /site...
+[96msrc/components/SiteHeader.astro[0m:[93m43[0m:[93m19[0m - [91merror[0m[90m ts(2740): [0mType 'MegaMenu' is missing the following properties from type 'NavMenuItem[]': length, pop, push, concat, and 35 more.
+
+[7m43[0m       ? <MegaMenu menu={item.menu} root={root} lang={lang} current={current} />
+[7m  [0m [91m                  ~~~~[0m
+
+[96msrc/components/ui/MegaMenu.astro[0m:[93m33[0m:[93m21[0m - [91merror[0m[90m ts(6133): [0m'lang' is declared but its value is never read.
+
+[7m33[0m const { menu, root, lang, current } = Astro.props;
+[7m  [0m [91m                    ~~~~[0m
+
+Result (129 files): 
+- 2 errors
+- 0 warnings
+- 0 hints
+
+
+--- WP-05 candidate 2 turn 7
+[]
+12:45:55 [types] Generated 45ms
+12:45:55 [check] Getting diagnostics for Astro files in /site...
+[96msrc/components/SiteHeader.astro[0m:[93m43[0m:[93m19[0m - [91merror[0m[90m ts(2322): [0mType 'MegaMenu' is not assignable to type 'NavMenuItem | NavMenuItem[] | undefined'.
+
+[7m43[0m       ? <MegaMenu menu={item.menu} root={root} lang={lang} current={current} />
+[7m  [0m [91m                  ~~~~[0m
+
+Result (129 files): 
+- 1 error
+- 0 warnings
+- 0 hints
+
+
