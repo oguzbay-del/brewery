@@ -1536,3 +1536,40 @@ loadEntries is not defined
     at async BasicMinimalPluginContext.handler (file:///site/node_modules/astro/dist/core/build/static-build.js:206:7)
     at async Object.buildApp (file:///site/node_modules/vite/dist/node/chunks/node.js:36641:5)
 
+--- WP-22 candidate 2 turn 4
+[]
+tml (+3ms) 
+14:02:25   ├─ /tr/index.html (+4ms) 
+14:02:25   ├─ /index.html (+3ms) 
+14:02:25 ✓ Completed in 303ms.
+
+14:02:25 [build] ✓ Completed in 1.06s.
+14:02:25 [build] 78 page(s) built in 1.14s
+14:02:25 [build] Complete!
+Static site validation: 22058 checks passed, 10 failures.
+FAIL: technical-principles/methods/gravity-alcohol-colour/index.html: missing anchor /technical-principles/#method-reference
+FAIL: technical-principles/methods/hops-bitterness/index.html: missing anchor /technical-principles/#method-reference
+FAIL: technical-principles/methods/mash-volumes/index.html: missing anchor /technical-principles/#method-reference
+FAIL: technical-principles/methods/water-mash-ph/index.html: missing anchor /technical-principles/#method-reference
+FAIL: technical-principles/methods/yeast-carbonation/index.html: missing anchor /technical-principles/#method-reference
+FAIL: tr/technical-principles/methods/gravity-alcohol-colour/index.html: missing anchor /tr/technical-principles/#method-reference
+FAIL: tr/technical-principles/methods/hops-bitterness/index.html: missing anchor /tr/technical-principles/#method-reference
+FAIL: tr/technical-principles/methods/mash-volumes/index.html: missing anchor /tr/technical-principles/#method-reference
+FAIL: tr/technical-principles/methods/water-mash-ph/index.html: missing anchor /tr/technical-principles/#method-reference
+FAIL: tr/technical-principles/methods/yeast-carbonation/index.html: missing anchor /tr/technical-principles/#method-reference
+
+--- WP-22 candidate 1 turn 5
+[]
+ater-mash-ph/index.html: language switch points to equivalent route in the other language
+FAIL: tr/technical-principles/methods/water-mash-ph/index.html: Professional Breweries precedes Homebrewers in desktop navigation
+FAIL: tr/technical-principles/methods/water-mash-ph/index.html: broken local reference /tr/tr/technical-principles/methods/water-mash-ph/ -> tr/tr/technical-principles/methods/water-mash-ph/index.html
+FAIL: tr/technical-principles/methods/yeast-carbonation/index.html: Turkish page declares lang="tr"
+FAIL: tr/technical-principles/methods/yeast-carbonation/index.html: Open Graph locale matches the page language
+FAIL: tr/technical-principles/methods/yeast-carbonation/index.html: language is declared
+FAIL: tr/technical-principles/methods/yeast-carbonation/index.html: canonical URL is present
+FAIL: tr/technical-principles/methods/yeast-carbonation/index.html: BreadcrumbList structured data exists
+FAIL: tr/technical-principles/methods/yeast-carbonation/index.html: JSON-LD structured data exists
+FAIL: tr/technical-principles/methods/yeast-carbonation/index.html: language switch points to equivalent route in the other language
+FAIL: tr/technical-principles/methods/yeast-carbonation/index.html: Professional Breweries precedes Homebrewers in desktop navigation
+FAIL: tr/technical-principles/methods/yeast-carbonation/index.html: broken local reference /tr/tr/technical-principles/methods/yeast-carbonation/ -> tr/tr/technical-principles/methods/yeast-carbonation/index.html
+
