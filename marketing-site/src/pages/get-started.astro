@@ -1,10 +1,11 @@
 ---
 import PagePhoto from "../components/PagePhoto.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
+import Breadcrumbs from "../components/Breadcrumbs.astro";
+import Eyebrow from "../components/ui/Eyebrow.astro";
 import "../styles/global.css";
 import "../styles/pricing.css";
 import "../styles/stitch-layout.css";
-import Breadcrumbs from "../components/Breadcrumbs.astro";
 import { buildBreadcrumbList } from "../data/breadcrumbs";
 
 const base = import.meta.env.BASE_URL;
@@ -26,18 +27,24 @@ const breadcrumbData = buildBreadcrumbList(breadcrumbItems);
   title="Preview Your Plan | GRISTORA"
   description={description}
   canonicalUrl={canonicalUrl}
-  mainClass="wizard-page start-page shell"
+  mainClass="wizard-page start-page"
   structuredData={[structuredData, breadcrumbData]}
 >
+  <section class="section section--tight">
+    <div class="gr-shell">
       <Breadcrumbs items={breadcrumbItems} />
-      <section class="wizard-intro">
-        <p class="eyebrow"><span class="eyebrow-line"></span> YOUR GRISTORA PLAN</p>
+      <div class="wizard-intro">
+        <Eyebrow text="Your GRISTORA plan" line />
         <h1>Build a plan for your <em>brewing setup.</em></h1>
         <p>Choose how you brew, how many people need access and a billing term. You can review your choices here without starting a subscription or sending a quote request.</p>
-      </section>
-      <div class="page-photo-band"><PagePhoto name="get-started-hero" lang="en" eager /></div>
+      </div>
+    </div>
+  </section>
+  <div class="page-photo-band"><PagePhoto name="get-started-hero" lang="en" eager /></div>
 
-      <section class="wizard-layout" aria-label="Plan configuration">
+  <section class="section section--tight">
+    <div class="gr-shell">
+      <div class="wizard-layout">
         <div class="wizard-main">
           <ol class="wizard-progress" aria-label="Configuration steps">
             <li class="is-current" data-progress="1"><span>01</span><small>Your path</small></li>
@@ -48,19 +55,19 @@ const breadcrumbData = buildBreadcrumbList(breadcrumbItems);
 
           <form id="plan-wizard" novalidate>
             <section class="wizard-step" data-step="1">
-              <p class="step-kicker">STEP 01 OF 04</p>
+              <Eyebrow text="Step 01 of 04" />
               <h2 tabindex="-1">How do you <em>brew?</em></h2>
               <p class="step-description">The right workspace starts with the right kind of brewing.</p>
               <div class="choice-grid">
-                <label class="choice-card"><input type="radio" name="audience" value="home" aria-label="Homebrewer plan" /><span class="choice-check" aria-hidden="true">✓</span><strong>I'm a homebrewer</strong><small>One personal workspace for recipes, brew days and batch learning.</small><span class="choice-meta">1 user · planned 3-month trial (not active)</span></label>
-                <label class="choice-card"><input type="radio" name="audience" value="business" aria-label="Professional Brewery plan" /><span class="choice-check" aria-hidden="true">✓</span><strong>I'm a professional brewery</strong><small>A team workspace for recipe standards, production context and batch records.</small><span class="choice-meta">5+ users · planned 1-month trial (not active)</span></label>
+                <label class="choice-card"><input type="radio" name="audience" value="home" aria-label="I'm a homebrewer, Homebrewer plan" /><span class="choice-check" aria-hidden="true">✓</span><strong>I'm a homebrewer</strong><small>One personal workspace for recipes, brew days and batch learning.</small><span class="choice-meta">1 user · planned 3-month trial (not active)</span></label>
+                <label class="choice-card"><input type="radio" name="audience" value="business" aria-label="I'm a professional brewery, Professional Brewery plan" /><span class="choice-check" aria-hidden="true">✓</span><strong>I'm a professional brewery</strong><small>A team workspace for recipe standards, production context and batch records.</small><span class="choice-meta">5+ users · planned 1-month trial (not active)</span></label>
               </div>
-              <div class="choice-links"><a href={`${base}homebrewers/`}>Explore Homebrewers <span aria-hidden="true">→</span></a><a href={`${base}breweries/`}>Explore Breweries <span aria-hidden="true">→</span></a></div>
+              <div class="choice-links"><a href={`${base}homebrewers/`}>Explore Homebrewers</a><a href={`${base}breweries/`}>Explore Breweries</a></div>
               <p class="step-helper">Not sure which path fits? <a href={`${base}compare/`}>Compare Home and Brewery functions</a>.</p>
             </section>
 
             <section class="wizard-step" data-step="2" hidden>
-              <p class="step-kicker">STEP 02 OF 04</p>
+              <Eyebrow text="Step 02 of 04" />
               <h2 tabindex="-1">Who needs <em>access?</em></h2>
               <p class="step-description" id="seat-description">Choose the number of people who need a seat.</p>
               <div id="home-seat" class="seat-fixed" hidden><strong>1</strong><span>Individual user included in the Home plan.</span></div>
@@ -70,46 +77,49 @@ const breadcrumbData = buildBreadcrumbList(breadcrumbItems);
                 <label><input type="radio" name="seats" value="10" aria-label="10 users" /><span>10 <small>users</small></span></label>
                 <label><input type="radio" name="seats" value="15" aria-label="15 users" /><span>15 <small>users</small></span></label>
                 <label><input type="radio" name="seats" value="20" aria-label="20 users" /><span>20 <small>users</small></span></label>
-                <label><input type="radio" name="seats" value="20+" aria-label="More than 20 users" /><span>20+ <small>custom plan</small></span></label>
+                <label><input type="radio" name="seats" value="20+" aria-label="20+ custom plan, more than 20 users" /><span>20+ <small>custom plan</small></span></label>
               </fieldset>
               <div class="contact-tier" id="contact-tier" hidden><strong>More than 20 people?</strong><p>Standard billing terms do not apply to this team size. Continue to see your plan summary.</p></div>
               <p class="step-helper"><a href={`${base}compare/`}>Review the Home and Brewery function comparison</a>.</p>
             </section>
 
             <section class="wizard-step" data-step="3" hidden>
-              <p class="step-kicker">STEP 03 OF 04</p>
+              <Eyebrow text="Step 03 of 04" />
               <h2 tabindex="-1">Choose your <em>billing term.</em></h2>
               <p class="step-description">Proposed discounts are shown against the monthly reference rate. Final commercial terms are not yet approved.</p>
               <fieldset class="billing-options">
                 <legend>Billing frequency</legend>
                 <label><input type="radio" name="term" value="monthly" aria-label="Monthly billing" checked /><span><strong>Monthly</strong><small>Flexible month-to-month</small><b>0% proposed saving</b></span></label>
-                <label><input type="radio" name="term" value="annual" aria-label="Annual billing" /><span><strong>Annually</strong><small>One-year commitment</small><b>15% proposed saving</b></span></label>
-                <label><input type="radio" name="term" value="two-year" aria-label="Two-year billing" /><span><strong>2 years</strong><small>Two-year commitment</small><b>25% proposed saving</b></span></label>
-                <label><input type="radio" name="term" value="three-year" aria-label="Three-year billing" /><span><strong>3 years</strong><small>Three-year commitment</small><b>35% proposed saving</b></span></label>
+                <label><input type="radio" name="term" value="annual" aria-label="Annually, annual billing" /><span><strong>Annually</strong><small>One-year commitment</small><b>15% proposed saving</b></span></label>
+                <label><input type="radio" name="term" value="two-year" aria-label="2 years, two-year billing" /><span><strong>2 years</strong><small>Two-year commitment</small><b>25% proposed saving</b></span></label>
+                <label><input type="radio" name="term" value="three-year" aria-label="3 years, three-year billing" /><span><strong>3 years</strong><small>Three-year commitment</small><b>35% proposed saving</b></span></label>
               </fieldset>
               <div class="trial-note" id="trial-note">Proposed trial terms only; no trial is active in this preview.</div>
               <div class="contact-tier" id="custom-billing" hidden><strong>Custom team plan</strong><p>For teams above 20, billing terms and pricing are prepared individually.</p></div>
             </section>
 
             <section class="wizard-step" data-step="4" hidden>
-              <p class="step-kicker">STEP 04 OF 04</p>
+              <Eyebrow text="Step 04 of 04" />
               <h2 tabindex="-1">Review your <em>plan.</em></h2>
               <p class="step-description">Review your brewing path, team size and billing term below. This summary does not send a quote request.</p>
               <dl class="review-list"><div><dt>Brewing path</dt><dd id="review-audience">—</dd></div><div><dt>Users</dt><dd id="review-seats">—</dd></div><div><dt>Billing</dt><dd id="review-term">—</dd></div><div><dt>Proposed saving</dt><dd id="review-discount">—</dd></div><div><dt>Trial</dt><dd id="review-trial">—</dd></div><div><dt>Intended payment method</dt><dd>Credit or debit card · not collected here</dd></div></dl>
               <p class="step-helper">You can go back to change any choice. <a href={`${base}pricing/`}>Review all plans and terms</a>.</p>
             </section>
 
-            <div class="wizard-controls"><button type="button" class="wizard-back" id="wizard-back" disabled>Back</button><button type="button" class="button button-primary wizard-next" id="wizard-next" disabled>Continue <span aria-hidden="true">→</span></button></div>
+            <div class="wizard-controls"><button type="button" class="wizard-back" id="wizard-back" disabled>Back</button><button type="button" class="gr-button gr-button--primary wizard-next" id="wizard-next" disabled>Continue</button></div>
             <p class="wizard-feedback" id="wizard-feedback" role="status" aria-live="polite"></p>
           </form>
         </div>
         <aside class="wizard-summary" aria-live="polite">
-          <p class="eyebrow">YOUR SELECTION</p><h2>Plan <em>summary</em></h2>
+          <Eyebrow text="Your selection" onDark />
+          <h2>Plan <em>summary</em></h2>
           <dl><div><dt>Brewing path</dt><dd id="summary-audience">Choose a path</dd></div><div><dt>Users</dt><dd id="summary-seats">—</dd></div><div><dt>Term</dt><dd id="summary-term">Monthly</dd></div><div><dt>Proposed saving</dt><dd id="summary-discount">0%</dd></div><div><dt>Trial</dt><dd id="summary-trial">Choose a path</dd></div></dl>
           <p class="summary-note">Proposed terms only: Home has a planned three-month trial; Brewery has a planned one-month trial. Neither trial is active in this preview.</p>
-          <a href={`${base}compare/`}>Compare functions <span aria-hidden="true">→</span></a>
+          <a href={`${base}compare/`}>Compare functions</a>
         </aside>
-      </section>
+      </div>
+    </div>
+  </section>
 </BaseLayout>
 
 <script>

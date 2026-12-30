@@ -1,10 +1,17 @@
 ---
 import PagePhoto from "../../components/PagePhoto.astro";
 import BaseLayout from "../../layouts/BaseLayout.astro";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Button from "../../components/ui/Button.astro";
+import Card from "../../components/ui/Card.astro";
+import CompareTable from "../../components/ui/CompareTable.astro";
+import CtaBand from "../../components/ui/CtaBand.astro";
+import Eyebrow from "../../components/ui/Eyebrow.astro";
+import Icon from "../../components/ui/Icon.astro";
+import SectionHeader from "../../components/ui/SectionHeader.astro";
 import "../../styles/global.css";
 import "../../styles/pricing.css";
 import "../../styles/stitch-layout.css";
-import Breadcrumbs from "../../components/Breadcrumbs.astro";
 import { buildBreadcrumbList } from "../../data/breadcrumbs";
 
 const base = import.meta.env.BASE_URL;
@@ -21,6 +28,61 @@ const structuredData = {
 };
 const breadcrumbItems = [{ name: "Ana sayfa", url: new URL(`${base}tr/`, import.meta.env.SITE).href }, { name: "Planlar ve fiyatlandırma", url: canonicalUrl }];
 const breadcrumbData = buildBreadcrumbList(breadcrumbItems);
+
+const plans = [
+  {
+    variant: "feature" as const,
+    audience: "Ev biracıları",
+    title: "Bir biracı. Bir plan.",
+    text: "Reçeteler, bira hesaplamaları, demleme günü kayıtları ve her partiden öğrenme için kişisel bir çalışma alanı.",
+    seats: "1",
+    seatsLabel: "kullanıcı dahil",
+    features: [
+      "Bir bireysel hesap",
+      "Ev biracılığı ürün yolu",
+      "Planlanan 3 aylık deneme · önizlemede aktif değil",
+      "Aylık veya çok yıllık faturalama seçenekleri",
+    ],
+    ctaLabel: "Ev planını keşfedin",
+    ctaHref: `${base}tr/get-started/?audience=home`,
+    altLabel: "Ev biracıları yolunu keşfedin",
+    altHref: `${base}tr/homebrewers/`,
+  },
+  {
+    variant: "dark" as const,
+    audience: "Profesyonel bira üreticileri",
+    title: "Tüm ekip için tasarlandı.",
+    text: "Reçete standartları, üretim bağlamı ve parti kayıtları etrafında şekillenen paylaşımlı profesyonel bir çalışma alanı.",
+    seats: "5+",
+    seatsLabel: "kullanıcı · beşerli gruplar halinde ekleyin",
+    features: [
+      "5, 10, 15 veya 20 adlı kullanıcı",
+      "Profesyonel bira üreticisi ürün yolu",
+      "Planlanan 1 aylık deneme · önizlemede aktif değil",
+      "20+ kullanıcı: özel teklif rehberliği",
+    ],
+    ctaLabel: "Üretici planını keşfedin",
+    ctaHref: `${base}tr/get-started/?audience=business`,
+    altLabel: "Bira üreticisi yolunu keşfedin",
+    altHref: `${base}tr/breweries/`,
+  },
+];
+const pendingNote = "Parasal fiyatlandırma ticari onaydan sonra açıklanacaktır.";
+
+const terms = [
+  { id: "monthly", label: "Aylık", discount: "0%", note: "Önerilen indirim · Aydan aya ödeme" },
+  { id: "annual", label: "Yıllık", discount: "15%", note: "Önerilen indirim · Bir yıllık taahhüt" },
+  { id: "two-year", label: "2 yıl", discount: "25%", note: "Önerilen indirim · İki yıllık taahhüt" },
+  { id: "three-year", label: "3 yıl", discount: "35%", note: "Önerilen indirim · Üç yıllık taahhüt" },
+];
+
+const planRows: readonly (readonly string[])[] = [
+  ["Dahil kullanıcılar", "1 kullanıcı", "5, 10, 15 veya 20 adlı kullanıcı · beşerli gruplar halinde ekleyin"],
+  ["Ürün yolu", "Ev biracılığı ürün yolu", "Profesyonel bira üreticisi ürün yolu"],
+  ["Planlanan deneme", "Planlanan 3 aylık deneme · önizlemede aktif değil", "Planlanan 1 aylık deneme · önizlemede aktif değil"],
+  ["20 kişiden fazla ekipler", "Bir bireysel hesap", "Yalnızca özel teklif rehberliği"],
+  ["Parasal fiyatlandırma", "Ticari onaydan sonra açıklanır", "Ticari onaydan sonra açıklanır"],
+];
 ---
 <BaseLayout
   language="tr"
@@ -32,64 +94,102 @@ const breadcrumbData = buildBreadcrumbList(breadcrumbItems);
   skipLinkText="Ana içeriğe geç"
   structuredData={[structuredData, breadcrumbData]}
 >
-      <section class="pricing-hero shell">
-        <Breadcrumbs lang="tr" items={breadcrumbItems} />
-        <p class="eyebrow"><span class="eyebrow-line"></span> NASIL BIRA YAPTIĞINIZ TEMASINDA PLANLAR</p>
-        <h1>Size uygun <em>bira çalışma alanını</em> seçin.</h1>
-        <p class="pricing-lede">Bireysel bir biracı için odaklı bir plan. Profesyonel üretim için bir ekip planı. İşinize uygun yolu seçerek başlayın.</p>
-      </section>
-      <div class="page-photo-band"><PagePhoto name="pricing-hero" lang="tr" eager /></div>
+  <section class="section--tight pricing-hero">
+    <div class="gr-shell">
+      <Breadcrumbs lang="tr" items={breadcrumbItems} />
+      <Eyebrow text="Nasıl bira yaptığınız temasında planlar" line />
+      <h1>Size uygun <em>bira çalışma alanını</em> seçin.</h1>
+      <p class="pricing-lede">Bireysel bir biracı için odaklı bir plan. Profesyonel üretim için bir ekip planı. İşinize uygun yolu seçerek başlayın.</p>
+    </div>
+  </section>
+  <div class="page-photo-band"><PagePhoto name="pricing-hero" lang="tr" eager /></div>
 
-      <section class="plan-cards section-pad">
-        <div class="shell plan-grid">
-          <article class="plan-card plan-home">
-            <p class="eyebrow">01 · EV BİRACILARI</p>
-            <h2>Bir biracı. <em>Bir plan.</em></h2>
-            <p class="plan-description">Reçeteler, bira hesaplamaları, demleme günü kayıtları ve her partiden öğrenme için kişisel bir çalışma alanı.</p>
-            <div class="plan-seat"><strong>1</strong><span>kullanıcı dahil</span></div>
-            <ul><li>Bir bireysel hesap</li><li>Ev biracılığı ürün yolu</li><li>Planlanan 3 aylık deneme · önizlemede aktif değil</li><li>Aylık veya çok yıllık faturalama seçenekleri</li></ul>
-            <p class="pricing-pending">Parasal fiyatlandırma ticari onaydan sonra açıklanacaktır.</p>
-            <a class="button button-primary" href={`${base}tr/get-started/?audience=home`}>Ev planını keşfedin <span aria-hidden="true">→</span></a>
-            <a class="text-link" href={`${base}tr/homebrewers/`}>Ev biracıları yolunu keşfedin</a>
-          </article>
-          <article class="plan-card plan-business">
-            <p class="eyebrow">02 · PROFESYONEL BİRA ÜRETİCİLERİ</p>
-            <h2>Tüm ekip için <em>tasarlandı.</em></h2>
-            <p class="plan-description">Reçete standartları, üretim bağlamı ve parti kayıtları etrafında şekillenen paylaşımlı profesyonel bir çalışma alanı.</p>
-            <div class="plan-seat"><strong>5+</strong><span>kullanıcı · beşerli gruplar halinde ekleyin</span></div>
-            <ul><li>5, 10, 15 veya 20 adlı kullanıcı</li><li>Profesyonel bira üreticisi ürün yolu</li><li>Planlanan 1 aylık deneme · önizlemede aktif değil</li><li>20+ kullanıcı: özel teklif rehberliği</li></ul>
-            <p class="pricing-pending">Parasal fiyatlandırma ticari onaydan sonra açıklanacaktır.</p>
-            <a class="button button-primary" href={`${base}tr/get-started/?audience=business`}>Üretici planını keşfedin <span aria-hidden="true">→</span></a>
-            <a class="text-link" href={`${base}tr/breweries/`}>Bira üreticisi yolunu keşfedin</a>
-          </article>
-        </div>
-      </section>
+  <section class="section section--band">
+    <div class="gr-shell">
+      <SectionHeader eyebrow="İki plan" heading="İşe uygun planı seçin." lead="Her iki plan da geliştirme aşamasındadır. Bu önizlemede hiçbiri satışta değildir." />
+      <div class="plan-grid">
+        {plans.map((plan) => (
+          <Card variant={plan.variant} title={plan.title} text={plan.text} chips={[plan.audience]}>
+            <p class="plan-seat"><strong>{plan.seats}</strong><span>{plan.seatsLabel}</span></p>
+            <ul class="plan-list">
+              {plan.features.map((feature) => (
+                <li><span class="plan-list__icon"><Icon name="check" size={20} /></span><span>{feature}</span></li>
+              ))}
+            </ul>
+            <p class="plan-note">{pendingNote}</p>
+            <div class="plan-actions">
+              <Button href={plan.ctaHref} variant={plan.variant === "dark" ? "primary" : "secondary"} icon="arrow-right">{plan.ctaLabel}</Button>
+              <a class="plan-alt" href={plan.altHref}>{plan.altLabel}</a>
+            </div>
+          </Card>
+        ))}
+      </div>
+    </div>
+  </section>
 
-      <section class="billing-section section-pad">
-        <div class="shell">
-          <div class="section-heading">
-            <p class="eyebrow"><span class="eyebrow-line"></span> TAHHÜT SEÇİMİNİZİ YAPIN</p>
-            <h2>Daha fazla taahhüt. <em>Önerilen tasarruflar.</em></h2>
-            <p>Önerilen indirimler aylık referans orana göre gösterilmiştir. Nihai ticari koşullar henüz onaylanmamıştır.</p>
+  <section class="section section--tight">
+    <div class="gr-shell">
+      <SectionHeader eyebrow="Tahhüt seçimlerinizi yapın" heading="Daha fazla taahhüt. Önerilen tasarruflar." lead="Önerilen indirimler aylık referans orana göre gösterilmiştir. Nihai ticari koşullar henüz onaylanmamıştır." />
+      <div class="term-toggle" role="group" aria-label="Faturalama süresi">
+        {terms.map((term, index) => (
+          <button type="button" class="term-toggle__button" data-term={term.id} aria-pressed={index === 0 ? "true" : "false"} aria-controls={`term-panel-${term.id}`}>
+            {term.label}
+          </button>
+        ))}
+      </div>
+      <div class="term-panels" aria-live="polite">
+        {terms.map((term, index) => (
+          <div class="term-panel" id={`term-panel-${term.id}`} hidden={index === 0 ? undefined : true}>
+            <strong class="term-panel__value">{term.discount}</strong>
+            <p class="term-panel__label">{term.label}</p>
+            <p class="term-panel__note">{term.note}</p>
           </div>
-          <div class="billing-grid">
-            <article><span>Aylık</span><strong>0%</strong><small>Önerilen indirim · Aydan aya ödeme</small></article>
-            <article><span>Yıllık</span><strong>15%</strong><small>Önerilen indirim · Bir yıllık taahhüt</small></article>
-            <article><span>2 yıl</span><strong>25%</strong><small>Önerilen indirim · İki yıllık taahhüt</small></article>
-            <article><span>3 yıl</span><strong>35%</strong><small>Önerilen indirim · Üç yıllık taahhüt</small></article>
-          </div>
-          <p class="pricing-footnote">Para birimi, vergi/KDV ve çok yıllık ödeme koşulları lansman kararlarıdır. Bu önizlemede bir ödeme bağlantısı yoktur.</p>
-        </div>
-      </section>
+        ))}
+      </div>
+      <p class="pricing-footnote">Para birimi, vergi/KDV ve çok yıllık ödeme koşulları lansman kararlarıdır. Bu önizlemede bir ödeme bağlantısı yoktur.</p>
+    </div>
+  </section>
 
-      <section class="pricing-compare section-pad">
-        <div class="shell compare-callout">
-          <div><p class="eyebrow"><span class="eyebrow-line"></span> SEÇİMDEDEN ÖNCE</p><h2>İki <em>bira yolunu</em> karşılaştırın.</h2><p>Hangi iş akışlarının ev biracılarına, hangilerinin profesyonel ekipler için tasarlandığını görün.</p></div>
-          <div class="compare-actions"><a class="button button-primary" href={`${base}tr/compare/`}>Özellik karşılaştırmasını görün <span aria-hidden="true">→</span></a><a class="text-link" href={`${base}tr/features/`}>Tüm özellik ayrıntılarına göz atın</a></div>
-        </div>
-      </section>
+  <section class="section section--band">
+    <div class="gr-shell">
+      <SectionHeader eyebrow="Seçimden önce" heading="İki bira yolunu karşılaştırın." lead="Hangi iş akışlarının ev biracılarına, hangilerinin profesyonel ekipler için tasarlandığını görün." />
+      <CompareTable
+        label="Ev Biracısı ve Profesyonel Bira Üreticisi planları"
+        columns={["Plan ayrıntısı", "Ev Biracısı · 1 kullanıcı", "Profesyonel Bira Üreticisi · 5+ kullanıcı"]}
+        rows={planRows}
+        hint="Tablonun tüm sütunlarını görmek için yana kaydırın."
+      />
+      <div class="plan-links">
+        <Button href={`${base}tr/compare/`} variant="secondary" icon="arrow-right">Özellik karşılaştırmasını görün</Button>
+        <a class="plan-alt" href={`${base}tr/features/`}>Tüm özellik ayrıntılarına göz atın</a>
+      </div>
+    </div>
+  </section>
 
-      <section class="pricing-cta section-pad">
-        <div class="shell pricing-cta-inner"><p class="eyebrow"><span class="eyebrow-line"></span> BİR SONRAKİ ADIMINIZ</p><h2>Planınızı <em>tek tek seçimlerle</em> oluşturun.</h2><p>Rehberli planlayıcı, kitle, ekip boyutu ve faturalama süresini seçmenize yardımcı olur.</p><a class="button button-primary" href={`${base}tr/get-started/`}>Planımı oluştur <span aria-hidden="true">→</span></a></div>
-      </section>
+  <section class="section section--tight">
+    <div class="gr-shell">
+      <CtaBand eyebrow="Bir sonraki adımınız" title="Planınızı tek tek seçimlerle oluşturun." lead="Rehberli planlayıcı, kitle, ekip boyutu ve faturalama süresini seçmenize yardımcı olur.">
+        <Button href={`${base}tr/get-started/`} variant="on-dark" size="lg" icon="arrow-right">Planımı oluştur</Button>
+      </CtaBand>
+    </div>
+  </section>
 </BaseLayout>
+
+<script>
+  // WP-23: the billing term control is a group of buttons with aria-pressed, so the
+  // selected term is announced as a state and the keyboard never loses focus.
+  const toggle = document.querySelector(".term-toggle");
+  if (toggle) {
+    const buttons = Array.from(toggle.querySelectorAll<HTMLButtonElement>("[data-term]"));
+    toggle.addEventListener("click", (event) => {
+      const target = event.target;
+      if (!(target instanceof HTMLButtonElement)) return;
+      buttons.forEach((button) => {
+        const isActive = button === target;
+        button.setAttribute("aria-pressed", isActive ? "true" : "false");
+        const panel = document.getElementById(`term-panel-${button.dataset.term ?? ""}`);
+        if (panel) panel.hidden = !isActive;
+      });
+    });
+  }
+</script>

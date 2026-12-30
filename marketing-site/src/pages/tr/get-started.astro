@@ -1,10 +1,11 @@
 ---
 import PagePhoto from "../../components/PagePhoto.astro";
 import BaseLayout from "../../layouts/BaseLayout.astro";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Eyebrow from "../../components/ui/Eyebrow.astro";
 import "../../styles/global.css";
 import "../../styles/pricing.css";
 import "../../styles/stitch-layout.css";
-import Breadcrumbs from "../../components/Breadcrumbs.astro";
 import { buildBreadcrumbList } from "../../data/breadcrumbs";
 
 const base = import.meta.env.BASE_URL;
@@ -27,19 +28,25 @@ const breadcrumbData = buildBreadcrumbList(breadcrumbItems);
   title="Planınızı Önizleyin | GRISTORA"
   description={description}
   canonicalUrl={canonicalUrl}
-  mainClass="wizard-page start-page shell"
+  mainClass="wizard-page start-page"
   skipLinkText="Ana içeriğe geç"
   structuredData={[structuredData, breadcrumbData]}
 >
+  <section class="section section--tight">
+    <div class="gr-shell">
       <Breadcrumbs lang="tr" items={breadcrumbItems} />
-      <section class="wizard-intro">
-        <p class="eyebrow"><span class="eyebrow-line"></span> GRISTORA PLANINIZ</p>
+      <div class="wizard-intro">
+        <Eyebrow text="GRISTORA planınız" line />
         <h1>Bira yapım <em>düzeniniz için</em> bir plan oluşturun.</h1>
         <p>Nasıl bira yaptığınızı, kaç kişinin erişim gerektirdiğini ve bir faturalama süresini seçin. Seçimlerinizi burada bir abonelik başlatmadan veya teklif talebi göndermeden gözden geçirebilirsiniz.</p>
-      </section>
-      <div class="page-photo-band"><PagePhoto name="get-started-hero" lang="tr" eager /></div>
+      </div>
+    </div>
+  </section>
+  <div class="page-photo-band"><PagePhoto name="get-started-hero" lang="tr" eager /></div>
 
-      <section class="wizard-layout" aria-label="Plan yapılandırma">
+  <section class="section section--tight">
+    <div class="gr-shell">
+      <div class="wizard-layout">
         <div class="wizard-main">
           <ol class="wizard-progress" aria-label="Yapılandırma adımları">
             <li class="is-current" data-progress="1"><span>01</span><small>Yolunuz</small></li>
@@ -50,19 +57,19 @@ const breadcrumbData = buildBreadcrumbList(breadcrumbItems);
 
           <form id="plan-wizard" novalidate>
             <section class="wizard-step" data-step="1">
-              <p class="step-kicker">ADIM 01 / 04</p>
+              <Eyebrow text="Adım 01 / 04" />
               <h2 tabindex="-1">Nasıl bira <em>yapıyorsunuz?</em></h2>
               <p class="step-description">Doğru çalışma alanı, doğru bira yapımı tipiyle başlar.</p>
               <div class="choice-grid">
-                <label class="choice-card"><input type="radio" name="audience" value="home" aria-label="Ev biracısı planı" /><span class="choice-check" aria-hidden="true">✓</span><strong>Ev biracısıyım</strong><small>Reçeteler, demleme günleri ve parti öğrenimi için kişisel bir çalışma alanı.</small><span class="choice-meta">1 kullanıcı · planlanan 3 aylık deneme (aktif değil)</span></label>
-                <label class="choice-card"><input type="radio" name="audience" value="business" aria-label="Profesyonel bira üreticisi planı" /><span class="choice-check" aria-hidden="true">✓</span><strong>Profesyonel bira üreticisiyim</strong><small>Reçete standartları, üretim bağlamı ve parti kayıtları için bir ekip çalışma alanı.</small><span class="choice-meta">5+ kullanıcı · planlanan 1 aylık deneme (aktif değil)</span></label>
+                <label class="choice-card"><input type="radio" name="audience" value="home" aria-label="Ev biracısıyım, Ev biracısı planı" /><span class="choice-check" aria-hidden="true">✓</span><strong>Ev biracısıyım</strong><small>Reçeteler, demleme günleri ve parti öğrenimi için kişisel bir çalışma alanı.</small><span class="choice-meta">1 kullanıcı · planlanan 3 aylık deneme (aktif değil)</span></label>
+                <label class="choice-card"><input type="radio" name="audience" value="business" aria-label="Profesyonel bira üreticisiyim, Profesyonel bira üreticisi planı" /><span class="choice-check" aria-hidden="true">✓</span><strong>Profesyonel bira üreticisiyim</strong><small>Reçete standartları, üretim bağlamı ve parti kayıtları için bir ekip çalışma alanı.</small><span class="choice-meta">5+ kullanıcı · planlanan 1 aylık deneme (aktif değil)</span></label>
               </div>
-              <div class="choice-links"><a href={`${base}tr/homebrewers/`}>Ev biracılarını keşfedin <span aria-hidden="true">→</span></a><a href={`${base}tr/breweries/`}>Bira üreticilerini keşfedin <span aria-hidden="true">→</span></a></div>
+              <div class="choice-links"><a href={`${base}tr/homebrewers/`}>Ev biracılarını keşfedin</a><a href={`${base}tr/breweries/`}>Bira üreticilerini keşfedin</a></div>
               <p class="step-helper">Hangi yolun uygun olduğundan emin değil misiniz? <a href={`${base}tr/compare/`}>Ev ve bira üreticisi özelliklerini karşılaştırın</a>.</p>
             </section>
 
             <section class="wizard-step" data-step="2" hidden>
-              <p class="step-kicker">ADIM 02 / 04</p>
+              <Eyebrow text="Adım 02 / 04" />
               <h2 tabindex="-1">Kimin <em>erişimi</em> gerekiyor?</h2>
               <p class="step-description" id="seat-description">Yere oturması gereken kişi sayısını seçin.</p>
               <div id="home-seat" class="seat-fixed" hidden><strong>1</strong><span>Ev planına dahil bireysel kullanıcı.</span></div>
@@ -72,46 +79,49 @@ const breadcrumbData = buildBreadcrumbList(breadcrumbItems);
                 <label><input type="radio" name="seats" value="10" aria-label="10 kullanıcı" /><span>10 <small>kullanıcı</small></span></label>
                 <label><input type="radio" name="seats" value="15" aria-label="15 kullanıcı" /><span>15 <small>kullanıcı</small></span></label>
                 <label><input type="radio" name="seats" value="20" aria-label="20 kullanıcı" /><span>20 <small>kullanıcı</small></span></label>
-                <label><input type="radio" name="seats" value="20+" aria-label="20'den fazla kullanıcı" /><span>20+ <small>özel plan</small></span></label>
+                <label><input type="radio" name="seats" value="20+" aria-label="20+ özel plan, 20'den fazla kullanıcı" /><span>20+ <small>özel plan</small></span></label>
               </fieldset>
               <div class="contact-tier" id="contact-tier" hidden><strong>20'den fazla kişi mi?</strong><p>Standart faturalama koşulları bu ekip boyutu için geçerli değildir. Plan özetinizi görmeye devam edin.</p></div>
               <p class="step-helper"><a href={`${base}tr/compare/`}>Ev ve bira üreticisi özellik karşılaştırmasını gözden geçirin</a>.</p>
             </section>
 
             <section class="wizard-step" data-step="3" hidden>
-              <p class="step-kicker">ADIM 03 / 04</p>
+              <Eyebrow text="Adım 03 / 04" />
               <h2 tabindex="-1"><em>Faturalama</em> sürenizi seçin.</h2>
               <p class="step-description">Önerilen indirimler aylık referans orana göre gösterilmiştir. Nihai ticari koşullar henüz onaylanmamıştır.</p>
               <fieldset class="billing-options">
                 <legend>Faturalama sıklığı</legend>
                 <label><input type="radio" name="term" value="monthly" aria-label="Aylık faturalama" checked /><span><strong>Aylık</strong><small>Esnek aydan aya</small><b>0% önerilen tasarruf</b></span></label>
                 <label><input type="radio" name="term" value="annual" aria-label="Yıllık faturalama" /><span><strong>Yıllık</strong><small>Bir yıllık taahhüt</small><b>15% önerilen tasarruf</b></span></label>
-                <label><input type="radio" name="term" value="two-year" aria-label="İki yıllık faturalama" /><span><strong>2 yıl</strong><small>İki yıllık taahhüt</small><b>25% önerilen tasarruf</b></span></label>
-                <label><input type="radio" name="term" value="three-year" aria-label="Üç yıllık faturalama" /><span><strong>3 yıl</strong><small>Üç yıllık taahhüt</small><b>35% önerilen tasarruf</b></span></label>
+                <label><input type="radio" name="term" value="two-year" aria-label="2 yıl, iki yıllık faturalama" /><span><strong>2 yıl</strong><small>İki yıllık taahhüt</small><b>25% önerilen tasarruf</b></span></label>
+                <label><input type="radio" name="term" value="three-year" aria-label="3 yıl, üç yıllık faturalama" /><span><strong>3 yıl</strong><small>Üç yıllık taahhüt</small><b>35% önerilen tasarruf</b></span></label>
               </fieldset>
               <div class="trial-note" id="trial-note">Yalnızca önerilen deneme koşulları; bu önizlemede aktif bir deneme yoktur.</div>
               <div class="contact-tier" id="custom-billing" hidden><strong>Özel ekip planı</strong><p>20 kişiden fazla ekipler için faturalama koşulları ve fiyatlandırma bireysel olarak hazırlanır.</p></div>
             </section>
 
             <section class="wizard-step" data-step="4" hidden>
-              <p class="step-kicker">ADIM 04 / 04</p>
+              <Eyebrow text="Adım 04 / 04" />
               <h2 tabindex="-1">Planınızı <em>gözden geçirin.</em></h2>
               <p class="step-description">Bira yapımı yolunuzu, ekip boyutunuzu ve faturalama sürenizi aşağıda gözden geçirin. Bu özet bir teklif talebi göndermez.</p>
               <dl class="review-list"><div><dt>Bira yapımı yolu</dt><dd id="review-audience">—</dd></div><div><dt>Kullanıcılar</dt><dd id="review-seats">—</dd></div><div><dt>Faturalama</dt><dd id="review-term">—</dd></div><div><dt>Önerilen tasarruf</dt><dd id="review-discount">—</dd></div><div><dt>Deneme</dt><dd id="review-trial">—</dd></div><div><dt>Planlanan ödeme yöntemi</dt><dd>Kredi veya bank kartı · burada toplanmaz</dd></div></dl>
               <p class="step-helper">Herhangi bir seçimi değiştirmek için geri dönebilirsiniz. <a href={`${base}tr/pricing/`}>Tüm planları ve koşulları gözden geçirin</a>.</p>
             </section>
 
-            <div class="wizard-controls"><button type="button" class="wizard-back" id="wizard-back" disabled>Geri</button><button type="button" class="button button-primary wizard-next" id="wizard-next" disabled>Devam et <span aria-hidden="true">→</span></button></div>
+            <div class="wizard-controls"><button type="button" class="wizard-back" id="wizard-back" disabled>Geri</button><button type="button" class="gr-button gr-button--primary wizard-next" id="wizard-next" disabled>Devam et</button></div>
             <p class="wizard-feedback" id="wizard-feedback" role="status" aria-live="polite"></p>
           </form>
         </div>
         <aside class="wizard-summary" aria-live="polite">
-          <p class="eyebrow">SEÇİMİNİZ</p><h2>Plan <em>özeti</em></h2>
+          <Eyebrow text="Seçiminiz" onDark />
+          <h2>Plan <em>özeti</em></h2>
           <dl><div><dt>Bira yapımı yolu</dt><dd id="summary-audience">Bir yol seçin</dd></div><div><dt>Kullanıcılar</dt><dd id="summary-seats">—</dd></div><div><dt>Süre</dt><dd id="summary-term">Aylık</dd></div><div><dt>Önerilen tasarruf</dt><dd id="summary-discount">0%</dd></div><div><dt>Deneme</dt><dd id="summary-trial">Bir yol seçin</dd></div></dl>
           <p class="summary-note">Yalnızca önerilen koşullar: Ev planında planlanan üç aylık deneme; Bira Üreticisi planında planlanan bir aylık deneme vardır. Hiçbir deneme bu önizlemede aktif değildir.</p>
-          <a href={`${base}tr/compare/`}>Özellikleri karşılaştırın <span aria-hidden="true">→</span></a>
+          <a href={`${base}tr/compare/`}>Özellikleri karşılaştırın</a>
         </aside>
-      </section>
+      </div>
+    </div>
+  </section>
 </BaseLayout>
 
 <script>

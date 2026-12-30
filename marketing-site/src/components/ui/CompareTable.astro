@@ -1,4 +1,6 @@
 ---
+import "../../styles/components.css";
+
 /**
  * Comparison table (DS v2 section 10).
  *
@@ -9,10 +11,11 @@
  * Two ways to fill the body:
  *  - `rows`: an array of strings, for a plain text table;
  *  - a default slot with your own <tr> markup, for cells that hold a chip, an icon
- *    or a link (WP-21 module table). Use the slot when a cell needs markup.
+ *    or a link (WP-21 module table, WP-22 plan table). Use the slot when a cell needs markup.
+ *
+ * `class` is passed to the outer block, so one page can add its own rules, such as the
+ * sticky first column that WP-23 needs on a narrow screen.
  */
-import "../../styles/components.css";
-
 interface Props {
   /** Accessible name of the scroll region, and the caption of the table. */
   label: string;
@@ -22,20 +25,31 @@ interface Props {
   rows?: ReadonlyArray<readonly string[]> | undefined;
   /** Short hint shown under the table on narrow screens. */
   hint?: string | undefined;
+  /** Extra class for the outer block. */
+  class?: string | undefined;
 }
 
-const { label, columns, rows, hint } = Astro.props;
-const hintId = hint ? "gr-table-hint" : undefined;
+const { label, columns, rows, hint, class: className } = Astro.props;
+
+// One page can hold two tables. A fixed id would give both regions the same id, so the
+// description would point at the first hint only. The id now follows the table label.
+const slugify = (value: string) =>
+  value
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, "-")
+    .replace(/^-+|-+$/g, "");
+const hintId = hint ? `gr-table-hint-${slugify(label)}` : undefined;
+const blockClass = ["gr-table-block", className].filter(Boolean).join(" ");
 ---
-<div class="gr-table-block">
+
+<div class={blockClass}>
   <div class="gr-table-wrap" tabindex="0" role="region" aria-label={label} aria-describedby={hintId}>
     <table class="gr-table">
       <caption>{label}</caption>
       <thead>
         <tr>
-          {columns.map((column, index) => (
-            <th scope="col">{column}{index === 0 && <span class="gr-sr-only"> column</span>}
-            </th>
+          {columns.map((column) => (
+            <th scope="col">{column}</th>
           ))}
         </tr>
       </thead>

@@ -2,11 +2,15 @@
 import ProductScreens from "../components/ProductScreens.astro";
 import PagePhoto from "../components/PagePhoto.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
+import Breadcrumbs from "../components/Breadcrumbs.astro";
+import CompareTable from "../components/ui/CompareTable.astro";
+import Eyebrow from "../components/ui/Eyebrow.astro";
+import SectionHeader from "../components/ui/SectionHeader.astro";
+import Button from "../components/ui/Button.astro";
 import "../styles/global.css";
 import "../styles/pricing.css";
 import "../styles/comparison.css";
 import "../styles/stitch-layout.css";
-import Breadcrumbs from "../components/Breadcrumbs.astro";
 import { buildBreadcrumbList } from "../data/breadcrumbs";
 import { features, type FeatureAudience } from "../data/features";
 import { modules, moduleLabels } from "../data/modules";
@@ -54,38 +58,73 @@ const structuredData = { "@context": "https://schema.org", "@type": "WebPage", n
   mainClass="compare-page"
   structuredData={[structuredData, breadcrumbData]}
 >
-      <section class="pricing-hero compare-hero shell">
-        <Breadcrumbs items={breadcrumbItems} />
-        <p class="eyebrow"><span class="eyebrow-line"></span> TWO PATHS · ONE BREWING MINDSET</p><h1>Choose the workspace that fits <em>your brew.</em></h1><p class="pricing-lede">Compare the planned workflows side by side, from personal recipe records to production planning for a team. Then preview the plan that fits your setup.</p><div class="compare-hero-actions"><a class="button button-primary" href={`${base}pricing/`}>View plans & pricing <span aria-hidden="true">→</span></a><a class="text-link" href={`${base}get-started/`}>Configure a plan <span aria-hidden="true">→</span></a></div></section>
-      <div class="page-photo-band"><PagePhoto name="compare-hero" lang="en" eager /></div>
-      <section class="compare-table-section section-pad">
-        <div class="shell">
-        <p class="pricing-footnote">The labels below describe intended product scope and planned release sequence; they do not indicate that a feature is currently available.</p>
-        <div class="comparison-table-wrap" role="region" aria-label="Scrollable Homebrewer and Professional Brewery function comparison" tabindex="0">
-          <table class="comparison-table" aria-label="Comparison of GRISTORA product areas for Homebrewers and Professional Breweries">
-            <thead><tr><th scope="col">Product area</th><th scope="col">Homebrewer · 1 user</th><th scope="col">Professional Brewery · 5+ users</th></tr></thead>
-            {rows.map((group) => (
-              <tbody>
-                <tr class="comparison-group"><th colspan="3" scope="rowgroup">{group.group}</th></tr>
-                {group.items.map(([label, slug]) => {
-                  const feature = features.find((item) => item.slug === slug);
-                  const homeStage = stageFor(slug, "Homebrewers");
-                  const businessStage = stageFor(slug, "Breweries");
-                  return (
-                    <tr>
-                      <th scope="row"><a href={`${base}features/${slug}/`}>{label} <span aria-hidden="true">→</span></a><small class="comparison-module-label">{feature?.modules.map((id) => moduleLabels[id]).join(" · ")}</small></th>
-                      <td><span class={homeStage.startsWith("Not in") ? "stage-muted" : "stage-pill"}>{homeStage}</span></td>
-                      <td><span class={businessStage.startsWith("Not in") ? "stage-muted" : "stage-pill"}>{businessStage}</span></td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            ))}
-          </table>
-        </div>
-        <p class="pricing-footnote">Open each feature for detailed scope. <a href={`${base}modules/`}>Explore the nine-module plan and scope <span aria-hidden="true">→</span></a></p>
-        </div>
-      </section>
-      <ProductScreens page="compare" lang="en" />
-      <section class="compare-decision section-pad"><div class="shell"><div class="compare-decision-grid"><article><p class="eyebrow">HOME BREWERS</p><figure class="compare-audience-visual"><img src={`${base}audience/homebrewer.svg`} alt="Illustration of a home brewer’s small-batch setup with a kettle, glass fermenter, ingredients and recipe notebook." width="1200" height="675" loading="lazy" decoding="async" /><figcaption>SMALL-BATCH · PERSONAL WORKSPACE</figcaption></figure><h2>One person, one <em>brewing journey.</em></h2><p>Choose Home if you brew for yourself and want your recipes, calculations, measurements and batch learning in one personal workspace.</p><a class="button button-primary" href={`${base}get-started/?audience=home`}>Configure Home plan <span aria-hidden="true">→</span></a></article><article><p class="eyebrow">PROFESSIONAL BREWERIES</p><figure class="compare-audience-visual"><img src={`${base}audience/professional-brewery.svg`} alt="Illustration of a professional brewery with stainless-steel brewing tanks and connected pipework." width="1200" height="675" loading="lazy" decoding="async" /><figcaption>PRODUCTION · SHARED BY A TEAM</figcaption></figure><h2>Production work, shared by <em>a team.</em></h2><p>Choose Brewery if several people need a shared professional workflow around recipe standards, production planning and batch records.</p><a class="button button-primary" href={`${base}get-started/?audience=business`}>Configure Brewery plan <span aria-hidden="true">→</span></a></article></div><p class="compare-all-features"><a href={`${base}features/`}>Browse all feature details and the complete catalogue <span aria-hidden="true">→</span></a></p></div></section>
+  <section class="section--tight pricing-hero">
+    <div class="gr-shell">
+      <Breadcrumbs items={breadcrumbItems} />
+      <Eyebrow text="Two paths · one brewing mindset" line />
+      <h1>Choose the workspace that fits <em>your brew.</em></h1>
+      <p class="pricing-lede">Compare the planned workflows side by side, from personal recipe records to production planning for a team. Then preview the plan that fits your setup.</p>
+      <div class="compare-hero-actions">
+        <Button href={`${base}pricing/`} variant="primary" icon="arrow-right">View plans &amp; pricing</Button>
+        <a class="plan-alt" href={`${base}get-started/`}>Configure a plan</a>
+      </div>
+    </div>
+  </section>
+  <div class="page-photo-band"><PagePhoto name="compare-hero" lang="en" eager /></div>
+
+  <section class="section section--tight">
+    <div class="gr-shell">
+      <SectionHeader eyebrow="Function comparison" heading="Planned scope, side by side." />
+      <p class="pricing-footnote">The labels below describe intended product scope and planned release sequence; they do not indicate that a feature is currently available.</p>
+      <CompareTable
+        label="Homebrewer and Professional Brewery function comparison"
+        columns={["Product area", "Homebrewer · 1 user", "Professional Brewery · 5+ users"]}
+        hint="On a narrow screen the table scrolls sideways. The first column stays in place."
+        class="compare-table-block"
+      >
+        {rows.map((group) => (
+          <>
+            <tr class="compare-group"><th colspan="3" scope="rowgroup">{group.group}</th></tr>
+            {group.items.map(([label, slug]) => {
+              const feature = features.find((item) => item.slug === slug);
+              const homeStage = stageFor(slug, "Homebrewers");
+              const businessStage = stageFor(slug, "Breweries");
+              return (
+                <tr>
+                  <th scope="row"><a href={`${base}features/${slug}/`}>{label}</a><small class="comparison-module-label">{feature?.modules.map((id) => moduleLabels[id]).join(" · ")}</small></th>
+                  <td><span class={homeStage.startsWith("Not in") ? "stage-muted" : "stage-pill"}>{homeStage}</span></td>
+                  <td><span class={businessStage.startsWith("Not in") ? "stage-muted" : "stage-pill"}>{businessStage}</span></td>
+                </tr>
+              );
+            })}
+          </>
+        ))}
+      </CompareTable>
+      <p class="pricing-footnote">Open each feature for detailed scope. <a href={`${base}modules/`}>Explore the nine-module plan and scope</a></p>
+    </div>
+  </section>
+
+  <ProductScreens page="compare" lang="en" />
+
+  <section class="section section--band compare-decision">
+    <div class="gr-shell">
+      <div class="compare-decision-grid">
+        <article>
+          <Eyebrow text="Homebrewers" />
+          <figure class="compare-audience-visual"><img src={`${base}audience/homebrewer.svg`} alt="Illustration of a home brewer’s small-batch setup with a kettle, glass fermenter, ingredients and recipe notebook." width="1200" height="675" loading="lazy" decoding="async" /><figcaption>SMALL-BATCH · PERSONAL WORKSPACE</figcaption></figure>
+          <h2>One person, one <em>brewing journey.</em></h2>
+          <p>Choose Home if you brew for yourself and want your recipes, calculations, measurements and batch learning in one personal workspace.</p>
+          <Button href={`${base}get-started/?audience=home`} variant="primary" icon="arrow-right">Configure Home plan</Button>
+        </article>
+        <article>
+          <Eyebrow text="Professional breweries" />
+          <figure class="compare-audience-visual"><img src={`${base}audience/professional-brewery.svg`} alt="Illustration of a professional brewery with stainless-steel brewing tanks and connected pipework." width="1200" height="675" loading="lazy" decoding="async" /><figcaption>PRODUCTION · SHARED BY A TEAM</figcaption></figure>
+          <h2>Production work, shared by <em>a team.</em></h2>
+          <p>Choose Brewery if several people need a shared professional workflow around recipe standards, production planning and batch records.</p>
+          <Button href={`${base}get-started/?audience=business`} variant="primary" icon="arrow-right">Configure Brewery plan</Button>
+        </article>
+      </div>
+      <p class="compare-all-features"><a href={`${base}features/`}>Browse all feature details and the complete catalogue</a></p>
+    </div>
+  </section>
 </BaseLayout>
