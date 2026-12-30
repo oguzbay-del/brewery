@@ -7,6 +7,7 @@ import itertools
 import json
 import os
 import queue
+import random
 import re
 import subprocess
 import sys
@@ -265,6 +266,39 @@ def clean(text, ext):
     return text, True
 
 
+class Gate:
+    """Adaptive concurrency: fewer slots after a 429, one more after many successes."""
+
+    def __init__(self, start, ceiling):
+        self.limit, self.ceiling, self.active, self.good = start, ceiling, 0, 0
+        self.cond = threading.Condition()
+        self.cooled = 0.0
+
+    def __enter__(self):
+        with self.cond:
+            while self.active >= self.limit:
+                self.cond.wait(5)
+            self.active += 1
+
+    def __exit__(self, *exc):
+        with self.cond:
+            self.active -= 1
+            self.cond.notify_all()
+
+    def success(self):
+        with self.cond:
+            self.good += 1
+            if self.good >= 3 * self.limit and self.limit < self.ceiling:
+                self.limit, self.good = self.limit + 1, 0
+                self.cond.notify_all()
+
+    def throttle(self):
+        with self.cond:
+            self.good = 0
+            if time.time() - self.cooled > 20:
+                self.limit, self.cooled = max(1, self.limit - 1), time.time()
+
+
 class Batch:
     def __init__(self, config):
         self.config = config
@@ -280,6 +314,7 @@ class Batch:
         self.chunk = 0
         self.pending = 0
         self.stop_reason = ""
+        self.gate = Gate(config.get("start", 8), config["workers"])
 
     def add(self, job):
         self.queue.put((job["prio"], next(self.order), job))
@@ -295,27 +330,42 @@ class Batch:
         extra.update(job.get("extra") or {})
         messages = [{"role": "system", "content": job["system"]},
                     {"role": "user", "content": job["user"]}]
-        for attempt in range(5):
-            started = time.time()
+        attempt = 0
+        while not self.stop.is_set() and time.time() < self.deadline:
+            throttled = False
             try:
-                text, finish, usage = call(self.key, messages, extra)
+                with self.gate:
+                    started = time.time()
+                    text, finish, usage = call(self.key, messages, extra)
             except urllib.error.HTTPError as error:
                 detail = error.read(300).decode("utf-8", "replace").replace(self.key, "***")
                 if error.code in (401, 402, 403):
                     self.note(job, error=error.code, detail=detail)
                     self.halt(f"http {error.code}: key or quota")
                     return None
-                if error.code in (429, 500, 502, 503, 504) and attempt < 4:
-                    time.sleep(15 * (attempt + 1))
+                if error.code == 429:
+                    throttled = True
+                    self.gate.throttle()
+                    if re.search(r"quota|budget|balance|credit|spend", detail, re.I):
+                        self.note(job, error=429, detail=detail)
+                        self.halt("quota: " + detail[:120])
+                        return None
+                    time.sleep(2 + random.random() * 6)
+                    continue
+                attempt += 1
+                if error.code in (500, 502, 503, 504) and attempt < 4:
+                    time.sleep(15 * attempt)
                     continue
                 self.note(job, error=error.code, detail=detail)
                 return None
             except (urllib.error.URLError, TimeoutError, OSError, ValueError, KeyError, IndexError):
+                attempt += 1
                 if attempt < 4:
-                    time.sleep(15 * (attempt + 1))
+                    time.sleep(15 * attempt)
                     continue
                 self.note(job, error="network")
                 return None
+            self.gate.success()
             self.note(job, finish=finish, usage=usage, seconds=round(time.time() - started, 1))
             return text, finish
         return None
@@ -350,6 +400,8 @@ class Batch:
 
     def run_job(self, job):
         result = self.request(job)
+        if result is None and (self.stop.is_set() or time.time() >= self.deadline):
+            return
         if result is None:
             with self.lock:
                 self.failures += 1
@@ -393,7 +445,7 @@ class Batch:
         subprocess.run(["openssl", "cms", "-encrypt", "-binary", "-aes256", "-outform", "DER",
                         "-in", str(archive), "-out", str(target), str(HERE / "cert.pem")], check=True)
         archive.unlink()
-        print("flush", stamp, json.dumps(self.totals), flush=True)
+        print("flush", stamp, "slots", self.gate.limit, json.dumps(self.totals), flush=True)
         if self.config.get("push", True):
             self.push(stamp)
 
@@ -414,7 +466,7 @@ def pilot_jobs(jobs):
               {**by_id["tasarim/web/E02-a"], "refine": False,
                "extra": {"max_tokens": 24000, "chat_template_kwargs": {"enable_thinking": True}}}]
     reviews = [j for j in jobs if j["id"].startswith("inceleme/web/")]
-    return picked + reviews[10:70]
+    return picked
 
 
 def main():
