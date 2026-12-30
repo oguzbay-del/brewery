@@ -1,5 +1,38 @@
 [
  {
+  "id": "ferm-tests",
+  "kind": "server",
+  "deps": [
+   "ferm-api"
+  ],
+  "prompt": "Write the missing tests sunucu/crates/api/tests/tools_ferm.rs for every endpoint of sunucu/crates/api/src/tools_ferm.rs (mod domain; mod support; as in sunucu/crates/api/tests/tools.rs): one success case and one 422 case for each. Change the module only if a test shows a real defect in it.",
+  "context": [
+   "sunucu/crates/api/src/tools.rs",
+   "sunucu/crates/api/tests/domain/mod.rs",
+   "sozlesme/proto/engine/v1/fermentation.proto",
+   "sozlesme/proto/engine/v1/brewery.proto",
+   "sunucu/crates/engine-service/src/fermentation.rs",
+   "sunucu/crates/api/src/tools_ferm.rs",
+   "sunucu/crates/api/tests/tools.rs"
+  ]
+ },
+ {
+  "id": "blend-tests",
+  "kind": "server",
+  "deps": [
+   "blend-api"
+  ],
+  "prompt": "Write the missing tests sunucu/crates/api/tests/tools_blend.rs for every endpoint of sunucu/crates/api/src/tools_blend.rs (mod domain; mod support; as in sunucu/crates/api/tests/tools.rs): one success case and one 422 case for each. Change the module only if a test shows a real defect in it.",
+  "context": [
+   "sunucu/crates/api/src/tools.rs",
+   "sunucu/crates/api/tests/domain/mod.rs",
+   "sozlesme/proto/engine/v1/brewery.proto",
+   "sunucu/crates/engine-service/src/brewery.rs",
+   "sunucu/crates/api/src/tools_blend.rs",
+   "sunucu/crates/api/tests/tools.rs"
+  ]
+ },
+ {
   "id": "mash-api",
   "kind": "server",
   "deps": [],
