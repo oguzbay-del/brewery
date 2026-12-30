@@ -10,7 +10,7 @@ CREATE TABLE customers (
     workspace_id      uuid NOT NULL REFERENCES workspaces (id) ON DELETE CASCADE,
     code              text NOT NULL CHECK (char_length(code) BETWEEN 1 AND 100),
     name              text NOT NULL CHECK (char_length(name) BETWEEN 1 AND 200),
-    tax_number        text CHECK (tax_number IS NULL OR char_length(tax_number) BETWEEN 1 AND 50),
+    tax_number        text CHECK (tax_number IS NULL OR char_length(btrim(tax_number)) BETWEEN 1 AND 50),
     tax_office        text CHECK (char_length(tax_office) <= 200),
     contact_name      text CHECK (char_length(contact_name) <= 200),
     phone             text CHECK (char_length(phone) <= 50),
@@ -33,8 +33,8 @@ CREATE UNIQUE INDEX customers_code_idx
     ON customers (workspace_id, lower(code)) WHERE deleted_at IS NULL;
 CREATE INDEX customers_name_idx
     ON customers (workspace_id, lower(name)) WHERE deleted_at IS NULL;
-CREATE INDEX customers_tax_number_idx
-    ON customers (workspace_id, tax_number)
+CREATE UNIQUE INDEX customers_tax_number_idx
+    ON customers (workspace_id, upper(btrim(tax_number)))
     WHERE tax_number IS NOT NULL AND deleted_at IS NULL;
 
 -- customer_delivery_points ------------------------------------------------------------------
@@ -59,6 +59,8 @@ CREATE TABLE customer_delivery_points (
     created_by    uuid REFERENCES users (id),
     updated_by    uuid REFERENCES users (id),
     UNIQUE (workspace_id, id),
+    -- Teslimat noktasına müşterisiyle birlikte bağlanan kayıtlar için.
+    UNIQUE (workspace_id, customer_id, id),
     FOREIGN KEY (workspace_id, customer_id) REFERENCES customers (workspace_id, id)
         ON DELETE CASCADE
 );
@@ -97,8 +99,8 @@ CREATE TABLE customer_licences (
     CHECK (issued_on IS NULL OR expires_on >= issued_on),
     FOREIGN KEY (workspace_id, customer_id) REFERENCES customers (workspace_id, id)
         ON DELETE CASCADE,
-    FOREIGN KEY (workspace_id, delivery_point_id)
-        REFERENCES customer_delivery_points (workspace_id, id)
+    FOREIGN KEY (workspace_id, customer_id, delivery_point_id)
+        REFERENCES customer_delivery_points (workspace_id, customer_id, id)
         ON DELETE CASCADE
 );
 CREATE INDEX customer_licences_customer_idx
@@ -189,8 +191,8 @@ CREATE TABLE customer_visits (
     UNIQUE (workspace_id, id),
     FOREIGN KEY (workspace_id, customer_id) REFERENCES customers (workspace_id, id)
         ON DELETE CASCADE,
-    FOREIGN KEY (workspace_id, delivery_point_id)
-        REFERENCES customer_delivery_points (workspace_id, id)
+    FOREIGN KEY (workspace_id, customer_id, delivery_point_id)
+        REFERENCES customer_delivery_points (workspace_id, customer_id, id)
         ON DELETE SET NULL (delivery_point_id)
 );
 CREATE INDEX customer_visits_customer_idx
@@ -201,7 +203,9 @@ CREATE INDEX customer_visits_next_idx
     WHERE next_visit_on IS NOT NULL AND deleted_at IS NULL;
 
 SELECT secure_workspace_table(t) FROM unnest(ARRAY[
-    'customers', 'customer_delivery_points', 'customer_licences',
+    'customer_delivery_points', 'customer_licences',
     'price_lists', 'price_list_items', 'customer_visits']) t;
+-- Müşteri kalıcı silinmez: zincirleme silme ruhsat, fiyat ve ziyaret geçmişini de götürür.
+SELECT secure_workspace_table('customers', 'standard', 'SELECT, INSERT, UPDATE');
 
 RESET ROLE;
