@@ -53,8 +53,10 @@ const plannedFacts = [
 const base = import.meta.env.BASE_URL;
 const canonicalUrl = new URL(`${base}tr/`, import.meta.env.SITE).href;
 const pageTitle = "GRISTORA · Bira Üretim Yazılımı";
+// Meta açıklaması arama sonuçları için geliştirme aşamasını tutar.
 const description = "GRISTORA, bira üretim ekiplerinin reçete hedeflerini, demleme günü ölçümlerini ve parti kayıtlarını birlikte takip edebilmesi için geliştiriliyor.";
-const statusText = "Geliştirme aşamasında · Sayfadaki ürün ekranları konsept önizlemesidir.";
+// Giriş metni ürünün ne için tasarlandığını söyler. Aşama durum şeridinde yer alır.
+const heroLead = "GRISTORA, bira üretim ekiplerinin reçete hedeflerini, demleme günü ölçümlerini ve parti kayıtlarını bir arada tutması için tasarlanmıştır.";
 const structuredData = buildHomeStructuredData({
   "@type": "WebSite",
   name: "GRISTORA",
@@ -82,7 +84,7 @@ const structuredData = buildHomeStructuredData({
       <div class="shell sx-hero-grid sx-home-hero-grid">
         <div class="hero-copy sx-hero-copy">
           <h1>Bira üretiminde reçeteden parti kaydına</h1>
-          <p class="hero-intro">{description}</p>
+          <p class="hero-intro">{heroLead}</p>
           <div class="hero-actions">
             <a class="button button-primary" href={`${base}tr/breweries/`}>Bira üretim ekipleri için <span aria-hidden="true">→</span></a>
             <a class="hero-secondary" href={`${base}tr/homebrewers/`}>Ev biracıları için <span aria-hidden="true">→</span></a>
@@ -95,7 +97,7 @@ const structuredData = buildHomeStructuredData({
     </div>
   </section>
 
-  <StatusBar text={statusText} />
+  <StatusBar lang="tr" />
 
   <ScrollStory
     id="approach"

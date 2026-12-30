@@ -10,6 +10,7 @@ import BaseLayout from "../../../layouts/BaseLayout.astro";
 import Breadcrumbs from "../../../components/Breadcrumbs.astro";
 import Button from "../../../components/ui/Button.astro";
 import ScrollStory from "../../../components/ui/ScrollStory.astro";
+import StatusBar from "../../../components/ui/StatusBar.astro";
 import { buildBreadcrumbList } from "../../../data/breadcrumbs";
 import { stripStepIndex, toStorySteps, type ScrollStoryText } from "../../../data/scrollStory";
 import { businessTour, tourText } from "../../../data/productTour";
@@ -65,10 +66,11 @@ const text: ScrollStoryText = {
   structuredData={[structuredData, breadcrumbData]}
 >
   <Breadcrumbs lang="tr" items={breadcrumbItems} />
+  <StatusBar lang="tr" />
   <section class="shell explain-page-hero">
     <p class="eyebrow"><span class="eyebrow-line"></span> {stripStepIndex(tourText.tr.business.eyebrow)}</p>
     <h1>{tourText.tr.business.title} <em>{tourText.tr.business.titleEm}</em></h1>
-    <p>Bir partiyi plandan parti kaydına kadar izleyin. Her adım, biracının verdiği kararı ve bu kararın arkasındaki konsept ekranını gösterir.</p>
+    <p>Bir partiyi plandan parti kaydına kadar izleyin. Her adım, biracının verdiği kararı ve bu kararın arkasındaki ekranı gösterir.</p>
   </section>
 
   <ScrollStory id="brewery-workflow" lang="tr" hrefPrefix={prefix} text={text} steps={steps} class="gr-story--band" />

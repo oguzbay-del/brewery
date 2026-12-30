@@ -1,6 +1,7 @@
 ---
 import WorkflowLinks from "../../components/WorkflowLinks.astro";
 import PagePhoto from "../../components/PagePhoto.astro";
+import StatusBar from "../../components/ui/StatusBar.astro";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import "../../styles/global.css";
 import "../../styles/stitch-layout.css";
@@ -10,7 +11,7 @@ import { features } from "../../data/features";
 
 const base = import.meta.env.BASE_URL;
 const canonicalUrl = new URL(`${base}features/`, import.meta.env.SITE).href;
-const description = "Explore GRISTORA’s planned professional brewery workflows and roadmap stages, with a separate Homebrewers path.";
+const description = "Explore GRISTORA’s planned professional brewery workflows, with a separate Homebrewers path.";
 const structuredData = {
   "@context": "https://schema.org",
   "@type": "CollectionPage",
@@ -32,10 +33,11 @@ const breadcrumbData = buildBreadcrumbList(breadcrumbItems);
   structuredData={[structuredData, breadcrumbData]}
 >
       <Breadcrumbs items={breadcrumbItems} />
+      <StatusBar lang="en" />
       <section class="feature-hero shell">
         <p class="eyebrow"><span class="eyebrow-line"></span> THE PRODUCT</p>
         <h1>Which brewing task are you <em>planning?</em></h1>
-        <p class="feature-lead">GRISTORA is in development. Choose a task to explore its planned workflow and the modules that cover it.</p>
+        <p class="feature-lead">Choose a brewing task to see the workflow GRISTORA is designed to support and the modules that belong to it.</p>
         <WorkflowLinks lang="en" />
       </section>
       <div class="page-photo-band"><PagePhoto name="features-hero" lang="en" eager /></div>
@@ -44,16 +46,15 @@ const breadcrumbData = buildBreadcrumbList(breadcrumbItems);
           <div class="section-heading feature-section-heading">
             <p class="eyebrow"><span class="eyebrow-line"></span> EXPLORE THE PRODUCT</p>
             <h2>All brewing <em>workflows</em></h2>
-            <p>Explore planned professional brewery workflows, then see which areas also serve the distinct Homebrewers path. Each page shows the relevant modules and roadmap stages.</p>
+            <p>Explore planned professional brewery workflows, then see which areas also serve the distinct Homebrewers path. Each page shows the relevant modules.</p>
           </div>
           <div class="feature-card-grid">
-            {features.map((feature, index) => (
+            {/* This grid is not a sequence, so the cards carry no numbers (DS v2 section 2.6). */}
+            {features.map((feature) => (
               <a class="feature-card" href={`${base}features/${feature.slug}/`}>
-                <span class="feature-card-index">{String(index + 1).padStart(2, "0")}</span>
                 <span class="feature-card-eyebrow">{feature.eyebrow}</span>
                 <h2>{feature.title}</h2>
                 <p>{feature.summary}</p>
-                <span class="feature-card-eyebrow">ROADMAP STAGES · {feature.stages.join(" · ")}</span>
                 <span class="feature-card-link">Explore details <span aria-hidden="true">↗</span></span>
               </a>
             ))}

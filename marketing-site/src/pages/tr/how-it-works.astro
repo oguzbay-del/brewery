@@ -15,6 +15,7 @@
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import Breadcrumbs from "../../components/Breadcrumbs.astro";
 import PagePhoto from "../../components/PagePhoto.astro";
+import StatusBar from "../../components/ui/StatusBar.astro";
 import SectionHeader from "../../components/ui/SectionHeader.astro";
 import { buildBreadcrumbList } from "../../data/breadcrumbs";
 import { stripStepIndex } from "../../data/scrollStory";
@@ -62,10 +63,11 @@ const stepCount = (count: number) => `${count} adım`;
   structuredData={[structuredData, breadcrumbData]}
 >
   <Breadcrumbs lang="tr" items={breadcrumbItems} />
+  <StatusBar lang="tr" />
   <section class="shell explain-page-hero">
     <p class="eyebrow"><span class="eyebrow-line"></span> PLANLANAN İŞ AKIŞLARI · İKİ KİTLE</p>
     <h1>Farklı demleme günleri. <em>Daha net bilgi.</em></h1>
-    <p>Bir partiyi plandan parti kaydına kadar izleyin. Her adım, biracının verdiği kararı ve bu kararın arkasındaki konsept ekranını gösterir. Önce profesyonel bira üreticisi ekipleri gelir; ev biracılarının ayrı bir yolu vardır.</p>
+    <p>Bir partiyi plandan parti kaydına kadar izleyin. Her adım, biracının verdiği kararı ve bu kararın arkasındaki ekranı gösterir. Önce profesyonel bira üreticisi ekipleri gelir; ev biracılarının ayrı bir yolu vardır.</p>
   </section>
   <div class="page-photo-band"><PagePhoto name="how-it-works-hero" lang="tr" eager /></div>
 

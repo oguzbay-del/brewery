@@ -9,6 +9,7 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
 import Breadcrumbs from "../../components/Breadcrumbs.astro";
 import Button from "../../components/ui/Button.astro";
 import ScrollStory from "../../components/ui/ScrollStory.astro";
+import StatusBar from "../../components/ui/StatusBar.astro";
 import { buildBreadcrumbList } from "../../data/breadcrumbs";
 import { stripStepIndex, toStorySteps, type ScrollStoryText } from "../../data/scrollStory";
 import { homeTour, tourText } from "../../data/productTour";
@@ -57,6 +58,7 @@ const text: ScrollStoryText = {
   structuredData={[structuredData, breadcrumbData]}
 >
   <Breadcrumbs items={breadcrumbItems} />
+  <StatusBar lang="en" />
   <section class="shell explain-page-hero">
     <p class="eyebrow"><span class="eyebrow-line"></span> {stripStepIndex(tourText.en.home.eyebrow)}</p>
     <h1>{tourText.en.home.title} <em>{tourText.en.home.titleEm}</em></h1>

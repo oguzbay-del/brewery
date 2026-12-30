@@ -9,6 +9,7 @@ import CompareTable from "../../components/ui/CompareTable.astro";
 import CtaBand from "../../components/ui/CtaBand.astro";
 import Eyebrow from "../../components/ui/Eyebrow.astro";
 import Icon from "../../components/ui/Icon.astro";
+import StatusBar from "../../components/ui/StatusBar.astro";
 import SectionHeader from "../../components/ui/SectionHeader.astro";
 import { buildBreadcrumbList } from "../../data/breadcrumbs";
 import { features } from "../../data/features";
@@ -56,6 +57,7 @@ const scopeBody =
   footerBackHref={`${base}features/`}
 >
   <Breadcrumbs items={breadcrumbItems} />
+  <StatusBar lang="en" />
 
   <section class="gr-section gr-section--tight" aria-labelledby="modules-title">
     <div class="gr-stack gr-stack--s">

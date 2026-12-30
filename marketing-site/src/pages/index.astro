@@ -53,8 +53,10 @@ const plannedFacts = [
 const base = import.meta.env.BASE_URL;
 const canonicalUrl = new URL(base, import.meta.env.SITE).href;
 const pageTitle = "GRISTORA · Brewery Production Software";
+// The meta description keeps the development stage for search results.
 const description = "GRISTORA is in development for brewing teams who want to track recipe targets, brew day measurements and batch records together.";
-const statusText = "In development · The product screens on this page are concept previews.";
+// The hero states what the product is designed to do. The status bar carries the stage.
+const heroLead = "GRISTORA is designed to keep recipe targets, brew day measurements and batch records together for brewing teams.";
 const structuredData = buildHomeStructuredData({
   "@type": "WebSite",
   name: "GRISTORA",
@@ -80,7 +82,7 @@ const structuredData = buildHomeStructuredData({
       <div class="shell sx-hero-grid sx-home-hero-grid">
         <div class="hero-copy sx-hero-copy">
           <h1>From recipe to batch record</h1>
-          <p class="hero-intro">{description}</p>
+          <p class="hero-intro">{heroLead}</p>
           <div class="hero-actions">
             <a class="button button-primary" href={`${base}breweries/`}>For brewery teams <span aria-hidden="true">→</span></a>
             <a class="hero-secondary" href={`${base}homebrewers/`}>For homebrewers <span aria-hidden="true">→</span></a>
@@ -93,7 +95,7 @@ const structuredData = buildHomeStructuredData({
     </div>
   </section>
 
-  <StatusBar text={statusText} />
+  <StatusBar lang="en" />
 
   <ScrollStory
     id="approach"

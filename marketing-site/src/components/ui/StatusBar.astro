@@ -1,26 +1,32 @@
 ---
 /**
- * Status bar (DS v2 section 10, owner decision D-03).
+ * Status bar (DS v2, owner decision D-03).
  *
- * One line, one shared sentence per language, placed under the header. Pages do not
- * repeat a development caveat in their own body copy. The text is a prop so the
- * sentence stays a single editorial decision per language.
+ * One line, one shared sentence per language, shown once per page. Pages do not
+ * repeat a development caveat in their own body copy.
+ *
+ * By default the component takes the one sentence from `src/data/status.ts` for the
+ * `lang` of the page, so a page cannot invent its own wording. Pass `text` only when a
+ * page needs to say more than the shared sentence, for example a page about one screen.
  */
-import Icon from "./Icon.astro";
+import { statusMessage, type StatusLang } from "../../data/status";
 import "../../styles/components.css";
 
 interface Props {
-  text: string;
+  /** Sentence to show. Leave it out to use the shared sentence for `lang`. */
+  text?: string | undefined;
+  /** Language of the page. Used when `text` is not given. */
+  lang?: StatusLang | undefined;
   class?: string | undefined;
 }
 
-const { text, class: className } = Astro.props;
+const { text, lang = "en", class: className } = Astro.props;
+const message = text ?? statusMessage(lang);
 const classes = ["gr-status", className].filter(Boolean).join(" ");
 ---
 <div class={classes}>
   <div class="gr-shell">
     <span class="gr-status__dot" aria-hidden="true"></span>
-    <Icon name="info" />
-    <span>{text}</span>
+    <span>{message}</span>
   </div>
 </div>

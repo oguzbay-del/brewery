@@ -9,6 +9,7 @@ import CompareTable from "../../../components/ui/CompareTable.astro";
 import CtaBand from "../../../components/ui/CtaBand.astro";
 import Eyebrow from "../../../components/ui/Eyebrow.astro";
 import Icon from "../../../components/ui/Icon.astro";
+import StatusBar from "../../../components/ui/StatusBar.astro";
 import SectionHeader from "../../../components/ui/SectionHeader.astro";
 import { buildBreadcrumbList } from "../../../data/breadcrumbs";
 import { modules } from "../../../data/modules";
@@ -60,7 +61,7 @@ const defaultDetail = "Her iki çalışma alanı için ürün planında tanımla
 
 const featureTitles = new Map(featuresTr.map((feature) => [feature.slug, feature.title]));
 const tableLabel = "Ev ve İşletme çalışma alanları için planlanan modül kapsamı";
-const tableHint = "Değerler ürün planındaki planned kapsamı gösterir. Dar ekranda tabloyu yatay kaydırın.";
+const tableHint = "Değerler ürün planındaki planlanan kapsamı gösterir. Dar ekranda tabloyu yatay kaydırın.";
 const scopeTitle = "Odaklı bira üretim operasyonları, tam kapsamlı ERP değil.";
 const scopeBody =
   "GRISTORA satış, sipariş, müşteri yönetimi, sevkiyat, faturalama, muhasebe, e-ticaret veya taproom kasa/POS kapsamı sunmaz. Fıçı ve kap takibi üretim kayıtları ve QR bağlantılı durumla sınırlıdır; müşteride fıçı takibi ve depozito yönetimi kapsam dışıdır. Bitmiş ürün stoğu yalnızca ürünün üretildiğini ve ambalajlandığını kaydeder; satışını izlemez.";
@@ -79,6 +80,7 @@ const scopeBody =
   footerBackHref={`${base}tr/features/`}
 >
   <Breadcrumbs lang="tr" items={breadcrumbItems} />
+  <StatusBar lang="tr" />
 
   <section class="gr-section gr-section--tight" aria-labelledby="modules-title">
     <div class="gr-stack gr-stack--s">

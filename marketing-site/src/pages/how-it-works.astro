@@ -12,6 +12,7 @@
 import BaseLayout from "../layouts/BaseLayout.astro";
 import Breadcrumbs from "../components/Breadcrumbs.astro";
 import PagePhoto from "../components/PagePhoto.astro";
+import StatusBar from "../components/ui/StatusBar.astro";
 import SectionHeader from "../components/ui/SectionHeader.astro";
 import { buildBreadcrumbList } from "../data/breadcrumbs";
 import { stripStepIndex } from "../data/scrollStory";
@@ -49,10 +50,11 @@ const stepCount = (count: number) => `${count} ${count === 1 ? "step" : "steps"}
   structuredData={[structuredData, breadcrumbData]}
 >
   <Breadcrumbs items={breadcrumbItems} />
+  <StatusBar lang="en" />
   <section class="shell explain-page-hero">
     <p class="eyebrow"><span class="eyebrow-line"></span> PLANNED WORKFLOWS · TWO AUDIENCES</p>
     <h1>Different brewing days. <em>Clearer information.</em></h1>
-    <p>Follow one batch from the plan to the batch record. Each step shows the decision the brewer makes and the concept screen behind it. Professional brewery teams come first, and Homebrewers have a separate path of their own.</p>
+    <p>Follow one batch from the plan to the batch record. Each step shows the decision the brewer makes and the screen behind it. Professional brewery teams come first, and Homebrewers have a separate path of their own.</p>
   </section>
   <div class="page-photo-band"><PagePhoto name="how-it-works-hero" lang="en" eager /></div>
 

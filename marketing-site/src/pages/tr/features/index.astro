@@ -1,6 +1,7 @@
 ---
 import WorkflowLinks from "../../../components/WorkflowLinks.astro";
 import PagePhoto from "../../../components/PagePhoto.astro";
+import StatusBar from "../../../components/ui/StatusBar.astro";
 import BaseLayout from "../../../layouts/BaseLayout.astro";
 import "../../../styles/global.css";
 import "../../../styles/stitch-layout.css";
@@ -34,10 +35,11 @@ const breadcrumbData = buildBreadcrumbList(breadcrumbItems);
   structuredData={[structuredData, breadcrumbData]}
 >
       <Breadcrumbs lang="tr" items={breadcrumbItems} />
+      <StatusBar lang="tr" />
       <section class="feature-hero shell">
         <p class="eyebrow"><span class="eyebrow-line"></span> ÜRÜN</p>
         <h1>Üretimde hangi işi <em>incelemek istersiniz?</em></h1>
-        <p class="feature-lead">GRISTORA geliştirme aşamasında. Bir iş seçerek planlanan adımları ve o işi kapsayan modülleri inceleyebilirsiniz.</p>
+        <p class="feature-lead">Bir bira üretimi işi seçin. GRISTORA'nın o işi desteklemek için tasarlandığı iş akışını ve o işe ait modülleri inceleyebilirsiniz.</p>
         <WorkflowLinks lang="tr" />
       </section>
       <div class="page-photo-band"><PagePhoto name="features-hero" lang="tr" eager /></div>
@@ -49,9 +51,9 @@ const breadcrumbData = buildBreadcrumbList(breadcrumbItems);
             <p>Önce profesyonel bira üreticileri için planlanan iş akışlarını inceleyin. Her sayfada ilgili modülleri ve o işin ev biracılarını da kapsayıp kapsamadığını görebilirsiniz.</p>
           </div>
           <div class="feature-card-grid">
-            {featuresTr.map((feature, index) => (
+            {/* Bu tablo bir sıra değildir, bu yüzden kartlarda numara yoktur (DS v2 bölüm 2.6). */}
+            {featuresTr.map((feature) => (
               <a class="feature-card" href={`${base}tr/features/${feature.slug}/`}>
-                <span class="feature-card-index">{String(index + 1).padStart(2, "0")}</span>
                 <span class="feature-card-eyebrow">{feature.eyebrow}</span>
                 <h2>{feature.title}</h2>
                 <p>{feature.summary}</p>

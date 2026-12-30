@@ -3,6 +3,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 import Breadcrumbs from "../components/Breadcrumbs.astro";
 import PagePhoto from "../components/PagePhoto.astro";
 import ProductScreens from "../components/ProductScreens.astro";
+import StatusBar from "../components/ui/StatusBar.astro";
 import Icon from "../components/ui/Icon.astro";
 import { buildBreadcrumbList } from "../data/breadcrumbs";
 import "../styles/global.css";
@@ -94,6 +95,8 @@ const breadcrumbData = buildBreadcrumbList(breadcrumbItems);
       <PagePhoto name="breweries-hero" lang="en" eager class="audience-hero-photo bv-hero-photo" />
     </section>
   </div>
+
+  <StatusBar lang="en" />
 
   <section class="gr-section" id="brewery-workflow">
     <div class="gr-shell">
