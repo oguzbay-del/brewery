@@ -13,6 +13,8 @@ struct ContentView: View {
     @SceneStorage("app.selectedModule") private var selectedModule: String?
     /// True when the role of the caller opens the field (Saha) view (#391). iPhone only.
     @State var fieldView = false
+    /// True in a Business workspace. The screens of the Business modules (scope v2) need it.
+    @State var businessMode = false
     /// E62 sign-in state: one store for the sign-in screen and the e-mail universal link.
     @State var signInStore: AccountAccessStore?
     /// The screen that a `gristora` link opened (Live Activity tap).
@@ -51,6 +53,7 @@ struct ContentView: View {
         let isShared = sharedDevice != nil
         return IPadRoute.allCases.filter { route in
             store.access(for: route.moduleID) != .off && (!isShared || route.isOnSharedDevice)
+                && (businessMode || route.isInHomeMode)
         }
     }
 
