@@ -880,6 +880,35 @@ async fn write_calls_fail_closed_without_redis(pool: PgPool) {
 }
 
 #[sqlx::test(migrations = "../../migrations")]
+async fn the_open_api_has_the_limits_of_oauth_clients(pool: PgPool) {
+    let w = world(&pool).await;
+    let session = sign_in(&w, "iris").await;
+    let ws = new_workspace(&w, &session, "business").await;
+    let t = connect(&w, &session, ws, "recipes:read recipes:draft", API_RESOURCE).await;
+    let path = format!("/v1/workspaces/{ws}/recipes");
+    // The limit is for each minute, so a minute boundary can split the calls: twice the limit
+    // and one more always reach it.
+    let mut refused = None;
+    for (method, limit) in [("GET", 60), ("POST", 20)] {
+        for n in 0..=(2 * limit) {
+            let body = (method == "POST").then(|| json!({}));
+            let r = call(&w, method, &path, Some(&t.access), body).await;
+            if r.status == StatusCode::TOO_MANY_REQUESTS {
+                refused = Some((n, r));
+                break;
+            }
+        }
+        let (n, r) = refused.take().expect(method);
+        assert!(n >= limit, "{method}: {n}");
+        assert_eq!(r.body["code"], "rate_limited", "{method}: {}", r.body);
+        assert!(r.header("retry-after").parse::<u64>().unwrap() >= 1);
+    }
+    // The session of the same user has no such limit.
+    let r = call(&w, "GET", &path, Some(&session), None).await;
+    assert_eq!(r.status, StatusCode::OK, "{:?}", r.body);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
 async fn the_admin_switch_turns_mcp_off_and_revokes_grants(pool: PgPool) {
     let w = world(&pool).await;
     let session = sign_in(&w, "iris").await;
@@ -1438,10 +1467,12 @@ async fn audit_rows_carry_the_channel_and_the_chain_verifies(pool: PgPool) {
                 grant_id: grant,
                 client_pk: client,
                 client_id: t.client.clone(),
+                user_id: user,
                 workspace_id: ws,
                 scopes: ["recipes:draft".to_owned()].into_iter().collect(),
                 resource: API_RESOURCE.to_owned(),
                 call_scope: Some("recipes:draft".to_owned()),
+                channel: "api",
             }),
         },
         workspace_id: Some(ws),

@@ -134,6 +134,46 @@ afterEach(() => {
 });
 
 describe('containers screen', () => {
+  it('shows the lot, the fill, the last cleaning and the users of a keg', async () => {
+    const at = '2026-10-30T11:02:00Z';
+    const base = stubApi();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string, init?: RequestInit) => {
+        if (url.includes('/members')) {
+          return Promise.resolve(json({ items: [{ user_id: 'u1', display_name: 'Elif S.' }] }));
+        }
+        if (url.includes('/stock/lots/lot-1')) {
+          return Promise.resolve(json({ id: 'lot-1', lot_code: 'P10-261031' }));
+        }
+        if (url.includes(`/containers/${kegId}`)) {
+          return Promise.resolve(
+            json({
+              container: { ...container, last_lot_id: 'lot-1' },
+              events: [
+                { id: 'e2', event_type: 'fill', new_status: 'filled', occurred_at: at },
+                {
+                  id: 'e1',
+                  event_type: 'status_changed',
+                  new_status: 'clean',
+                  user_id: 'u1',
+                  occurred_at: at,
+                },
+              ],
+            }),
+          );
+        }
+        return base(url, init);
+      }),
+    );
+    render(<App />);
+    fireEvent.click(await screen.findByRole('button', { name: 'KEG-0001' }));
+    expect(await screen.findByText('P10-261031')).toBeInTheDocument();
+    expect(screen.getByText('Filled on')).toBeInTheDocument();
+    expect(screen.getByText('Last cleaned').nextElementSibling).toHaveTextContent(/ · Elif S\./);
+    expect(screen.getByRole('columnheader', { name: 'By' })).toBeInTheDocument();
+  });
+
   it('lists kegs with status counts', async () => {
     stubApi();
     render(<App />);

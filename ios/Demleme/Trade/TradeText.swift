@@ -37,6 +37,17 @@ enum TradeText {
     static var duplicate: String { UiText.text("trade.duplicate") }
     static var packageType: String { UiText.text("trade.package_type") }
     static var choose: String { UiText.text("trade.choose") }
+    static var units: String { UiText.text("trade.units") }
+    static var unit: String { UiText.text("trade.unit") }
+    static var factor: String { UiText.text("trade.factor") }
+    static var purchaseDefault: String { UiText.text("trade.purchase_default") }
+    static var addUnit: String { UiText.text("trade.add_unit") }
+    static var removeUnit: String { UiText.text("trade.remove_unit") }
+    static var ingredient: String { UiText.text("trade.ingredient") }
+    static var recipe: String { UiText.text("trade.recipe") }
+    static var noLink: String { UiText.text("trade.no_link") }
+    static var linked: String { UiText.text("trade.linked") }
+    static var narrowSearch: String { UiText.text("trade.narrow_search") }
 
     static func label(_ field: TradeField) -> String {
         switch field {
@@ -47,6 +58,7 @@ enum TradeText {
         case .shelfLife: shelfLife
         case .deposit: deposit
         case .packageType: packageType
+        case .unit: unit
         }
     }
 
@@ -60,6 +72,10 @@ enum TradeText {
             UiText.text("trade.issue_currency")
         case .depositPair:
             UiText.text("trade.issue_deposit_pair")
+        case .factor:
+            UiText.text("trade.issue_factor")
+        case .duplicateUnit:
+            UiText.text("trade.issue_unit_duplicate")
         }
     }
 }

@@ -45,7 +45,7 @@ private actor AuditTransport: ClientTransport {
         {"items":[{"id":"0192f1c0-7a3b-7000-8000-000000000001","occurred_at":"2026-12-20T09:30:00.25Z",\
         "actor":{"id":"0192f1c0-7a3b-7000-8000-00000000000a","display_name":"Ada"},"action":"update",\
         "resource_type":"recipe","resource_id":"0192f1c0-7a3b-7000-8000-000000000002",\
-        "summary":"Name changed","request_id":"r1"}],"next_cursor":\(nextCursor)}
+        "summary":"Name changed","request_id":"r1","via":"app"}],"next_cursor":\(nextCursor)}
         """
     }
 }

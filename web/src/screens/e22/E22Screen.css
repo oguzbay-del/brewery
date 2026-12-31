@@ -71,3 +71,9 @@
   overflow-wrap: anywhere;
   text-align: end;
 }
+
+.e22-cip-step {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
