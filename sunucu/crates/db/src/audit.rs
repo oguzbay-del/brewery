@@ -105,11 +105,17 @@ pub enum AuditEvent {
     WorkspaceModeChange,
     /// A record was written with an OAuth token (MCP or open API; ADR-0015 rule 5).
     OauthWrite,
+    /// A business record was created (customers, finished stock, sales orders).
+    RecordCreate,
+    /// A business record was changed.
+    RecordUpdate,
+    /// The status of a business record changed (approve, cancel, block, ...).
+    RecordStatusChange,
 }
 
 impl AuditEvent {
     /// Every event kind.
-    pub const ALL: [Self; 39] = [
+    pub const ALL: [Self; 42] = [
         Self::RoleCreate,
         Self::RoleUpdate,
         Self::RoleDelete,
@@ -149,6 +155,9 @@ impl AuditEvent {
         Self::McpSwitch,
         Self::WorkspaceModeChange,
         Self::OauthWrite,
+        Self::RecordCreate,
+        Self::RecordUpdate,
+        Self::RecordStatusChange,
     ];
 
     /// The value stored in `audit_log.action`.
@@ -194,6 +203,9 @@ impl AuditEvent {
             Self::McpSwitch => "mcp.switch",
             Self::WorkspaceModeChange => "workspace.mode_change",
             Self::OauthWrite => "oauth.write",
+            Self::RecordCreate => "record.create",
+            Self::RecordUpdate => "record.update",
+            Self::RecordStatusChange => "record.status_change",
         }
     }
 
