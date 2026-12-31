@@ -2,7 +2,7 @@
 
 Bu dosya sozlesme/openapi/openapi.json kaynağından belgeler/uret-api-ozet.py ile üretilir. Kaynak sözleşmeyi değiştirin; bu dosyayı elle düzenlemeyin.
 
-Toplam **453** operasyon. Yetki ve adım bilgisi yalnız OpenAPI operasyon alanlarından alınır. Boş hücre, sözleşmede ilgili bilgi bulunmadığını gösterir.
+Toplam **469** operasyon. Yetki ve adım bilgisi yalnız OpenAPI operasyon alanlarından alınır. Boş hücre, sözleşmede ilgili bilgi bulunmadığını gösterir.
 
 ## access
 
@@ -572,6 +572,22 @@ Trade master data: items, warehouses, finished products
 | POST | `/v1/workspaces/{workspace_id}/trade/checklist-triggers` | Creates a trigger. A schedule opens its first task at once. | checklists.manage | required |  |
 | GET | `/v1/workspaces/{workspace_id}/trade/checklist-triggers/{id}` | Reads a trigger. | checklists.view |  |  |
 | PATCH | `/v1/workspaces/{workspace_id}/trade/checklist-triggers/{id}` | Changes a trigger. A new time or `active` replaces its open task that nobody started. | checklists.manage |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/complaints` |  | complaints.view |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/complaints` |  | complaints.create |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/complaints/report` |  | complaints.view |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/complaints/{id}` |  | complaints.view |  |  |
+| PATCH | `/v1/workspaces/{workspace_id}/trade/complaints/{id}` |  | complaints.manage |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/complaints/{id}/compensation` |  | complaints.manage |  | required |
+| POST | `/v1/workspaces/{workspace_id}/trade/complaints/{id}/deviation` |  | complaints.manage |  | required |
+| POST | `/v1/workspaces/{workspace_id}/trade/complaints/{id}/status` |  | complaints.manage |  | required |
+| GET | `/v1/workspaces/{workspace_id}/trade/customer-returns` |  | complaints.view |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/customer-returns` |  | complaints.return |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/customer-returns/{id}` |  | complaints.view |  |  |
+| PATCH | `/v1/workspaces/{workspace_id}/trade/customer-returns/{id}` |  | complaints.return |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/customer-returns/{id}/cancel` |  | complaints.return |  | required |
+| POST | `/v1/workspaces/{workspace_id}/trade/customer-returns/{id}/compensation` |  | complaints.manage |  | required |
+| POST | `/v1/workspaces/{workspace_id}/trade/customer-returns/{id}/decisions` |  | complaints.manage |  | required |
+| POST | `/v1/workspaces/{workspace_id}/trade/customer-returns/{id}/receive` |  | complaints.return |  | required |
 | GET | `/v1/workspaces/{workspace_id}/trade/customer-visits` |  | sales.manage |  |  |
 | PATCH | `/v1/workspaces/{workspace_id}/trade/customer-visits/{id}` |  | sales.manage |  |  |
 | GET | `/v1/workspaces/{workspace_id}/trade/customers` |  | sales.view |  |  |

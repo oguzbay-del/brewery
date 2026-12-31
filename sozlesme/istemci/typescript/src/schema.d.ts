@@ -4838,6 +4838,198 @@ export interface paths {
         patch: operations["checklisttrigger_update"];
         trace?: never;
     };
+    "/v1/workspaces/{workspace_id}/trade/complaints": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["complaint_list"];
+        put?: never;
+        post: operations["complaint_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/trade/complaints/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["complaint_report"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/trade/complaints/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["complaint_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["complaint_update"];
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/trade/complaints/{id}/compensation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["complaint_compensation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/trade/complaints/{id}/deviation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["complaint_deviation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/trade/complaints/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["complaint_status"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/trade/customer-returns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["customerreturn_list"];
+        put?: never;
+        post: operations["customerreturn_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/trade/customer-returns/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["customerreturn_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["customerreturn_update"];
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/trade/customer-returns/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["customerreturn_cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/trade/customer-returns/{id}/compensation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["customerreturn_compensation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/trade/customer-returns/{id}/decisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["customerreturn_decide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/trade/customer-returns/{id}/receive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["customerreturn_receive"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/workspaces/{workspace_id}/trade/customer-visits": {
         parameters: {
             query?: never;
@@ -6533,7 +6725,7 @@ export interface components {
              * @description The record it belongs to.
              */
             record_id: string;
-            /** @description `batch`, `tasting_note`, `support_message`, `work_instruction_version` or `checklist_run`. */
+            /** @description `batch`, `tasting_note`, `support_message`, `work_instruction_version`, `checklist_run` or `complaint`. */
             record_kind: string;
             /** @description SHA-256, hex. */
             sha256: string;
@@ -7737,6 +7929,156 @@ export interface components {
             /** @description Lowest supported web build, or `null`. */
             min_web_version?: string | null;
         };
+        /** @description A complaint. */
+        Complaint: {
+            /**
+             * Format: double
+             * @description Credit; `null` for a role that does not see sales prices.
+             */
+            compensation_amount?: number | null;
+            /** @description ISO currency of the credit. */
+            compensation_currency?: string | null;
+            /** @description `none`, `replacement` or `credit`. */
+            compensation_kind: string;
+            /** @description Note for the accounting; hidden like the credit. */
+            compensation_note?: string | null;
+            /**
+             * Format: uuid
+             * @description Container.
+             */
+            container_id?: string | null;
+            /** @description Serial number of the container. */
+            container_serial?: string | null;
+            /**
+             * Format: uuid
+             * @description Who opened the complaint.
+             */
+            created_by?: string | null;
+            /**
+             * Format: uuid
+             * @description The customer.
+             */
+            customer_id: string;
+            /** @description Name of the customer; `null` for a role that does not see customers. */
+            customer_name?: string | null;
+            /**
+             * Format: uuid
+             * @description Delivery point of the customer.
+             */
+            delivery_point_id?: string | null;
+            /** @description What the customer says. */
+            description?: string | null;
+            /**
+             * Format: uuid
+             * @description Deviation record that was opened from the complaint.
+             */
+            deviation_id?: string | null;
+            /**
+             * Format: uuid
+             * @description Identifier.
+             */
+            id: string;
+            /** @description `taste`, `carbonation`, `cloudiness`, `leak`, `damage`, `delivery` or `other`. */
+            kind: string;
+            /** @description Code of the lot. */
+            lot_code?: string | null;
+            /**
+             * Format: uuid
+             * @description Finished-goods lot.
+             */
+            lot_id?: string | null;
+            /** @description `SK-YYYY-NNNNN`. */
+            number: string;
+            /**
+             * Format: date-time
+             * @description When the problem occurred.
+             */
+            occurred_at?: string | null;
+            /**
+             * Format: uuid
+             * @description Finished product.
+             */
+            product_id?: string | null;
+            /** @description Name of the product. */
+            product_name?: string | null;
+            /**
+             * Format: date-time
+             * @description When the complaint was opened.
+             */
+            reported_at: string;
+            /** @description The note of the last step. */
+            resolution?: string | null;
+            /**
+             * Format: date-time
+             * @description When the complaint was closed.
+             */
+            resolved_at?: string | null;
+            /**
+             * Format: int64
+             * @description Other complaints about the same lot. More than zero is a warning.
+             */
+            same_lot_count: number;
+            /** @description `low`, `medium`, `high` or `critical`. */
+            severity: string;
+            /** @description `new`, `reviewing`, `decision`, `applying` or `closed`. */
+            status: string;
+            /**
+             * Format: int64
+             * @description Version (`ETag`).
+             */
+            version: number;
+        };
+        /** @description A complaint with its history. */
+        ComplaintDetail: components["schemas"]["Complaint"] & {
+            /** @description Steps, oldest first. */
+            events: components["schemas"]["ComplaintEvent"][];
+        };
+        /** @description A step of a complaint. */
+        ComplaintEvent: {
+            /**
+             * Format: date-time
+             * @description Time.
+             */
+            created_at: string;
+            /**
+             * Format: uuid
+             * @description Who took the step.
+             */
+            created_by?: string | null;
+            /** @description Note. */
+            note?: string | null;
+            /** @description The status that the step set. */
+            status: string;
+        };
+        /** @description A row of the complaint report. */
+        ComplaintReportRow: {
+            /** @description Kind, or the identifier of the product, lot or customer; `null` when it is not known. */
+            key?: string | null;
+            /** @description Name or code; `null` for a customer when the role does not see customers. */
+            label?: string | null;
+            /**
+             * Format: double
+             * @description Mean time from the opening to the closing, hours; `null` when none is closed.
+             */
+            mean_resolution_hours?: number | null;
+            /**
+             * Format: int64
+             * @description Complaints that are not closed.
+             */
+            open: number;
+            /**
+             * Format: int64
+             * @description Complaints.
+             */
+            total: number;
+        };
+        /** @description Body of a status step. */
+        ComplaintStep: {
+            /** @description Up to 2000 characters. Necessary for `applying` (the decision) and `closed` (the result). */
+            note?: string | null;
+            /** @description The next status: `reviewing`, `decision`, `applying` or `closed`. */
+            status: string;
+        };
         /** @description A client of the caller's account with its grant. */
         ConnectedApp: {
             /** @description The `client_id` text. */
@@ -8219,6 +8561,77 @@ export interface components {
              * @description Price of one package.
              */
             unit_price: number;
+        };
+        /** @description A customer return. */
+        CustomerReturn: {
+            /** @description Why the return was cancelled. */
+            cancel_reason?: string | null;
+            /**
+             * Format: double
+             * @description Credit; `null` for a role that does not see sales prices.
+             */
+            compensation_amount?: number | null;
+            /** @description ISO currency of the credit. */
+            compensation_currency?: string | null;
+            /** @description `none`, `replacement` or `credit`. */
+            compensation_kind: string;
+            /** @description Note for the accounting; hidden like the credit. */
+            compensation_note?: string | null;
+            /**
+             * Format: uuid
+             * @description Complaint of the same customer.
+             */
+            complaint_id?: string | null;
+            /**
+             * Format: uuid
+             * @description Who made the return.
+             */
+            created_by?: string | null;
+            /**
+             * Format: uuid
+             * @description The customer.
+             */
+            customer_id: string;
+            /** @description Name of the customer; `null` for a role that does not see customers. */
+            customer_name?: string | null;
+            /**
+             * Format: date-time
+             * @description When the last package got its decision.
+             */
+            decided_at?: string | null;
+            /**
+             * Format: date
+             * @description Expected day.
+             */
+            expected_on?: string | null;
+            /**
+             * Format: uuid
+             * @description Identifier.
+             */
+            id: string;
+            /** @description Lines. */
+            lines: components["schemas"]["ReturnLine"][];
+            /** @description Notes. */
+            notes?: string | null;
+            /** @description `IA-YYYY-NNNNN`. */
+            number: string;
+            /**
+             * Format: date-time
+             * @description When the goods arrived.
+             */
+            received_at?: string | null;
+            /** @description `expected`, `received`, `decided` or `cancelled`. */
+            status: string;
+            /**
+             * Format: int64
+             * @description Version (`ETag`).
+             */
+            version: number;
+            /**
+             * Format: uuid
+             * @description Warehouse where the goods wait.
+             */
+            warehouse_id?: string | null;
         };
         /** @description A planned or done visit. */
         CustomerVisit: {
@@ -10438,7 +10851,7 @@ export interface components {
              * @description The record it belongs to.
              */
             record_id: string;
-            /** @description `batch`, `tasting_note`, `support_message`, `work_instruction_version` or `checklist_run`. */
+            /** @description `batch`, `tasting_note`, `support_message`, `work_instruction_version`, `checklist_run` or `complaint`. */
             record_kind: string;
             /** @description SHA-256 of the file, hex (64 characters). */
             sha256: string;
@@ -10547,6 +10960,60 @@ export interface components {
             /** @description `schedule` or `event`. */
             trigger_kind: string;
         };
+        /** @description The compensation of a customer. It is information for the accounting, not a booking. */
+        NewCompensation: {
+            /**
+             * Format: double
+             * @description More than zero. Only for `credit`.
+             */
+            amount?: number | null;
+            /** @description Three capital letters. Only for `credit`. */
+            currency?: string | null;
+            /** @description `replacement` (a new order), `credit` or `none`. */
+            kind: string;
+            /** @description Up to 500 characters. */
+            note?: string | null;
+        };
+        /** @description Body of a new complaint. */
+        NewComplaint: {
+            /**
+             * Format: uuid
+             * @description Container, for example from a scan. A product, a lot or a container is necessary, but not
+             *     for `delivery`.
+             */
+            container_id?: string | null;
+            /**
+             * Format: uuid
+             * @description The customer. Field sales can give only its own customer.
+             */
+            customer_id: string;
+            /**
+             * Format: uuid
+             * @description Delivery point of the customer.
+             */
+            delivery_point_id?: string | null;
+            /** @description Up to 4000 characters. Necessary for `other`. */
+            description?: string | null;
+            /** @description `taste`, `carbonation`, `cloudiness`, `leak`, `damage`, `delivery` or `other`. */
+            kind: string;
+            /**
+             * Format: uuid
+             * @description Finished-goods lot. Default: the lot of the last filling of the container.
+             */
+            lot_id?: string | null;
+            /**
+             * Format: date-time
+             * @description Not in the future.
+             */
+            occurred_at?: string | null;
+            /**
+             * Format: uuid
+             * @description Finished product. Default: the product of the lot.
+             */
+            product_id?: string | null;
+            /** @description `low`, `medium` (default), `high` or `critical`. */
+            severity?: string;
+        };
         /** @description Body of a new customer. */
         NewCustomer: {
             /** @description Up to 500 characters. */
@@ -10596,6 +11063,33 @@ export interface components {
             tax_office?: string | null;
             /** @description Up to 300 characters. */
             trade_name?: string | null;
+        };
+        /** @description Body of an expected return. */
+        NewCustomerReturn: {
+            /**
+             * Format: uuid
+             * @description An open complaint of the customer.
+             */
+            complaint_id?: string | null;
+            /**
+             * Format: uuid
+             * @description The customer.
+             */
+            customer_id: string;
+            /**
+             * Format: date
+             * @description Expected day.
+             */
+            expected_on?: string | null;
+            /** @description 1 to 100 lines. */
+            lines: components["schemas"]["NewReturnLine"][];
+            /** @description Up to 2000 characters. */
+            notes?: string | null;
+            /**
+             * Format: uuid
+             * @description Warehouse that waits for the goods.
+             */
+            warehouse_id?: string | null;
         };
         /** @description Body of a new visit. */
         NewCustomerVisit: {
@@ -11207,6 +11701,24 @@ export interface components {
             title: string;
             /** @description Topic. */
             topic: string;
+        };
+        /** @description A line in the body of a return. */
+        NewReturnLine: {
+            /**
+             * Format: uuid
+             * @description Finished-goods lot, if it is known. A product or a lot is necessary.
+             */
+            lot_id?: string | null;
+            /**
+             * Format: uuid
+             * @description Finished product. Default: the product of the lot.
+             */
+            product_id?: string | null;
+            /**
+             * Format: int32
+             * @description 1 to 1,000,000 packages.
+             */
+            quantity_expected: number;
         };
         /** @description Body of a reversal. */
         NewReversal: {
@@ -12078,7 +12590,7 @@ export interface components {
                  * @description The record it belongs to.
                  */
                 record_id: string;
-                /** @description `batch`, `tasting_note`, `support_message`, `work_instruction_version` or `checklist_run`. */
+                /** @description `batch`, `tasting_note`, `support_message`, `work_instruction_version`, `checklist_run` or `complaint`. */
                 record_kind: string;
                 /** @description SHA-256, hex. */
                 sha256: string;
@@ -12410,6 +12922,110 @@ export interface components {
             next_cursor?: string | null;
         };
         /** @description A page of a list endpoint: `{ "items": [...], "next_cursor": "..." | null }`. */
+        Page_Complaint: {
+            /** @description The rows of this page. */
+            items: {
+                /**
+                 * Format: double
+                 * @description Credit; `null` for a role that does not see sales prices.
+                 */
+                compensation_amount?: number | null;
+                /** @description ISO currency of the credit. */
+                compensation_currency?: string | null;
+                /** @description `none`, `replacement` or `credit`. */
+                compensation_kind: string;
+                /** @description Note for the accounting; hidden like the credit. */
+                compensation_note?: string | null;
+                /**
+                 * Format: uuid
+                 * @description Container.
+                 */
+                container_id?: string | null;
+                /** @description Serial number of the container. */
+                container_serial?: string | null;
+                /**
+                 * Format: uuid
+                 * @description Who opened the complaint.
+                 */
+                created_by?: string | null;
+                /**
+                 * Format: uuid
+                 * @description The customer.
+                 */
+                customer_id: string;
+                /** @description Name of the customer; `null` for a role that does not see customers. */
+                customer_name?: string | null;
+                /**
+                 * Format: uuid
+                 * @description Delivery point of the customer.
+                 */
+                delivery_point_id?: string | null;
+                /** @description What the customer says. */
+                description?: string | null;
+                /**
+                 * Format: uuid
+                 * @description Deviation record that was opened from the complaint.
+                 */
+                deviation_id?: string | null;
+                /**
+                 * Format: uuid
+                 * @description Identifier.
+                 */
+                id: string;
+                /** @description `taste`, `carbonation`, `cloudiness`, `leak`, `damage`, `delivery` or `other`. */
+                kind: string;
+                /** @description Code of the lot. */
+                lot_code?: string | null;
+                /**
+                 * Format: uuid
+                 * @description Finished-goods lot.
+                 */
+                lot_id?: string | null;
+                /** @description `SK-YYYY-NNNNN`. */
+                number: string;
+                /**
+                 * Format: date-time
+                 * @description When the problem occurred.
+                 */
+                occurred_at?: string | null;
+                /**
+                 * Format: uuid
+                 * @description Finished product.
+                 */
+                product_id?: string | null;
+                /** @description Name of the product. */
+                product_name?: string | null;
+                /**
+                 * Format: date-time
+                 * @description When the complaint was opened.
+                 */
+                reported_at: string;
+                /** @description The note of the last step. */
+                resolution?: string | null;
+                /**
+                 * Format: date-time
+                 * @description When the complaint was closed.
+                 */
+                resolved_at?: string | null;
+                /**
+                 * Format: int64
+                 * @description Other complaints about the same lot. More than zero is a warning.
+                 */
+                same_lot_count: number;
+                /** @description `low`, `medium`, `high` or `critical`. */
+                severity: string;
+                /** @description `new`, `reviewing`, `decision`, `applying` or `closed`. */
+                status: string;
+                /**
+                 * Format: int64
+                 * @description Version (`ETag`).
+                 */
+                version: number;
+            }[];
+            /** @description Cursor of the next page; `null` on the last page. */
+            next_cursor?: string | null;
+        };
+        /** @description A page of a list endpoint: `{ "items": [...], "next_cursor": "..." | null }`. */
         Page_Customer: {
             /** @description The rows of this page. */
             items: {
@@ -12470,6 +13086,82 @@ export interface components {
                  * @description Version (`ETag`).
                  */
                 version: number;
+            }[];
+            /** @description Cursor of the next page; `null` on the last page. */
+            next_cursor?: string | null;
+        };
+        /** @description A page of a list endpoint: `{ "items": [...], "next_cursor": "..." | null }`. */
+        Page_CustomerReturn: {
+            /** @description The rows of this page. */
+            items: {
+                /** @description Why the return was cancelled. */
+                cancel_reason?: string | null;
+                /**
+                 * Format: double
+                 * @description Credit; `null` for a role that does not see sales prices.
+                 */
+                compensation_amount?: number | null;
+                /** @description ISO currency of the credit. */
+                compensation_currency?: string | null;
+                /** @description `none`, `replacement` or `credit`. */
+                compensation_kind: string;
+                /** @description Note for the accounting; hidden like the credit. */
+                compensation_note?: string | null;
+                /**
+                 * Format: uuid
+                 * @description Complaint of the same customer.
+                 */
+                complaint_id?: string | null;
+                /**
+                 * Format: uuid
+                 * @description Who made the return.
+                 */
+                created_by?: string | null;
+                /**
+                 * Format: uuid
+                 * @description The customer.
+                 */
+                customer_id: string;
+                /** @description Name of the customer; `null` for a role that does not see customers. */
+                customer_name?: string | null;
+                /**
+                 * Format: date-time
+                 * @description When the last package got its decision.
+                 */
+                decided_at?: string | null;
+                /**
+                 * Format: date
+                 * @description Expected day.
+                 */
+                expected_on?: string | null;
+                /**
+                 * Format: uuid
+                 * @description Identifier.
+                 */
+                id: string;
+                /** @description Lines. */
+                lines: components["schemas"]["ReturnLine"][];
+                /** @description Notes. */
+                notes?: string | null;
+                /** @description `IA-YYYY-NNNNN`. */
+                number: string;
+                /**
+                 * Format: date-time
+                 * @description When the goods arrived.
+                 */
+                received_at?: string | null;
+                /** @description `expected`, `received`, `decided` or `cancelled`. */
+                status: string;
+                /**
+                 * Format: int64
+                 * @description Version (`ETag`).
+                 */
+                version: number;
+                /**
+                 * Format: uuid
+                 * @description Warehouse where the goods wait.
+                 */
+                warehouse_id?: string | null;
             }[];
             /** @description Cursor of the next page; `null` on the last page. */
             next_cursor?: string | null;
@@ -14653,6 +15345,24 @@ export interface components {
              */
             unit_cost?: number | null;
         };
+        /** @description What arrived for one line. */
+        ReceivedLine: {
+            /**
+             * Format: uuid
+             * @description Line of the return.
+             */
+            line_id: string;
+            /**
+             * Format: uuid
+             * @description The lot on the package. It replaces the expected lot.
+             */
+            lot_id?: string | null;
+            /**
+             * Format: int32
+             * @description 0 to 1,000,000 packages. It can differ from the expected quantity.
+             */
+            quantity: number;
+        };
         /** @description A recipe (the identity; the content is in the versions). */
         Recipe: {
             /**
@@ -14973,6 +15683,109 @@ export interface components {
         RetireBody: {
             /** @description Reason (up to 2000 characters). */
             note?: string | null;
+        };
+        /** @description Body of the cancellation of an expected return. */
+        ReturnCancellation: {
+            /** @description 1 to 500 characters. */
+            reason: string;
+        };
+        /** @description A decision about packages that wait. */
+        ReturnDecision: {
+            /** @description `resellable`, `destroy` or `reprocess`. `resellable` needs `release.approve`. */
+            decision: string;
+            /**
+             * Format: uuid
+             * @description Line of the return.
+             */
+            line_id: string;
+            /**
+             * Format: uuid
+             * @description The lot of a line that has none. `resellable` needs a lot.
+             */
+            lot_id?: string | null;
+            /**
+             * Format: int32
+             * @description Packages, not more than the line holds.
+             */
+            quantity: number;
+            /** @description Up to 500 characters. Necessary for `destroy` and `reprocess`. */
+            reason?: string | null;
+        };
+        /** @description A line of a customer return. */
+        ReturnLine: {
+            /**
+             * Format: uuid
+             * @description Identifier.
+             */
+            id: string;
+            /**
+             * Format: int32
+             * @description Position, from 1.
+             */
+            line_no: number;
+            /** @description Code of the lot. */
+            lot_code?: string | null;
+            /**
+             * Format: uuid
+             * @description Finished-goods lot; `null` while it is not known.
+             */
+            lot_id?: string | null;
+            /** @description Movements, oldest first. */
+            movements: components["schemas"]["ReturnMovement"][];
+            /**
+             * Format: uuid
+             * @description Finished product.
+             */
+            product_id?: string | null;
+            /** @description Name of the product. */
+            product_name?: string | null;
+            /**
+             * Format: int32
+             * @description Expected packages.
+             */
+            quantity_expected: number;
+            /**
+             * Format: int32
+             * @description Packages that wait for a decision. They are not in the finished stock.
+             */
+            quantity_held: number;
+            /**
+             * Format: int32
+             * @description Packages that arrived.
+             */
+            quantity_received: number;
+        };
+        /** @description A movement of the goods of a return line. */
+        ReturnMovement: {
+            /**
+             * Format: uuid
+             * @description Who did it.
+             */
+            created_by?: string | null;
+            /** @description `receive`, `resellable`, `destroy` or `reprocess`. */
+            kind: string;
+            /**
+             * Format: date-time
+             * @description Time.
+             */
+            occurred_at: string;
+            /**
+             * Format: int32
+             * @description Packages.
+             */
+            quantity: number;
+            /** @description Reason of the decision. */
+            reason?: string | null;
+        };
+        /** @description Body of the arrival of a return. */
+        ReturnReceipt: {
+            /** @description What arrived. A line that is not here did not arrive. */
+            lines: components["schemas"]["ReceivedLine"][];
+            /**
+             * Format: uuid
+             * @description Warehouse. Default: the warehouse of the return.
+             */
+            warehouse_id?: string | null;
         };
         /** @description One entry of the review history. */
         ReviewEvent: {
@@ -23591,7 +24404,7 @@ export interface operations {
     attachment_list: {
         parameters: {
             query?: {
-                /** @description `batch`, `tasting_note`, `support_message`, `work_instruction_version` or `checklist_run` */
+                /** @description `batch`, `tasting_note`, `support_message`, `work_instruction_version`, `checklist_run` or `complaint` */
                 record_kind?: string;
                 /** @description Record the files belong to */
                 record_id?: string;
@@ -65053,6 +65866,2939 @@ export interface operations {
             };
             /** @description Upgrade required */
             426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    complaint_list: {
+        parameters: {
+            query?: {
+                /** @description Only this status. */
+                status?: string;
+                /** @description Only this kind. */
+                kind?: string;
+                /** @description Only this severity. */
+                severity?: string;
+                /** @description Only this customer. */
+                customer_id?: string;
+                /** @description Only this product. */
+                product_id?: string;
+                /** @description Only this lot. */
+                lot_id?: string;
+                /** @description Page size, 1..=200 (default 50) */
+                limit?: number;
+                /** @description `next_cursor` of the previous page */
+                cursor?: string;
+                /** @description `-id` (newest first, default) or `id` */
+                sort?: string;
+            };
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of complaints */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "items": [
+                     *         {
+                     *           "compensation_amount": null,
+                     *           "compensation_currency": null,
+                     *           "compensation_kind": "none",
+                     *           "compensation_note": null,
+                     *           "container_id": "0192f1c07a3b7000800000000000000e",
+                     *           "container_serial": "K-001",
+                     *           "created_by": "0192f1c07a3b7000800000000000000f",
+                     *           "customer_id": "0192f1c07a3b7000800000000000000b",
+                     *           "customer_name": "Example Bar Ltd",
+                     *           "delivery_point_id": null,
+                     *           "description": "The beer is flat",
+                     *           "deviation_id": null,
+                     *           "id": "0192f1c07a3b7000800000000000000a",
+                     *           "kind": "carbonation",
+                     *           "lot_code": "B-2026-014",
+                     *           "lot_id": "0192f1c07a3b7000800000000000000d",
+                     *           "number": "SK-2027-00001",
+                     *           "occurred_at": null,
+                     *           "product_id": "0192f1c07a3b7000800000000000000c",
+                     *           "product_name": "Pale Ale 30 l keg",
+                     *           "reported_at": "2027-02-01T10:00:00Z",
+                     *           "resolution": null,
+                     *           "resolved_at": null,
+                     *           "same_lot_count": 1,
+                     *           "severity": "medium",
+                     *           "status": "new",
+                     *           "version": 1
+                     *         }
+                     *       ],
+                     *       "next_cursor": null
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Page_Complaint"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden; Module disabled; Subscription required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    complaint_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewComplaint"];
+            };
+        };
+        responses: {
+            /** @description The complaint */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "compensation_amount": null,
+                     *       "compensation_currency": null,
+                     *       "compensation_kind": "none",
+                     *       "compensation_note": null,
+                     *       "container_id": "0192f1c07a3b7000800000000000000e",
+                     *       "container_serial": "K-001",
+                     *       "created_by": "0192f1c07a3b7000800000000000000f",
+                     *       "customer_id": "0192f1c07a3b7000800000000000000b",
+                     *       "customer_name": "Example Bar Ltd",
+                     *       "delivery_point_id": null,
+                     *       "description": "The beer is flat",
+                     *       "deviation_id": null,
+                     *       "events": [
+                     *         {
+                     *           "created_at": "2027-02-01T10:00:00Z",
+                     *           "created_by": "0192f1c07a3b7000800000000000000f",
+                     *           "note": null,
+                     *           "status": "new"
+                     *         }
+                     *       ],
+                     *       "id": "0192f1c07a3b7000800000000000000a",
+                     *       "kind": "carbonation",
+                     *       "lot_code": "B-2026-014",
+                     *       "lot_id": "0192f1c07a3b7000800000000000000d",
+                     *       "number": "SK-2027-00001",
+                     *       "occurred_at": null,
+                     *       "product_id": "0192f1c07a3b7000800000000000000c",
+                     *       "product_name": "Pale Ale 30 l keg",
+                     *       "reported_at": "2027-02-01T10:00:00Z",
+                     *       "resolution": null,
+                     *       "resolved_at": null,
+                     *       "same_lot_count": 1,
+                     *       "severity": "medium",
+                     *       "status": "new",
+                     *       "version": 1
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ComplaintDetail"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden; Module disabled; Subscription required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict; Request with this idempotency key is in progress */
+            409: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed; Idempotency key reused with a different request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    complaint_report: {
+        parameters: {
+            query: {
+                /** @description `kind`, `product`, `lot` or `customer`. */
+                group_by: string;
+                /** @description Opened on or after this day (UTC). */
+                from?: string;
+                /** @description Opened on or before this day (UTC). */
+                until?: string;
+            };
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Up to 500 groups, the largest first */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example [
+                     *       {
+                     *         "key": "carbonation",
+                     *         "label": "carbonation",
+                     *         "mean_resolution_hours": 52.5,
+                     *         "open": 1,
+                     *         "total": 3
+                     *       }
+                     *     ]
+                     */
+                    "application/json": components["schemas"]["ComplaintReportRow"][];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden; Module disabled; Subscription required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    complaint_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+                /** @description Complaint */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The complaint */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "compensation_amount": null,
+                     *       "compensation_currency": null,
+                     *       "compensation_kind": "none",
+                     *       "compensation_note": null,
+                     *       "container_id": "0192f1c07a3b7000800000000000000e",
+                     *       "container_serial": "K-001",
+                     *       "created_by": "0192f1c07a3b7000800000000000000f",
+                     *       "customer_id": "0192f1c07a3b7000800000000000000b",
+                     *       "customer_name": "Example Bar Ltd",
+                     *       "delivery_point_id": null,
+                     *       "description": "The beer is flat",
+                     *       "deviation_id": null,
+                     *       "events": [
+                     *         {
+                     *           "created_at": "2027-02-01T10:00:00Z",
+                     *           "created_by": "0192f1c07a3b7000800000000000000f",
+                     *           "note": null,
+                     *           "status": "new"
+                     *         }
+                     *       ],
+                     *       "id": "0192f1c07a3b7000800000000000000a",
+                     *       "kind": "carbonation",
+                     *       "lot_code": "B-2026-014",
+                     *       "lot_id": "0192f1c07a3b7000800000000000000d",
+                     *       "number": "SK-2027-00001",
+                     *       "occurred_at": null,
+                     *       "product_id": "0192f1c07a3b7000800000000000000c",
+                     *       "product_name": "Pale Ale 30 l keg",
+                     *       "reported_at": "2027-02-01T10:00:00Z",
+                     *       "resolution": null,
+                     *       "resolved_at": null,
+                     *       "same_lot_count": 1,
+                     *       "severity": "medium",
+                     *       "status": "new",
+                     *       "version": 1
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ComplaintDetail"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden; Module disabled; Subscription required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    complaint_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+                /** @description Complaint */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/merge-patch+json": unknown;
+            };
+        };
+        responses: {
+            /** @description The updated complaint */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "compensation_amount": null,
+                     *       "compensation_currency": null,
+                     *       "compensation_kind": "none",
+                     *       "compensation_note": null,
+                     *       "container_id": "0192f1c07a3b7000800000000000000e",
+                     *       "container_serial": "K-001",
+                     *       "created_by": "0192f1c07a3b7000800000000000000f",
+                     *       "customer_id": "0192f1c07a3b7000800000000000000b",
+                     *       "customer_name": "Example Bar Ltd",
+                     *       "delivery_point_id": null,
+                     *       "description": "The beer is flat",
+                     *       "deviation_id": null,
+                     *       "events": [
+                     *         {
+                     *           "created_at": "2027-02-01T10:00:00Z",
+                     *           "created_by": "0192f1c07a3b7000800000000000000f",
+                     *           "note": null,
+                     *           "status": "new"
+                     *         }
+                     *       ],
+                     *       "id": "0192f1c07a3b7000800000000000000a",
+                     *       "kind": "carbonation",
+                     *       "lot_code": "B-2026-014",
+                     *       "lot_id": "0192f1c07a3b7000800000000000000d",
+                     *       "number": "SK-2027-00001",
+                     *       "occurred_at": null,
+                     *       "product_id": "0192f1c07a3b7000800000000000000c",
+                     *       "product_name": "Pale Ale 30 l keg",
+                     *       "reported_at": "2027-02-01T10:00:00Z",
+                     *       "resolution": null,
+                     *       "resolved_at": null,
+                     *       "same_lot_count": 1,
+                     *       "severity": "medium",
+                     *       "status": "new",
+                     *       "version": 1
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ComplaintDetail"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden; Module disabled; Subscription required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Version mismatch */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    complaint_compensation: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Version of the complaint */
+                "If-Match": string;
+            };
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+                /** @description Complaint */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewCompensation"];
+            };
+        };
+        responses: {
+            /** @description The complaint with its compensation */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "compensation_amount": null,
+                     *       "compensation_currency": null,
+                     *       "compensation_kind": "none",
+                     *       "compensation_note": null,
+                     *       "container_id": "0192f1c07a3b7000800000000000000e",
+                     *       "container_serial": "K-001",
+                     *       "created_by": "0192f1c07a3b7000800000000000000f",
+                     *       "customer_id": "0192f1c07a3b7000800000000000000b",
+                     *       "customer_name": "Example Bar Ltd",
+                     *       "delivery_point_id": null,
+                     *       "description": "The beer is flat",
+                     *       "deviation_id": null,
+                     *       "events": [
+                     *         {
+                     *           "created_at": "2027-02-01T10:00:00Z",
+                     *           "created_by": "0192f1c07a3b7000800000000000000f",
+                     *           "note": null,
+                     *           "status": "new"
+                     *         }
+                     *       ],
+                     *       "id": "0192f1c07a3b7000800000000000000a",
+                     *       "kind": "carbonation",
+                     *       "lot_code": "B-2026-014",
+                     *       "lot_id": "0192f1c07a3b7000800000000000000d",
+                     *       "number": "SK-2027-00001",
+                     *       "occurred_at": null,
+                     *       "product_id": "0192f1c07a3b7000800000000000000c",
+                     *       "product_name": "Pale Ale 30 l keg",
+                     *       "reported_at": "2027-02-01T10:00:00Z",
+                     *       "resolution": null,
+                     *       "resolved_at": null,
+                     *       "same_lot_count": 1,
+                     *       "severity": "medium",
+                     *       "status": "new",
+                     *       "version": 1
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ComplaintDetail"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden; Module disabled; Subscription required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Version mismatch */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Precondition required */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    complaint_deviation: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Version of the complaint */
+                "If-Match": string;
+            };
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+                /** @description Complaint */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The complaint with a new deviation record on the batch of its lot */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "compensation_amount": null,
+                     *       "compensation_currency": null,
+                     *       "compensation_kind": "none",
+                     *       "compensation_note": null,
+                     *       "container_id": "0192f1c07a3b7000800000000000000e",
+                     *       "container_serial": "K-001",
+                     *       "created_by": "0192f1c07a3b7000800000000000000f",
+                     *       "customer_id": "0192f1c07a3b7000800000000000000b",
+                     *       "customer_name": "Example Bar Ltd",
+                     *       "delivery_point_id": null,
+                     *       "description": "The beer is flat",
+                     *       "deviation_id": null,
+                     *       "events": [
+                     *         {
+                     *           "created_at": "2027-02-01T10:00:00Z",
+                     *           "created_by": "0192f1c07a3b7000800000000000000f",
+                     *           "note": null,
+                     *           "status": "new"
+                     *         }
+                     *       ],
+                     *       "id": "0192f1c07a3b7000800000000000000a",
+                     *       "kind": "carbonation",
+                     *       "lot_code": "B-2026-014",
+                     *       "lot_id": "0192f1c07a3b7000800000000000000d",
+                     *       "number": "SK-2027-00001",
+                     *       "occurred_at": null,
+                     *       "product_id": "0192f1c07a3b7000800000000000000c",
+                     *       "product_name": "Pale Ale 30 l keg",
+                     *       "reported_at": "2027-02-01T10:00:00Z",
+                     *       "resolution": null,
+                     *       "resolved_at": null,
+                     *       "same_lot_count": 1,
+                     *       "severity": "medium",
+                     *       "status": "new",
+                     *       "version": 1
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ComplaintDetail"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden; Module disabled; Subscription required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Version mismatch */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Precondition required */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    complaint_status: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Version of the complaint */
+                "If-Match": string;
+            };
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+                /** @description Complaint */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ComplaintStep"];
+            };
+        };
+        responses: {
+            /** @description The complaint after the step */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "compensation_amount": null,
+                     *       "compensation_currency": null,
+                     *       "compensation_kind": "none",
+                     *       "compensation_note": null,
+                     *       "container_id": "0192f1c07a3b7000800000000000000e",
+                     *       "container_serial": "K-001",
+                     *       "created_by": "0192f1c07a3b7000800000000000000f",
+                     *       "customer_id": "0192f1c07a3b7000800000000000000b",
+                     *       "customer_name": "Example Bar Ltd",
+                     *       "delivery_point_id": null,
+                     *       "description": "The beer is flat",
+                     *       "deviation_id": null,
+                     *       "events": [
+                     *         {
+                     *           "created_at": "2027-02-01T10:00:00Z",
+                     *           "created_by": "0192f1c07a3b7000800000000000000f",
+                     *           "note": null,
+                     *           "status": "new"
+                     *         }
+                     *       ],
+                     *       "id": "0192f1c07a3b7000800000000000000a",
+                     *       "kind": "carbonation",
+                     *       "lot_code": "B-2026-014",
+                     *       "lot_id": "0192f1c07a3b7000800000000000000d",
+                     *       "number": "SK-2027-00001",
+                     *       "occurred_at": null,
+                     *       "product_id": "0192f1c07a3b7000800000000000000c",
+                     *       "product_name": "Pale Ale 30 l keg",
+                     *       "reported_at": "2027-02-01T10:00:00Z",
+                     *       "resolution": null,
+                     *       "resolved_at": null,
+                     *       "same_lot_count": 1,
+                     *       "severity": "medium",
+                     *       "status": "new",
+                     *       "version": 1
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ComplaintDetail"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden; Module disabled; Subscription required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Version mismatch */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Precondition required */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    customerreturn_list: {
+        parameters: {
+            query?: {
+                /** @description Only this status. `received` lists the returns that wait for a decision. */
+                status?: string;
+                /** @description Only this customer. */
+                customer_id?: string;
+                /** @description Only this complaint. */
+                complaint_id?: string;
+                /** @description Page size, 1..=200 (default 50) */
+                limit?: number;
+                /** @description `next_cursor` of the previous page */
+                cursor?: string;
+                /** @description `-id` (newest first, default) or `id` */
+                sort?: string;
+            };
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of returns */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "items": [
+                     *         {
+                     *           "cancel_reason": null,
+                     *           "compensation_amount": null,
+                     *           "compensation_currency": null,
+                     *           "compensation_kind": "none",
+                     *           "compensation_note": null,
+                     *           "complaint_id": "0192f1c07a3b7000800000000000000a",
+                     *           "created_by": "0192f1c07a3b7000800000000000000f",
+                     *           "customer_id": "0192f1c07a3b7000800000000000000b",
+                     *           "customer_name": "Example Bar Ltd",
+                     *           "decided_at": null,
+                     *           "expected_on": "2027-02-03",
+                     *           "id": "0192f1c07a3b70008000000000000010",
+                     *           "lines": [
+                     *             {
+                     *               "id": "0192f1c07a3b70008000000000000012",
+                     *               "line_no": 1,
+                     *               "lot_code": "B-2026-014",
+                     *               "lot_id": "0192f1c07a3b7000800000000000000d",
+                     *               "movements": [
+                     *                 {
+                     *                   "created_by": "0192f1c07a3b7000800000000000000f",
+                     *                   "kind": "receive",
+                     *                   "occurred_at": "2027-02-03T09:00:00Z",
+                     *                   "quantity": 2,
+                     *                   "reason": null
+                     *                 }
+                     *               ],
+                     *               "product_id": "0192f1c07a3b7000800000000000000c",
+                     *               "product_name": "Pale Ale 30 l keg",
+                     *               "quantity_expected": 2,
+                     *               "quantity_held": 2,
+                     *               "quantity_received": 2
+                     *             }
+                     *           ],
+                     *           "notes": null,
+                     *           "number": "IA-2027-00001",
+                     *           "received_at": "2027-02-03T09:00:00Z",
+                     *           "status": "received",
+                     *           "version": 2,
+                     *           "warehouse_id": "0192f1c07a3b70008000000000000011"
+                     *         }
+                     *       ],
+                     *       "next_cursor": null
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Page_CustomerReturn"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden; Module disabled; Subscription required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    customerreturn_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewCustomerReturn"];
+            };
+        };
+        responses: {
+            /** @description The expected return */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "cancel_reason": null,
+                     *       "compensation_amount": null,
+                     *       "compensation_currency": null,
+                     *       "compensation_kind": "none",
+                     *       "compensation_note": null,
+                     *       "complaint_id": "0192f1c07a3b7000800000000000000a",
+                     *       "created_by": "0192f1c07a3b7000800000000000000f",
+                     *       "customer_id": "0192f1c07a3b7000800000000000000b",
+                     *       "customer_name": "Example Bar Ltd",
+                     *       "decided_at": null,
+                     *       "expected_on": "2027-02-03",
+                     *       "id": "0192f1c07a3b70008000000000000010",
+                     *       "lines": [
+                     *         {
+                     *           "id": "0192f1c07a3b70008000000000000012",
+                     *           "line_no": 1,
+                     *           "lot_code": "B-2026-014",
+                     *           "lot_id": "0192f1c07a3b7000800000000000000d",
+                     *           "movements": [
+                     *             {
+                     *               "created_by": "0192f1c07a3b7000800000000000000f",
+                     *               "kind": "receive",
+                     *               "occurred_at": "2027-02-03T09:00:00Z",
+                     *               "quantity": 2,
+                     *               "reason": null
+                     *             }
+                     *           ],
+                     *           "product_id": "0192f1c07a3b7000800000000000000c",
+                     *           "product_name": "Pale Ale 30 l keg",
+                     *           "quantity_expected": 2,
+                     *           "quantity_held": 2,
+                     *           "quantity_received": 2
+                     *         }
+                     *       ],
+                     *       "notes": null,
+                     *       "number": "IA-2027-00001",
+                     *       "received_at": "2027-02-03T09:00:00Z",
+                     *       "status": "received",
+                     *       "version": 2,
+                     *       "warehouse_id": "0192f1c07a3b70008000000000000011"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["CustomerReturn"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden; Module disabled; Subscription required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict; Request with this idempotency key is in progress */
+            409: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed; Idempotency key reused with a different request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    customerreturn_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+                /** @description Return */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The return */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "cancel_reason": null,
+                     *       "compensation_amount": null,
+                     *       "compensation_currency": null,
+                     *       "compensation_kind": "none",
+                     *       "compensation_note": null,
+                     *       "complaint_id": "0192f1c07a3b7000800000000000000a",
+                     *       "created_by": "0192f1c07a3b7000800000000000000f",
+                     *       "customer_id": "0192f1c07a3b7000800000000000000b",
+                     *       "customer_name": "Example Bar Ltd",
+                     *       "decided_at": null,
+                     *       "expected_on": "2027-02-03",
+                     *       "id": "0192f1c07a3b70008000000000000010",
+                     *       "lines": [
+                     *         {
+                     *           "id": "0192f1c07a3b70008000000000000012",
+                     *           "line_no": 1,
+                     *           "lot_code": "B-2026-014",
+                     *           "lot_id": "0192f1c07a3b7000800000000000000d",
+                     *           "movements": [
+                     *             {
+                     *               "created_by": "0192f1c07a3b7000800000000000000f",
+                     *               "kind": "receive",
+                     *               "occurred_at": "2027-02-03T09:00:00Z",
+                     *               "quantity": 2,
+                     *               "reason": null
+                     *             }
+                     *           ],
+                     *           "product_id": "0192f1c07a3b7000800000000000000c",
+                     *           "product_name": "Pale Ale 30 l keg",
+                     *           "quantity_expected": 2,
+                     *           "quantity_held": 2,
+                     *           "quantity_received": 2
+                     *         }
+                     *       ],
+                     *       "notes": null,
+                     *       "number": "IA-2027-00001",
+                     *       "received_at": "2027-02-03T09:00:00Z",
+                     *       "status": "received",
+                     *       "version": 2,
+                     *       "warehouse_id": "0192f1c07a3b70008000000000000011"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["CustomerReturn"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden; Module disabled; Subscription required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    customerreturn_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+                /** @description Return */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/merge-patch+json": unknown;
+            };
+        };
+        responses: {
+            /** @description The updated expected return */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "cancel_reason": null,
+                     *       "compensation_amount": null,
+                     *       "compensation_currency": null,
+                     *       "compensation_kind": "none",
+                     *       "compensation_note": null,
+                     *       "complaint_id": "0192f1c07a3b7000800000000000000a",
+                     *       "created_by": "0192f1c07a3b7000800000000000000f",
+                     *       "customer_id": "0192f1c07a3b7000800000000000000b",
+                     *       "customer_name": "Example Bar Ltd",
+                     *       "decided_at": null,
+                     *       "expected_on": "2027-02-03",
+                     *       "id": "0192f1c07a3b70008000000000000010",
+                     *       "lines": [
+                     *         {
+                     *           "id": "0192f1c07a3b70008000000000000012",
+                     *           "line_no": 1,
+                     *           "lot_code": "B-2026-014",
+                     *           "lot_id": "0192f1c07a3b7000800000000000000d",
+                     *           "movements": [
+                     *             {
+                     *               "created_by": "0192f1c07a3b7000800000000000000f",
+                     *               "kind": "receive",
+                     *               "occurred_at": "2027-02-03T09:00:00Z",
+                     *               "quantity": 2,
+                     *               "reason": null
+                     *             }
+                     *           ],
+                     *           "product_id": "0192f1c07a3b7000800000000000000c",
+                     *           "product_name": "Pale Ale 30 l keg",
+                     *           "quantity_expected": 2,
+                     *           "quantity_held": 2,
+                     *           "quantity_received": 2
+                     *         }
+                     *       ],
+                     *       "notes": null,
+                     *       "number": "IA-2027-00001",
+                     *       "received_at": "2027-02-03T09:00:00Z",
+                     *       "status": "received",
+                     *       "version": 2,
+                     *       "warehouse_id": "0192f1c07a3b70008000000000000011"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["CustomerReturn"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden; Module disabled; Subscription required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Version mismatch */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    customerreturn_cancel: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Version of the return */
+                "If-Match": string;
+            };
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+                /** @description Return */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReturnCancellation"];
+            };
+        };
+        responses: {
+            /** @description The cancelled return. Only an expected return can be cancelled */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "cancel_reason": null,
+                     *       "compensation_amount": null,
+                     *       "compensation_currency": null,
+                     *       "compensation_kind": "none",
+                     *       "compensation_note": null,
+                     *       "complaint_id": "0192f1c07a3b7000800000000000000a",
+                     *       "created_by": "0192f1c07a3b7000800000000000000f",
+                     *       "customer_id": "0192f1c07a3b7000800000000000000b",
+                     *       "customer_name": "Example Bar Ltd",
+                     *       "decided_at": null,
+                     *       "expected_on": "2027-02-03",
+                     *       "id": "0192f1c07a3b70008000000000000010",
+                     *       "lines": [
+                     *         {
+                     *           "id": "0192f1c07a3b70008000000000000012",
+                     *           "line_no": 1,
+                     *           "lot_code": "B-2026-014",
+                     *           "lot_id": "0192f1c07a3b7000800000000000000d",
+                     *           "movements": [
+                     *             {
+                     *               "created_by": "0192f1c07a3b7000800000000000000f",
+                     *               "kind": "receive",
+                     *               "occurred_at": "2027-02-03T09:00:00Z",
+                     *               "quantity": 2,
+                     *               "reason": null
+                     *             }
+                     *           ],
+                     *           "product_id": "0192f1c07a3b7000800000000000000c",
+                     *           "product_name": "Pale Ale 30 l keg",
+                     *           "quantity_expected": 2,
+                     *           "quantity_held": 2,
+                     *           "quantity_received": 2
+                     *         }
+                     *       ],
+                     *       "notes": null,
+                     *       "number": "IA-2027-00001",
+                     *       "received_at": "2027-02-03T09:00:00Z",
+                     *       "status": "received",
+                     *       "version": 2,
+                     *       "warehouse_id": "0192f1c07a3b70008000000000000011"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["CustomerReturn"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden; Module disabled; Subscription required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Version mismatch */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Precondition required */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    customerreturn_compensation: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Version of the return */
+                "If-Match": string;
+            };
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+                /** @description Return */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewCompensation"];
+            };
+        };
+        responses: {
+            /** @description The return with its compensation */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "cancel_reason": null,
+                     *       "compensation_amount": null,
+                     *       "compensation_currency": null,
+                     *       "compensation_kind": "none",
+                     *       "compensation_note": null,
+                     *       "complaint_id": "0192f1c07a3b7000800000000000000a",
+                     *       "created_by": "0192f1c07a3b7000800000000000000f",
+                     *       "customer_id": "0192f1c07a3b7000800000000000000b",
+                     *       "customer_name": "Example Bar Ltd",
+                     *       "decided_at": null,
+                     *       "expected_on": "2027-02-03",
+                     *       "id": "0192f1c07a3b70008000000000000010",
+                     *       "lines": [
+                     *         {
+                     *           "id": "0192f1c07a3b70008000000000000012",
+                     *           "line_no": 1,
+                     *           "lot_code": "B-2026-014",
+                     *           "lot_id": "0192f1c07a3b7000800000000000000d",
+                     *           "movements": [
+                     *             {
+                     *               "created_by": "0192f1c07a3b7000800000000000000f",
+                     *               "kind": "receive",
+                     *               "occurred_at": "2027-02-03T09:00:00Z",
+                     *               "quantity": 2,
+                     *               "reason": null
+                     *             }
+                     *           ],
+                     *           "product_id": "0192f1c07a3b7000800000000000000c",
+                     *           "product_name": "Pale Ale 30 l keg",
+                     *           "quantity_expected": 2,
+                     *           "quantity_held": 2,
+                     *           "quantity_received": 2
+                     *         }
+                     *       ],
+                     *       "notes": null,
+                     *       "number": "IA-2027-00001",
+                     *       "received_at": "2027-02-03T09:00:00Z",
+                     *       "status": "received",
+                     *       "version": 2,
+                     *       "warehouse_id": "0192f1c07a3b70008000000000000011"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["CustomerReturn"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden; Module disabled; Subscription required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Version mismatch */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Precondition required */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    customerreturn_decide: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Version of the return */
+                "If-Match": string;
+            };
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+                /** @description Return */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReturnDecision"];
+            };
+        };
+        responses: {
+            /** @description The return after the decision. It is `decided` when no package waits */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "cancel_reason": null,
+                     *       "compensation_amount": null,
+                     *       "compensation_currency": null,
+                     *       "compensation_kind": "none",
+                     *       "compensation_note": null,
+                     *       "complaint_id": "0192f1c07a3b7000800000000000000a",
+                     *       "created_by": "0192f1c07a3b7000800000000000000f",
+                     *       "customer_id": "0192f1c07a3b7000800000000000000b",
+                     *       "customer_name": "Example Bar Ltd",
+                     *       "decided_at": null,
+                     *       "expected_on": "2027-02-03",
+                     *       "id": "0192f1c07a3b70008000000000000010",
+                     *       "lines": [
+                     *         {
+                     *           "id": "0192f1c07a3b70008000000000000012",
+                     *           "line_no": 1,
+                     *           "lot_code": "B-2026-014",
+                     *           "lot_id": "0192f1c07a3b7000800000000000000d",
+                     *           "movements": [
+                     *             {
+                     *               "created_by": "0192f1c07a3b7000800000000000000f",
+                     *               "kind": "receive",
+                     *               "occurred_at": "2027-02-03T09:00:00Z",
+                     *               "quantity": 2,
+                     *               "reason": null
+                     *             }
+                     *           ],
+                     *           "product_id": "0192f1c07a3b7000800000000000000c",
+                     *           "product_name": "Pale Ale 30 l keg",
+                     *           "quantity_expected": 2,
+                     *           "quantity_held": 2,
+                     *           "quantity_received": 2
+                     *         }
+                     *       ],
+                     *       "notes": null,
+                     *       "number": "IA-2027-00001",
+                     *       "received_at": "2027-02-03T09:00:00Z",
+                     *       "status": "received",
+                     *       "version": 2,
+                     *       "warehouse_id": "0192f1c07a3b70008000000000000011"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["CustomerReturn"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden; Module disabled; Subscription required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Version mismatch */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Precondition required */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    customerreturn_receive: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Version of the return */
+                "If-Match": string;
+            };
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+                /** @description Return */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReturnReceipt"];
+            };
+        };
+        responses: {
+            /** @description The return; its goods wait for a decision */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "cancel_reason": null,
+                     *       "compensation_amount": null,
+                     *       "compensation_currency": null,
+                     *       "compensation_kind": "none",
+                     *       "compensation_note": null,
+                     *       "complaint_id": "0192f1c07a3b7000800000000000000a",
+                     *       "created_by": "0192f1c07a3b7000800000000000000f",
+                     *       "customer_id": "0192f1c07a3b7000800000000000000b",
+                     *       "customer_name": "Example Bar Ltd",
+                     *       "decided_at": null,
+                     *       "expected_on": "2027-02-03",
+                     *       "id": "0192f1c07a3b70008000000000000010",
+                     *       "lines": [
+                     *         {
+                     *           "id": "0192f1c07a3b70008000000000000012",
+                     *           "line_no": 1,
+                     *           "lot_code": "B-2026-014",
+                     *           "lot_id": "0192f1c07a3b7000800000000000000d",
+                     *           "movements": [
+                     *             {
+                     *               "created_by": "0192f1c07a3b7000800000000000000f",
+                     *               "kind": "receive",
+                     *               "occurred_at": "2027-02-03T09:00:00Z",
+                     *               "quantity": 2,
+                     *               "reason": null
+                     *             }
+                     *           ],
+                     *           "product_id": "0192f1c07a3b7000800000000000000c",
+                     *           "product_name": "Pale Ale 30 l keg",
+                     *           "quantity_expected": 2,
+                     *           "quantity_held": 2,
+                     *           "quantity_received": 2
+                     *         }
+                     *       ],
+                     *       "notes": null,
+                     *       "number": "IA-2027-00001",
+                     *       "received_at": "2027-02-03T09:00:00Z",
+                     *       "status": "received",
+                     *       "version": 2,
+                     *       "warehouse_id": "0192f1c07a3b70008000000000000011"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["CustomerReturn"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden; Module disabled; Subscription required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Version mismatch */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Precondition required */
+            428: {
                 headers: {
                     [name: string]: unknown;
                 };

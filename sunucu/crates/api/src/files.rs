@@ -27,7 +27,7 @@ use utoipa::ToSchema;
 use uuid::Uuid;
 
 use crate::{
-    AppState, checklists,
+    AppState, checklists, complaints,
     concurrency::{self, Concurrency},
     context::RequestContext,
     error::{ApiError, ApiJson, ApiQuery, ApiResult, ErrorCode, FieldIssue},
@@ -71,7 +71,7 @@ struct Spec {
     text_filter: &'static str,
     uuid_filter: &'static str,
     /// Rows of the list that the caller may read. `$8`: reads checklist files, `$9`: those of
-    /// everybody, `$10`: the caller.
+    /// everybody, `$10`: the caller, `$11`: reads complaint files, `$12`: only those of this user.
     read_filter: &'static str,
 }
 
@@ -83,8 +83,12 @@ const ATTACHMENTS: Spec = Spec {
     segment: "attachments",
     text_filter: "record_kind",
     uuid_filter: "record_id",
-    read_filter: "(record_kind NOT IN ('work_instruction_version', 'checklist_run') \
-              OR ($8 AND (record_kind <> 'checklist_run' OR $9 OR EXISTS ( \
+    read_filter: "(record_kind NOT IN ('work_instruction_version', 'checklist_run', 'complaint') \
+              OR (record_kind = 'complaint' AND $11 AND ($12::uuid IS NULL OR EXISTS ( \
+                  SELECT 1 FROM complaints c JOIN customers k ON k.id = c.customer_id \
+                  WHERE c.id = record_id AND c.deleted_at IS NULL \
+                      AND (c.created_by = $12 OR k.sales_rep_id = $12)))) \
+              OR (record_kind <> 'complaint' AND $8 AND (record_kind <> 'checklist_run' OR $9 OR EXISTS ( \
                   SELECT 1 FROM checklist_runs r WHERE r.id = record_id \
                       AND r.deleted_at IS NULL AND r.created_by = $10))))",
 };
@@ -109,7 +113,7 @@ pub struct Attachment {
     pub id: Uuid,
     /// `photo`, `note` or `file`.
     pub kind: String,
-    /// `batch`, `tasting_note`, `support_message`, `work_instruction_version` or `checklist_run`.
+    /// `batch`, `tasting_note`, `support_message`, `work_instruction_version`, `checklist_run` or `complaint`.
     pub record_kind: String,
     /// The record it belongs to.
     pub record_id: Uuid,
@@ -249,7 +253,7 @@ pub struct DownloadLink {
 pub struct NewAttachment {
     /// `photo`, `note` or `file`.
     pub kind: String,
-    /// `batch`, `tasting_note`, `support_message`, `work_instruction_version` or `checklist_run`.
+    /// `batch`, `tasting_note`, `support_message`, `work_instruction_version`, `checklist_run` or `complaint`.
     pub record_kind: String,
     /// The record it belongs to.
     pub record_id: Uuid,
@@ -285,7 +289,7 @@ pub struct NewScannedDocument {
 /// Filters of `GET .../attachments`.
 #[derive(Debug, Default, Deserialize)]
 pub struct AttachmentFilter {
-    /// `batch`, `tasting_note`, `support_message`, `work_instruction_version` or `checklist_run`.
+    /// `batch`, `tasting_note`, `support_message`, `work_instruction_version`, `checklist_run` or `complaint`.
     pub record_kind: Option<String>,
     /// The record.
     pub record_id: Option<Uuid>,
@@ -528,6 +532,7 @@ async fn list_rows<T: FileRow>(
     );
     let mut tx = ctx.begin(&state.db).await?;
     let (checklist_files, all_runs) = checklists::file_access(ctx);
+    let (complaint_files, own_complaints) = complaints::file_access(ctx);
     let rows: Vec<T> = sqlx::query_as(sqlx::AssertSqlSafe(sql))
         .bind(text)
         .bind(id_filter)
@@ -539,6 +544,8 @@ async fn list_rows<T: FileRow>(
         .bind(checklist_files)
         .bind(all_runs)
         .bind(ctx.identity.user_id)
+        .bind(complaint_files)
+        .bind(own_complaints)
         .fetch_all(&mut *tx)
         .await?;
     Ok(Json(Page::from_rows(rows, limit, &sort, |r| Cursor {
@@ -550,16 +557,16 @@ async fn list_rows<T: FileRow>(
     })))
 }
 
-/// Whether the files of this record follow the rules of the checklists.
-fn is_checklist_file(record_kind: &str) -> bool {
+/// Whether the files of this record follow the rules of the record, not of the workspace.
+fn has_own_rule(record_kind: &str) -> bool {
     matches!(
         record_kind,
-        checklists::VERSION_FILES | checklists::RUN_FILES
+        checklists::VERSION_FILES | checklists::RUN_FILES | complaints::FILES
     )
 }
 
-/// The checklist record of a file; `None` for every other file.
-async fn checklist_record(
+/// The record of a file that follows the rules of its record; `None` for every other file.
+async fn ruling_record(
     tx: &mut Transaction<'static, Postgres>,
     spec: &Spec,
     id: Uuid,
@@ -573,33 +580,61 @@ async fn checklist_record(
     .bind(id)
     .fetch_optional(&mut **tx)
     .await?;
-    Ok(target.filter(|(kind, _)| is_checklist_file(kind)))
+    Ok(target.filter(|(kind, _)| has_own_rule(kind)))
 }
 
-/// Requires the right to read a file of a checklist record. Members read the other files.
+/// Requires the right to read a file of a checklist record or a complaint. Members read the other
+/// files.
 async fn check_read(
     tx: &mut Transaction<'static, Postgres>,
     ctx: &RequestContext,
     spec: &Spec,
     id: Uuid,
 ) -> ApiResult<()> {
-    match checklist_record(tx, spec, id).await? {
+    match ruling_record(tx, spec, id).await? {
+        Some((kind, record_id)) if kind == complaints::FILES => {
+            complaints::check_file_read(tx, ctx, record_id).await
+        }
         Some((kind, record_id)) => checklists::check_file_read(tx, ctx, &kind, record_id).await,
         None => Ok(()),
     }
 }
 
-/// Requires the right to change a file. The photos of a checklist record follow its own rules.
+/// The right to change the files of a record that has its own rules.
+async fn check_record_change(
+    tx: &mut Transaction<'static, Postgres>,
+    ctx: &RequestContext,
+    kind: &str,
+    record_id: Uuid,
+) -> ApiResult<()> {
+    if kind == complaints::FILES {
+        complaints::check_file_change(tx, ctx, record_id).await
+    } else {
+        checklists::check_file_change(tx, ctx, kind, record_id).await
+    }
+}
+
+/// The first check of a new file, before its record is read.
+fn require_new_file(ctx: &RequestContext, record_kind: &str) -> ApiResult<()> {
+    match record_kind {
+        // `check_record_change` asks for the right to open or to manage complaints.
+        complaints::FILES => Ok(()),
+        kind if has_own_rule(kind) => ctx.require("checklists.view"),
+        _ => ctx.require(WRITE_PERMISSION),
+    }
+}
+
+/// Requires the right to change a file.
 async fn check_write(
     tx: &mut Transaction<'static, Postgres>,
     ctx: &RequestContext,
     spec: &Spec,
     id: Uuid,
 ) -> ApiResult<()> {
-    if let Some((kind, record_id)) = checklist_record(tx, spec, id).await? {
-        return checklists::check_file_change(tx, ctx, &kind, record_id).await;
+    match ruling_record(tx, spec, id).await? {
+        Some((kind, record_id)) => check_record_change(tx, ctx, &kind, record_id).await,
+        None => ctx.require(WRITE_PERMISSION),
     }
-    ctx.require(WRITE_PERMISSION)
 }
 
 async fn complete_upload<T: FileRow>(
@@ -796,12 +831,8 @@ pub async fn attachment_create(
     ctx: RequestContext,
     ApiJson(new): ApiJson<NewAttachment>,
 ) -> ApiResult<Response> {
-    let checklist_file = is_checklist_file(&new.record_kind);
-    ctx.require(if checklist_file {
-        "checklists.view"
-    } else {
-        WRITE_PERMISSION
-    })?;
+    let own_rule = has_own_rule(&new.record_kind);
+    require_new_file(&ctx, &new.record_kind)?;
     let ws = workspace(&ctx)?;
     store(&state)?;
     let mut issues = Vec::new();
@@ -814,6 +845,7 @@ pub async fn attachment_create(
         "support_message" => Some("support_messages"),
         checklists::VERSION_FILES => Some("work_instruction_versions"),
         checklists::RUN_FILES => Some("checklist_runs"),
+        complaints::FILES => Some("complaints"),
         _ => None,
     };
     if record_table.is_none() {
@@ -846,8 +878,8 @@ pub async fn attachment_create(
     let id = Uuid::now_v7();
     let key = object_key(&ATTACHMENTS, ws, id);
     let mut tx = ctx.begin(&state.db).await?;
-    if checklist_file {
-        checklists::check_file_change(&mut tx, &ctx, &new.record_kind, new.record_id).await?;
+    if own_rule {
+        check_record_change(&mut tx, &ctx, &new.record_kind, new.record_id).await?;
     }
     let target_exists: Option<i32> = sqlx::query_scalar(dyn_sql!(
         "SELECT 1 FROM {record_table} WHERE id = $1 AND deleted_at IS NULL"
@@ -937,7 +969,7 @@ pub async fn attachment_complete(
     operation_id = "attachment_list",
     params(
         ("workspace_id" = Uuid, Path, description = "Workspace"),
-        ("record_kind" = Option<String>, Query, description = "`batch`, `tasting_note`, `support_message`, `work_instruction_version` or `checklist_run`"),
+        ("record_kind" = Option<String>, Query, description = "`batch`, `tasting_note`, `support_message`, `work_instruction_version`, `checklist_run` or `complaint`"),
         ("record_id" = Option<Uuid>, Query, description = "Record the files belong to"),
         ("limit" = Option<u32>, Query, description = "Page size, 1..=200 (default 50)"),
         ("cursor" = Option<String>, Query, description = "`next_cursor` of the previous page"),

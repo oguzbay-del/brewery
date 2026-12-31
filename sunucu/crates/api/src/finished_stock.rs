@@ -184,7 +184,7 @@ const LOT_SELECT: &str = "SELECT l.id, l.packaging_run_line_id, l.finished_produ
      FROM finished_goods_lots l LEFT JOIN finished_products p ON p.id = l.finished_product_id \
      WHERE l.deleted_at IS NULL";
 
-async fn lot(tx: &mut PgConnection, id: Uuid, lock: bool) -> ApiResult<FinishedLot> {
+pub(crate) async fn lot(tx: &mut PgConnection, id: Uuid, lock: bool) -> ApiResult<FinishedLot> {
     let lock = if lock { " FOR UPDATE OF l" } else { "" };
     let sql = sqlx::AssertSqlSafe(format!("{LOT_SELECT} AND l.id = $1{lock}"));
     sqlx::query_as(sql)
