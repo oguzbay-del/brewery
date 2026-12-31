@@ -1,0 +1,21 @@
+.recipe-fermentation {
+  display: grid;
+  gap: var(--space-4);
+  min-inline-size: 0;
+}
+
+.recipe-fermentation h2,
+.recipe-fermentation p {
+  margin: 0;
+}
+
+.recipe-fermentation__hint {
+  color: var(--label2);
+}
+
+.recipe-fermentation__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}

@@ -2786,8 +2786,19 @@ pub async fn recipe_version_update(
     headers: HeaderMap,
     MergePatch(patch): MergePatch<Value>,
 ) -> ApiResult<Response> {
+    update_draft(&state, &ctx, id, &headers, &patch).await
+}
+
+/// Merges `patch` into a draft and makes its calculation summary again.
+pub(crate) async fn update_draft(
+    state: &AppState,
+    ctx: &RequestContext,
+    id: Uuid,
+    headers: &HeaderMap,
+    patch: &Value,
+) -> ApiResult<Response> {
     ctx.require(WRITE_PERMISSION)?;
-    let ws = workspace(&ctx)?;
+    let ws = workspace(ctx)?;
     if !patch.is_object() {
         return Err(issue("/", "invalid"));
     }
@@ -2810,8 +2821,8 @@ pub async fn recipe_version_update(
         return Err(conflict("/", "recipe_locked"));
     }
     let row_version = current["version"].as_i64().unwrap_or(0);
-    check_if_match(Concurrency::Optimistic, &headers, row_version, || {
-        with_conflicts(current.clone(), &patch)
+    check_if_match(Concurrency::Optimistic, headers, row_version, || {
+        with_conflicts(current.clone(), patch)
     })?;
     let mut base = Map::new();
     for key in HEADER_KEYS {
@@ -2825,8 +2836,8 @@ pub async fn recipe_version_update(
         }
     }
     let mut merged = Value::Object(base);
-    merge(&mut merged, &patch);
-    crate::home_share::check_references(&mut tx, &ctx, &current, &merged).await?;
+    merge(&mut merged, patch);
+    crate::home_share::check_references(&mut tx, ctx, &current, &merged).await?;
     let input: VersionInput = serde_json::from_value(merged).map_err(|e| {
         ApiError::validation(vec![
             FieldIssue::new("/", "invalid").with_params(json!({"reason": e.to_string()})),
@@ -2856,7 +2867,7 @@ pub async fn recipe_version_update(
     if let Some(m) = preview.as_object_mut() {
         m.extend(header_json(&h));
     }
-    let summary = draft_summary(&state, &mut tx, &ctx, ws, &preview).await?;
+    let summary = draft_summary(state, &mut tx, ctx, ws, &preview).await?;
     sqlx::query(
         "UPDATE recipe_versions SET kind = $2, style_id = $3, equipment_id = $4, \
              batch_volume_l = $5, boil_volume_l = $6, boil_time_min = $7, efficiency_pct = $8, \

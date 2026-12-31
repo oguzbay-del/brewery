@@ -56,6 +56,7 @@ pub mod quality_specs;
 pub mod ratelimit;
 pub mod receiving;
 pub mod recipe_cost;
+pub mod recipe_fermentation;
 pub mod recipe_org;
 pub mod recipe_templates;
 pub mod recipes;

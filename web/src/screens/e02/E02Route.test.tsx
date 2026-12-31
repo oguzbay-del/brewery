@@ -60,6 +60,17 @@ vi.mock('../../exports/ExportAction', async () => {
 });
 vi.mock('../../recipes/draft/lines/api', () => ({ searchIngredients: vi.fn() }));
 vi.mock('../../recipes/wizard/api', () => ({ listRecipeWizardOptions: vi.fn() }));
+vi.mock('../../recipes/fermentation/RecipeFermentationPanel', async () => {
+  const React = await import('react');
+  return {
+    RecipeFermentationPanel: (props: { etag: string; onSaved: () => void }) =>
+      React.createElement(
+        'button',
+        { type: 'button', onClick: props.onSaved },
+        `profile-saved ${props.etag}`,
+      ),
+  };
+});
 vi.mock('./api', () => ({
   getVersionWithEtag: vi.fn(),
   createDraft: vi.fn(),
@@ -360,6 +371,19 @@ describe('E02Route', () => {
     expect(panel).toHaveTextContent('ws-1/version-1');
   });
 
+  it('reads the draft again after the fermentation profile is saved', async () => {
+    vi.mocked(getRecipe).mockResolvedValue(recipe('version-1'));
+    vi.mocked(getVersionWithEtag)
+      .mockResolvedValueOnce({ version: draftVersion, etag: '"3"' })
+      .mockResolvedValue({ version: draftVersion, etag: '"4"' });
+    renderRoute();
+
+    fireEvent.click(await screen.findByText('profile-saved "3"'));
+
+    expect(await screen.findByText('profile-saved "4"')).toBeInTheDocument();
+    await waitFor(() => expect(mocks.readerLoads).toBe(2));
+  });
+
   it('does not show the target adjust panel without the edit permission', async () => {
     mocks.workspace = {
       status: 'ready',
@@ -424,6 +448,7 @@ describe('E02 tabs', () => {
     expect(await screen.findByRole('textbox', { name: draftLabels.batchVolume })).toBeVisible();
     expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
       text.tabRecipe,
+      text.tabFermentation,
       text.tabAdjust,
       text.tabFinish,
     ]);
