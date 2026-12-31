@@ -282,8 +282,9 @@ async fn audit_shows_channel_and_client_of_connected_apps(pool: PgPool) {
         (w.ws, 2, "oauth.write", "mcp", Some(mcp)),
         (w.ws, 3, "oauth.write", "api", Some(open)),
         (w.ws, 4, "oauth.grant_revoke", "app", Some(open)),
-        (w.ws, 5, "mcp.switch", "app", None),
-        (w.ws, 6, "recipe.approve", "app", None),
+        (w.ws, 5, "oauth.refresh_reuse", "app", Some(open)),
+        (w.ws, 6, "mcp.switch", "app", None),
+        (w.ws, 7, "recipe.approve", "app", None),
         (other_ws, 1, "oauth.write", "mcp", Some(foreign)),
     ];
     for (ws, seq, action, via, client) in rows {
@@ -327,6 +328,7 @@ async fn audit_shows_channel_and_client_of_connected_apps(pool: PgPool) {
         vec![
             ("recipe.approve", "app", None),
             ("mcp.switch", "app", None),
+            ("oauth.refresh_reuse", "app", Some("Sync Tool")),
             ("oauth.grant_revoke", "app", Some("Sync Tool")),
             ("oauth.write", "api", Some("Sync Tool")),
             ("oauth.write", "mcp", Some("Agent One")),
