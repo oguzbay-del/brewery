@@ -279,3 +279,316 @@ error[E0277]: `?` couldn't convert the error to `error::ApiError`
     |
 150 |     let limit = page.limit()?;
 
+--- s1-api kaptan turn 7
+[]
+--> crates/api/src/auth/handlers.rs:1230:16
+     |
+1230 |         body = Page<IdentitySummary>,
+     |                ^^^^^^^^^^^^^^^^^^^^^ unsatisfied trait bound
+     |
+help: the trait `utoipa::ToSchema` is not implemented for `pagination::Page<auth::handlers::IdentitySummary>`
+    --> crates/api/src/pagination.rs:51:1
+     |
+  51 | pub struct Page<T> {
+     | ^^^^^^^^^^^^^^^^^^
+     = help: the following other types implement trait `utoipa::ToSchema`:
+               &'t [T]
+               &'t mut [T]
+               &str
+               ()
+               [T]
+               account_deletion::AccountDeletionView
+               api_gaps::AuditActor
+               api_gaps::AuditEntry
+             and 339 others
+
+error[E0277]: the trait bound `pagination::Page<auth::handlers::IdentitySummary>: utoipa::PartialSchema` is not satisfied
+    --> crates/api/src/auth/handlers.rs:1230:16
+     |
+1230 |         body = Page<IdentitySummary>,
+     |                ^^^^^^^^^^^^^^^^^^^^^ unsatisfied trait bound
+     |
+help: the trait `utoipa::__dev::ComposeSchema` is not implemented for `pagination::Page<auth::handlers::IdentitySummary>`
+    --> crates/api/src/pagination.rs:51:1
+     |
+  51 | pub struct Page<T> {
+     | ^^^^^^^^^^^^^^^^^^
+     = help: the following other types implement trait `utoipa::__dev::ComposeSchema`:
+               &[T]
+               &mut [T]
+               &str
+               [T]
+               account_deletion::AccountDeletionView
+               api_gaps::AuditActor
+               api_gaps::AuditEntry
+               api_gaps::AuditEntryList
+             and 338 others
+     = note: required for `pagination::Page<auth::handlers::IdentitySummary>` to implement `utoipa::PartialSchema`
+note: required by a bound in `utoipa::ToSchema::name`
+    --> /cargo/registry/src/index.crates.io-1949cf8c6b5b557f/utoipa-6.0.0/src/lib.rs:380:21
+     |
+ 380 | pub trait ToSchema: PartialSchema {
+     |                     ^^^^^^^^^^^^^ required by this bound in `ToSchema::name`
+
+--- s1-api kaptan turn 8
+[]
+with trait `ToSchema`
+    |
+477 | async fn list_rows<T: FileRow + utoipa::ToSchema>(
+    |                               ++++++++++++++++++
+
+error[E0277]: the trait bound `T: utoipa::ToSchema` is not satisfied
+   --> crates/api/src/files.rs:529:29
+    |
+529 |     Ok(Json(Page::from_rows(rows, limit, &sort, |r| Cursor {
+    |             --------------- ^^^^ the trait `utoipa::ToSchema` is not implemented for `T`
+    |             |
+    |             required by a bound introduced by this call
+    |
+note: required by a bound in `pagination::Page::<T>::from_rows`
+   --> crates/api/src/pagination.rs:183:9
+    |
+183 | impl<T: utoipa::ToSchema> Page<T> {
+    |         ^^^^^^^^^^^^^^^^ required by this bound in `Page::<T>::from_rows`
+...
+186 |     pub fn from_rows<F, S>(rows: Vec<T>, limit: u32, sort: &S, cursor_fn: F) -> Self
+    |            --------- required by a bound in this associated function
+help: consider further restricting type parameter `T` with trait `ToSchema`
+    |
+477 | async fn list_rows<T: FileRow + utoipa::ToSchema>(
+    |                               ++++++++++++++++++
+
+error[E0277]: the trait bound `T: utoipa::ToSchema` is not satisfied
+   --> crates/api/src/files.rs:529:13
+    |
+529 |       Ok(Json(Page::from_rows(rows, limit, &sort, |r| Cursor {
+    |  _____________^
+530 | |         key: json!(
+531 | |             r.created_at()
+532 | |                 .to_rfc3339_opts(chrono::SecondsFormat::Micros, true)
+533 | |         ),
+534 | |         id: r.id(),
+535 | |     })))
+    | |______^ the trait `utoipa::ToSchema` is not implemented for `T`
+    |
+note: required by a bound in `pagination::Page`
+   --> crates/api/src/pagination.rs:51:20
+    |
+ 51 | pub struct Page<T: utoipa::ToSchema> {
+    |                    ^^^^^^^^^^^^^^^^ required by this bound in `Page`
+help: consider further restricting type parameter `T` with trait `ToSchema`
+    |
+477 | async fn list_rows<T: FileRow + utoipa::ToSchema>(
+    |                               ++++++++++++++++++
+
+
+--- s1-api kaptan turn 9
+[]
+with trait `ToSchema`
+    |
+477 | async fn list_rows<T: FileRow + utoipa::ToSchema>(
+    |                               ++++++++++++++++++
+
+error[E0277]: the trait bound `T: utoipa::ToSchema` is not satisfied
+   --> crates/api/src/files.rs:529:29
+    |
+529 |     Ok(Json(Page::from_rows(rows, limit, &sort, |r| Cursor {
+    |             --------------- ^^^^ the trait `utoipa::ToSchema` is not implemented for `T`
+    |             |
+    |             required by a bound introduced by this call
+    |
+note: required by a bound in `pagination::Page::<T>::from_rows`
+   --> crates/api/src/pagination.rs:183:9
+    |
+183 | impl<T: utoipa::ToSchema> Page<T> {
+    |         ^^^^^^^^^^^^^^^^ required by this bound in `Page::<T>::from_rows`
+...
+186 |     pub fn from_rows<F, S>(rows: Vec<T>, limit: u32, sort: &S, cursor_fn: F) -> Self
+    |            --------- required by a bound in this associated function
+help: consider further restricting type parameter `T` with trait `ToSchema`
+    |
+477 | async fn list_rows<T: FileRow + utoipa::ToSchema>(
+    |                               ++++++++++++++++++
+
+error[E0277]: the trait bound `T: utoipa::ToSchema` is not satisfied
+   --> crates/api/src/files.rs:529:13
+    |
+529 |       Ok(Json(Page::from_rows(rows, limit, &sort, |r| Cursor {
+    |  _____________^
+530 | |         key: json!(
+531 | |             r.created_at()
+532 | |                 .to_rfc3339_opts(chrono::SecondsFormat::Micros, true)
+533 | |         ),
+534 | |         id: r.id(),
+535 | |     })))
+    | |______^ the trait `utoipa::ToSchema` is not implemented for `T`
+    |
+note: required by a bound in `pagination::Page`
+   --> crates/api/src/pagination.rs:51:20
+    |
+ 51 | pub struct Page<T: utoipa::ToSchema> {
+    |                    ^^^^^^^^^^^^^^^^ required by this bound in `Page`
+help: consider further restricting type parameter `T` with trait `ToSchema`
+    |
+477 | async fn list_rows<T: FileRow + utoipa::ToSchema>(
+    |                               ++++++++++++++++++
+
+
+--- s1-api kaptan turn 0
+[]
+he full type name to the console
+
+error[E0308]: mismatched types
+   --> crates/api/src/library.rs:172:14
+    |
+172 |             ("ETAG", etag.as_str()),
+    |              ^^^^^^ expected `HeaderName`, found `&str`
+
+error[E0308]: `match` arms have incompatible types
+  --> crates/api/src/pagination.rs:44:26
+   |
+42 | /         match &self.cursor {
+43 | |             None => Ok(None),
+   | |                     -------- this is found to be of type `std::result::Result<std::option::Option<pagination::Cursor>, error::ApiError>`
+44 | |             Some(raw) => Cursor::decode(raw, spec),
+   | |                          ^^^^^^^^^^^^^^^^^^^^^^^^^ expected `Result<Option<Cursor>, ApiError>`, found `Result<Cursor, ApiError>`
+45 | |         }
+   | |_________- `match` arms have incompatible types
+   |
+   = note: expected enum `std::result::Result<std::option::Option<pagination::Cursor>, _>`
+              found enum `std::result::Result<pagination::Cursor, _>`
+
+error[E0308]: mismatched types
+   --> crates/api/src/pagination.rs:196:41
+    |
+196 |             Some(cursor_fn(last).encode(sort.sort_spec()))
+    |                                  ------ ^^^^^^^^^^^^^^^^ expected `&SortSpec`, found `SortSpec`
+    |                                  |
+    |                                  arguments to this method are incorrect
+    |
+note: method defined here
+   --> crates/api/src/pagination.rs:117:12
+    |
+117 |     pub fn encode(&self, spec: &SortSpec) -> String {
+    |            ^^^^^^        ---------------
+help: consider borrowing here
+    |
+196 |             Some(cursor_fn(last).encode(&sort.sort_spec()))
+    |                                         +
+
+error[E0277]: the trait bound `T: std::clone::Clone` is not satisfied
+   --> crates/api/src/pagination.rs:201:30
+    |
+201 |             items: truncated.to_vec(),
+    |                              ^^^^^^ the trait `std::clone::Clone` is not implemented for `T`
+    |
+note: required by a bound in `std::slice::<impl [T]>::to_vec`
+
+--- s1-api kaptan turn 6
+[]
+pi/src/settings/mod.rs:887:31
+    |
+887 |                 .encode(&sort.sort_spec()),
+    |                               ^^^^^^^^^ method not found in `pagination::SortSpec`
+    |
+   ::: crates/api/src/pagination.rs:131:1
+    |
+131 | pub struct SortSpec {
+    | ------------------- method `sort_spec` not found for this struct
+...
+210 |     fn sort_spec(&self) -> SortSpec;
+    |        --------- the method is available for `pagination::SortSpec` here
+    |
+    = help: items from traits can only be used if the trait is in scope
+help: trait `SortLike` which provides `sort_spec` is implemented but not in scope; perhaps you want to import it
+    |
+ 22 + use crate::pagination::SortLike;
+    |
+
+error[E0277]: the trait bound `(_, _, _, _, _): utoipa::ToSchema` is not satisfied
+   --> crates/api/src/settings/mod.rs:893:20
+    |
+893 |             items: Vec::new(),
+    |                    ^^^^^^^^^^ the trait `utoipa::ToSchema` is not implemented for `(_, _, _, _, _)`
+    |
+help: the trait `utoipa::ToSchema` is implemented for `()`
+   --> /cargo/registry/src/index.crates.io-1949cf8c6b5b557f/utoipa-6.0.0/src/lib.rs:494:1
+    |
+494 | impl ToSchema for TupleUnit {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+note: required by a bound in `pagination::Page`
+   --> crates/api/src/pagination.rs:51:20
+    |
+ 51 | pub struct Page<T: utoipa::ToSchema> {
+    |                    ^^^^^^^^^^^^^^^^ required by this bound in `Page`
+
+error: unused variable: `ws`
+   --> crates/api/src/stock.rs:325:9
+    |
+325 |     let ws = workspace(&ctx)?;
+    |         ^^ help: if this is intentional, prefix it with an underscore: `_ws`
+    |
+    = note: `-D unused-variables` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(unused_variables)]`
+
+Some errors have detailed explanations: E0277, E0599.
+For more information about an error, try `rustc --explain E0277`.
+error: could not compile `api` (lib) due to 6 previous errors
+error: could not compile `api` (lib test) due to 6 previous errors
+
+--- s1-api kaptan turn 8
+[]
+  let items: Vec<Value> = page
+    |                             ^^^^ not found in this scope
+    |
+note: function `crate::mcp::tools::page` exists but is inaccessible
+   --> crates/api/src/mcp/tools.rs:793:1
+    |
+793 | / fn page(
+794 | |     limit: Option<u32>,
+795 | |     cursor: Option<String>,
+796 | |     mut values: Vec<(&'static str, Option<String>)>,
+...   |
+801 | |     pairs(values)
+802 | | }
+    | |_^ not accessible
+
+error[E0425]: cannot find value `page` in this scope
+   --> crates/api/src/settings/mod.rs:906:46
+    |
+906 |     Ok(json!({"items": items, "next_cursor": page.next_cursor}))
+    |                                              ^^^^ not found in this scope
+    |
+note: function `crate::mcp::tools::page` exists but is inaccessible
+   --> crates/api/src/mcp/tools.rs:793:1
+    |
+793 | / fn page(
+794 | |     limit: Option<u32>,
+795 | |     cursor: Option<String>,
+796 | |     mut values: Vec<(&'static str, Option<String>)>,
+...   |
+801 | |     pairs(values)
+802 | | }
+    | |_^ not accessible
+
+error[E0277]: the trait bound `recipes::IngredientRecipeLine: std::clone::Clone` is not satisfied
+    --> crates/api/src/recipes.rs:2190:5
+     |
+2180 | #[derive(Debug, Clone, Serialize, FromRow, ToSchema)]
+     |                 ----- in this derive macro expansion
+...
+2190 |     pub lines: Vec<IngredientRecipeLine>,
+     |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ the trait `std::clone::Clone` is not implemented for `recipes::IngredientRecipeLine`
+     |
+     = note: required for `std::vec::Vec<recipes::IngredientRecipeLine>` to implement `std::clone::Clone`
+help: consider annotating `recipes::IngredientRecipeLine` with `#[derive(Clone)]`
+     |
+2168 + #[derive(Clone)]
+2169 | pub struct IngredientRecipeLine {
+     |
+
+Some errors have detailed explanations: E0277, E0425.
+For more information about an error, try `rustc --explain E0277`.
+error: could not compile `api` (lib) due to 3 previous errors
+error: could not compile `api` (lib test) due to 3 previous errors
+
