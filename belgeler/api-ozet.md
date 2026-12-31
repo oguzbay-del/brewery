@@ -2,7 +2,7 @@
 
 Bu dosya sozlesme/openapi/openapi.json kaynağından belgeler/uret-api-ozet.py ile üretilir. Kaynak sözleşmeyi değiştirin; bu dosyayı elle düzenlemeyin.
 
-Toplam **482** operasyon. Yetki ve adım bilgisi yalnız OpenAPI operasyon alanlarından alınır. Boş hücre, sözleşmede ilgili bilgi bulunmadığını gösterir.
+Toplam **492** operasyon. Yetki ve adım bilgisi yalnız OpenAPI operasyon alanlarından alınır. Boş hücre, sözleşmede ilgili bilgi bulunmadığını gösterir.
 
 ## access
 
@@ -635,12 +635,21 @@ Trade master data: items, warehouses, finished products
 | GET | `/v1/workspaces/{workspace_id}/trade/purchase-orders/{id}` |  | purchasing.view |  |  |
 | PATCH | `/v1/workspaces/{workspace_id}/trade/purchase-orders/{id}` |  | purchasing.manage |  |  |
 | POST | `/v1/workspaces/{workspace_id}/trade/purchase-orders/{id}/decision` |  | purchasing.approve |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/purchase-orders/{id}/pdf` |  | purchasing.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/trade/purchase-orders/{id}/status` |  | purchasing.manage |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/purchase-requests` |  | purchasing.request |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/purchase-requests` |  | purchasing.request |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/purchase-requests/{id}` |  | purchasing.request |  |  |
+| PATCH | `/v1/workspaces/{workspace_id}/trade/purchase-requests/{id}` |  | purchasing.request |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/purchase-requests/{id}/decision` |  | purchasing.approve |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/purchase-requests/{id}/orders` |  | purchasing.manage |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/purchase-requests/{id}/status` |  | purchasing.request |  |  |
 | GET | `/v1/workspaces/{workspace_id}/trade/receipts` |  | purchasing.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/trade/receipts` |  | stock.move |  |  |
 | GET | `/v1/workspaces/{workspace_id}/trade/receipts/{id}` |  | purchasing.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/trade/receipts/{id}/reversals` |  | stock.move |  |  |
 | GET | `/v1/workspaces/{workspace_id}/trade/receiving/open-orders` |  | purchasing.view |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/reorder-suggestions` |  | purchasing.view |  |  |
 | GET | `/v1/workspaces/{workspace_id}/trade/sales-orders` |  | sales.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/trade/sales-orders` |  | sales.manage |  |  |
 | GET | `/v1/workspaces/{workspace_id}/trade/sales-orders/{id}` |  | sales.view |  |  |
@@ -665,6 +674,7 @@ Trade master data: items, warehouses, finished products
 | PATCH | `/v1/workspaces/{workspace_id}/trade/suppliers/{id}` |  | purchasing.manage |  |  |
 | GET | `/v1/workspaces/{workspace_id}/trade/suppliers/{id}/documents` |  | purchasing.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/trade/suppliers/{id}/documents` |  | purchasing.manage |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/suppliers/{id}/performance` |  | purchasing.view |  |  |
 | GET | `/v1/workspaces/{workspace_id}/trade/suppliers/{id}/prices` |  | cost.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/trade/suppliers/{id}/prices` |  | purchasing.manage |  |  |
 | GET | `/v1/workspaces/{workspace_id}/trade/vehicles` |  | sales.view |  |  |

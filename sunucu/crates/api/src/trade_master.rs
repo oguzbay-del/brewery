@@ -40,7 +40,7 @@ const WAREHOUSE_MANAGE: &[&str] = &["warehouse.manage"];
 const PRODUCT_READ: &[&str] = &["sales.view", "packaging.view"];
 const PRODUCT_MANAGE: &[&str] = &["packaging.manage"];
 
-fn require_any(ctx: &RequestContext, permissions: &[&str]) -> ApiResult<()> {
+pub(crate) fn require_any(ctx: &RequestContext, permissions: &[&str]) -> ApiResult<()> {
     if permissions.iter().any(|p| ctx.has_permission(p)) {
         Ok(())
     } else {

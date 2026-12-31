@@ -1475,11 +1475,13 @@ pub async fn shopping_from_recipe(
         }
         let id = if let Some(id) = existing {
             sqlx::query(
-                "UPDATE shopping_list_items SET quantity = $2, updated_by = $3 WHERE id = $1",
+                "UPDATE shopping_list_items SET quantity = $2, updated_by = $3, stock_counted = $4 \
+                 WHERE id = $1",
             )
             .bind(id)
             .bind(to_buy)
             .bind(user)
+            .bind(on_hand)
             .execute(&mut *tx)
             .await?;
             id
@@ -1487,8 +1489,8 @@ pub async fn shopping_from_recipe(
             let id = Uuid::now_v7();
             sqlx::query(
                 "INSERT INTO shopping_list_items (id, workspace_id, ingredient_id, quantity, unit, \
-                     source_recipe_version_id, created_by, updated_by) \
-                 VALUES ($1, $2, $3, $4, $5, $6, $7, $7)",
+                     source_recipe_version_id, stock_counted, created_by, updated_by) \
+                 VALUES ($1, $2, $3, $4, $5, $6, $8, $7, $7)",
             )
             .bind(id)
             .bind(ws)
@@ -1497,6 +1499,7 @@ pub async fn shopping_from_recipe(
             .bind(&unit)
             .bind(body.recipe_version_id)
             .bind(user)
+            .bind(on_hand)
             .execute(&mut *tx)
             .await
             .map_err(constraint_error)?;

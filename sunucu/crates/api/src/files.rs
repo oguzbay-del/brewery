@@ -32,7 +32,7 @@ use crate::{
     context::RequestContext,
     error::{ApiError, ApiJson, ApiQuery, ApiResult, ErrorCode, FieldIssue},
     pagination::{Cursor, ListParams, Page, SortSpec},
-    shipments,
+    purchase_requests, shipments,
 };
 
 /// Largest file (bytes) either endpoint accepts.
@@ -74,7 +74,8 @@ struct Spec {
     /// Rows of the list that the caller may read. `$8`: reads checklist files, `$9`: those of
     /// everybody, `$10`: the caller, `$11`: reads complaint files, `$12`: only those of this user,
     /// `$13`: manages checklists, `$14`: reads the files of shipment stops, `$15`: only those of
-    /// this driver, `$16`: only those of the customers of this user.
+    /// this driver, `$16`: only those of the customers of this user,
+    /// `$17`: reads every purchase request, `$18`: the own ones.
     read_filter: &'static str,
 }
 
@@ -87,7 +88,7 @@ const ATTACHMENTS: Spec = Spec {
     text_filter: "record_kind",
     uuid_filter: "record_id",
     read_filter: "(record_kind NOT IN ('work_instruction_version', 'checklist_run', 'complaint', \
-                  'shipment_stop') \
+                  'shipment_stop', 'purchase_request') \
               OR (record_kind = 'shipment_stop' AND $14 AND EXISTS ( \
                   SELECT 1 FROM shipment_stops t JOIN shipments s ON s.id = t.shipment_id \
                       JOIN sales_orders o ON o.id = t.order_id \
@@ -95,6 +96,9 @@ const ATTACHMENTS: Spec = Spec {
                   WHERE t.id = record_id AND t.deleted_at IS NULL \
                       AND ($15::uuid IS NULL OR s.driver_id = $15) \
                       AND ($16::uuid IS NULL OR k.sales_rep_id = $16))) \
+              OR (record_kind = 'purchase_request' AND ($17 OR ($18 AND EXISTS ( \
+                  SELECT 1 FROM purchase_requests q WHERE q.id = record_id \
+                      AND q.deleted_at IS NULL AND q.requested_by = $10)))) \
               OR (record_kind = 'complaint' AND $11 AND ($12::uuid IS NULL OR EXISTS ( \
                   SELECT 1 FROM complaints c JOIN customers k ON k.id = c.customer_id \
                   WHERE c.id = record_id AND c.deleted_at IS NULL \
@@ -128,7 +132,7 @@ pub struct Attachment {
     pub id: Uuid,
     /// `photo`, `note` or `file`.
     pub kind: String,
-    /// `batch`, `tasting_note`, `support_message`, `work_instruction_version`, `checklist_run`, `complaint` or `shipment_stop`.
+    /// `batch`, `tasting_note`, `support_message`, `work_instruction_version`, `checklist_run`, `complaint`, `shipment_stop` or `purchase_request`.
     pub record_kind: String,
     /// The record it belongs to.
     pub record_id: Uuid,
@@ -268,7 +272,7 @@ pub struct DownloadLink {
 pub struct NewAttachment {
     /// `photo`, `note` or `file`.
     pub kind: String,
-    /// `batch`, `tasting_note`, `support_message`, `work_instruction_version`, `checklist_run`, `complaint` or `shipment_stop`.
+    /// `batch`, `tasting_note`, `support_message`, `work_instruction_version`, `checklist_run`, `complaint`, `shipment_stop` or `purchase_request`.
     pub record_kind: String,
     /// The record it belongs to.
     pub record_id: Uuid,
@@ -304,7 +308,7 @@ pub struct NewScannedDocument {
 /// Filters of `GET .../attachments`.
 #[derive(Debug, Default, Deserialize)]
 pub struct AttachmentFilter {
-    /// `batch`, `tasting_note`, `support_message`, `work_instruction_version`, `checklist_run`, `complaint` or `shipment_stop`.
+    /// `batch`, `tasting_note`, `support_message`, `work_instruction_version`, `checklist_run`, `complaint`, `shipment_stop` or `purchase_request`.
     pub record_kind: Option<String>,
     /// The record.
     pub record_id: Option<Uuid>,
@@ -549,6 +553,7 @@ async fn list_rows<T: FileRow>(
     let (checklist_files, all_runs, manages) = checklists::file_access(ctx);
     let (complaint_files, own_complaints) = complaints::file_access(ctx);
     let (stop_files, own_trips, own_customers) = shipments::file_access(ctx);
+    let (all_requests, own_requests) = purchase_requests::file_access(ctx);
     let rows: Vec<T> = sqlx::query_as(sqlx::AssertSqlSafe(sql))
         .bind(text)
         .bind(id_filter)
@@ -566,6 +571,8 @@ async fn list_rows<T: FileRow>(
         .bind(stop_files)
         .bind(own_trips)
         .bind(own_customers)
+        .bind(all_requests)
+        .bind(own_requests)
         .fetch_all(&mut *tx)
         .await?;
     Ok(Json(Page::from_rows(rows, limit, &sort, |r| Cursor {
@@ -581,7 +588,11 @@ async fn list_rows<T: FileRow>(
 fn has_own_rule(record_kind: &str) -> bool {
     matches!(
         record_kind,
-        checklists::VERSION_FILES | checklists::RUN_FILES | complaints::FILES | shipments::FILES
+        checklists::VERSION_FILES
+            | checklists::RUN_FILES
+            | complaints::FILES
+            | purchase_requests::FILES
+            | shipments::FILES
     )
 }
 
@@ -603,7 +614,7 @@ async fn ruling_record(
     Ok(target.filter(|(kind, _)| has_own_rule(kind)))
 }
 
-/// Requires the right to read a file of a checklist record, a complaint or a stop. Members read the other
+/// Requires the right to read a file of a record with its own rules. Members read the other
 /// files.
 async fn check_read(
     tx: &mut Transaction<'static, Postgres>,
@@ -617,6 +628,9 @@ async fn check_read(
         }
         Some((kind, record_id)) if kind == shipments::FILES => {
             shipments::check_file_read(tx, ctx, record_id).await
+        }
+        Some((kind, record_id)) if kind == purchase_requests::FILES => {
+            purchase_requests::check_file_read(tx, ctx, record_id).await
         }
         Some((kind, record_id)) => checklists::check_file_read(tx, ctx, &kind, record_id).await,
         None => Ok(()),
@@ -634,6 +648,8 @@ async fn check_record_change(
         complaints::check_file_change(tx, ctx, record_id).await
     } else if kind == shipments::FILES {
         shipments::check_file_change(tx, ctx, record_id).await
+    } else if kind == purchase_requests::FILES {
+        purchase_requests::check_file_change(tx, ctx, record_id).await
     } else {
         checklists::check_file_change(tx, ctx, kind, record_id).await
     }
@@ -642,8 +658,8 @@ async fn check_record_change(
 /// The first check of a new file, before its record is read.
 fn require_new_file(ctx: &RequestContext, record_kind: &str) -> ApiResult<()> {
     match record_kind {
-        // `check_record_change` asks for the right to open or to manage the record.
-        complaints::FILES | shipments::FILES => Ok(()),
+        // `check_record_change` asks for the rights of the record.
+        complaints::FILES | purchase_requests::FILES | shipments::FILES => Ok(()),
         kind if has_own_rule(kind) => ctx.require("checklists.view"),
         _ => ctx.require(WRITE_PERMISSION),
     }
@@ -872,6 +888,7 @@ pub async fn attachment_create(
         checklists::RUN_FILES => Some("checklist_runs"),
         complaints::FILES => Some("complaints"),
         shipments::FILES => Some("shipment_stops"),
+        purchase_requests::FILES => Some("purchase_requests"),
         _ => None,
     };
     if record_table.is_none() {
@@ -995,7 +1012,7 @@ pub async fn attachment_complete(
     operation_id = "attachment_list",
     params(
         ("workspace_id" = Uuid, Path, description = "Workspace"),
-        ("record_kind" = Option<String>, Query, description = "`batch`, `tasting_note`, `support_message`, `work_instruction_version`, `checklist_run`, `complaint` or `shipment_stop`"),
+        ("record_kind" = Option<String>, Query, description = "`batch`, `tasting_note`, `support_message`, `work_instruction_version`, `checklist_run`, `complaint`, `shipment_stop` or `purchase_request`"),
         ("record_id" = Option<Uuid>, Query, description = "Record the files belong to"),
         ("limit" = Option<u32>, Query, description = "Page size, 1..=200 (default 50)"),
         ("cursor" = Option<String>, Query, description = "`next_cursor` of the previous page"),
