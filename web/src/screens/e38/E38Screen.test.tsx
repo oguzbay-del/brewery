@@ -6,7 +6,6 @@ afterEach(cleanup);
 
 function props(overrides: Partial<E38ScreenProps> = {}): E38ScreenProps {
   return {
-    title: 'Style guides',
     styleLabel: 'Style',
     styleOptions: [{ label: 'Pale Ale', value: 'pa' }],
     styleId: 'pa',

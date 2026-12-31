@@ -69,6 +69,7 @@ pub mod search;
 pub mod settings;
 pub mod shipments;
 pub mod stock;
+pub mod style_guides;
 pub mod subscription;
 pub mod suppliers;
 pub mod support;

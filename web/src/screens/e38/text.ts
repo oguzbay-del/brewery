@@ -8,7 +8,10 @@ export function e38Locale(): E38Locale {
 
 const text = {
   en: {
-    title: 'Style guide comparison',
+    title: 'Style guides',
+    tabsLabel: 'Style guide sections',
+    tabCompare: 'Comparison',
+    tabOwn: 'My guides',
     description: 'Compare the ranges of one style in both style guides.',
     style: 'Style',
     metric: 'Metric',
@@ -29,7 +32,10 @@ const text = {
     retry: 'Try again',
   },
   tr: {
-    title: 'Stil kılavuzu karşılaştırması',
+    title: 'Stil kılavuzları',
+    tabsLabel: 'Stil kılavuzu bölümleri',
+    tabCompare: 'Karşılaştırma',
+    tabOwn: 'Kılavuzlarım',
     description: 'Bir stilin aralıklarını iki stil kılavuzunda karşılaştırın.',
     style: 'Stil',
     metric: 'Ölçü',

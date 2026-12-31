@@ -386,6 +386,7 @@ export function ScreenRouteContent({ match }: { match: ScreenRouteMatch }) {
           workspaceId={workspaceId}
           bjcpGuideId={params.bjcpGuideId}
           baGuideId={params.baGuideId}
+          canWrite={canWrite && (workspace.permissions?.includes('recipe.edit') ?? true)}
         />
       );
     case 'E41':

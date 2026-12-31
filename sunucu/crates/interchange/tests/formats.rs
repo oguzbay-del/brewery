@@ -294,3 +294,35 @@ fn bsmx_entity_attacks_are_rejected() {
         Error::Format(_)
     ));
 }
+
+#[test]
+fn beerjson_styles_keep_codes_and_ranges_but_no_texts() {
+    let file = br#"{"beerjson": {"version": 1, "styles": [
+        {"name": " Pale Ale ", "category": "Ales", "category_number": 18, "style_letter": "B",
+         "overall_impression": "A guide text",
+         "original_gravity": {"minimum": {"unit": "sg", "value": 1.045},
+                              "maximum": {"unit": "plato", "value": 12.0}},
+         "international_bitterness_units": {"minimum": {"unit": "IBUs", "value": 30}},
+         "color": {"minimum": {"unit": "EBC", "value": 19.7}, "maximum": {"unit": "SRM", "value": 12}},
+         "alcohol_by_volume": {"maximum": {"unit": "%", "value": 6.2}},
+         "carbonation": {"minimum": {"unit": "bar", "value": 1}, "maximum": {"unit": "g/l", "value": 4.9}}},
+        {"name": "Lager", "style_id": "2A", "category_number": 0}]}}"#;
+    let styles = interchange::beerjson::parse_styles(file).unwrap();
+    let ale = &styles[0];
+    assert_eq!(
+        (ale.name.as_str(), ale.code.as_deref()),
+        ("Pale Ale", Some("18B"))
+    );
+    assert_eq!(ale.og_sg.0, Some(1.045));
+    assert!((ale.og_sg.1.unwrap() - 1.0484).abs() < 1e-3);
+    assert_eq!(ale.ibu, (Some(30.0), None));
+    assert!((ale.srm.0.unwrap() - 10.0).abs() < 1e-9);
+    assert_eq!(ale.abv_pct, (None, Some(6.2)));
+    assert_eq!(ale.co2_vols.0, None);
+    assert!((ale.co2_vols.1.unwrap() - 2.5).abs() < 1e-9);
+    assert_eq!(ale.warnings.len(), 1);
+    assert!(!format!("{ale:?}").contains("guide text"));
+    assert_eq!(styles[1].code.as_deref(), Some("2A"));
+    assert!(interchange::beerjson::parse_styles(br#"{"beerjson": {"recipes": []}}"#).is_err());
+    assert!(interchange::beerjson::parse_styles(b"no json").is_err());
+}

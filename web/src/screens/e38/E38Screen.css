@@ -1,4 +1,10 @@
 .screen-e38 {
+  display: grid;
+  gap: var(--space-5);
+  min-inline-size: 0;
+}
+
+.e38-page {
   container-type: inline-size;
   display: grid;
   gap: var(--space-5);
@@ -7,12 +13,39 @@
   padding: clamp(var(--space-3), 3vw, var(--space-7));
 }
 
-.screen-e38 h1,
-.screen-e38 p {
+.e38-page > * {
+  min-inline-size: 0;
+}
+
+.e38-own,
+.e38-own__form {
+  display: grid;
+  gap: var(--space-4);
+  min-inline-size: 0;
+}
+
+.e38-own h2,
+.e38-own h3,
+.e38-own p {
   margin: 0;
 }
 
-.screen-e38__header {
+.e38-own__hint {
+  color: var(--label2);
+}
+
+.e38-own__fields {
   display: grid;
-  gap: var(--space-2);
+  gap: var(--space-3);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+}
+
+.e38-own__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.screen-e38 p {
+  margin: 0;
 }

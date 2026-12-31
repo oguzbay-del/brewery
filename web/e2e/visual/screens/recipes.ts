@@ -275,16 +275,14 @@ export const RECIPE_SCREENS: Screen[] = [
       ]),
       [`GET ${WS}/style-mappings`]: page([]),
     },
-    heading: { en: 'Style guide comparison', tr: 'Stil kılavuzu karşılaştırması' },
+    heading: { en: 'Style guides', tr: 'Stil kılavuzları' },
     see: ['American Pale Ale'],
     empty: {
       answers: { [`GET ${WS}/style-guides`]: page([]) },
-      heading: null,
       see: [{ en: 'No style guides', tr: 'Stil kılavuzu yok' }],
     },
     error: {
       request: `GET ${WS}/style-guides`,
-      heading: null,
       see: [{ en: 'Request failed', tr: 'İstek başarısız' }],
     },
   },

@@ -136,9 +136,7 @@ describe('newly routed screens', () => {
       return undefined;
     });
     renderAt('#/style-guides/compare');
-    expect(
-      await screen.findByRole('heading', { level: 1, name: 'Style guide comparison' }),
-    ).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Style guides' })).toBeTruthy();
     await waitFor(() =>
       expect(apiFetch).toHaveBeenCalledWith(
         expect.stringContaining(`/style-guides/${BA_ID}/styles`),
@@ -185,7 +183,7 @@ describe('links to the newly routed screens', () => {
       '#/recipes/new/alternative',
     );
     expect(screen.getByRole('link', { name: 'Search' })).toHaveAttribute('href', '#/search');
-    expect(screen.getByRole('link', { name: 'Style guide comparison' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Style guides' })).toHaveAttribute(
       'href',
       '#/style-guides/compare',
     );
