@@ -3,9 +3,12 @@ import SwiftUI
 struct IPadE25YeastView: View {
     @State private var store: IPadE25YeastStore
     @State private var showingCreate = false
+    /// The batches of the harvest form. `nil` shows a field for the batch id (previews).
+    private let loadBatches: BatchOptionsLoad?
 
-    init(store: IPadE25YeastStore) {
+    init(store: IPadE25YeastStore, loadBatches: BatchOptionsLoad? = nil) {
         _store = State(initialValue: store)
+        self.loadBatches = loadBatches
     }
 
     var body: some View {
@@ -29,7 +32,7 @@ struct IPadE25YeastView: View {
             }
         }
         .sheet(isPresented: $showingCreate) {
-            IPadE25YeastCreateSheet(store: store)
+            IPadE25YeastCreateSheet(store: store, loadBatches: loadBatches)
         }
         .task {
             await store.loadIfNeeded()
@@ -96,7 +99,9 @@ struct IPadE25YeastView: View {
 
 private struct IPadE25YeastCreateSheet: View {
     let store: IPadE25YeastStore
+    let loadBatches: BatchOptionsLoad?
     @Environment(\.dismiss) private var dismiss
+    @State private var batches = RecordLoader<[BatchOption]>()
 
     @State private var batchID = ""
     @State private var amount = ""
@@ -107,18 +112,16 @@ private struct IPadE25YeastCreateSheet: View {
     // One time for each form: a repeat after a lost answer must send the same body.
     @State private var harvestedAt = Date()
 
-    init(store: IPadE25YeastStore) {
+    init(store: IPadE25YeastStore, loadBatches: BatchOptionsLoad?) {
         self.store = store
+        self.loadBatches = loadBatches
     }
 
     var body: some View {
         NavigationStack {
             Form {
                 Section {
-                    // NOTE: A batch picker is a later task; the batch is entered as a UUID.
-                    field("e25.batch", "Batch ID", text: $batchID, id: "e25.field.batch")
-                        .autocorrectionDisabled()
-                        .textInputAutocapitalization(.never)
+                    batchInput
                     field("e25.amount", "Amount (ml)", text: $amount, id: "e25.field.amount")
                         .keyboardType(.decimalPad)
                     field("e25.generation", "Source generation", text: $generation, id: "e25.field.generation")
@@ -144,6 +147,48 @@ private struct IPadE25YeastCreateSheet: View {
             }
         }
         .newRetryDraft("yeast_harvest_create")
+        .task { await readBatches() }
+    }
+
+    @ViewBuilder
+    private var batchInput: some View {
+        if loadBatches == nil {
+            field("e25.batch", "Batch ID", text: $batchID, id: "e25.field.batch")
+                .autocorrectionDisabled()
+                .textInputAutocapitalization(.never)
+        } else {
+            batchPicker
+        }
+    }
+
+    @ViewBuilder
+    private var batchPicker: some View {
+        switch batches.load {
+        case .loading:
+            ProgressView(UiText.text("daily.loading"))
+        case .denied, .failed:
+            Callout(
+                tone: .error,
+                title: UiText.text("daily.error"),
+                action: CalloutAction(title: UiText.text("daily.retry")) {
+                    Task { await readBatches() }
+                }
+            )
+        case let .ready(options):
+            Picker(RecordText.text("yeast.batch"), selection: $batchID) {
+                Text(RecordText.text("yeast.batch_placeholder")).tag("")
+                ForEach(options) { batch in
+                    Text(batch.title).tag(batch.id)
+                }
+            }
+            .accessibilityIdentifier("e25.field.batch")
+        }
+    }
+
+    /// A planned or cancelled batch has no yeast to harvest.
+    private func readBatches() async {
+        guard let loadBatches else { return }
+        await batches.run { try await loadBatches().filter(\.canHarvest) }
     }
 
     private func field(

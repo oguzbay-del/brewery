@@ -217,7 +217,7 @@ struct IPadE30DeviceEditSheet: View {
     }
 
     /// The pairing has its own texts for a closed or deleted target.
-    static func message(_ failure: TankWriteFailure, locale: KatalogLocale = .device) -> String {
+    nonisolated static func message(_ failure: TankWriteFailure, locale: KatalogLocale = .device) -> String {
         if failure.codes.contains("batch_closed") {
             return RecordText.text("device_pairing.closed", locale: locale)
         }

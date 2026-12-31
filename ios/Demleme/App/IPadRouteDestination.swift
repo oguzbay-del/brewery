@@ -149,7 +149,10 @@ struct IPadRouteDestination: View {
         let workspace = live.workspace
         switch route {
         case .yeast:
-            IPadE25YeastView(store: IPadE25YeastStore(service: LiveYeastHarvestService(api: api, workspace: workspace)))
+            IPadE25YeastView(
+                store: IPadE25YeastStore(service: LiveYeastHarvestService(api: api, workspace: workspace)),
+                loadBatches: BatchOption.loader(api: api, workspace: workspace)
+            )
         case .reports:
             IPadE26ReportsView(service: LiveIPadE26ReportsService(api: api, workspace: workspace))
         case .receiving:
