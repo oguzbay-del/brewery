@@ -1,5 +1,6 @@
 import type { components } from '../../../sozlesme/istemci/typescript/src/schema';
-import { apiFetch } from '../api/client';
+import { ApiError } from '../api/errors';
+import { apiFetch, setCsrfToken } from '../api/client';
 
 export type EmailStartRequest = components['schemas']['EmailStartRequest'];
 export type EmailStartResponse = components['schemas']['EmailStartResponse'];
@@ -33,6 +34,16 @@ export function linkIdentity(
   signal?: AbortSignal,
 ): Promise<LinkResponse> {
   return apiFetch('/v1/me/identities', { body: request, signal });
+}
+
+/** `me_session_delete`: ends this session. A 401 means that it has already ended. */
+export async function signOut(): Promise<void> {
+  try {
+    await apiFetch('/v1/me/session', { method: 'DELETE' });
+  } catch (error) {
+    if (!(error instanceof ApiError && error.status === 401)) throw error;
+  }
+  setCsrfToken(null);
 }
 
 export { listPasskeys } from '../security/api';

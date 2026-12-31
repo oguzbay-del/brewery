@@ -586,3 +586,113 @@ const handoffTr: HandoffText = {
 export function handoffText(): HandoffText {
   return resolveLocale() === 'tr' ? handoffTr : handoffEn;
 }
+
+/** "Bottle / keg" action of the fermentation screen (E06). */
+export interface PackageText {
+  open: string;
+  title: string;
+  container: string;
+  bottle: string;
+  keg: string;
+  volume: string;
+  co2: string;
+  temp: string;
+  sugar: string;
+  sugars: Record<'corn_sugar' | 'table_sugar' | 'dme', string>;
+  calculate: string;
+  result: (grams: string) => string;
+  packageType: string;
+  choose: string;
+  noTypes: string;
+  typesError: string;
+  count: string;
+  save: string;
+  saving: string;
+  cancel: string;
+  done: string;
+  loadError: string;
+  invalidPriming: string;
+  invalidVolume: string;
+  invalidType: string;
+  invalidCount: string;
+  primingError: string;
+  runError: string;
+  moveError: string;
+  runSaved: string;
+  forbidden: string;
+  rejected: string;
+}
+
+const packageEn: PackageText = {
+  open: 'Bottle / keg',
+  title: 'Bottle / keg',
+  container: 'Container',
+  bottle: 'Bottle',
+  keg: 'Keg',
+  volume: 'Beer volume to package (L)',
+  co2: 'Carbonation (CO2 volumes)',
+  temp: 'Highest fermentation temperature (°C)',
+  sugar: 'Priming sugar',
+  sugars: { corn_sugar: 'Corn sugar', table_sugar: 'Table sugar', dme: 'Dry malt extract' },
+  calculate: 'Calculate priming',
+  result: (grams) => `Priming sugar: ${grams} g`,
+  packageType: 'Package type',
+  choose: 'Choose a package type',
+  noTypes: 'There is no package type for this container.',
+  typesError: 'The package types could not be loaded.',
+  count: 'Number of containers',
+  save: 'Mark as packaged',
+  saving: 'Saving.',
+  cancel: 'Cancel',
+  done: 'The batch is packaged.',
+  loadError: 'The batch could not be loaded.',
+  invalidPriming: 'Enter the volume, the carbonation and the temperature as numbers.',
+  invalidVolume: 'Enter a volume above zero.',
+  invalidType: 'Choose a package type.',
+  invalidCount: 'Enter a whole number from 1 to 10000.',
+  primingError: 'The priming sugar could not be calculated.',
+  runError: 'The packaging record could not be saved. The batch did not move.',
+  moveError: 'The batch could not move to packaging. Try again.',
+  runSaved: 'The packaging record is saved.',
+  forbidden: 'You do not have permission to package this batch.',
+  rejected: 'The server did not accept these values.',
+};
+
+const packageTr: PackageText = {
+  open: 'Şişele / fıçıla',
+  title: 'Şişele / fıçıla',
+  container: 'Kap',
+  bottle: 'Şişe',
+  keg: 'Fıçı',
+  volume: 'Paketlenecek bira hacmi (L)',
+  co2: 'Karbonasyon (CO2 hacmi)',
+  temp: 'En yüksek fermantasyon sıcaklığı (°C)',
+  sugar: 'Priming şekeri',
+  sugars: { corn_sugar: 'Mısır şekeri', table_sugar: 'Toz şeker', dme: 'Kuru malt özütü' },
+  calculate: 'Priming hesapla',
+  result: (grams) => `Priming şekeri: ${grams} g`,
+  packageType: 'Paket tipi',
+  choose: 'Paket tipi seçin',
+  noTypes: 'Bu kap için paket tipi yok.',
+  typesError: 'Paket tipleri yüklenemedi.',
+  count: 'Kap sayısı',
+  save: 'Paketlendi olarak işaretle',
+  saving: 'Kaydediliyor.',
+  cancel: 'Vazgeç',
+  done: 'Parti paketlendi.',
+  loadError: 'Parti yüklenemedi.',
+  invalidPriming: 'Hacmi, karbonasyonu ve sıcaklığı sayı olarak girin.',
+  invalidVolume: 'Sıfırdan büyük bir hacim girin.',
+  invalidType: 'Bir paket tipi seçin.',
+  invalidCount: '1 ile 10000 arasında bir tam sayı girin.',
+  primingError: 'Priming şekeri hesaplanamadı.',
+  runError: 'Paketleme kaydı kaydedilemedi. Parti taşınmadı.',
+  moveError: 'Parti paketlemeye alınamadı. Tekrar deneyin.',
+  runSaved: 'Paketleme kaydı kaydedildi.',
+  forbidden: 'Bu partiyi paketleme yetkiniz yok.',
+  rejected: 'Sunucu bu değerleri kabul etmedi.',
+};
+
+export function packageText(): PackageText {
+  return resolveLocale() === 'tr' ? packageTr : packageEn;
+}

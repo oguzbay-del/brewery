@@ -51,6 +51,28 @@ describe('E22Route', () => {
     expect(screen.queryByRole('button', { name: 'Record CIP run' })).toBeNull();
   });
 
+  it('shows the steps of a run that has steps', async () => {
+    const at = '2026-12-05T08:00:00Z';
+    apiFetch.mockResolvedValue({
+      items: [
+        {
+          ...run('1', 'full-program', at),
+          steps: [
+            { kind: 'caustic', started_at: at, ended_at: at, temperature: 71, concentration: 2.1 },
+            { kind: 'foam', started_at: at, ended_at: at },
+          ],
+        },
+      ],
+      next_cursor: null,
+    });
+    render(<E22Route workspaceId="w1" canWrite />);
+    expect(await screen.findByRole('rowheader', { name: 'Caustic' })).toBeTruthy();
+    expect(screen.getByRole('columnheader', { name: 'Step' })).toBeTruthy();
+    // A kind without a text shows the server name.
+    expect(screen.getByRole('rowheader', { name: 'foam' })).toBeTruthy();
+    expect(screen.getByText('full-program')).toBeTruthy();
+  });
+
   it('reads on with `from` when the list has more pages', async () => {
     apiFetch
       .mockResolvedValueOnce({

@@ -32,6 +32,11 @@ export interface SignInText {
   linkError: string;
   continue: string;
   providerError: string;
+  apple: string;
+  google: string;
+  signOut: string;
+  signOutError: string;
+  workspace: string;
 }
 
 const en: SignInText = {
@@ -66,6 +71,11 @@ const en: SignInText = {
   linkError: 'The sign-in method could not be linked.',
   continue: 'Continue',
   providerError: 'The sign-in with Apple or Google did not complete. Try again or use email.',
+  apple: 'Sign in with Apple',
+  google: 'Sign in with Google',
+  signOut: 'Sign out',
+  signOutError: 'The sign-out did not complete. Try again.',
+  workspace: 'Workspace',
 };
 
 const tr: SignInText = {
@@ -102,6 +112,11 @@ const tr: SignInText = {
   continue: 'Devam et',
   providerError:
     'Apple veya Google ile giriş tamamlanmadı. Tekrar dene ya da e-postayla giriş yap.',
+  apple: 'Apple ile giriş yap',
+  google: 'Google ile giriş yap',
+  signOut: 'Çıkış yap',
+  signOutError: 'Çıkış tamamlanamadı. Tekrar dene.',
+  workspace: 'Çalışma alanı',
 };
 
 export function signInText(): SignInText {

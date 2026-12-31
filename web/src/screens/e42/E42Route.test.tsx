@@ -18,6 +18,8 @@ const entry = {
   resource_id: 'recipe-1',
   summary: 'Recipe approved',
   request_id: 'request-1',
+  via: 'app',
+  client_name: null as string | null,
 };
 
 beforeEach(() => api.getAuditEntries.mockReset());
@@ -75,6 +77,38 @@ it.each([
   expect(await screen.findByRole('gridcell', { name })).toBeInTheDocument();
   expect(screen.getByRole('gridcell', { name: 'batch.new_event' })).toBeInTheDocument();
   expect(screen.queryByText(entry.occurred_at)).not.toBeInTheDocument();
+});
+
+it.each([
+  [
+    'tr',
+    'Bağlı uygulama kayıt yazdı · MCP üzerinden · Claude',
+    'Bağlı uygulama kayıt yazdı · API üzerinden · Sync Tool',
+    'Uygulama erişimi verildi · Claude',
+  ],
+  [
+    'en',
+    'Record written by a connected app · via MCP · Claude',
+    'Record written by a connected app · via API · Sync Tool',
+    'App access given · Claude',
+  ],
+] as const)('labels the channel and the app in %s', async (locale, mcp, open, grant) => {
+  const write = { ...entry, action: 'oauth.write' };
+  api.getAuditEntries.mockResolvedValue({
+    items: [
+      { ...write, id: 'entry-2', via: 'mcp', client_name: 'Claude' },
+      { ...write, id: 'entry-3', via: 'api', client_name: 'Sync Tool' },
+      { ...entry, id: 'entry-4', action: 'oauth.grant', client_name: 'Claude' },
+      entry,
+    ],
+  });
+  render(<E42Route workspaceId="ws-1" locale={locale} />);
+  expect(await screen.findByRole('gridcell', { name: mcp })).toBeInTheDocument();
+  expect(screen.getByRole('gridcell', { name: open })).toBeInTheDocument();
+  expect(screen.getByRole('gridcell', { name: grant })).toBeInTheDocument();
+  // An entry of the app itself has no channel label.
+  const plain = locale === 'tr' ? 'Tarif onayı' : 'Recipe approval';
+  expect(screen.getByRole('gridcell', { name: plain })).toBeInTheDocument();
 });
 
 it.each([

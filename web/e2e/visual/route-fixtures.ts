@@ -434,6 +434,20 @@ export async function installRouteMocks(
       return;
     }
 
+    // The shell reads the inbox for the bell and listens for live events.
+    if (url.pathname === `/v1/workspaces/${fixture.workspaceId}/notifications`) {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ items: [], next_cursor: null }),
+      });
+      return;
+    }
+    if (url.pathname === `/v1/workspaces/${fixture.workspaceId}/events`) {
+      await route.fulfill({ status: 200, contentType: 'text/event-stream', body: '' });
+      return;
+    }
+
     state.unmatchedRequests.push(url.pathname);
     await route.fulfill({
       status: 404,

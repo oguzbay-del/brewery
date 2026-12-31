@@ -79,20 +79,38 @@ function E22Content({ workspaceId, vesselId, canWrite }: E22RouteProps) {
     new Date(value).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' });
   const number = (value: number | null | undefined) =>
     value === null || value === undefined ? '—' : value.toLocaleString(locale);
+  // A run that was recorded step by step shows its steps. Else the run is the only row.
+  const steps = run?.steps ?? [];
+  const stepName = (kind: string) => {
+    const key = `ui.cip.step_${kind}`;
+    const name = translate(key);
+    return name === key ? kind : name;
+  };
   const cip: E22CipRecord | null = run
     ? {
         subtitle: date(run.started_at),
-        steps: [
-          {
-            id: run.id,
-            name: run.program,
-            concentration: number(run.concentration),
-            temperature: number(run.temperature),
-            // The server sends no duration, and the client calculates none.
-            duration: '—',
-          },
-        ],
+        steps: (steps.length > 0
+          ? steps.map((step, index) => ({
+              id: `${run.id}-${index}`,
+              name: stepName(step.kind),
+              concentration: number(step.concentration),
+              temperature: number(step.temperature),
+            }))
+          : [
+              {
+                id: run.id,
+                name: run.program,
+                concentration: number(run.concentration),
+                temperature: number(run.temperature),
+              },
+            ]
+        )
+          // The server sends no duration, and the client calculates none.
+          .map((row) => ({ ...row, duration: '—' })),
         facts: [
+          ...(steps.length > 0
+            ? [{ id: 'program', label: text.cipProgramLabel, value: run.program }]
+            : []),
           {
             id: 'result',
             label: text.cipResultLabel,
@@ -137,7 +155,7 @@ function E22Content({ workspaceId, vesselId, canWrite }: E22RouteProps) {
 
   return (
     <E22Screen
-      text={text}
+      text={steps.length > 0 ? { ...text, stepColumn: translate('ui.cip.step') } : text}
       state={load.kind}
       cip={cip}
       packaging={packaging}

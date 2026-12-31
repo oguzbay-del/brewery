@@ -1180,6 +1180,97 @@ async fn client_documents_follow_the_fetch_rules(pool: PgPool) {
 }
 
 #[sqlx::test(migrations = "../../migrations")]
+async fn a_stranger_cannot_use_up_the_token_limit_of_a_client(pool: PgPool) {
+    let w = world(&pool).await;
+    let session = sign_in(&w, "mona").await;
+    let ws = new_workspace(&w, &session, "business").await;
+    let t = connect(&w, &session, ws, "recipes:read", API_RESOURCE).await;
+    // The client id is public. One address sends bad requests until its limit ends.
+    let stranger = Uuid::new_v4().to_string();
+    let mut last = StatusCode::OK;
+    for _ in 0..31 {
+        let body = format!(
+            "grant_type=refresh_token&client_id={}&refresh_token=gso_rt_x",
+            t.client
+        );
+        let req = axum::http::Request::builder()
+            .method("POST")
+            .uri("/token")
+            .header("x-forwarded-for", &stranger)
+            .header(header::CONTENT_TYPE, "application/x-www-form-urlencoded")
+            .body(axum::body::Body::from(body))
+            .unwrap();
+        last = support::send(&w.app, req).await.status;
+    }
+    assert_eq!(last, StatusCode::TOO_MANY_REQUESTS);
+    let r = form(
+        &w,
+        "/token",
+        &[
+            ("grant_type", "refresh_token"),
+            ("client_id", &t.client),
+            ("refresh_token", &t.refresh),
+        ],
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::OK, "{:?}", r.body);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn refresh_and_revoke_do_not_need_the_client_document(pool: PgPool) {
+    let w = world(&pool).await;
+    let session = sign_in(&w, "nora").await;
+    let ws = new_workspace(&w, &session, "business").await;
+    let t = connect(&w, &session, ws, "recipes:read", API_RESOURCE).await;
+    // The same client as a document client: the cache is over and the address does not answer.
+    let client = "https://client.invalid/oauth/client.json";
+    sqlx::query(
+        "UPDATE oauth_clients SET client_id = $2, kind = 'cimd',
+                metadata_expires_at = now() - interval '1 hour'
+         WHERE client_id = $1",
+    )
+    .bind(&t.client)
+    .bind(client)
+    .execute(&pool)
+    .await
+    .unwrap();
+    let r = form(
+        &w,
+        "/token",
+        &[
+            ("grant_type", "refresh_token"),
+            ("client_id", client),
+            ("refresh_token", &t.refresh),
+        ],
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::OK, "{:?}", r.body);
+    let (access, next) = (
+        r.body["access_token"].as_str().unwrap(),
+        r.body["refresh_token"].as_str().unwrap(),
+    );
+    let r = form(&w, "/revoke", &[("client_id", client), ("token", next)]).await;
+    assert_eq!(r.status, StatusCode::OK, "{:?}", r.body);
+    let list = format!("/v1/workspaces/{ws}/recipes");
+    assert_eq!(
+        call(&w, "GET", &list, Some(access), None).await.status,
+        StatusCode::UNAUTHORIZED
+    );
+    // An address that no user approved is unknown here, and the server does not call it.
+    let r = form(
+        &w,
+        "/token",
+        &[
+            ("grant_type", "refresh_token"),
+            ("client_id", "https://other.invalid/client.json"),
+            ("refresh_token", "gso_rt_x"),
+        ],
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::UNAUTHORIZED, "{:?}", r.body);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
 async fn search_with_a_token_leaves_out_types_without_scope(pool: PgPool) {
     let w = world(&pool).await;
     let session = sign_in(&w, "lena").await;

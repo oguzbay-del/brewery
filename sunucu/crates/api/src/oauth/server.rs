@@ -485,8 +485,10 @@ pub async fn token(
     let ip = caller_ip(&state, &headers, connect);
     let client_id = param(&p, "client_id")
         .ok_or_else(|| OAuthError::bad("invalid_request", "client_id is required"))?;
-    let client = client::resolve(&state, client_id, &ip).await?;
-    if limited(&state, format!("oauth:token:{}", client.id), 30, 60).await {
+    let client = client::stored(&state.db, client_id).await?;
+    // The client id is public and many users share it. The caller address in the key keeps a
+    // stranger from using up the limit of everyone.
+    if limited(&state, format!("oauth:token:{}:{ip}", client.id), 30, 60).await {
         return Err(OAuthError::new(
             StatusCode::TOO_MANY_REQUESTS,
             "temporarily_unavailable",
@@ -679,14 +681,11 @@ async fn refresh(state: &AppState, client: &Client, p: &Params) -> Result<Respon
 )]
 pub async fn revoke(
     State(state): State<AppState>,
-    headers: HeaderMap,
-    connect: Option<Extension<ConnectInfo<SocketAddr>>>,
     Form(p): Form<Params>,
 ) -> Result<Response, OAuthError> {
-    let ip = caller_ip(&state, &headers, connect);
     let client_id = param(&p, "client_id")
         .ok_or_else(|| OAuthError::bad("invalid_request", "client_id is required"))?;
-    let client = client::resolve(&state, client_id, &ip).await?;
+    let client = client::stored(&state.db, client_id).await?;
     let token = param(&p, "token").ok_or_else(|| OAuthError::bad("invalid_request", "token"))?;
     let rows: Vec<(Uuid, Uuid, Uuid, bool)> =
         sqlx::query_as("SELECT * FROM oauth_token_revoke($1, $2)")

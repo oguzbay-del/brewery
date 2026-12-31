@@ -122,3 +122,24 @@ export function listPackageTypes(
   const path = `/v1/workspaces/${encodeURIComponent(workspaceId)}/package-types`;
   return apiFetch(path, { signal });
 }
+
+/** Adds the number of filled packages to a run. The server calculates the line volume. */
+export function createPackagingRunLine(
+  workspaceId: string,
+  runId: string,
+  body: components['schemas']['PackagingRunLineBody'],
+  options: CreateRunOptions = {},
+): Promise<components['schemas']['PackagingRunLine']> {
+  const { signal } = options;
+  const idempotencyKey = options.idempotencyKey ?? newUuid();
+  const path = `/v1/workspaces/${encodeURIComponent(workspaceId)}/packaging-runs/${encodeURIComponent(runId)}/lines`;
+  return apiFetch(path, {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      'idempotency-key': idempotencyKey,
+    },
+    body,
+    signal,
+  });
+}
