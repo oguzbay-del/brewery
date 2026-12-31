@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ApiError, type ApiFieldIssue } from '../../api/errors';
-import type { StockMovementResult } from './api';
+import type { StockMovementResult, StockWriteResult } from './api';
 
 export type SubmitState =
   | 'idle'
@@ -21,11 +21,11 @@ interface Intent<T> {
   key: string;
 }
 
-export interface StockSubmit<T> {
+export interface StockSubmit<T, R> {
   state: SubmitState;
   issues: ApiFieldIssue[];
   invalidQuantity: boolean;
-  result: StockMovementResult | null;
+  result: R | null;
   /** Sends the body that `readBody` returns. `null` means that the quantity is not valid. */
   submit: (readBody: () => T | null) => Promise<void>;
   /** Clears the input errors after the user edits a field. The intent key stays. */
@@ -39,14 +39,14 @@ export interface StockSubmit<T> {
  * until the server confirms that it rejected the input, or until `reset`. A new key after an
  * unclear result (for example a network error) can make a second stock movement.
  */
-export function useStockSubmit<T>(
-  send: (body: T, idempotencyKey: string) => Promise<StockMovementResult>,
-  onSaved: (result: StockMovementResult) => void,
-): StockSubmit<T> {
+export function useStockSubmit<T, R extends StockWriteResult = StockMovementResult>(
+  send: (body: T, idempotencyKey: string) => Promise<R>,
+  onSaved: (result: R) => void,
+): StockSubmit<T, R> {
   const [state, setState] = useState<SubmitState>('idle');
   const [issues, setIssues] = useState<ApiFieldIssue[]>([]);
   const [invalidQuantity, setInvalidQuantity] = useState(false);
-  const [result, setResult] = useState<StockMovementResult | null>(null);
+  const [result, setResult] = useState<R | null>(null);
   const intent = useRef<Intent<T> | null>(null);
   const inFlight = useRef(false);
   const mounted = useRef(false);
@@ -76,7 +76,7 @@ export function useStockSubmit<T>(
     setState('submitting');
     setIssues([]);
     setInvalidQuantity(false);
-    let saved: StockMovementResult;
+    let saved: R;
     try {
       saved = await send(currentIntent.body, currentIntent.key);
     } catch (error) {

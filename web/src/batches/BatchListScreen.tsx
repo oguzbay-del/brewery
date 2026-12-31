@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { DeletedNotice, RecordDelete } from '../components/record/RecordDelete';
 import { useText } from '../i18n/useText';
 import { navGateAllows } from '../shell/navigation';
 import { useNavigationProfile } from '../shell/NavigationProfile';
@@ -9,7 +10,14 @@ import {
   paperTransferHash,
   qualityHash,
 } from '../shell/screenLinks';
-import { getBatchSummary, listBatches, type Batch, type BatchSummaryData } from './api';
+import {
+  deleteBatch,
+  getBatch,
+  getBatchSummary,
+  listBatches,
+  type Batch,
+  type BatchSummaryData,
+} from './api';
 import ActualAmounts from './ActualAmounts';
 import BatchStageAction from './BatchStageAction';
 import BatchSummary from './BatchSummary';
@@ -45,12 +53,15 @@ export interface BatchListScreenProps {
   workspaceCanRecord?: boolean;
   /** Permission `stock.move`: shows the stock deduction. */
   workspaceCanMoveStock?: boolean;
+  /** Permission `batch.plan`: shows the batch deletion. */
+  workspaceCanDelete?: boolean;
 }
 
 export default function BatchListScreen({
   workspaceId,
   workspaceCanRecord = false,
   workspaceCanMoveStock = false,
+  workspaceCanDelete = false,
 }: BatchListScreenProps) {
   return (
     <BatchListForWorkspace
@@ -58,6 +69,7 @@ export default function BatchListScreen({
       workspaceId={workspaceId}
       workspaceCanRecord={workspaceCanRecord}
       workspaceCanMoveStock={workspaceCanMoveStock}
+      workspaceCanDelete={workspaceCanDelete}
     />
   );
 }
@@ -189,6 +201,7 @@ function BatchListForWorkspace({
   workspaceId,
   workspaceCanRecord = false,
   workspaceCanMoveStock = false,
+  workspaceCanDelete = false,
 }: BatchListScreenProps) {
   // A saved tasting note raises the batch version. The list keeps the old record, so the open
   // summary does not load again; the stage action uses this newer version.
@@ -204,6 +217,8 @@ function BatchListForWorkspace({
   const [selectedView, setSelectedView] = useState<'summary' | 'brew-day'>('summary');
   const [cursor, setCursor] = useState<string | null>(null);
   const [more, setMore] = useState<'idle' | 'loading' | 'error'>('idle');
+  const [deletedName, setDeletedName] = useState<string | null>(null);
+  const deleteBody = useText('ui.record.body_batch');
 
   useEffect(() => {
     const controller = new AbortController();
@@ -263,6 +278,16 @@ function BatchListForWorkspace({
             ...previous,
             items: previous.items.map((item) => (item.id === updated.id ? updated : item)),
           }
+        : previous,
+    );
+  }
+
+  function removeBatch(batch: Batch) {
+    setSelected(null);
+    setDeletedName(batch.name);
+    setState((previous) =>
+      previous.kind === 'ready'
+        ? { ...previous, items: previous.items.filter((item) => item.id !== batch.id) }
         : previous,
     );
   }
@@ -346,6 +371,7 @@ function BatchListForWorkspace({
           </SelectBox>
         </div>
       </div>
+      {deletedName !== null && <DeletedNotice name={deletedName} />}
       {state.kind === 'loading' && <StateView kind="loading" title={strings.loading} />}
       {state.kind === 'error' && (
         <Callout
@@ -378,6 +404,7 @@ function BatchListForWorkspace({
                   type="button"
                   onClick={() => {
                     setSelected(batch);
+                    setDeletedName(null);
                     setSelectedView('summary');
                   }}
                 >
@@ -436,6 +463,20 @@ function BatchListForWorkspace({
           batchId={selected.id}
           canRecord={workspaceCanRecord}
           canMoveStock={workspaceCanMoveStock}
+        />
+      )}
+      {selected && workspaceCanDelete && (
+        <RecordDelete
+          key={`delete-${selected.id}`}
+          moduleId="core"
+          name={selected.name}
+          body={deleteBody}
+          remove={() => deleteBatch(workspaceId, selected.id, (stageBatch ?? selected).version)}
+          onDeleted={() => removeBatch(selected)}
+          onStale={() => {
+            // If this read fails, the message stays and the next try gets the same answer.
+            getBatch(workspaceId, selected.id).then(replaceBatch, () => undefined);
+          }}
         />
       )}
     </section>

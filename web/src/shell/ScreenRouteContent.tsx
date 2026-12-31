@@ -9,6 +9,7 @@ import type { ScreenRouteMatch } from './screenRoutes';
 import {
   BATCHES_HASH,
   INVENTORY_HASH,
+  PRODUCTION_BOARD_HASH,
   RECIPES_HASH,
   recipeHash,
   searchHitHash,
@@ -108,6 +109,8 @@ export function ScreenRouteContent({ match }: { match: ScreenRouteMatch }) {
   const canRead = access === 'on' || access === 'read_only';
   const workspaceId = workspace.workspaceId;
   const { params } = match;
+  const may = (permission: string) =>
+    workspace.permissions === undefined || workspace.permissions.includes(permission);
 
   switch (match.route.key) {
     case 'E01':
@@ -149,6 +152,7 @@ export function ScreenRouteContent({ match }: { match: ScreenRouteMatch }) {
             coreAccess === 'on' &&
             (!workspace.permissions || workspace.permissions.includes('recipe.edit'))
           }
+          canCorrectStock={canWrite && may('stock.move')}
         />
       );
     case 'E08':
@@ -267,7 +271,14 @@ export function ScreenRouteContent({ match }: { match: ScreenRouteMatch }) {
       );
     case 'E49':
       if (!params.vesselId) return null;
-      return <E49Route workspaceId={workspaceId} vesselId={params.vesselId} />;
+      return (
+        <E49Route
+          workspaceId={workspaceId}
+          vesselId={params.vesselId}
+          canManage={may('settings.equipment')}
+          onDeleted={() => go(PRODUCTION_BOARD_HASH)}
+        />
+      );
     case 'E50':
       // The key drops the search and the trace of the old workspace on a workspace change.
       return <E50Route key={workspaceId} workspaceId={workspaceId} />;
@@ -276,14 +287,16 @@ export function ScreenRouteContent({ match }: { match: ScreenRouteMatch }) {
     case 'E28':
       return <AlertRulesScreen workspaceId={workspaceId} />;
     case 'E29':
-      return <EquipmentScreen workspaceId={workspaceId} />;
+      return <EquipmentScreen workspaceId={workspaceId} canManage={may('settings.equipment')} />;
     case 'E30':
-      return <DevicesScreen workspaceId={workspaceId} />;
+      return <DevicesScreen workspaceId={workspaceId} canPair={may('devices.manage')} />;
     case 'E31':
       return (
         <StockReceivingRoute
           workspaceId={workspaceId}
           canWrite={canWrite}
+          canCorrect={canWrite && may('stock.move')}
+          correctionLotId={params.lot}
           onSaved={() => go(INVENTORY_HASH)}
         />
       );

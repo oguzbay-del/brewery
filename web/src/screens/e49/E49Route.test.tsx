@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../../api/errors';
 
@@ -79,5 +79,83 @@ describe('E49Route', () => {
     apiFetch.mockRejectedValue(new ApiError(status, null));
     render(<E49Route workspaceId="w1" vesselId="v1" />);
     expect(await screen.findByText(title)).toBeTruthy();
+  });
+});
+
+describe('E49 edit and delete', () => {
+  const path = '/v1/workspaces/w1/vessels/v1';
+  let answer: () => Promise<unknown>;
+
+  function setup() {
+    apiFetch.mockImplementation((url: string, options: { method?: string } = {}) => {
+      if (options.method) return answer();
+      return Promise.resolve(url.endsWith('/history') ? { items: [], next_cursor: null } : vessel);
+    });
+    const onDeleted = vi.fn();
+    render(<E49Route workspaceId="w1" vesselId="v1" canManage onDeleted={onDeleted} />);
+    return onDeleted;
+  }
+
+  it('saves the changed fields and reads the tank again', async () => {
+    answer = () => Promise.resolve(vessel);
+    setup();
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit: Conical one' }));
+    fireEvent.change(screen.getByLabelText('Capacity (L)'), { target: { value: '35.5' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(
+        apiFetch.mock.calls.filter((call) => call[0] === path && !call[1].method),
+      ).toHaveLength(2),
+    );
+    expect(apiFetch).toHaveBeenCalledWith(path, {
+      method: 'PATCH',
+      contentType: 'application/merge-patch+json',
+      body: { capacity_l: 35.5 },
+      ifMatch: '"2"',
+    });
+  });
+
+  it('refuses an empty code and shows a code that is in use', async () => {
+    answer = () =>
+      Promise.reject(
+        new ApiError(409, {
+          type: '/errors/conflict',
+          title: 'Conflict',
+          status: 409,
+          code: 'conflict',
+          errors: [{ field: '/code', code: 'taken' }],
+        }),
+      );
+    setup();
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit: Conical one' }));
+    const code = screen.getByLabelText('Code');
+    fireEvent.change(code, { target: { value: ' ' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Check the marked fields.');
+    expect(apiFetch.mock.calls.some((call) => call[1].method)).toBe(false);
+    fireEvent.change(code, { target: { value: 'FV-2' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText('Another record already uses this code.')).toBeTruthy();
+    expect(code).toHaveAttribute('aria-invalid', 'true');
+  });
+
+  it('deletes after the confirmation with the version', async () => {
+    answer = () => Promise.resolve(undefined);
+    const onDeleted = setup();
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete: Conical one' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Delete Conical one?' });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }));
+    await waitFor(() => expect(onDeleted).toHaveBeenCalled());
+    expect(apiFetch).toHaveBeenCalledWith(path, { method: 'DELETE', ifMatch: '"2"' });
+  });
+
+  it('stays on the tank after a version conflict', async () => {
+    answer = () => Promise.reject(new ApiError(412, null));
+    const onDeleted = setup();
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete: Conical one' }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('The record changed.');
+    expect(onDeleted).not.toHaveBeenCalled();
   });
 });

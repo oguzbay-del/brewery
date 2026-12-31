@@ -16,6 +16,8 @@ export const CONNECTED_APPS_HASH = '#/settings/connected-apps';
 export const HELP_HASH = '#/help';
 export const RECIPES_HASH = '#/recipes';
 export const BATCHES_HASH = '#/batches';
+// Settings > Data (recently deleted records). It has no E key and no module.
+export const DATA_HASH = '#/settings/data';
 export const MASH_HASH = '#/recipes/mash';
 
 /** The hash route of one recipe (E02 reader). */
@@ -92,6 +94,11 @@ export function batchDeviationsHash(batchId: string): string {
 export function lotTraceabilityHash(lotId: string, lotCode: string): string {
   const query = new URLSearchParams({ name: lotCode });
   return `#/lots/${encodeURIComponent(lotId)}/traceability?${query.toString()}`;
+}
+
+/** The hash route of the stock correction form (E31) with the lot selected. */
+export function stockCorrectionHash(lotId: string): string {
+  return `${STOCK_RECEIVING_HASH}?lot=${encodeURIComponent(lotId)}`;
 }
 
 /** The hash route of the "how it was calculated" screen of a recipe version (E51). */

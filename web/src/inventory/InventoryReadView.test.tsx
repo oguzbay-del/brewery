@@ -447,4 +447,47 @@ describe('InventoryReadView', () => {
     expect(screen.getByText('Unavailable')).toBeInTheDocument();
     expect(screen.queryByText('Cascade')).not.toBeInTheDocument();
   });
+
+  it('links a lot to the stock correction only with the permission', async () => {
+    setLocale('en');
+    const view = render(<InventoryReadView workspaceId="workspace-a" canRead labels={labels} />);
+    await within(screen.getByRole('region', { name: 'Lots' })).findByText(/L1: /);
+    expect(screen.queryByRole('link', { name: 'Correct: L1' })).not.toBeInTheDocument();
+    view.rerender(
+      <InventoryReadView workspaceId="workspace-a" canRead canCorrectStock labels={labels} />,
+    );
+    expect(await screen.findByRole('link', { name: 'Correct: L1' })).toHaveAttribute(
+      'href',
+      '#/stock/receiving?lot=lot-1',
+    );
+  });
+
+  it('deletes an own ingredient after the confirmation; a library ingredient has no action', async () => {
+    setLocale('en');
+    vi.mocked(api.deleteIngredient).mockResolvedValue(undefined);
+    const view = render(
+      <InventoryReadView workspaceId="workspace-a" canRead canEditIngredients labels={labels} />,
+    );
+    const open = () =>
+      screen
+        .findByRole('button', { name: 'Select ingredient: Cascade' })
+        .then((button) => fireEvent.click(button));
+    await open();
+    await screen.findByText('Shared', { selector: 'dd' });
+    expect(screen.queryByRole('button', { name: 'Delete: Cascade' })).not.toBeInTheDocument();
+    view.unmount();
+
+    vi.mocked(api.getIngredient).mockResolvedValue({ ...ingredient, source: 'user', version: 7 });
+    render(
+      <InventoryReadView workspaceId="workspace-a" canRead canEditIngredients labels={labels} />,
+    );
+    await open();
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete: Cascade' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Delete Cascade?' });
+    expect(api.deleteIngredient).not.toHaveBeenCalled();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }));
+    expect(await screen.findByText(/Cascade was deleted/)).toBeInTheDocument();
+    expect(api.deleteIngredient).toHaveBeenCalledWith('workspace-a', 'ingredient-1', 7);
+    expect(screen.queryByRole('region', { name: 'Ingredient detail' })).not.toBeInTheDocument();
+  });
 });

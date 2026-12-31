@@ -1,7 +1,9 @@
 import { useEffect, useId, useState, type FormEvent } from 'react';
 import { ApiError, type ApiFieldIssue } from '../../api/errors';
+import { useTranslate } from '../../i18n/useText';
 import { Button, Callout, StateView } from '../../kit';
 import {
+  correctStock,
   countStock,
   listStockLots,
   receiveStock,
@@ -9,6 +11,7 @@ import {
   type StockMovementResult,
   type StockUnit,
   type StockWarning,
+  type StockWriteResult,
 } from './api';
 import { submitBlocked, useStockSubmit, type SubmitState } from './useStockSubmit';
 import './receiving.css';
@@ -70,9 +73,12 @@ export interface StockReceivingLabels {
 export interface StockReceivingProps {
   workspaceId: string;
   canWrite: boolean;
+  /** Shows the stock correction form (permission `stock.move`). */
+  canCorrect?: boolean;
+  correctionLotId?: string;
   ingredients: StockIngredientOption[];
   labels: StockReceivingLabels;
-  onSaved: (result: StockMovementResult) => void;
+  onSaved: (result: StockWriteResult) => void;
   onWorkspaceStale: () => void;
 }
 
@@ -88,6 +94,8 @@ export default function StockReceiving(props: StockReceivingProps) {
 function StockReceivingInstance({
   workspaceId,
   canWrite,
+  canCorrect = false,
+  correctionLotId,
   ingredients,
   labels,
   onSaved,
@@ -119,7 +127,7 @@ function StockReceivingInstance({
     refreshLots();
   }
 
-  function handleSaved(result: StockMovementResult) {
+  function handleSaved(result: StockWriteResult) {
     refreshLots();
     onSaved(result);
   }
@@ -181,6 +189,18 @@ function StockReceivingInstance({
               onWorkspaceStale={onWorkspaceStale}
             />
           )}
+          {canCorrect && load.lots.length > 0 && (
+            <CorrectionForm
+              workspaceId={workspaceId}
+              canWrite={canWrite}
+              lots={load.lots}
+              initialLotId={correctionLotId}
+              labels={labels}
+              onSaved={handleSaved}
+              onRefresh={refreshLots}
+              onWorkspaceStale={onWorkspaceStale}
+            />
+          )}
         </>
       )}
     </section>
@@ -191,7 +211,7 @@ interface OperationFormProps {
   workspaceId: string;
   canWrite: boolean;
   labels: StockReceivingLabels;
-  onSaved: (result: StockMovementResult) => void;
+  onSaved: (result: StockWriteResult) => void;
   onRefresh: () => void;
   onWorkspaceStale: () => void;
 }
@@ -438,18 +458,167 @@ function CountForm({
   );
 }
 
-interface FeedbackProps {
+type CorrectionKind = 'adjust' | 'count';
+
+/** E07/E31: corrects a lot with a signed difference or the correct amount, and a reason. */
+function CorrectionForm({
+  workspaceId,
+  canWrite,
+  lots,
+  initialLotId,
+  labels,
+  onSaved,
+  onRefresh,
+  onWorkspaceStale,
+}: OperationFormProps & { lots: StockLot[]; initialLotId?: string }) {
+  const id = useId();
+  const t = useTranslate();
+  const requested = lots.some((lot) => lot.id === initialLotId) ? initialLotId : undefined;
+  const [lotId, setLotId] = useState(requested ?? lots[0]?.id ?? '');
+  const [kind, setKind] = useState<CorrectionKind>('adjust');
+  const [quantity, setQuantity] = useState('');
+  const [reason, setReason] = useState('');
+  const { state, issues, invalidQuantity, result, submit, changed, reset } = useStockSubmit<
+    Parameters<typeof correctStock>[1],
+    StockWriteResult
+  >((body, key) => correctStock(workspaceId, body, key), onSaved);
+  const selectedLot = lots.find((lot) => lot.id === lotId);
+  const locked = fieldsLocked(state);
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!canWrite || !selectedLot || !reason.trim()) return;
+    void submit(() => {
+      const amount = Number(quantity);
+      const valid = Number.isFinite(amount) && (kind === 'count' ? amount >= 0 : amount !== 0);
+      if (quantity.trim() === '' || !valid) return null;
+      return {
+        lot_id: selectedLot.id,
+        movement: { kind, quantity: amount, unit: selectedLot.unit },
+        reason: reason.trim(),
+      };
+    });
+  }
+
+  function startNewOperation() {
+    reset();
+    setQuantity('');
+    setReason('');
+    onRefresh();
+  }
+
+  return (
+    <section className="stock-receiving-card" aria-labelledby={`${id}-title`}>
+      <Heading level={2} id={`${id}-title`}>
+        {t('ui.stock_correction.title')}
+      </Heading>
+      <p className="stock-receiving-current">{t('ui.stock_correction.hint')}</p>
+      <Form onSubmit={handleSubmit}>
+        <FieldSet disabled={!canWrite || locked}>
+          <Label htmlFor={`${id}-lot`}>{t('ui.stock_correction.lot')}</Label>
+          <SelectBox
+            id={`${id}-lot`}
+            // A link from the inventory opens the page at this form.
+            autoFocus={requested !== undefined}
+            value={lotId}
+            onChange={(event) => {
+              setLotId(event.target.value);
+              changed();
+            }}
+            required
+          >
+            {lots.map((lot) => (
+              <Option key={lot.id} value={lot.id}>
+                {labels.lotOption(lot)}
+              </Option>
+            ))}
+          </SelectBox>
+          {selectedLot && (
+            <p className="stock-receiving-current">{labels.currentStock(selectedLot)}</p>
+          )}
+          <Label htmlFor={`${id}-kind`}>{t('ui.stock_correction.kind')}</Label>
+          <SelectBox
+            id={`${id}-kind`}
+            value={kind}
+            onChange={(event) => {
+              setKind(event.target.value === 'count' ? 'count' : 'adjust');
+              changed();
+            }}
+          >
+            <Option value="adjust">{t('ui.stock_correction.kind_adjust')}</Option>
+            <Option value="count">{t('ui.stock_correction.kind_count')}</Option>
+          </SelectBox>
+          <Label htmlFor={`${id}-amount`}>
+            {t('ui.stock_correction.amount', { unit: selectedLot?.unit ?? '' })}
+          </Label>
+          <Input
+            id={`${id}-amount`}
+            type="number"
+            step="any"
+            value={quantity}
+            aria-invalid={invalidQuantity}
+            aria-describedby={invalidQuantity ? `${id}-amount-error` : undefined}
+            onChange={(event) => {
+              setQuantity(event.target.value);
+              changed();
+            }}
+            required
+          />
+          {invalidQuantity && (
+            <span id={`${id}-amount-error`} className="stock-receiving-error">
+              {t('ui.stock_correction.invalid')}
+            </span>
+          )}
+          <Label htmlFor={`${id}-reason`}>{t('ui.stock_correction.reason')}</Label>
+          <Input
+            id={`${id}-reason`}
+            value={reason}
+            onChange={(event) => {
+              setReason(event.target.value);
+              changed();
+            }}
+            required
+          />
+        </FieldSet>
+        <Feedback
+          state={state}
+          issues={issues}
+          result={result}
+          resultText={({ movement }) =>
+            t('ui.stock_correction.result', {
+              quantity: movement.quantity,
+              unit: selectedLot?.unit ?? '',
+            })
+          }
+          labels={labels}
+          onRefresh={onRefresh}
+          onNewOperation={startNewOperation}
+          onWorkspaceStale={onWorkspaceStale}
+        />
+        <Button
+          variant="secondary"
+          type="submit"
+          isDisabled={!canWrite || submitBlocked(state) || !selectedLot || !reason.trim()}
+        >
+          {submitLabel(state, t('ui.stock_correction.save'), labels.retry)}
+        </Button>
+      </Form>
+    </section>
+  );
+}
+
+interface FeedbackProps<R extends StockWriteResult> {
   state: SubmitState;
   issues: ApiFieldIssue[];
-  result: StockMovementResult | null;
-  resultText: (result: StockMovementResult) => string;
+  result: R | null;
+  resultText: (result: R) => string;
   labels: StockReceivingLabels;
   onRefresh: () => void;
   onNewOperation: () => void;
   onWorkspaceStale: () => void;
 }
 
-function Feedback({
+function Feedback<R extends StockWriteResult>({
   state,
   issues,
   result,
@@ -458,7 +627,7 @@ function Feedback({
   onRefresh,
   onNewOperation,
   onWorkspaceStale,
-}: FeedbackProps) {
+}: FeedbackProps<R>) {
   if (state === 'success' && result) {
     return (
       <>

@@ -32,6 +32,7 @@ export function updateDevice(
 ): Promise<Device> {
   return apiFetch(`${base(workspaceId)}/devices/${encodeURIComponent(deviceId)}`, {
     method: 'PATCH',
+    contentType: 'application/merge-patch+json',
     body,
     ifMatch: `"${version}"`,
   });

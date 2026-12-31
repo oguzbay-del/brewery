@@ -13,7 +13,7 @@ interface BatchSession {
   workspaces: SessionWorkspace[];
 }
 
-const NO_PERMISSION = { record: false, moveStock: false };
+const NO_PERMISSION = { record: false, moveStock: false, plan: false };
 
 function useBatchPermissions(workspaceId: string): typeof NO_PERMISSION {
   const [permission, setPermission] = useState<{
@@ -33,6 +33,7 @@ function useBatchPermissions(workspaceId: string): typeof NO_PERMISSION {
             ? {
                 record: selected.permissions.includes('batch.record'),
                 moveStock: selected.permissions.includes('stock.move'),
+                plan: selected.permissions.includes('batch.plan'),
               }
             : NO_PERMISSION,
         });
@@ -67,6 +68,7 @@ function ReadyBatchRoute({ workspaceId }: { workspaceId: string }) {
       workspaceId={workspaceId}
       workspaceCanRecord={permissions.record}
       workspaceCanMoveStock={permissions.moveStock}
+      workspaceCanDelete={permissions.plan}
     />
   );
 }

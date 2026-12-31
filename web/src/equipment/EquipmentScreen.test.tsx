@@ -7,10 +7,15 @@ const gate = vi.hoisted(() => ({ readOnly: false }));
 const api = vi.hoisted(() => ({
   listEquipment: vi.fn(),
   createEquipmentWizard: vi.fn(),
+  updateEquipment: vi.fn(),
+  deleteEquipment: vi.fn(),
 }));
 
 vi.mock('./api', () => api);
-vi.mock('../i18n/catalog', () => ({ resolveLocale: () => 'en' }));
+vi.mock('../i18n/catalog', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../i18n/catalog')>()),
+  resolveLocale: () => 'en',
+}));
 vi.mock('../modules/ModuleGate', () => ({
   ModuleWriteButton: (props: { moduleId: string; onClick?: () => void; children?: ReactNode }) => (
     <button
@@ -35,6 +40,8 @@ beforeEach(() => {
   gate.readOnly = false;
   api.listEquipment.mockReset();
   api.createEquipmentWizard.mockReset();
+  api.updateEquipment.mockReset();
+  api.deleteEquipment.mockReset();
 });
 
 afterEach(() => cleanup());
@@ -146,6 +153,67 @@ describe('EquipmentScreen', () => {
     expect(within(notice).getByText('Wizard house')).toBeInTheDocument();
     const row = screen.getByRole('listitem');
     expect(within(row).getByText('Wizard house')).toBeInTheDocument();
+  });
+
+  describe('edit and delete', () => {
+    const item = {
+      id: 'eq-1',
+      name: 'Brew house',
+      batch_volume_l: 20,
+      efficiency_pct: 72,
+      boil_time_min: 60,
+      boil_off_l_per_h: 3,
+      trub_loss_l: 1,
+      fermenter_loss_l: 0,
+      mash_tun_volume_l: 30,
+      notes: null,
+      is_default: false,
+      version: 4,
+    };
+
+    it('shows no edit or delete without the permission', async () => {
+      api.listEquipment.mockResolvedValue({ items: [item], next_cursor: null });
+      render(<EquipmentScreen workspaceId="ws-1" />);
+      await screen.findByText('Brew house');
+      expect(screen.queryByRole('button', { name: /^(Edit|Delete)/ })).not.toBeInTheDocument();
+    });
+
+    it('saves only the changed fields with the version', async () => {
+      api.listEquipment.mockResolvedValue({ items: [item], next_cursor: null });
+      api.updateEquipment.mockResolvedValue(item);
+      render(<EquipmentScreen workspaceId="ws-1" canManage />);
+      fireEvent.click(await screen.findByRole('button', { name: 'Edit: Brew house' }));
+      fireEvent.change(screen.getByLabelText('Boil time (min)'), { target: { value: '75' } });
+      fireEvent.change(screen.getByLabelText('Mash tun volume (L)'), { target: { value: '' } });
+      fireEvent.click(screen.getByLabelText('Default profile'));
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+      await waitFor(() => expect(api.listEquipment).toHaveBeenCalledTimes(2));
+      expect(api.updateEquipment).toHaveBeenCalledWith(
+        'ws-1',
+        'eq-1',
+        { boil_time_min: 75, mash_tun_volume_l: null, is_default: true },
+        4,
+      );
+    });
+
+    it('deletes after the confirmation and links to Recently deleted', async () => {
+      api.listEquipment
+        .mockResolvedValueOnce({ items: [item], next_cursor: null })
+        .mockResolvedValue({ items: [], next_cursor: null });
+      api.deleteEquipment.mockResolvedValue(undefined);
+      render(<EquipmentScreen workspaceId="ws-1" canManage />);
+      fireEvent.click(await screen.findByRole('button', { name: 'Delete: Brew house' }));
+      const dialog = await screen.findByRole('dialog', { name: 'Delete Brew house?' });
+      expect(api.deleteEquipment).not.toHaveBeenCalled();
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }));
+      expect(await screen.findByText(/Brew house was deleted/)).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Open Recently deleted' })).toHaveAttribute(
+        'href',
+        '#/settings/data',
+      );
+      expect(api.deleteEquipment).toHaveBeenCalledWith('ws-1', 'eq-1', 4);
+      expect(await screen.findByText('No equipment profiles.')).toBeInTheDocument();
+    });
   });
 
   it('does not keep the old workspace list when the workspace changes', async () => {
