@@ -7,7 +7,7 @@
 
 use axum::{
     Json, Router,
-    extract::{Path, Query, State},
+    extract::{Path, State},
     http::{HeaderMap, StatusCode},
     response::{IntoResponse, Response},
     routing::{get, post},
@@ -21,12 +21,13 @@ use uuid::Uuid;
 
 use crate::{
     AppState,
+    batches::{QualityOutcome, current_results},
     concurrency::{Concurrency, check_if_match, etag_value},
     context::RequestContext,
-    error::{ApiJson, ApiResult, FieldIssue},
+    error::{ApiJson, ApiQuery, ApiResult, FieldIssue, MergePatch},
     library::{issue, not_found, sqlstate, workspace},
     recipe_org::conflict,
-    trade_master::{audit, constraint_error, done, optional},
+    trade_master::{audit, constraint_error, done, optional, patched},
 };
 
 const VIEW_PERMISSION: &str = "packaging.view";
@@ -114,6 +115,14 @@ pub struct NewFinishedLot {
     pub expires_on: Option<NaiveDate>,
     /// Up to 2000 characters.
     pub notes: Option<String>,
+}
+
+/// The fields that a correction can change.
+#[derive(Debug, Serialize, Deserialize)]
+struct LotCorrection {
+    warehouse_id: Option<Uuid>,
+    expires_on: Option<NaiveDate>,
+    notes: Option<String>,
 }
 
 /// Body of a status step.
@@ -250,7 +259,7 @@ fn with_etag<T: Serialize>(version: i64, body: &T) -> Response {
 pub async fn finishedlot_list(
     State(state): State<AppState>,
     ctx: RequestContext,
-    Query(filter): Query<LotFilter>,
+    ApiQuery(filter): ApiQuery<LotFilter>,
 ) -> ApiResult<Json<Vec<FinishedLot>>> {
     ctx.require(VIEW_PERMISSION)?;
     if filter
@@ -297,7 +306,7 @@ pub async fn finishedlot_create(
     let user = ctx.identity.user_id;
     let mut tx = ctx.begin(&state.db).await?;
     let line: Option<(Uuid, i32, String, DateTime<Utc>, Uuid)> = sqlx::query_as(
-        "SELECT l.package_type_id, l.quantity, l.lot_code, r.packaged_at, v.recipe_id \
+        "SELECT l.package_type_id, l.quantity, l.lot_code, l.created_at, v.recipe_id \
          FROM packaging_run_lines l JOIN packaging_runs r ON r.id = l.run_id \
          JOIN batches b ON b.id = l.batch_id \
          JOIN recipe_versions v ON v.id = b.recipe_version_id \
@@ -329,6 +338,7 @@ pub async fn finishedlot_create(
         let days = u64::try_from(shelf_life?).ok()?;
         packaged_at.date_naive().checked_add_days(Days::new(days))
     });
+    check_expiry(expires_on, packaged_at)?;
     let id = Uuid::now_v7();
     sqlx::query(
         "INSERT INTO finished_goods_lots (id, workspace_id, packaging_run_line_id, \
@@ -392,6 +402,77 @@ pub async fn finishedlot_get(
     Ok(with_etag(row.lot.version, &row))
 }
 
+/// The best-before date is not before the filling.
+fn check_expiry(expires_on: Option<NaiveDate>, packaged_at: DateTime<Utc>) -> ApiResult<()> {
+    if expires_on.is_some_and(|d| d < packaged_at.date_naive()) {
+        return Err(issue("/expires_on", "out_of_range"));
+    }
+    Ok(())
+}
+
+#[utoipa::path(
+    patch,
+    path = "/v1/workspaces/{workspace_id}/trade/finished-lots/{id}",
+    tag = "trade",
+    operation_id = "finishedlot_update",
+    params(
+        ("workspace_id" = Uuid, Path, description = "Workspace"),
+        ("id" = Uuid, Path, description = "Lot")
+    ),
+    request_body(content = Value, content_type = "application/merge-patch+json"),
+    responses((status = 200, description = "The corrected lot", body = FinishedLotDetail,
+        example = json!(detail_example())))
+)]
+pub async fn finishedlot_update(
+    State(state): State<AppState>,
+    ctx: RequestContext,
+    Path((_ws, id)): Path<(Uuid, Uuid)>,
+    headers: HeaderMap,
+    MergePatch(patch): MergePatch<Value>,
+) -> ApiResult<Response> {
+    ctx.require(MANAGE_PERMISSION)?;
+    let ws = workspace(&ctx)?;
+    let mut tx = ctx.begin(&state.db).await?;
+    let before = lot(&mut tx, id, true).await?;
+    check_if_match(Concurrency::FieldLww, &headers, before.version, || {
+        json!(before)
+    })?;
+    // A lot on sale is blocked first; a destroyed lot is history.
+    if !matches!(before.status.as_str(), "quarantine" | "blocked") {
+        return Err(conflict("/id", "lot_not_editable"));
+    }
+    let body: LotCorrection = patched(&before, &["warehouse_id", "expires_on", "notes"], &patch)?;
+    let mut issues = Vec::new();
+    optional(&mut issues, "/notes", body.notes.as_deref(), 2000);
+    done(issues)?;
+    check_expiry(body.expires_on, before.packaged_at)?;
+    sqlx::query(
+        "UPDATE finished_goods_lots SET warehouse_id = $2, expires_on = $3, notes = $4, \
+             updated_by = $5 WHERE id = $1",
+    )
+    .bind(id)
+    .bind(body.warehouse_id)
+    .bind(body.expires_on)
+    .bind(&body.notes)
+    .bind(ctx.identity.user_id)
+    .execute(&mut *tx)
+    .await
+    .map_err(constraint_error)?;
+    let row = detail(&mut tx, id).await?;
+    audit(
+        &mut tx,
+        &ctx,
+        ws,
+        "finished_lot",
+        id,
+        Some(&before),
+        &row.lot,
+    )
+    .await?;
+    tx.commit().await?;
+    Ok(with_etag(row.lot.version, &row))
+}
+
 /// The steps that a lot can take.
 fn step_allowed(from: &str, to: &str) -> bool {
     match to {
@@ -442,16 +523,23 @@ pub async fn finishedlot_status(
     done(issues)?;
     let user = ctx.identity.user_id;
     let mut tx = ctx.begin(&state.db).await?;
+    let mut failed_result = false;
     if body.status == "sellable" {
         // The batch first, as a quality decision does. A decision that runs now waits or is seen.
-        sqlx::query(
+        let batch: Option<Uuid> = sqlx::query_scalar(
             "SELECT b.id FROM batches b WHERE b.id = (SELECT l.batch_id \
                  FROM packaging_run_lines l JOIN finished_goods_lots f \
                      ON f.packaging_run_line_id = l.id WHERE f.id = $1) FOR UPDATE",
         )
         .bind(id)
-        .execute(&mut *tx)
+        .fetch_optional(&mut *tx)
         .await?;
+        if let Some(batch) = batch {
+            failed_result = current_results(&mut tx, batch)
+                .await?
+                .iter()
+                .any(|r| r.outcome == QualityOutcome::Fail);
+        }
     }
     let before = lot(&mut tx, id, true).await?;
     check_if_match(Concurrency::Optimistic, &headers, before.version, || {
@@ -459,6 +547,9 @@ pub async fn finishedlot_status(
     })?;
     if !step_allowed(&before.status, &body.status) {
         return Err(conflict("/status", "invalid_transition"));
+    }
+    if failed_result {
+        return Err(conflict("/status", "quality_result_failed"));
     }
     if body.status == "sellable" {
         // The last quality decision for the batch, or for the packaging run of the lot.
@@ -660,7 +751,10 @@ pub fn routes(state: &AppState) -> Router<AppState> {
             ),
     );
     let others = Router::new()
-        .route(&format!("{WS}/finished-lots/{{id}}"), get(finishedlot_get))
+        .route(
+            &format!("{WS}/finished-lots/{{id}}"),
+            get(finishedlot_get).patch(finishedlot_update),
+        )
         .route(
             &format!("{WS}/finished-lots/{{id}}/status"),
             post(finishedlot_status),
@@ -673,7 +767,7 @@ mod spec {
     use crate::concurrency::Concurrency;
     use crate::error::ErrorCode;
     use crate::openapi::{OperationSpec, file_op};
-    use crate::trade_master::errors::{CREATE, READ};
+    use crate::trade_master::errors::{CREATE, READ, UPDATE};
 
     /// The update errors and the missing `If-Match`.
     const STEP: &[ErrorCode] = &[
@@ -698,6 +792,12 @@ mod spec {
         file_op("finishedlot_create", Some("packaging.manage"), None, CREATE),
         file_op("finishedlot_get", Some("packaging.view"), None, READ),
         file_op(
+            "finishedlot_update",
+            Some("packaging.manage"),
+            Some(Concurrency::FieldLww),
+            UPDATE,
+        ),
+        file_op(
             "finishedlot_status",
             Some("packaging.view"),
             Some(Concurrency::Optimistic),
@@ -714,6 +814,7 @@ mod spec {
         finishedlot_list,
         finishedlot_create,
         finishedlot_get,
+        finishedlot_update,
         finishedlot_status,
         finishedlot_adjust,
         finishedstock_list

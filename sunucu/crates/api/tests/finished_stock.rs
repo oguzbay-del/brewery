@@ -10,7 +10,7 @@ use serde_json::{Value, json};
 use sqlx::PgPool;
 use uuid::Uuid;
 
-use domain::{World, call_as, get, world};
+use domain::{World, call_as, get, patch, world};
 use support::Reply;
 
 async fn created(w: &World, path: &str, body: Value) -> Value {
@@ -228,17 +228,16 @@ async fn a_lot_is_made_one_time_and_waits_for_a_release(pool: PgPool) {
     assert_eq!(r.status, StatusCode::PRECONDITION_FAILED, "{}", r.body);
 
     // A later hold blocks the lot.
-    sqlx::query(
-        "INSERT INTO releases (id, workspace_id, batch_id, decision, decided_by, reason) \
-         VALUES ($1, $2, $3, 'held', $4, 'lab')",
+    s.w.auth
+        .add(s.w.admin, s.w.ws, &["packaging.view", "batch.record"]);
+    let r = post(
+        &s.w,
+        &format!("/batches/{}/quality/release", s.batch),
+        json!({"decision": "held", "reason": "lab"}),
+        &[],
     )
-    .bind(Uuid::now_v7())
-    .bind(s.w.ws)
-    .bind(s.batch)
-    .bind(s.w.admin)
-    .execute(&pool)
-    .await
-    .unwrap();
+    .await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
     let path = format!("/trade/finished-lots/{}", sellable["id"].as_str().unwrap());
     let now = get(&s.w, &path).await.body;
     assert_eq!(now["status"], "blocked", "{now}");
@@ -314,4 +313,48 @@ async fn a_batch_with_a_lot_is_never_purged(pool: PgPool) {
         .await
         .unwrap();
     assert_eq!(count, 0);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn a_wrong_date_is_corrected_and_the_batch_stays(pool: PgPool) {
+    let s = setup(&pool).await;
+    let mut body = s.lot_body();
+    body["expires_on"] = json!("2001-01-01");
+    let r = post(&s.w, "/trade/finished-lots", body, &[]).await;
+    assert_eq!(r.status, StatusCode::UNPROCESSABLE_ENTITY, "{}", r.body);
+
+    // The filling date is the time of the packaging line, not the plan of the run.
+    sqlx::query("UPDATE packaging_runs SET packaged_at = now() - interval '20 days'")
+        .execute(&pool)
+        .await
+        .unwrap();
+    let lot = created(&s.w, "/trade/finished-lots", s.lot_body()).await;
+    let today = chrono::Utc::now().date_naive();
+    assert_eq!(
+        lot["expires_on"],
+        json!(today + chrono::Duration::days(90)),
+        "{lot}"
+    );
+
+    let path = format!("/trade/finished-lots/{}", lot["id"].as_str().unwrap());
+    let etag = format!("\"{}\"", lot["version"]);
+    let r = patch(&s.w, &path, json!({"expires_on": "2030-01-01"}), &etag).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    assert_eq!(r.body["expires_on"], "2030-01-01");
+    let r = patch(&s.w, &path, json!({"quantity": 9}), &etag).await;
+    assert_ne!(r.status, StatusCode::OK, "{}", r.body);
+
+    s.w.auth
+        .add(s.w.admin, s.w.ws, &["batch.plan", "field.view"]);
+    let batch = format!("/batches/{}", s.batch);
+    let r = call_as(
+        &s.w,
+        s.w.admin,
+        "DELETE",
+        &batch,
+        None,
+        &[("if-match", "\"1\"")],
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::CONFLICT, "{}", r.body);
 }

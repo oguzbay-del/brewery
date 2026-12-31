@@ -86,7 +86,9 @@ CREATE TABLE finished_goods_movements (
     CHECK (kind NOT IN ('produce', 'return') OR quantity > 0),
     CHECK (kind NOT IN ('ship', 'destroy') OR quantity < 0),
     CHECK (kind NOT IN ('adjust', 'count') OR quantity <> 0),
-    CHECK ((reference_kind IS NULL) = (reference_id IS NULL))
+    CHECK ((reference_kind IS NULL) = (reference_id IS NULL)),
+    -- Sevk hareketi bir belgeye bağlıdır.
+    CHECK (kind <> 'ship' OR reference_id IS NOT NULL)
 );
 CREATE INDEX finished_goods_movements_lot_idx
     ON finished_goods_movements (workspace_id, lot_id, occurred_at);
@@ -94,10 +96,23 @@ CREATE INDEX finished_goods_movements_reference_idx
     ON finished_goods_movements (workspace_id, reference_kind, reference_id)
     WHERE reference_id IS NOT NULL;
 
+-- Aynı yük satırı bir lotu bir kez düşer.
+CREATE UNIQUE INDEX finished_goods_movements_ship_idx
+    ON finished_goods_movements (workspace_id, reference_kind, reference_id, lot_id)
+    WHERE kind = 'ship';
+
 CREATE FUNCTION finished_goods_movements_apply() RETURNS trigger
     LANGUAGE plpgsql
     AS $$
 BEGIN
+    -- Yalnız satılabilir lot sevk edilir.
+    IF NEW.kind = 'ship' AND NOT EXISTS (
+        SELECT 1 FROM finished_goods_lots
+         WHERE workspace_id = NEW.workspace_id AND id = NEW.lot_id AND status = 'sellable'
+           FOR NO KEY UPDATE) THEN
+        RAISE EXCEPTION 'only a sellable lot can ship'
+            USING ERRCODE = 'integrity_constraint_violation';
+    END IF;
     UPDATE finished_goods_lots
        SET quantity = quantity + NEW.quantity
      WHERE workspace_id = NEW.workspace_id AND id = NEW.lot_id;
