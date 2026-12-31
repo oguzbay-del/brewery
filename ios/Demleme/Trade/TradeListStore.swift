@@ -49,7 +49,8 @@ final class TradeListStore<Record: TradeRecord> {
             nextCursor = page.nextCursor
             phase = records.isEmpty ? .empty : .ready
         } catch {
-            guard current == generation else { return }
+            // A new search key cancels this read. The next read sets the state.
+            guard current == generation, !Task.isCancelled else { return }
             records = []
             nextCursor = nil
             phase = .failed(PurchasingFailure(error))
@@ -84,7 +85,12 @@ final class TradeListStore<Record: TradeRecord> {
         do {
             try await operation()
         } catch {
-            notice = Self.writeMessage(error)
+            let message = Self.writeMessage(error)
+            // The record changed on the server: read it again, so the next try has the new version.
+            if APIError.unwrap(error)?.status == 412 {
+                await load()
+            }
+            notice = message
             return false
         }
         await load()
@@ -95,8 +101,11 @@ final class TradeListStore<Record: TradeRecord> {
         notice = nil
     }
 
-    /// A 409 of a card write is a code, barcode or link that another card has.
+    /// A 409 of a card write is a code, barcode or link that another card has, except for a retry
+    /// of a create that still runs.
     private static func writeMessage(_ error: any Error) -> String {
-        APIError.unwrap(error)?.status == 409 ? TradeText.duplicate : PurchasingFailure(error).message
+        let apiError = APIError.unwrap(error)
+        return apiError?.status == 409 && apiError?.code != "idempotency_in_progress"
+            ? TradeText.duplicate : PurchasingFailure(error).message
     }
 }

@@ -79,11 +79,22 @@ struct TradeListStoreTests {
         let loader = FakeLoader([TradePage(items: [warehouse("A")])])
         let store = loader.store()
         await store.load()
-        let done = await store.write { throw problem(412) }
+        let done = await store.write { throw problem(422) }
         #expect(!done)
         #expect(store.notice != nil)
         #expect(store.records.count == 1)
         #expect(loader.queries.count == 1)
+    }
+
+    @Test func aStaleWriteReadsTheListAgainAndKeepsTheNotice() async {
+        let loader = FakeLoader([TradePage(items: [warehouse("A")]), TradePage(items: [warehouse("B")])])
+        let store = loader.store()
+        await store.load()
+        let done = await store.write { throw problem(412) }
+        #expect(!done)
+        #expect(store.notice != nil)
+        #expect(store.records.map(\.code) == ["B"])
+        #expect(loader.queries.count == 2)
     }
 
     @Test func aSuccessfulWriteReadsTheListAgain() async {
