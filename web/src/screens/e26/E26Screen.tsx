@@ -184,22 +184,25 @@ export function E26Screen({
   } else {
     body = (
       <>
-        <section className="e26-section" aria-labelledby={dashId}>
-          <Heading level={2} id={dashId} className="e26-section-title">
-            {text.dashboardTitle}
-          </Heading>
-          <div className="e26-metrics">
-            {metrics.map((m) => (
-              <SummaryCard
-                key={m.id}
-                label={m.label}
-                value={m.value}
-                unit={m.unit}
-                description={m.description}
-              />
-            ))}
-          </div>
-        </section>
+        {/* The metrics come with a finished run. Before it there is no heading alone. */}
+        {metrics.length > 0 && (
+          <section className="e26-section" aria-labelledby={dashId}>
+            <Heading level={2} id={dashId} className="e26-section-title">
+              {text.dashboardTitle}
+            </Heading>
+            <div className="e26-metrics">
+              {metrics.map((m) => (
+                <SummaryCard
+                  key={m.id}
+                  label={m.label}
+                  value={m.value}
+                  unit={m.unit}
+                  description={m.description}
+                />
+              ))}
+            </div>
+          </section>
+        )}
         <section className="e26-section" aria-labelledby={reportsId}>
           <div className="e26-section-head">
             <Heading level={2} id={reportsId} className="e26-section-title">
