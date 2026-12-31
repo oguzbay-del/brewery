@@ -1302,6 +1302,37 @@ Kapsam v2 (Oğuz, 30 Aralık 2026) on iki aşamada yazılır: roller ve ayarlar;
 
 Ek özelliklerin aşamalara dağılımı "Ek özellikler" tablosunda: Ev MVP'ye ekipman kalibrasyonu, otomatik uyarılar, tarif karşılaştırma, geriye planlama, dekoksiyon aracı, kalori, ekstrakt araçları, parti fotoğrafı, favoriler ve şişe başına maliyet; İşletme modu çekirdeğine çoklu kullanıcı ve roller, lota özel hammadde, spesifikasyon ve serbest bırakma, CIP kaydı, verim analizi, maya jenerasyon takibi.
 
+## Kalan iş ve sahipleri (31 Aralık 2026)
+
+Sunucuda 12 aşamadan yalnız mal kabul tamam; kapsam v2’nin yeni web ekranlarının hiçbiri henüz ana dalda değil. Bu tablo 31 Aralık 11.30 görünümüdür, canlı durum GitHub’dadır.
+
+| İş | Issue ve PR | Durum | Kim |
+| --- | --- | --- | --- |
+| Satın alma: web ekranları | #2263-#2266; PR #2317 | İncelemede | Modül oturumu |
+| Müşteri, kontrol listesi, paketleme (sunucu) | #2267, #2275, #2279; PR #2313 | İncelemede | Modül oturumu |
+| Satın alma talebi, satış, sevkiyat, fıçı, aktarım | #2265, #2269-#2272 | Sırada | Modül oturumu |
+| Şikayet, planlama, ekipman | #2276-#2278 | Sırada | Modül oturumu |
+| Roller, uyarılar, arama; ajan ve API; açılış ekranları | #2280-#2282 | Sahipsizdi, iletildi | Modül oturumu |
+| iPad ve iPhone: mamul stok, mal kabul | #2283; PR #2316 | İncelemede | 84 iş oturumu |
+| Web ve sunucu eksikleri (E01-E64) | #2303-#2307; PR #2315 | Sürüyor | Issue oturumu |
+| Alan adı ve marka raporu | #2309 | Sürüyor | Issue oturumu |
+| Güvenlik, web eksikleri, gerçek API testleri | #2260; PR #2314 | Sürüyor | Kapsam v2 oturumu |
+| iPad görsel bulguları | #1964 | Bekliyor | iOS arayüz oturumu |
+| iPad ve iPhone: satış, sevkiyat, satın alma talebi | #2299, #2300 | Sunucuyu bekliyor | Sahipsiz |
+| iPad ve iPhone: E77-E89 | #2318 | Sunucuyu bekliyor | Sahipsiz |
+| Fıçı, müşteri ziyareti, aktarım (kalan platformlar) | #2319 | Sunucuyu bekliyor | Sahipsiz |
+| iPad ve iPhone inceleme bulguları | #2311 | Yapılabilir | Sahipsiz |
+| Görsel kalite kapısı | #804 | Ekranları bekliyor | Sahipsiz |
+| Sahip adımları ve kararları | #2262, #2285, #2287, #2308, #2320 | Bekliyor | Oğuz |
+
+Sıra:
+
+1. Açık PR’ları inceleyip birleştirmek (#2313-#2317).
+2. Sunucu: satın alma talebi, satış, sevkiyat, fıçı; ardından şikayet, planlama, ekipman.
+3. Her modülün web ekranı, ardından iPad ve iPhone.
+4. Roller, uyarılar, arama, açılış ekranları, ajan ve API.
+5. Kabul testleri ve ekran kanıtı.
+
 ## Planlama işleri ve açık konular
 
 Öncelik sırasıyla ilk beş iş: kullanıcı görüşmeleri ve MVP kapsamı, altın test seti ve formül kararları, veri modeli ve API, teknik deneme, ürün adı ve mevzuat kontrolü.
