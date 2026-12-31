@@ -64,6 +64,7 @@ pub const MODULES: &[Module] = &[
     crate::api_gaps::MODULE,
     crate::tank_plan::MODULE,
     crate::suppliers::MODULE,
+    crate::purchase_orders::MODULE,
     crate::mcp::MODULE,
 ];
 
@@ -202,6 +203,7 @@ pub const MODULE_KEY_MAP: &[(&str, &str)] = &[
     ("tank_plan", "production"),
     ("mcp", "core"),
     ("suppliers", "production"),
+    ("purchase_orders", "production"),
 ];
 
 /// Returns the product module for an API module name.
