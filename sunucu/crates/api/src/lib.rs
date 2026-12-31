@@ -55,6 +55,7 @@ pub mod tools_mash;
 pub mod tools_sensor;
 pub mod tools_water;
 pub mod tools_yeast;
+pub mod trade_master;
 pub mod trash;
 
 use std::sync::Arc;
