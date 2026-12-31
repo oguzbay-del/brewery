@@ -92,3 +92,102 @@ struct FinishedAdjustmentDraft: Equatable, Sendable {
 
     var isComplete: Bool { packages != nil && reason.nonEmpty != nil }
 }
+
+/// The input of a new lot. One packaging line makes one lot; the server checks the product.
+struct FinishedLotCreateDraft: Equatable, Sendable {
+    var lineID = ""
+    var productID = ""
+    var warehouseID = ""
+    /// Off: the server takes the shelf life of the product.
+    var hasExpiry = false
+    var expiresOn = Date()
+    var notes = ""
+
+    var isComplete: Bool {
+        UUID(uuidString: lineID.cleaned) != nil && !productID.isEmpty && notes.count <= 2000
+    }
+
+    var body: Components.Schemas.NewFinishedLot {
+        .init(
+            expires_on: hasExpiry ? PurchasingFormat.string(from: expiresOn) : nil,
+            finished_product_id: productID,
+            notes: notes.nonEmpty,
+            packaging_run_line_id: lineID.cleaned.lowercased(),
+            warehouse_id: warehouseID.nonEmpty
+        )
+    }
+}
+
+/// The fields of a lot that a correction can change. Empty text: no value.
+struct FinishedLotFields: Equatable, Sendable {
+    var warehouseID = ""
+    var expiresOn = ""
+    var notes = ""
+
+    init(warehouseID: String = "", expiresOn: String = "", notes: String = "") {
+        self.warehouseID = warehouseID
+        self.expiresOn = expiresOn
+        self.notes = notes
+    }
+
+    init(lot: FinishedLot) {
+        self.init(warehouseID: lot.warehouseId ?? "", expiresOn: lot.expiresOn ?? "", notes: lot.notes ?? "")
+    }
+}
+
+/// An edit of a lot: what the form started with and what the user has now. Only a changed field
+/// is sent, so a field that somebody else changed stays.
+struct FinishedLotEditor: Equatable, Sendable {
+    private(set) var base: FinishedLotFields
+    private(set) var version: Int
+    var fields: FinishedLotFields
+
+    init(lot: FinishedLot) {
+        base = FinishedLotFields(lot: lot)
+        version = lot.version
+        fields = base
+    }
+
+    var hasChanges: Bool { fields != base }
+
+    /// The merge patch. `NSNull` clears a field.
+    var patch: [String: Any] {
+        var patch: [String: Any] = [:]
+        if fields.warehouseID != base.warehouseID {
+            patch["warehouse_id"] = fields.warehouseID.nonEmpty.map { $0 as Any } ?? NSNull()
+        }
+        if fields.expiresOn != base.expiresOn {
+            patch["expires_on"] = fields.expiresOn.nonEmpty.map { $0 as Any } ?? NSNull()
+        }
+        if fields.notes != base.notes {
+            patch["notes"] = fields.notes.nonEmpty.map { $0 as Any } ?? NSNull()
+        }
+        return patch
+    }
+
+    /// After a new read: the fields of the user stay, the others take the server values.
+    mutating func rebase(onto lot: FinishedLot) {
+        let next = FinishedLotFields(lot: lot)
+        if fields.warehouseID == base.warehouseID { fields.warehouseID = next.warehouseID }
+        if fields.expiresOn == base.expiresOn { fields.expiresOn = next.expiresOn }
+        if fields.notes == base.notes { fields.notes = next.notes }
+        base = next
+        version = lot.version
+    }
+}
+
+/// Finds the product card of a scanned barcode.
+enum FinishedBarcode {
+    static func product(for code: String, in products: [FinishedProduct]) -> FinishedProduct? {
+        let wanted = normalized(SupplierBarcode.read(code).gtin ?? code)
+        guard !wanted.isEmpty else { return nil }
+        return products.first { $0.barcode.map(normalized) == wanted }
+    }
+
+    /// A camera gives a 12 digit code with leading zeros, so zeros do not count.
+    private static func normalized(_ code: String) -> String {
+        let text = code.cleaned
+        guard !text.isEmpty, text.allSatisfy(\.isNumber) else { return text }
+        return String(text.drop { $0 == "0" })
+    }
+}

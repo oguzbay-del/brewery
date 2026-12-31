@@ -44,6 +44,12 @@ struct GoodsReceipt: Decodable, Identifiable, Equatable, Sendable {
     var lines: [GoodsReceiptLine]
 }
 
+struct OrderNumbers: Equatable, Sendable {
+    var byID: [String: String] = [:]
+    /// The order list has more records, so some numbers can be missing.
+    var hasMore = false
+}
+
 /// Why a receipt or a reversal cannot go to the server.
 enum ReceiptIssue: Equatable, Sendable {
     case noQuantity

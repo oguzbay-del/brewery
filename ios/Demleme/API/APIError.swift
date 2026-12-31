@@ -38,6 +38,7 @@ private struct ProblemBody: Decodable {
     let errors: [Issue]?
 
     struct Issue: Decodable {
+        let field: String?
         let code: String?
     }
 
@@ -51,7 +52,18 @@ private struct ProblemBody: Decodable {
     /// on that reason.
     var reason: String {
         let reasons = [APIError.alreadySavedCode, APIError.containerInUseCode]
-        return reasons.first { reason in errors?.contains { $0.code == reason } == true } ?? code
+        if let reason = reasons.first(where: { reason in errors?.contains { $0.code == reason } == true }) {
+            return reason
+        }
+        return isDuplicate ? APIError.duplicateCode : code
+    }
+
+    /// A `409` because another record has the same code, tax number or name.
+    private var isDuplicate: Bool {
+        let fields = ["/code", "/tax_number", "/name"]
+        return code == "conflict" && errors?.contains {
+            $0.code == APIError.duplicateCode && fields.contains($0.field ?? "")
+        } == true
     }
 }
 
@@ -80,6 +92,9 @@ extension APIError {
 
     /// `cip_log_create`: a filled, out or retired container cannot be cleaned.
     static let containerInUseCode = "container_in_use"
+
+    /// Another record has the same value.
+    static let duplicateCode = "duplicate"
 
     /// True when the failed write is saved on the server.
     static func isAlreadySaved(_ error: any Error) -> Bool {

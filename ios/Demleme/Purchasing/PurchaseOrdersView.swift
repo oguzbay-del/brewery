@@ -29,16 +29,19 @@ struct PurchaseOrdersView: View {
     }
 
     @ViewBuilder
-    private func list(_ orders: [PurchasingOrder]) -> some View {
-        if orders.isEmpty {
+    private func list(_ orders: PurchasingList<PurchasingOrder>) -> some View {
+        if orders.items.isEmpty {
             StateView(kind: .empty, title: PurchasingText.text(isApprovalBox ? "empty_approvals" : "empty_orders"))
         } else {
-            List(orders) { order in
-                NavigationLink {
-                    PurchaseOrderDetailView(service: store.service, orderID: order.id, canEdit: canEdit)
-                } label: {
-                    row(order)
+            List {
+                ForEach(orders.items) { order in
+                    NavigationLink {
+                        PurchaseOrderDetailView(service: store.service, orderID: order.id, canEdit: canEdit)
+                    } label: {
+                        row(order)
+                    }
                 }
+                PurchasingMoreNotice(hasMore: orders.hasMore)
             }
             .refreshable { await store.load() }
         }

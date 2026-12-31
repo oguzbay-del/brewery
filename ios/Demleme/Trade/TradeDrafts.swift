@@ -7,6 +7,10 @@ enum TradeIssue: Equatable, Sendable {
     case currency
     /// A deposit needs an amount and a currency together.
     case depositPair
+    /// A conversion factor is a number above zero.
+    case factor
+    /// A unit occurs one time, and it is not the base unit.
+    case duplicateUnit
 }
 
 enum TradeField: String, Sendable {
@@ -16,13 +20,22 @@ enum TradeField: String, Sendable {
     case shelfLife = "shelf_life_days"
     case deposit = "deposit_amount"
     case packageType = "package_type_id"
+    case unit
 }
 
 struct TradeInvalid: Error, Equatable {
     let issues: [TradeIssue]
 }
 
-/// Body of a new purchase item. Unit conversions are not in this screen stage.
+/// One unit conversion row of the form.
+struct TradeUnitRow: Identifiable, Equatable {
+    let id = UUID()
+    var unit = ""
+    var factor = ""
+    var isPurchaseDefault = false
+}
+
+/// Body of a new purchase item.
 struct NewPurchaseItem: Equatable, Sendable {
     var code: String
     var name: String
@@ -30,6 +43,8 @@ struct NewPurchaseItem: Equatable, Sendable {
     var category: String?
     var minStock: Double?
     var notes: String?
+    var ingredientID: String?
+    var units: [TradeUnit] = []
 }
 
 /// Patch of a purchase item. `nil` keeps the value; an empty text clears it.
@@ -40,6 +55,10 @@ struct PurchaseItemPatch: Equatable, Sendable {
     var minStock: Double?
     var notes: String?
     var active: Bool?
+    /// An empty text removes the link.
+    var ingredientID: String?
+    /// The server replaces all conversions with this list.
+    var units: [TradeUnit]?
 
     /// The merge patch body.
     var fields: [String: Any] {
@@ -50,6 +69,12 @@ struct PurchaseItemPatch: Equatable, Sendable {
         if let minStock { fields["min_stock"] = minStock }
         if let notes { fields["notes"] = TradeInput.cleared(notes) }
         if let active { fields["active"] = active }
+        if let ingredientID { fields["ingredient_id"] = TradeInput.cleared(ingredientID) }
+        if let units {
+            fields["units"] = units.map {
+                ["unit": $0.unit, "factor": $0.factor, "is_purchase_default": $0.isPurchaseDefault] as [String: Any]
+            }
+        }
         return fields
     }
 }
@@ -80,7 +105,7 @@ struct WarehousePatch: Equatable, Sendable {
     }
 }
 
-/// Body of a new finished product card. The recipe link is not in this screen stage.
+/// Body of a new finished product card.
 struct NewFinishedProduct: Equatable, Sendable {
     var code: String
     var name: String
@@ -90,9 +115,10 @@ struct NewFinishedProduct: Equatable, Sendable {
     var depositAmount: Double?
     var depositCurrency: String?
     var notes: String?
+    var recipeID: String?
 }
 
-/// Patch of a finished product card. The screen does not change the recipe or the package.
+/// Patch of a finished product card. The screen does not change the package.
 /// For the numbers, `nil` keeps the value and `.some(nil)` clears it.
 struct FinishedProductPatch: Equatable, Sendable {
     var name: String?
@@ -102,6 +128,8 @@ struct FinishedProductPatch: Equatable, Sendable {
     var depositCurrency: String?
     var notes: String?
     var active: Bool?
+    /// An empty text removes the link.
+    var recipeID: String?
 
     var fields: [String: Any] {
         var fields: [String: Any] = [:]
@@ -112,6 +140,7 @@ struct FinishedProductPatch: Equatable, Sendable {
         if let depositCurrency { fields["deposit_currency"] = TradeInput.cleared(depositCurrency) }
         if let notes { fields["notes"] = TradeInput.cleared(notes) }
         if let active { fields["active"] = active }
+        if let recipeID { fields["recipe_id"] = TradeInput.cleared(recipeID) }
         return fields
     }
 }
@@ -166,7 +195,28 @@ private enum TradeInput {
     }
 
     static func text(_ value: Double?, locale: Locale) -> String {
-        value.map { $0.formatted(.number.grouping(.never).precision(.fractionLength(0...6)).locale(locale)) } ?? ""
+        value.map { $0.formatted(.number.grouping(.never).precision(.fractionLength(0...9)).locale(locale)) } ?? ""
+    }
+
+    /// The conversions of the rows. A row without unit and factor does not count.
+    static func units(
+        _ rows: [TradeUnitRow], baseUnit: String, locale: Locale, _ issues: inout [TradeIssue]
+    ) -> [TradeUnit] {
+        var seen: Set<String> = [baseUnit.cleaned.lowercased()]
+        var units: [TradeUnit] = []
+        for row in rows where !(row.unit.cleaned.isEmpty && row.factor.cleaned.isEmpty) {
+            let unit = row.unit.cleaned
+            require(unit, .unit, &issues)
+            if !unit.isEmpty, !seen.insert(unit.lowercased()).inserted {
+                issues.append(.duplicateUnit)
+            }
+            guard let factor = DailyInput.amount(row.factor, locale: locale), factor > 0 else {
+                issues.append(.factor)
+                continue
+            }
+            units.append(TradeUnit(unit: unit, factor: factor, isPurchaseDefault: row.isPurchaseDefault))
+        }
+        return units
     }
 }
 
@@ -178,6 +228,8 @@ struct PurchaseItemDraft: Equatable {
     var minStock = ""
     var notes = ""
     var active = true
+    var ingredientID = ""
+    var units: [TradeUnitRow] = []
 
     init() {}
 
@@ -189,6 +241,25 @@ struct PurchaseItemDraft: Equatable {
         minStock = TradeInput.text(item.minStock, locale: locale)
         notes = item.notes ?? ""
         active = item.active
+        ingredientID = item.ingredientId ?? ""
+        units = item.units.map {
+            TradeUnitRow(
+                unit: $0.unit,
+                factor: TradeInput.text($0.factor, locale: locale),
+                isPurchaseDefault: $0.isPurchaseDefault
+            )
+        }
+    }
+
+    /// Only one unit is the purchase default.
+    mutating func setPurchaseDefault(_ rowID: TradeUnitRow.ID, _ isDefault: Bool) {
+        for index in units.indices {
+            if units[index].id == rowID {
+                units[index].isPurchaseDefault = isDefault
+            } else if isDefault {
+                units[index].isPurchaseDefault = false
+            }
+        }
     }
 
     func newRecord(locale: Locale = .current) throws -> NewPurchaseItem {
@@ -197,6 +268,7 @@ struct PurchaseItemDraft: Equatable {
         TradeInput.require(name, .name, &issues)
         TradeInput.require(baseUnit, .baseUnit, &issues)
         let stock = TradeInput.amount(minStock, .minStock, locale: locale, &issues)
+        let conversions = TradeInput.units(units, baseUnit: baseUnit, locale: locale, &issues)
         guard issues.isEmpty else { throw TradeInvalid(issues: issues) }
         return NewPurchaseItem(
             code: code.cleaned,
@@ -204,7 +276,9 @@ struct PurchaseItemDraft: Equatable {
             baseUnit: baseUnit.cleaned,
             category: category.nonEmpty,
             minStock: stock,
-            notes: notes.nonEmpty
+            notes: notes.nonEmpty,
+            ingredientID: ingredientID.nonEmpty,
+            units: conversions
         )
     }
 
@@ -214,6 +288,12 @@ struct PurchaseItemDraft: Equatable {
         TradeInput.require(baseUnit, .baseUnit, &issues)
         // An empty field means no reorder level, which the server keeps as zero.
         let stock = TradeInput.amount(minStock, .minStock, locale: locale, &issues) ?? 0
+        let conversions = TradeInput.units(units, baseUnit: baseUnit, locale: locale, &issues)
+        // Compare with the form text of the stored card, so that rounding is not a change.
+        var ignored: [TradeIssue] = []
+        let stored = TradeInput.units(
+            PurchaseItemDraft(item, locale: locale).units, baseUnit: item.baseUnit, locale: locale, &ignored
+        )
         guard issues.isEmpty else { throw TradeInvalid(issues: issues) }
         return PurchaseItemPatch(
             name: TradeInput.change(name, from: item.name),
@@ -221,7 +301,9 @@ struct PurchaseItemDraft: Equatable {
             baseUnit: TradeInput.change(baseUnit, from: item.baseUnit),
             minStock: stock == item.minStock ? nil : stock,
             notes: TradeInput.change(notes, from: item.notes),
-            active: active == item.active ? nil : active
+            active: active == item.active ? nil : active,
+            ingredientID: TradeInput.change(ingredientID, from: item.ingredientId),
+            units: conversions == stored ? nil : conversions
         )
     }
 }
@@ -281,6 +363,7 @@ struct FinishedProductDraft: Equatable {
     var currency = ""
     var notes = ""
     var active = true
+    var recipeID = ""
 
     init() {}
 
@@ -292,6 +375,7 @@ struct FinishedProductDraft: Equatable {
         currency = product.depositCurrency ?? ""
         notes = product.notes ?? ""
         active = product.active
+        recipeID = product.recipeId ?? ""
     }
 
     func newRecord(code: String, packageTypeID: String, locale: Locale = .current) throws -> NewFinishedProduct {
@@ -311,7 +395,8 @@ struct FinishedProductDraft: Equatable {
             barcode: barcode.nonEmpty,
             depositAmount: amount,
             depositCurrency: currencyCode.nonEmpty,
-            notes: notes.nonEmpty
+            notes: notes.nonEmpty,
+            recipeID: recipeID.nonEmpty
         )
     }
 
@@ -327,7 +412,8 @@ struct FinishedProductDraft: Equatable {
             barcode: TradeInput.change(barcode, from: product.barcode),
             depositCurrency: TradeInput.change(currencyCode, from: product.depositCurrency),
             notes: TradeInput.change(notes, from: product.notes),
-            active: active == product.active ? nil : active
+            active: active == product.active ? nil : active,
+            recipeID: TradeInput.change(recipeID, from: product.recipeId)
         )
         if days != product.shelfLifeDays { patch.shelfLifeDays = .some(days) }
         if amount != product.depositAmount { patch.depositAmount = .some(amount) }

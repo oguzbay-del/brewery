@@ -8,9 +8,9 @@ protocol GoodsReceiptService: Sendable {
     func receipts(orderID: String?) async throws -> [GoodsReceipt]
     func order(id: String) async throws -> PurchasingOrder
     /// Order numbers by order id. Empty when they cannot be read.
-    func orderNumbers() async -> [String: String]
+    func orderNumbers() async -> OrderNumbers
     /// Empty when the role cannot read the warehouses.
-    func warehouses() async -> [PurchasingWarehouse]
+    func warehouses() async -> PurchasingList<PurchasingWarehouse>
     /// The same content keeps its `client_receipt_id` until a success or a final refusal.
     func receive(_ content: ReceiptContent) async throws
     func reverse(receiptID: String, lineID: String, quantity: Double, reason: String) async throws
@@ -66,13 +66,18 @@ struct LiveGoodsReceiptService: GoodsReceiptService {
         try await base.order(id: id)
     }
 
-    func orderNumbers() async -> [String: String] {
-        let orders = (try? await base.orders(status: nil)) ?? []
-        return Dictionary(orders.map { ($0.id, $0.orderNumber) }, uniquingKeysWith: { first, _ in first })
+    func orderNumbers() async -> OrderNumbers {
+        let orders = (try? await base.orders(status: nil)) ?? PurchasingList()
+        return OrderNumbers(
+            byID: Dictionary(
+                orders.items.map { ($0.id, $0.orderNumber) }, uniquingKeysWith: { first, _ in first }
+            ),
+            hasMore: orders.hasMore
+        )
     }
 
-    func warehouses() async -> [PurchasingWarehouse] {
-        (try? await base.warehouses()) ?? []
+    func warehouses() async -> PurchasingList<PurchasingWarehouse> {
+        (try? await base.warehouses()) ?? PurchasingList()
     }
 
     /// `RetryKeys` keeps the `client_receipt_id` of each content outside the form, so a form that

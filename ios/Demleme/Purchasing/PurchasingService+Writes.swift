@@ -45,32 +45,7 @@ extension LivePurchasingService {
 
     func updateSupplier(id supplierID: String, version: Int, draft: PurchasingSupplierDraft) async throws {
         let id = try await workspaceID()
-        let contacts: [[String: Any]] = draft.contacts.map { contact in
-            var value: [String: Any] = ["full_name": contact.fullName]
-            if let title = contact.title { value["title"] = title }
-            if let email = contact.email { value["email"] = email }
-            if let phone = contact.phone { value["phone"] = phone }
-            if let primary = contact.isPrimary { value["is_primary"] = primary }
-            return value
-        }
-        var patch: [String: Any] = [
-            "code": draft.code.cleaned,
-            "legal_name": draft.legalName.cleaned,
-            "currency": draft.currency.cleaned.uppercased(),
-            "status": draft.status,
-            "contacts": contacts,
-        ]
-        // An explicit `null` clears the field.
-        let optional = [
-            "trade_name": draft.tradeName, "tax_number": draft.taxNumber, "tax_office": draft.taxOffice,
-            "email": draft.email, "phone": draft.phone, "website": draft.website,
-            "address": draft.address, "city": draft.city, "country": draft.country, "notes": draft.notes,
-        ]
-        for (name, value) in optional {
-            patch[name] = value.nonEmpty.map { $0 as Any } ?? NSNull()
-        }
-        if let days = Int(draft.paymentTermDays.cleaned) { patch["payment_term_days"] = days }
-        let data = try JSONSerialization.data(withJSONObject: patch)
+        let data = try JSONSerialization.data(withJSONObject: draft.mergePatch)
         let api = api
         try await APIClient.withBody(data, ifMatch: ifMatch(version)) {
             let output = try await api.client.supplier_update(
@@ -170,33 +145,7 @@ extension LivePurchasingService {
 
     func updateOrder(id orderID: String, version: Int, draft: PurchasingOrderDraft) async throws {
         let id = try await workspaceID()
-        let lines: [[String: Any]] = draft.lines.map { line in
-            var value: [String: Any] = [
-                "quantity": DailyInput.amount(line.quantity) ?? 0,
-                "unit": line.unit.cleaned,
-                "unit_price": DailyInput.amount(line.unitPrice) ?? 0,
-            ]
-            if let item = line.itemID.nonEmpty { value["item_id"] = item }
-            if let text = line.description.nonEmpty { value["description"] = text }
-            if let discount = DailyInput.amount(line.discount) { value["discount_pct"] = discount }
-            if let tax = DailyInput.amount(line.taxRate) { value["tax_rate"] = tax }
-            return value
-        }
-        var patch: [String: Any] = [
-            "supplier_id": draft.supplierID,
-            "currency": draft.currency.cleaned.uppercased(),
-            "lines": lines,
-        ]
-        let expected = draft.hasExpectedDate ? PurchasingFormat.string(from: draft.expectedDate) : ""
-        let optional = [
-            "warehouse_id": draft.warehouseID, "expected_date": expected,
-            "payment_terms": draft.paymentTerms, "delivery_terms": draft.deliveryTerms, "notes": draft.notes,
-        ]
-        for (name, value) in optional {
-            patch[name] = value.nonEmpty.map { $0 as Any } ?? NSNull()
-        }
-        if let rate = DailyInput.amount(draft.exchangeRate) { patch["exchange_rate"] = rate }
-        let data = try JSONSerialization.data(withJSONObject: patch)
+        let data = try JSONSerialization.data(withJSONObject: draft.mergePatch)
         let api = api
         try await APIClient.withBody(data, ifMatch: ifMatch(version)) {
             let output = try await api.client.purchaseorder_update(
