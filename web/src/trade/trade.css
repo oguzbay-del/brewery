@@ -1,0 +1,74 @@
+.trade-page,
+.trade-section,
+.trade-form {
+  display: grid;
+  align-content: start;
+  gap: var(--space-4);
+  min-inline-size: 0;
+}
+
+.trade-section > h2,
+.trade-form > h2,
+.trade-card > h3 {
+  margin: 0;
+}
+
+.trade-form {
+  max-inline-size: 60rem;
+}
+
+.trade-form,
+.trade-card {
+  padding: var(--space-4);
+  border: 1px solid var(--sep);
+  border-radius: var(--radius-md);
+  background: var(--card);
+}
+
+.trade-card {
+  display: grid;
+  gap: var(--space-3);
+  min-inline-size: 0;
+}
+
+.trade-cards {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.trade-filters,
+.trade-actions,
+.trade-card__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-3);
+}
+
+.trade-card__header {
+  align-items: center;
+}
+
+.trade-lines {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.trade-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  overflow-wrap: anywhere;
+}
+
+.trade-muted {
+  margin: 0;
+  color: var(--label2);
+}

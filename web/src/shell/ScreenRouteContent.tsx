@@ -89,6 +89,9 @@ const StockReceivingRoute = lazy(() => import('../stock/receiving/StockReceiving
 const SearchRoute = lazy(() =>
   import('../search/SearchRoute').then((m) => ({ default: m.SearchRoute })),
 );
+const TradeRoute = lazy(() =>
+  import('../trade/TradeRoute').then((m) => ({ default: m.TradeRoute })),
+);
 const StyleGuideCompareRoute = lazy(() => import('../screens/e38/StyleGuideCompareRoute'));
 const StartBatchRoute = lazy(() => import('../batches/start/StartBatchRoute'));
 
@@ -391,5 +394,28 @@ export function ScreenRouteContent({ match }: { match: ScreenRouteMatch }) {
       return <SecurityScreen workspaceId={workspaceId} />;
     case 'E63':
       return <E63Route workspaceId={workspaceId} locale={locale} />;
+    case 'E73':
+    case 'E73D':
+    case 'E75':
+    case 'E75N':
+    case 'E75D':
+    case 'E76':
+    case 'E08I':
+    case 'E08W':
+    case 'E08F':
+    case 'E08L':
+      return (
+        <TradeRoute
+          key={workspaceId}
+          screen={match.route.key}
+          params={params}
+          workspaceId={workspaceId}
+          mode={workspace.mode}
+          permissions={workspace.permissions}
+          userId={workspace.userId}
+          canWrite={canWrite}
+          go={go}
+        />
+      );
   }
 }
