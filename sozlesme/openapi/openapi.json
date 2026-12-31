@@ -23461,6 +23461,13 @@
               "string",
               "null"
             ]
+          },
+          "reason": {
+            "description": "Why the range changes (up to 2000 characters), for the audit log. Necessary when an open\nbatch of the recipe has a current result outside the range.",
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "type": "object"
@@ -104403,6 +104410,15 @@
             }
           },
           {
+            "description": "Why the range goes away, for the audit log (up to 2000 characters)",
+            "in": "query",
+            "name": "reason",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "description": "Version `ETag` of the target range",
             "in": "header",
             "name": "If-Match",
@@ -104529,6 +104545,38 @@
               }
             },
             "description": "Version mismatch"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "validation_failed": {
+                    "summary": "Validation failed",
+                    "value": {
+                      "code": "validation_failed",
+                      "errors": [
+                        {
+                          "code": "out_of_range",
+                          "field": "/fermentables/0/amount_kg",
+                          "params": {
+                            "max": 1000,
+                            "min": 0
+                          }
+                        }
+                      ],
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 422,
+                      "title": "Validation failed",
+                      "type": "/errors/validation_failed"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Validation failed"
           },
           "426": {
             "content": {
@@ -104667,7 +104715,7 @@
             "bearer": []
           }
         ],
-        "summary": "Deletes a target range (soft delete). Results of the parameter then have the outcome\n`unknown` and do not block a release.",
+        "summary": "Deletes a target range (soft delete). Results of the parameter then have the outcome\n`unknown` and do not block a release. While an open batch has a current result outside the\nrange, the delete needs a `reason`.",
         "tags": [
           "batches"
         ],
@@ -105077,7 +105125,7 @@
             "bearer": []
           }
         ],
-        "summary": "Changes the limits or the notes of a target range. The parameter does not change. The new\nrange applies at once to all batches of the recipe; recorded release decisions stay.",
+        "summary": "Changes the limits or the notes of a target range. The parameter does not change. The new\nrange applies at once to all batches of the recipe; recorded release decisions stay. While an\nopen batch has a current result outside the range, a change of a limit needs a `reason`.",
         "tags": [
           "batches"
         ],

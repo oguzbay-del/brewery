@@ -85,8 +85,15 @@ export function updateQualitySpec(
   });
 }
 
-export function deleteQualitySpec(workspaceId: string, spec: QualitySpec): Promise<void> {
-  return apiFetch(`${specsPath(workspaceId, spec.recipe_id)}/${encodeURIComponent(spec.id)}`, {
+/** `reason`: necessary when an open batch has a result outside the range (`/reason`, `required`). */
+export function deleteQualitySpec(
+  workspaceId: string,
+  spec: QualitySpec,
+  reason?: string,
+): Promise<void> {
+  const query = reason ? `?${new URLSearchParams({ reason }).toString()}` : '';
+  const path = `${specsPath(workspaceId, spec.recipe_id)}/${encodeURIComponent(spec.id)}`;
+  return apiFetch(`${path}${query}`, {
     method: 'DELETE',
     ifMatch: `"${spec.version}"`,
   });

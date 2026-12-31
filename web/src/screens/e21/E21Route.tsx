@@ -28,6 +28,7 @@ import {
 } from './api';
 import { LabResultForm } from './LabResultForm';
 import { SpecForm } from './SpecForm';
+import { SpecReasonForm } from './SpecReasonForm';
 import { e21Text, type E21RouteText } from './text';
 
 export interface E21RouteProps {
@@ -49,6 +50,18 @@ type Load =
   | { kind: 'failed'; status: number | null };
 
 const RELEASE_STATES: E21ReleaseStatus[] = ['pending', 'released', 'held', 'rejected'];
+
+/** Writes a target range, with a reason when the server asks for one. */
+type SpecWrite = (reason?: string) => Promise<unknown>;
+
+/** The batches that make a reason necessary; `null` for another error. */
+function reasonBatches(error: unknown): string[] | null {
+  if (!(error instanceof ApiError)) return null;
+  const found = error.errors.find((e) => e.field === '/reason' && e.code === 'required');
+  if (!found) return null;
+  const batches = (found.params as { batches?: unknown } | null | undefined)?.batches;
+  return Array.isArray(batches) ? batches.map(String) : [];
+}
 
 function formatDate(iso: string | undefined): string {
   return iso ? formatDay(iso, resolveLocale()) : '';
@@ -106,6 +119,8 @@ function E21Body({ workspaceId, batchId, canManageSpecs = false }: E21RouteProps
   const [specsRefused, setSpecsRefused] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<QualitySpec | null>(null);
+  /** A change of a range that waits for its reason. */
+  const [asking, setAsking] = useState<{ batches: string[]; write: SpecWrite } | null>(null);
   const requestId = useRef(0);
 
   const fetchQuality = useCallback(() => {
@@ -165,21 +180,28 @@ function E21Body({ workspaceId, batchId, canManageSpecs = false }: E21RouteProps
     }
   };
 
-  const writeSpec = async (write: () => Promise<unknown>) => {
+  const writeSpec = async (write: SpecWrite, reason?: string) => {
     setNotice(null);
     setIsSaving(true);
     try {
-      await write();
+      await write(reason);
+      setAsking(null);
       setEditingId(null);
       fetchQuality();
       return true;
     } catch (error) {
       const status = error instanceof ApiError ? error.status : null;
+      const batches = reasonBatches(error);
+      if (batches) {
+        setAsking({ batches, write });
+        return false;
+      }
       if (status === 403) {
         setSpecsRefused(true);
         setNotice(text.specSaveForbidden);
       } else if (status === 404 || status === 409 || status === 412) {
         // Another person changed, added or deleted the range: show the current one.
+        setAsking(null);
         setNotice(text.specStale);
         fetchQuality();
       } else {
@@ -218,11 +240,22 @@ function E21Body({ workspaceId, batchId, canManageSpecs = false }: E21RouteProps
           onOpenChange={(open) => {
             if (!open) setDeleting(null);
           }}
-          onConfirm={() => void writeSpec(() => deleteQualitySpec(workspaceId, deleting))}
+          onConfirm={() =>
+            void writeSpec((reason) => deleteQualitySpec(workspaceId, deleting, reason))
+          }
         >
           <p>{text.parameters[deleting.parameter] ?? deleting.parameter}</p>
           <p>{text.specDeleteDescription}</p>
         </Dialog>
+      )}
+      {asking && specs && (
+        <SpecReasonForm
+          text={text}
+          batches={asking.batches}
+          isSaving={isSaving}
+          onSave={(reason) => void writeSpec(asking.write, reason)}
+          onCancel={() => setAsking(null)}
+        />
       )}
       <E21Screen
         text={text}
@@ -272,7 +305,9 @@ function E21Body({ workspaceId, batchId, canManageSpecs = false }: E21RouteProps
                 writeSpec(() => createQualitySpec(workspaceId, load.batch.recipe_id, body))
               }
               onChange={(spec, patch) =>
-                writeSpec(() => updateQualitySpec(workspaceId, spec, patch))
+                writeSpec((reason) =>
+                  updateQualitySpec(workspaceId, spec, reason ? { ...patch, reason } : patch),
+                )
               }
               onCancel={() => setEditingId(null)}
             />

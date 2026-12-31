@@ -22,6 +22,11 @@ export interface E21RouteText extends E21Text {
   specSaveFailed: string;
   specSaveForbidden: string;
   specStale: string;
+  specReasonTitle: string;
+  /** `{batches}` is the list of batch codes. */
+  specReasonHint: string;
+  specReason: string;
+  specReasonSave: string;
 }
 
 const text: Record<E21Locale, E21RouteText> = {
@@ -107,6 +112,11 @@ const text: Record<E21Locale, E21RouteText> = {
     specSaveFailed: 'The target range could not be saved. Check the values and try again.',
     specSaveForbidden: 'You cannot change target ranges.',
     specStale: 'The target range changed in the meantime. Check the current values.',
+    specReasonTitle: 'Reason for the change',
+    specReasonHint:
+      'These batches have a result outside the present range: {batches}. Write why the range changes.',
+    specReason: 'Reason',
+    specReasonSave: 'Save with the reason',
   },
   tr: {
     title: 'Kalite ve serbest bırakma',
@@ -196,6 +206,11 @@ const text: Record<E21Locale, E21RouteText> = {
     specSaveFailed: 'Hedef aralık kaydedilemedi. Değerleri kontrol edip yeniden deneyin.',
     specSaveForbidden: 'Hedef aralıkları değiştirme yetkiniz yok.',
     specStale: 'Hedef aralık bu arada değişti. Güncel değerleri kontrol edin.',
+    specReasonTitle: 'Değişiklik gerekçesi',
+    specReasonHint:
+      'Şu partilerde şimdiki aralığın dışında sonuç var: {batches}. Aralığın neden değiştiğini yazın.',
+    specReason: 'Gerekçe',
+    specReasonSave: 'Gerekçeyle kaydet',
   },
 };
 

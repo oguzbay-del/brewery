@@ -3130,14 +3130,16 @@ export interface paths {
         post?: never;
         /**
          * Deletes a target range (soft delete). Results of the parameter then have the outcome
-         *     `unknown` and do not block a release.
+         *     `unknown` and do not block a release. While an open batch has a current result outside the
+         *     range, the delete needs a `reason`.
          */
         delete: operations["qualityspec_delete"];
         options?: never;
         head?: never;
         /**
          * Changes the limits or the notes of a target range. The parameter does not change. The new
-         *     range applies at once to all batches of the recipe; recorded release decisions stay.
+         *     range applies at once to all batches of the recipe; recorded release decisions stay. While an
+         *     open batch has a current result outside the range, a change of a limit needs a `reason`.
          */
         patch: operations["qualityspec_update"];
         trace?: never;
@@ -18858,6 +18860,11 @@ export interface components {
             min?: number | null;
             /** @description Up to 2000 characters. */
             notes?: string | null;
+            /**
+             * @description Why the range changes (up to 2000 characters), for the audit log. Necessary when an open
+             *     batch of the recipe has a current result outside the range.
+             */
+            reason?: string | null;
         };
         /** @description Response of `GET /readyz`. */
         ReadyResponse: {
@@ -53835,7 +53842,10 @@ export interface operations {
     };
     qualityspec_delete: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Why the range goes away, for the audit log (up to 2000 characters) */
+                reason?: string;
+            };
             header: {
                 /** @description Version `ETag` of the target range */
                 "If-Match": string;
@@ -53897,6 +53907,15 @@ export interface operations {
             };
             /** @description Version mismatch */
             412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

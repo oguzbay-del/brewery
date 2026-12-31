@@ -279,9 +279,106 @@ async fn a_result_outside_the_range_blocks_the_release(pool: PgPool) {
     assert_eq!(r.status, StatusCode::CONFLICT, "{}", r.body);
     assert_eq!(r.body["errors"][0]["code"], "quality_result_failed");
 
+    // The failed result makes a reason necessary. The notes alone need none.
+    let path = format!("{list}/{}", spec["id"].as_str().unwrap());
+    let r = patch(&w, &path, json!({"max": 5.2, "reason": "  "}), "\"1\"").await;
+    assert_eq!(r.status, StatusCode::UNPROCESSABLE_ENTITY, "{}", r.body);
+    assert_eq!(r.body["errors"][0]["field"], "/reason");
+    assert_eq!(r.body["errors"][0]["code"], "required");
+    assert_eq!(r.body["errors"][0]["params"]["batches"], json!(["B-1"]));
+    let r = delete(&w, &path, Some("\"1\"")).await;
+    assert_eq!(r.status, StatusCode::UNPROCESSABLE_ENTITY, "{}", r.body);
+    let r = patch(&w, &path, json!({"notes": "Lab method A"}), "\"1\"").await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+
+    let body = json!({"max": 5.2, "reason": " Style changed "});
+    let r = patch(&w, &path, body, "\"2\"").await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    assert_eq!(
+        reasons(&pool, &spec).await.last().unwrap().as_deref(),
+        Some("Style changed")
+    );
+    let r = post(&w, &release, json!({"decision": "released"})).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+
+    // A tighter range needs no reason: no result failed before. It blocks a new release.
+    let r = patch(&w, &path, json!({"max": 4.6}), "\"3\"").await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    let r = post(&w, &release, json!({"decision": "released"})).await;
+    assert_eq!(r.status, StatusCode::CONFLICT, "{}", r.body);
+    // Without the range the result blocks nothing.
+    let r = delete(&w, &format!("{path}?reason=No%20limit"), Some("\"4\"")).await;
+    assert_eq!(r.status, StatusCode::NO_CONTENT, "{}", r.body);
+    assert_eq!(
+        reasons(&pool, &spec).await.last().unwrap().as_deref(),
+        Some("No limit")
+    );
+    let quality = get(&w, &format!("/batches/{batch}/quality")).await;
+    assert_eq!(quality.body["results"][0]["outcome"], "unknown");
+    let r = post(&w, &release, json!({"decision": "released"})).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+}
+
+async fn reasons(pool: &PgPool, spec: &Value) -> Vec<Option<String>> {
+    sqlx::query_scalar("SELECT reason FROM audit_log WHERE record_id = $1::uuid ORDER BY seq")
+        .bind(spec["id"].as_str().unwrap())
+        .fetch_all(pool)
+        .await
+        .unwrap()
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn a_closed_batch_with_a_failed_result_needs_no_reason(pool: PgPool) {
+    let w = quality_world(&pool).await;
+    let recipe = insert_recipe(&w).await;
+    let batch = insert_batch(&w, recipe).await;
+    let list = format!("/recipes/{recipe}/quality-specs");
+    let spec = created(&w, &list, json!({"parameter": "ph", "max": 4.6})).await;
+    let path = format!("/batches/{batch}/quality/results/ph");
+    let body = json!({"value": 5.1, "unit": "pH", "measured_at": "2026-12-01T09:00:00Z"});
+    let r = call_as(&w, w.admin, "PUT", &path, Some(body), &[]).await;
+    assert_eq!(r.body["outcome"], "fail", "{}", r.body);
+    sqlx::query("UPDATE batches SET stage = 'completed', completed_at = now() WHERE id = $1")
+        .bind(batch)
+        .execute(&pool)
+        .await
+        .unwrap();
     let path = format!("{list}/{}", spec["id"].as_str().unwrap());
     let r = patch(&w, &path, json!({"max": 5.2}), "\"1\"").await;
     assert_eq!(r.status, StatusCode::OK, "{}", r.body);
-    let r = post(&w, &release, json!({"decision": "released"})).await;
-    assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn a_release_waits_for_a_change_of_the_range(pool: PgPool) {
+    let w = quality_world(&pool).await;
+    let recipe = insert_recipe(&w).await;
+    let batch = insert_batch(&w, recipe).await;
+    let list = format!("/recipes/{recipe}/quality-specs");
+    created(&w, &list, json!({"parameter": "ph", "max": 5.2})).await;
+    let path = format!("/batches/{batch}/quality/results/ph");
+    let body = json!({"value": 5.1, "unit": "pH", "measured_at": "2026-12-01T09:00:00Z"});
+    let r = call_as(&w, w.admin, "PUT", &path, Some(body), &[]).await;
+    assert_eq!(r.body["outcome"], "pass", "{}", r.body);
+
+    // A change that is not committed yet: the lock of `qualityspec_update`, then the new limit.
+    let mut change = pool.begin().await.unwrap();
+    sqlx::query("SELECT id FROM recipes WHERE id = $1 FOR NO KEY UPDATE")
+        .bind(recipe)
+        .execute(&mut *change)
+        .await
+        .unwrap();
+    sqlx::query("UPDATE quality_specs SET max_value = 4.6 WHERE recipe_id = $1")
+        .bind(recipe)
+        .execute(&mut *change)
+        .await
+        .unwrap();
+    let release = format!("/batches/{batch}/quality/release");
+    let decision = post(&w, &release, json!({"decision": "released"}));
+    let commit = async {
+        tokio::time::sleep(std::time::Duration::from_millis(400)).await;
+        change.commit().await.unwrap();
+    };
+    let (r, ()) = tokio::join!(decision, commit);
+    assert_eq!(r.status, StatusCode::CONFLICT, "{}", r.body);
+    assert_eq!(r.body["errors"][0]["code"], "quality_result_failed");
 }

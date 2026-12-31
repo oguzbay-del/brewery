@@ -3388,7 +3388,7 @@ pub(crate) fn quality_parameter(stored: &str) -> Option<(String, String)> {
         .map(|(api, _, unit)| ((*api).to_owned(), (*unit).to_owned()))
 }
 
-fn quality_outcome(value: f64, min: Option<f64>, max: Option<f64>) -> QualityOutcome {
+pub(crate) fn quality_outcome(value: f64, min: Option<f64>, max: Option<f64>) -> QualityOutcome {
     if min.is_none() && max.is_none() {
         QualityOutcome::Unknown
     } else if min.is_some_and(|m| value < m) || max.is_some_and(|m| value > m) {
@@ -3451,6 +3451,16 @@ pub(crate) async fn current_results(
     let mut results: Vec<QualityResult> = rows.into_iter().filter_map(LabRow::result).collect();
     results.sort_by(|a, b| a.parameter.cmp(&b.parameter));
     Ok(results)
+}
+
+/// Keeps the target ranges of the recipe until the end of the transaction. A change of a range
+/// takes the opposite lock, so a decision and a change of the range come one after the other.
+async fn lock_quality_specs(tx: &mut PgConnection, recipe_id: Uuid) -> ApiResult<()> {
+    sqlx::query("SELECT 1 FROM recipes WHERE id = $1 FOR SHARE")
+        .bind(recipe_id)
+        .execute(tx)
+        .await?;
+    Ok(())
 }
 
 /// The latest release decision of a batch.
@@ -3592,6 +3602,7 @@ pub async fn batchquality_result_put(
     let mut tx = ctx.begin(&state.db).await?;
     // The batch lock orders writers of one batch, so one row stays current per parameter.
     let batch = fetch_batch(&mut tx, id, true).await?;
+    lock_quality_specs(&mut tx, batch.recipe_id).await?;
     let current: Option<Uuid> = sqlx::query_scalar(
         "SELECT l.id FROM lab_results l
          WHERE l.batch_id = $1 AND l.parameter = $2
@@ -3732,6 +3743,7 @@ pub async fn batchquality_release(
         if batch.on_hold {
             return Err(conflict("/decision", "batch_on_hold"));
         }
+        lock_quality_specs(&mut tx, batch.recipe_id).await?;
         let results = current_results(&mut tx, id).await?;
         let failed: Vec<&str> = results
             .iter()
