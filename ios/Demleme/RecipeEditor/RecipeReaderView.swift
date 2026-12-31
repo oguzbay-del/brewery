@@ -130,12 +130,15 @@ struct RecipeDetailView: View {
     let recipeID: String
     let isPad: Bool
     var live: AppLive?
+    /// Runs after the iPad changed or deleted the recipe record.
+    var onRecipeChanged: () -> Void = {}
 
     var body: some View {
         if isPad {
             IPadRecipeEditorView(
                 store: RecipeEditorStore(service: service, recipeID: recipeID, allowsEditing: true),
-                live: live
+                live: live,
+                onRecipeChanged: onRecipeChanged
             )
         } else {
             RecipeReaderView(

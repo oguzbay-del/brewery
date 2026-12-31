@@ -27,6 +27,7 @@ enum RecordText {
         calculation,
         tankPlan,
         batchCost,
+        organization,
     ]
 }
 
@@ -83,6 +84,7 @@ private extension RecordText {
             "Tank, tank listelerinden çıkar. İçinde parti varsa önce partiyi taşıyın.",
             "The tank leaves the tank lists. If it holds a batch, move the batch first."
         ),
+        "record.deleted": ("{name} silindi.", "{name} was deleted."),
         "record.stale": (
             "Kayıt değişti. Bu formu kapatıp yeniden açın.",
             "The record changed. Close this form and open it again."
@@ -316,5 +318,23 @@ private extension RecordText {
         "batch_cost.status_no_price": ("Fiyat yok", "No price"),
         "batch_cost.status_no_consumption": ("Stok düşümü yok", "No stock deduction"),
         "batch_cost.status_no_volume": ("Hacim yok", "No volume"),
+    ]
+}
+
+private extension RecordText {
+    static let organization: Table = [
+        "recipe_organization.title": ("Klasör ve etiketler", "Folders and tags"),
+        "recipe_organization.folder_title": ("Klasörler", "Folders"),
+        "recipe_organization.tag_title": ("Etiketler", "Tags"),
+        "recipe_organization.folder_new": ("Yeni klasör", "New folder"),
+        "recipe_organization.tag_new": ("Yeni etiket", "New tag"),
+        "recipe_organization.add": ("Ekle", "Add"),
+        "recipe_organization.name": ("Ad", "Name"),
+        "recipe_organization.none": ("Henüz yok.", "None yet."),
+        "recipe_organization.not_empty": (
+            "Klasör boş değil. Önce içindekileri taşıyın.",
+            "The folder is not empty. Move its contents first."
+        ),
+        "recipe_organization.exists": ("Bu ad zaten var.", "This name exists already."),
     ]
 }

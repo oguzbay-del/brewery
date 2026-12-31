@@ -117,6 +117,11 @@ final class RecipeEditorStore {
         }
     }
 
+    /// Shows a name that another action saved. It keeps the unsaved lines.
+    func showName(_ name: String) {
+        recipeName = name
+    }
+
     /// The load of the screen. A return from a pushed tool screen keeps the unsaved changes.
     func loadIfNeeded() async {
         guard phase != .ready else { return }

@@ -20,6 +20,8 @@ struct RecipeBatchRoute: View {
     @State private var showWizard = false
     /// The blank recipe form (E01) on the iPad.
     @State private var showBlankRecipe = false
+    /// The folders and tags of the workspace (E11) on the iPad.
+    @State private var showOrganization = false
     @State private var refreshCount = 0
 
     private enum Phase {
@@ -56,6 +58,11 @@ struct RecipeBatchRoute: View {
             .sheet(isPresented: $showTemplates) { templateSheet }
             .sheet(isPresented: $showWizard) { wizardSheet }
             .sheet(isPresented: $showBlankRecipe, onDismiss: { refreshCount += 1 }, content: { blankRecipeSheet })
+            .sheet(
+                isPresented: $showOrganization,
+                onDismiss: { Task { await store.reloadFilters() } },
+                content: { organizationSheet }
+            )
         case .noWorkspace:
             ContentUnavailableView(UiText.text("modules.empty"), systemImage: "tray")
                 .accessibilityIdentifier("recipe_batch_route.no_workspace")
@@ -102,7 +109,13 @@ struct RecipeBatchRoute: View {
             return AnyView(padBatchSummary(live: live, batchID: item.id, service: service))
         case .recipe(let item):
             let service = LiveRecipeEditorService(api: live.api, workspace: live.workspace)
-            let detail = RecipeDetailView(service: service, recipeID: item.id, isPad: isPad, live: live)
+            let detail = RecipeDetailView(
+                service: service,
+                recipeID: item.id,
+                isPad: isPad,
+                live: live,
+                onRecipeChanged: { refreshCount += 1 }
+            )
             // The split view detail column has no stack. The editor tools push in this one.
             return isPad ? AnyView(NavigationStack { detail }) : AnyView(detail)
         }
@@ -167,6 +180,12 @@ struct RecipeBatchRoute: View {
                         Label(UiText.text("daily.recipe_blank"), systemImage: "plus")
                     }
                     .accessibilityIdentifier("recipe_batch_route.blank_recipe")
+                    Button {
+                        showOrganization = true
+                    } label: {
+                        Label(RecordText.text("recipe_organization.title"), systemImage: "folder")
+                    }
+                    .accessibilityIdentifier("recipe_batch_route.organization")
                 }
                 Button {
                     showTemplates = true
@@ -190,6 +209,15 @@ struct RecipeBatchRoute: View {
         if let live {
             BlankRecipeSheet(live: live)
                 .presentationSizing(.form)
+        }
+    }
+
+    @ViewBuilder
+    private var organizationSheet: some View {
+        if let live {
+            RecipeOrganizationSheet(
+                service: LiveRecipeOrganizationService(api: live.api, workspace: live.workspace)
+            )
         }
     }
 
