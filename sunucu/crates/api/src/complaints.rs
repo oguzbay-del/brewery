@@ -1420,11 +1420,24 @@ pub async fn complaint_update(
     let before = complaint_to_change(&mut tx, &ctx, id, Concurrency::FieldLww, &headers).await?;
     let mut body: NewComplaint = patched(&before, COMPLAINT_FIELDS, &patch)?;
     let scanned = body.container_id != before.container_id;
+    // The lot of the old container says nothing about the new one. The new container gives its
+    // own lot and product; without them the lot is not known and the product stays.
+    if scanned && before.container_id.is_some() && body.container_id.is_some() {
+        if patch.get("lot_id").is_none() {
+            body.lot_id = None;
+        }
+        if patch.get("product_id").is_none() {
+            body.product_id = None;
+        }
+    }
+    check_complaint(&mut tx, &mut body, scanned).await?;
+    if patch.get("product_id").is_none() {
+        body.product_id = body.product_id.or(before.product_id);
+    }
     // The deviation record belongs to the batch of the lot.
     if before.deviation_id.is_some() && body.lot_id != before.lot_id {
         return Err(conflict("/lot_id", "deviation_open"));
     }
-    check_complaint(&mut tx, &mut body, scanned).await?;
     sqlx::query(
         "UPDATE complaints SET delivery_point_id = $2, product_id = $3, lot_id = $4, \
              container_id = $5, kind = $6, severity = $7, description = $8, occurred_at = $9, \

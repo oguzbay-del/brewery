@@ -367,6 +367,44 @@ async fn a_scanned_container_gives_the_lot_and_a_second_complaint_warns(pool: Pg
     assert_eq!(c["lot_id"], Value::Null, "{c}");
 }
 
+/// Another container does not keep the lot of the old one: the warning and the deviation record
+/// would name the wrong batch.
+#[sqlx::test(migrations = "../../migrations")]
+async fn another_container_replaces_the_lot(pool: PgPool) {
+    let s = setup(&pool).await;
+    let w = &s.w;
+    let empty = Uuid::now_v7();
+    run(
+        &pool,
+        "INSERT INTO container (id, workspace_id, serial_number, package_type_id) \
+         SELECT $1, workspace_id, 'K-2', package_type_id FROM container WHERE id = $2",
+        &[empty, s.container],
+    )
+    .await;
+    let path = s.complaint(s.office_customer).await;
+    let change = async |body: Value| {
+        let etag = get(w, &path).await.header("etag").to_owned();
+        patch(w, &path, body, &etag).await
+    };
+    let r = change(json!({"container_id": empty})).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    assert_eq!(r.body["lot_id"], Value::Null, "{}", r.body);
+    assert_eq!(r.body["product_id"], s.product.to_string());
+    let r = change(json!({"container_id": s.container})).await;
+    assert_eq!(r.body["lot_id"], s.lot, "{}", r.body);
+    // A lot in the same change wins, and the lot stays when the container goes away.
+    let r = change(json!({"container_id": empty, "lot_id": s.lot})).await;
+    assert_eq!(r.body["lot_id"], s.lot, "{}", r.body);
+    let r = change(json!({"container_id": null})).await;
+    assert_eq!(r.body["lot_id"], s.lot, "{}", r.body);
+
+    // With a deviation record the lot is fixed.
+    change(json!({"container_id": s.container})).await;
+    step(w, &path, "deviation", json!({})).await;
+    let r = change(json!({"container_id": empty})).await;
+    refused(&r, CONFLICT, "/lot_id", "deviation_open");
+}
+
 #[sqlx::test(migrations = "../../migrations")]
 async fn a_complaint_goes_one_step_at_a_time_and_closes_with_a_result(pool: PgPool) {
     let s = setup(&pool).await;
