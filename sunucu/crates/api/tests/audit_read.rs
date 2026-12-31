@@ -251,6 +251,90 @@ async fn audit_isolates_workspaces(pool: PgPool) {
     assert_eq!(ids(&r), vec![mine.to_string()]);
 }
 
+/// Inserts an OAuth client and returns its row id.
+async fn insert_client(pool: &PgPool, name: &str) -> Uuid {
+    let id = Uuid::now_v7();
+    sqlx::query(
+        "INSERT INTO oauth_clients (id, client_id, kind, client_name, redirect_uris)
+         VALUES ($1, $2, 'dcr', $3, ARRAY['https://agent.example/cb'])",
+    )
+    .bind(id)
+    .bind(id.to_string())
+    .bind(name)
+    .execute(pool)
+    .await
+    .unwrap();
+    id
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn audit_shows_channel_and_client_of_connected_apps(pool: PgPool) {
+    let w = world(pool, &["workspace.manage"]).await;
+    let other_ws = Uuid::now_v7();
+    insert_workspace(&w.pool, other_ws).await;
+    let mcp = insert_client(&w.pool, "Agent One").await;
+    let open = insert_client(&w.pool, "Sync Tool").await;
+    let foreign = insert_client(&w.pool, "Other Workspace Agent").await;
+
+    // (workspace, seq, action, channel, client)
+    let rows = [
+        (w.ws, 1_i64, "oauth.grant", "app", Some(mcp)),
+        (w.ws, 2, "oauth.write", "mcp", Some(mcp)),
+        (w.ws, 3, "oauth.write", "api", Some(open)),
+        (w.ws, 4, "oauth.grant_revoke", "app", Some(open)),
+        (w.ws, 5, "mcp.switch", "app", None),
+        (w.ws, 6, "recipe.approve", "app", None),
+        (other_ws, 1, "oauth.write", "mcp", Some(foreign)),
+    ];
+    for (ws, seq, action, via, client) in rows {
+        sqlx::query(
+            "INSERT INTO audit_log
+                (id, workspace_id, seq, created_at, actor_kind, actor_id, action, record_kind,
+                 record_id, prev_hash, hash, via, oauth_client_id)
+             VALUES ($1, $2, $3, $4, 'user', $5, $6, 'recipe', $7, $8, $8, $9, $10)",
+        )
+        .bind(Uuid::now_v7())
+        .bind(ws)
+        .bind(seq)
+        .bind(at(1_700_000_000 + seq))
+        .bind(w.user)
+        .bind(action)
+        .bind(Uuid::now_v7())
+        .bind(vec![0_u8; 32])
+        .bind(via)
+        .bind(client)
+        .execute(&w.pool)
+        .await
+        .unwrap();
+    }
+
+    let r = get(&w, "").await;
+    assert_eq!(r.status, StatusCode::OK);
+    let got: Vec<(&str, &str, Option<&str>)> = r.body["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|item| {
+            (
+                item["action"].as_str().unwrap(),
+                item["via"].as_str().unwrap(),
+                item["client_name"].as_str(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        got,
+        vec![
+            ("recipe.approve", "app", None),
+            ("mcp.switch", "app", None),
+            ("oauth.grant_revoke", "app", Some("Sync Tool")),
+            ("oauth.write", "api", Some("Sync Tool")),
+            ("oauth.write", "mcp", Some("Agent One")),
+            ("oauth.grant", "app", Some("Agent One")),
+        ]
+    );
+}
+
 #[sqlx::test(migrator = "db::MIGRATOR")]
 async fn audit_filters(pool: PgPool) {
     let w = world(pool, &["workspace.manage"]).await;

@@ -5061,6 +5061,11 @@ export interface components {
             /** @description Who did it. */
             actor: components["schemas"]["AuditActor"];
             /**
+             * @description Name of the connected app of the entry; `null` when no app is part of it. The app chose
+             *     the name; it is not verified.
+             */
+            client_name?: string | null;
+            /**
              * Format: uuid
              * @description Entry.
              */
@@ -5081,6 +5086,8 @@ export interface components {
             resource_type: string;
             /** @description Short text for the screen. */
             summary: string;
+            /** @description Channel of the action: `app`, `mcp` (MCP server) or `api` (open API). */
+            via: string;
         };
         /** @description A page of audit entries. */
         AuditEntryList: {
@@ -19517,12 +19524,14 @@ export interface operations {
                      *             "display_name": "Ada",
                      *             "id": "0192f1c07a3b7000800000000000000a"
                      *           },
+                     *           "client_name": null,
                      *           "id": "0192f1c07a3b7000800000000000000e",
                      *           "occurred_at": "2026-12-01T10:00:00Z",
                      *           "request_id": "0192f1c07a3b7000800000000000000c",
                      *           "resource_id": "0192f1c07a3b7000800000000000000b",
                      *           "resource_type": "recipe",
-                     *           "summary": "Recipe approved"
+                     *           "summary": "Recipe approved",
+                     *           "via": "app"
                      *         }
                      *       ],
                      *       "next_cursor": null

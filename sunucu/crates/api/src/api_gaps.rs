@@ -941,6 +941,11 @@ pub struct AuditEntry {
     pub summary: String,
     /// Request that caused the action.
     pub request_id: String,
+    /// Channel of the action: `app`, `mcp` (MCP server) or `api` (open API).
+    pub via: String,
+    /// Name of the connected app of the entry; `null` when no app is part of it. The app chose
+    /// the name; it is not verified.
+    pub client_name: Option<String>,
 }
 
 /// A page of audit entries.
@@ -952,8 +957,9 @@ pub struct AuditEntryList {
     pub next_cursor: Option<String>,
 }
 
-/// Production actions shown in the first E42 projection. They are stable production-event
-/// values; account deletion, support, login, session, OAuth and billing events stay out.
+/// Actions shown in the E42 projection: stable production-event values, and the writes, grants
+/// and MCP switch of connected apps (ADR-0015 rule 5.6). Account deletion, support, login,
+/// session and billing events stay out.
 const VISIBLE_ACTIONS: &[&str] = &[
     "recipe.approve",
     "recipe.archive",
@@ -966,6 +972,10 @@ const VISIBLE_ACTIONS: &[&str] = &[
     "container.fill",
     "label.issue",
     "package_type.create",
+    "oauth.write",
+    "oauth.grant",
+    "oauth.grant_revoke",
+    "mcp.switch",
 ];
 
 /// One eligible audit row. Only projected columns are read; no secret-bearing column.
@@ -977,6 +987,8 @@ struct AuditRow {
     action: String,
     record_kind: String,
     record_id: Uuid,
+    via: String,
+    client_name: Option<String>,
 }
 
 /// Builds the public entry from a row. `display_name` and `request_id` stay empty because the
@@ -994,6 +1006,8 @@ fn audit_entry(row: &AuditRow) -> AuditEntry {
         resource_id: row.record_id,
         summary: row.action.clone(),
         request_id: String::new(),
+        via: row.via.clone(),
+        client_name: row.client_name.clone(),
     }
 }
 
@@ -1025,7 +1039,8 @@ const AUDIT_SORT: SortSpec = SortSpec {
             "actor": {"id": "0192f1c07a3b7000800000000000000a", "display_name": "Ada"},
             "action": "recipe.approve", "resource_type": "recipe",
             "resource_id": "0192f1c07a3b7000800000000000000b", "summary": "Recipe approved",
-            "request_id": "0192f1c07a3b7000800000000000000c"}], "next_cursor": null}))
+            "request_id": "0192f1c07a3b7000800000000000000c", "via": "app", "client_name": null}],
+            "next_cursor": null}))
     )
 )]
 pub async fn audit_list(
@@ -1064,7 +1079,9 @@ pub async fn audit_list(
     // RLS and the explicit `workspace_id` filter both scope the read. No owner pool.
     let mut tx = ctx.begin(&state.db).await?;
     let rows: Vec<AuditRow> = sqlx::query_as(
-        "SELECT id, created_at, actor_id, action, record_kind, record_id
+        "SELECT id, created_at, actor_id, action, record_kind, record_id, via,
+                (SELECT c.client_name FROM oauth_clients c
+                  WHERE c.id = audit_log.oauth_client_id) AS client_name
          FROM audit_log
          WHERE workspace_id = $1
            AND actor_id IS NOT NULL
