@@ -150,6 +150,7 @@ private struct IPadE21SpecForm: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(UiText.text("e21.quality.spec.cancel")) { dismiss() }
+                    .disabled(store.isSaving)
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(UiText.text(editing == nil ? "e21.quality.spec.add" : "e21.quality.spec.save")) {
@@ -160,6 +161,9 @@ private struct IPadE21SpecForm: View {
                 }
             }
         }
+        .interactiveDismissDisabled(store.isSaving)
+        .onAppear { store.formOpened() }
+        .onDisappear { store.formClosed() }
         .newRetryDraft("qualityspec_create")
     }
 
@@ -209,6 +213,8 @@ private struct IPadE21SpecForm: View {
             UiText.text("e21.quality.spec.limit_required")
         case .orderInvalid:
             UiText.text("e21.quality.spec.order_invalid")
+        case .notesTooLong:
+            UiText.text("e21.quality.spec.note_too_long", ["max": String(IPadE21SpecDraft.notesLimit)])
         }
     }
 }

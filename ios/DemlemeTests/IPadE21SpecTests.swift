@@ -20,10 +20,12 @@ private actor SpecTransport: ClientTransport {
     private(set) var records: [Record] = []
     private let permissions: String
     private let writeStatus: HTTPResponse.Status?
+    private var failedReads: Int
 
-    init(canApprove: Bool = true, writeStatus: HTTPResponse.Status? = nil) {
+    init(canApprove: Bool = true, writeStatus: HTTPResponse.Status? = nil, failedReads: Int = 0) {
         permissions = canApprove ? #""release.approve","batch.view""# : #""batch.view""#
         self.writeStatus = writeStatus
+        self.failedReads = failedReads
     }
 
     func send(
@@ -64,6 +66,10 @@ private actor SpecTransport: ClientTransport {
                 response.status = .created
             }
             return (response, HTTPBody(specJSON))
+        }
+        if path.hasSuffix("/quality-specs"), failedReads > 0 {
+            failedReads -= 1
+            return (HTTPResponse(status: .internalServerError), HTTPBody(errorJSON))
         }
         if path.hasSuffix("/quality-specs") {
             return (response, HTTPBody(#"{"items":[\#(specJSON)],"next_cursor":null}"#))
@@ -225,12 +231,43 @@ struct IPadE21SpecStoreTests {
         #expect(store.noticeKey == "e21.quality.spec.stale")
     }
 
+    @Test func savedFormSendsNothingUntilItCloses() async {
+        let transport = SpecTransport()
+        let store = IPadE21SpecStore(batchID: batchID, service: makeService(transport))
+        await store.load()
+        let first = await store.save(values, parameter: "og", editing: storedSpec)
+        let sent = await transport.records.count
+
+        #expect(first)
+        #expect(store.isSaving)
+        let second = await store.save(values, parameter: "og", editing: storedSpec)
+        let sentAfter = await transport.records.count
+        #expect(!second)
+        #expect(sentAfter == sent)
+        store.formClosed()
+        #expect(!store.isSaving)
+    }
+
+    @Test func failedLoadCanBeRepeated() async {
+        let store = IPadE21SpecStore(
+            batchID: batchID, service: makeService(SpecTransport(failedReads: 1))
+        )
+        await store.load()
+        #expect(store.loadFailed)
+        await store.load()
+        #expect(!store.loadFailed)
+        #expect(store.ranges != nil)
+    }
+
     @Test func failedWriteKeepsTheForm() async {
         let store = await loadedStore(writeStatus: .internalServerError)
         let close = await store.save(values, parameter: "fg", editing: nil)
 
         #expect(!close)
+        #expect(!store.isSaving)
         #expect(store.noticeKey == "e21.quality.spec.save_failed")
+        store.formOpened()
+        #expect(store.noticeKey == nil)
     }
 }
 
@@ -259,6 +296,16 @@ struct IPadE21SpecDraftTests {
         }
         #expect(throws: IPadE21SpecDraft.Problem.unreadable(field: "max")) {
             try draft("ibu", max: "1,000").values(locale: english)
+        }
+    }
+
+    @Test func longNoteIsRefused() throws {
+        var long = draft("og", min: "1.05")
+        long.notes = String(repeating: "a", count: 2000)
+        #expect(try long.values(locale: english).notes?.count == 2000)
+        long.notes += "a"
+        #expect(throws: IPadE21SpecDraft.Problem.notesTooLong) {
+            try long.values(locale: english)
         }
     }
 

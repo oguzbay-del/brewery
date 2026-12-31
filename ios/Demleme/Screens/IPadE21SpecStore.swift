@@ -29,7 +29,11 @@ struct IPadE21SpecDraft: Equatable {
         case unreadable(field: String)
         case limitRequired
         case orderInvalid
+        case notesTooLong
     }
+
+    /// The limit of the server, in Unicode scalars.
+    static let notesLimit = 2000
 
     init(parameter: String) {
         self.parameter = parameter
@@ -48,7 +52,8 @@ struct IPadE21SpecDraft: Equatable {
         let high = try limit(maximum, field: "max", locale: locale)
         if low == nil, high == nil { throw .limitRequired }
         if let low, let high, low > high { throw .orderInvalid }
-        let note = String(notes.trimmingCharacters(in: .whitespacesAndNewlines).prefix(2000))
+        let note = notes.trimmingCharacters(in: .whitespacesAndNewlines)
+        if note.unicodeScalars.count > Self.notesLimit { throw .notesTooLong }
         return QualitySpecValues(minimum: low, maximum: high, notes: note.isEmpty ? nil : note)
     }
 
@@ -77,6 +82,9 @@ final class IPadE21SpecStore {
     /// `nil`: the user cannot change the target ranges, or they did not load.
     private(set) var ranges: QualitySpecSet?
     private(set) var noticeKey: String?
+    /// The last read of the ranges failed. The screen offers to read them again.
+    private(set) var loadFailed = false
+    /// After a save that closes the form, it stays `true` until `formClosed()`.
     private(set) var isSaving = false
     private var refused = false
 
@@ -102,35 +110,45 @@ final class IPadE21SpecStore {
         guard !refused else { return }
         do {
             ranges = try await service.load(batchID: batchID)
-            if noticeKey == "e21.quality.spec.load_failed" { noticeKey = nil }
+            loadFailed = false
         } catch {
             ranges = nil
-            noticeKey = "e21.quality.spec.load_failed"
+            loadFailed = true
         }
+    }
+
+    func formOpened() {
+        noticeKey = nil
+    }
+
+    func formClosed() {
+        isSaving = false
     }
 
     /// Adds a range, or changes `editing`. Returns `false` when the form must stay open.
     func save(_ values: QualitySpecValues, parameter: String, editing: QualitySpec?) async -> Bool {
-        guard let recipeID = ranges?.recipeID else { return true }
+        guard !isSaving, let recipeID = ranges?.recipeID else { return false }
         let service = service
-        return await write {
+        let close = await write {
             if let editing {
                 try await service.update(editing, values: values)
             } else {
                 try await service.create(recipeID: recipeID, parameter: parameter, values: values)
             }
         }
+        if !close { isSaving = false }
+        return close
     }
 
     func delete(_ spec: QualitySpec) async {
         let service = service
+        guard !isSaving else { return }
         _ = await write { try await service.delete(spec) }
+        isSaving = false
     }
 
     private func write(_ operation: @Sendable () async throws -> Void) async -> Bool {
-        guard !isSaving else { return false }
         isSaving = true
-        defer { isSaving = false }
         noticeKey = nil
         do {
             try await operation()

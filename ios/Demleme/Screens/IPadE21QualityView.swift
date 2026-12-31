@@ -34,7 +34,7 @@ struct IPadE21QualityView: View {
                 StateView(kind: .loading, title: qualityText("e21.quality.loading"))
             case .empty:
                 // A recipe without ranges and results still takes its first target range.
-                if specs.ranges != nil, let overview = store.emptyOverview {
+                if specs.ranges != nil || specs.loadFailed, let overview = store.emptyOverview {
                     QualityDetail(store: store, specs: specs, overview: overview)
                 } else {
                     StateView(
@@ -80,6 +80,15 @@ private struct QualityDetail: View {
                 releaseSummary
                 if let key = specs.noticeKey {
                     Callout(tone: .warning, title: UiText.text(key))
+                }
+                if specs.loadFailed {
+                    Callout(
+                        tone: .warning,
+                        title: UiText.text("e21.quality.spec.load_failed"),
+                        action: CalloutAction(title: qualityText("e21.quality.action.retry")) {
+                            Task { await specs.load() }
+                        }
+                    )
                 }
                 if let ranges = specs.ranges {
                     section(title: qualityText("e21.quality.specification.title")) {
