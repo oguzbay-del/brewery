@@ -71,7 +71,8 @@ struct Spec {
     text_filter: &'static str,
     uuid_filter: &'static str,
     /// Rows of the list that the caller may read. `$8`: reads checklist files, `$9`: those of
-    /// everybody, `$10`: the caller, `$11`: reads complaint files, `$12`: only those of this user.
+    /// everybody, `$10`: the caller, `$11`: reads complaint files, `$12`: only those of this user,
+    /// `$13`: manages checklists.
     read_filter: &'static str,
 }
 
@@ -88,9 +89,13 @@ const ATTACHMENTS: Spec = Spec {
                   SELECT 1 FROM complaints c JOIN customers k ON k.id = c.customer_id \
                   WHERE c.id = record_id AND c.deleted_at IS NULL \
                       AND (c.created_by = $12 OR k.sales_rep_id = $12)))) \
-              OR (record_kind <> 'complaint' AND $8 AND (record_kind <> 'checklist_run' OR $9 OR EXISTS ( \
-                  SELECT 1 FROM checklist_runs r WHERE r.id = record_id \
-                      AND r.deleted_at IS NULL AND r.created_by = $10))))",
+              OR (record_kind <> 'complaint' AND $8 AND ($13 \
+                  OR (record_kind = 'checklist_run' AND ($9 OR EXISTS ( \
+                      SELECT 1 FROM checklist_runs r WHERE r.id = record_id \
+                          AND r.deleted_at IS NULL AND r.created_by = $10))) \
+                  OR (record_kind = 'work_instruction_version' AND EXISTS ( \
+                      SELECT 1 FROM work_instruction_versions v WHERE v.id = record_id \
+                          AND v.deleted_at IS NULL AND v.status <> 'draft')))))",
 };
 
 const DOCUMENTS: Spec = Spec {
@@ -531,7 +536,7 @@ async fn list_rows<T: FileRow>(
         rf = spec.read_filter,
     );
     let mut tx = ctx.begin(&state.db).await?;
-    let (checklist_files, all_runs) = checklists::file_access(ctx);
+    let (checklist_files, all_runs, manages) = checklists::file_access(ctx);
     let (complaint_files, own_complaints) = complaints::file_access(ctx);
     let rows: Vec<T> = sqlx::query_as(sqlx::AssertSqlSafe(sql))
         .bind(text)
@@ -546,6 +551,7 @@ async fn list_rows<T: FileRow>(
         .bind(ctx.identity.user_id)
         .bind(complaint_files)
         .bind(own_complaints)
+        .bind(manages)
         .fetch_all(&mut *tx)
         .await?;
     Ok(Json(Page::from_rows(rows, limit, &sort, |r| Cursor {
