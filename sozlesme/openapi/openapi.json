@@ -4274,7 +4274,7 @@
         "type": "object"
       },
       "Customer": {
-        "description": "A customer.",
+        "description": "A customer. A role that only reads gets `null` in the tax, licence, e-mail, phone, address,\n`block_reason` and `notes` fields and no contact.",
         "properties": {
           "address": {
             "description": "Street address.",
@@ -4828,7 +4828,7 @@
         "type": "object"
       },
       "DeliveryPoint": {
-        "description": "A delivery point of a customer.",
+        "description": "A delivery point of a customer. A role that only reads gets no `entry_note`; the street address\nand the position need a sales right or `delivery.perform`.",
         "properties": {
           "active": {
             "description": "A point that is not used gets `false`.",
@@ -6873,6 +6873,114 @@
         },
         "required": [
           "recipe_version_id"
+        ],
+        "type": "object"
+      },
+      "GoodsReceipt": {
+        "description": "A goods receipt. `Receipt` is the name of a stock schema.",
+        "properties": {
+          "client_receipt_id": {
+            "description": "The id of the client.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "description": "Identifier.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "lines": {
+            "description": "Lines.",
+            "items": {
+              "$ref": "#/components/schemas/GoodsReceiptLine"
+            },
+            "type": "array"
+          },
+          "notes": {
+            "description": "Notes.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "order_id": {
+            "description": "Purchase order.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "received_at": {
+            "description": "Time of the receipt.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "warehouse_id": {
+            "description": "Warehouse.",
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "order_id",
+          "received_at",
+          "lines"
+        ],
+        "type": "object"
+      },
+      "GoodsReceiptLine": {
+        "description": "A booked line.",
+        "properties": {
+          "id": {
+            "description": "Identifier.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "lot_id": {
+            "description": "Stock lot; `null` for a line that is not a stock item.",
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "order_line_id": {
+            "description": "Order line.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "over_tolerance": {
+            "description": "The receipts of this order line are more than 105 percent of the order.",
+            "type": "boolean"
+          },
+          "quantity": {
+            "description": "Received quantity.",
+            "format": "double",
+            "type": "number"
+          },
+          "reversed_quantity": {
+            "description": "Sum of the reversals.",
+            "format": "double",
+            "type": "number"
+          },
+          "unit": {
+            "description": "Unit.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "order_line_id",
+          "quantity",
+          "reversed_quantity",
+          "over_tolerance"
         ],
         "type": "object"
       },
@@ -12940,7 +13048,7 @@
           "items": {
             "description": "The rows of this page.",
             "items": {
-              "description": "A customer.",
+              "description": "A customer. A role that only reads gets `null` in the tax, licence, e-mail, phone, address,\n`block_reason` and `notes` fields and no contact.",
               "properties": {
                 "address": {
                   "description": "Street address.",
@@ -17272,58 +17380,6 @@
         "required": [
           "ingredient_id",
           "quantity"
-        ],
-        "type": "object"
-      },
-      "ReceiptLine": {
-        "description": "A booked line.",
-        "properties": {
-          "id": {
-            "description": "Identifier.",
-            "format": "uuid",
-            "type": "string"
-          },
-          "lot_id": {
-            "description": "Stock lot; `null` for a line that is not a stock item.",
-            "format": "uuid",
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "order_line_id": {
-            "description": "Order line.",
-            "format": "uuid",
-            "type": "string"
-          },
-          "over_tolerance": {
-            "description": "The receipts of this order line are more than 105 percent of the order.",
-            "type": "boolean"
-          },
-          "quantity": {
-            "description": "Received quantity.",
-            "format": "double",
-            "type": "number"
-          },
-          "reversed_quantity": {
-            "description": "Sum of the reversals.",
-            "format": "double",
-            "type": "number"
-          },
-          "unit": {
-            "description": "Unit.",
-            "type": [
-              "string",
-              "null"
-            ]
-          }
-        },
-        "required": [
-          "id",
-          "order_line_id",
-          "quantity",
-          "reversed_quantity",
-          "over_tolerance"
         ],
         "type": "object"
       },
@@ -135231,7 +135287,7 @@
         ],
         "x-concurrency": "none",
         "x-module": "production",
-        "x-permission": "sales.view"
+        "x-permission": "sales.manage"
       }
     },
     "/v1/workspaces/{workspace_id}/trade/customer-visits/{id}": {
@@ -152093,7 +152149,7 @@
                 ],
                 "schema": {
                   "items": {
-                    "$ref": "#/components/schemas/Receipt"
+                    "$ref": "#/components/schemas/GoodsReceipt"
                   },
                   "type": "array"
                 }
@@ -152411,7 +152467,7 @@
                   "warehouse_id": null
                 },
                 "schema": {
-                  "$ref": "#/components/schemas/Receipt"
+                  "$ref": "#/components/schemas/GoodsReceipt"
                 }
               }
             },
@@ -152440,7 +152496,7 @@
                   "warehouse_id": null
                 },
                 "schema": {
-                  "$ref": "#/components/schemas/Receipt"
+                  "$ref": "#/components/schemas/GoodsReceipt"
                 }
               }
             },
@@ -152859,7 +152915,7 @@
                   "warehouse_id": null
                 },
                 "schema": {
-                  "$ref": "#/components/schemas/Receipt"
+                  "$ref": "#/components/schemas/GoodsReceipt"
                 }
               }
             },
@@ -153187,7 +153243,7 @@
                   "warehouse_id": null
                 },
                 "schema": {
-                  "$ref": "#/components/schemas/Receipt"
+                  "$ref": "#/components/schemas/GoodsReceipt"
                 }
               }
             },

@@ -6,7 +6,8 @@
 //! Who sees what (scope v2, section 7): a role with `sales.manage` and without `sales.approve`
 //! (field sales) works only with the customers and visits of its own person. A driver
 //! (`delivery.perform` without a sales or warehouse right) sees customers only through a stop, so
-//! these operations refuse a driver. Names, addresses and free text go into the audit chain only
+//! these operations refuse a driver. A role that only reads (`sales.view` without `sales.manage` and
+//! `sales.approve`) gets no contact, tax, licence or note field and no visit. Names, addresses and free text go into the audit chain only
 //! as "changed" (ADR-0007 rule 5.5).
 
 use axum::{
@@ -57,14 +58,25 @@ const CUSTOMER_PERSONAL: &[&str] = &[
     "legal_name",
     "trade_name",
     "tax_number",
+    "tax_office",
     "email",
     "phone",
     "address",
+    "city",
+    "alcohol_licence_no",
     "block_reason",
     "notes",
     "contacts",
 ];
-const POINT_PERSONAL: &[&str] = &["name", "address", "latitude", "longitude", "entry_note"];
+const POINT_PERSONAL: &[&str] = &[
+    "name",
+    "address",
+    "city",
+    "district",
+    "latitude",
+    "longitude",
+    "entry_note",
+];
 const VISIT_PERSONAL: &[&str] = &["customer_name", "note", "follow_up"];
 
 // --- representations ---------------------------------------------------------------------
@@ -85,7 +97,8 @@ pub struct CustomerContact {
     pub is_primary: bool,
 }
 
-/// A customer.
+/// A customer. A role that only reads gets `null` in the tax, licence, e-mail, phone, address,
+/// `block_reason` and `notes` fields and no contact.
 #[derive(Debug, Clone, Serialize, FromRow, ToSchema)]
 pub struct Customer {
     /// Identifier.
@@ -205,7 +218,8 @@ const CUSTOMER_FIELDS: &[&str] = &[
     "contacts",
 ];
 
-/// A delivery point of a customer.
+/// A delivery point of a customer. A role that only reads gets no `entry_note`; the street address
+/// and the position need a sales right or `delivery.perform`.
 #[derive(Debug, Clone, Serialize, FromRow, ToSchema)]
 pub struct DeliveryPoint {
     /// Identifier.
@@ -428,6 +442,48 @@ fn require_view(ctx: &RequestContext) -> ApiResult<()> {
         return Err(ApiError::new(ErrorCode::Forbidden));
     }
     Ok(())
+}
+
+/// Whether the caller sees personal data and notes: only the sales roles.
+fn sees_personal(ctx: &RequestContext) -> bool {
+    ctx.has_permission(MANAGE_PERMISSION) || ctx.has_permission(OFFICE_PERMISSION)
+}
+
+fn require_visits(ctx: &RequestContext) -> ApiResult<()> {
+    require_view(ctx)?;
+    if sees_personal(ctx) {
+        Ok(())
+    } else {
+        Err(ApiError::new(ErrorCode::Forbidden))
+    }
+}
+
+impl Customer {
+    /// Removes what a role that only reads must not see.
+    fn hide_personal(&mut self) {
+        self.tax_number = None;
+        self.tax_office = None;
+        self.email = None;
+        self.phone = None;
+        self.address = None;
+        self.alcohol_licence_no = None;
+        self.alcohol_licence_expires_on = None;
+        self.block_reason = None;
+        self.notes = None;
+        self.contacts.clear();
+    }
+}
+
+impl DeliveryPoint {
+    /// Removes what a role that only reads must not see. The delivery needs the place.
+    fn hide_personal(&mut self, delivers: bool) {
+        self.entry_note = None;
+        if !delivers {
+            self.address = None;
+            self.latitude = None;
+            self.longitude = None;
+        }
+    }
 }
 
 fn require_manage(ctx: &RequestContext) -> ApiResult<()> {
@@ -828,7 +884,13 @@ pub async fn customer_list(
         .bind(i64::from(paging.limit) + 1)
         .fetch_all(&mut *tx)
         .await?;
-    contacts_of(&mut tx, &mut rows).await?;
+    if sees_personal(&ctx) {
+        contacts_of(&mut tx, &mut rows).await?;
+    } else {
+        for row in &mut rows {
+            row.hide_personal();
+        }
+    }
     Ok(Json(Page::from_rows(
         rows,
         paging.limit,
@@ -887,7 +949,10 @@ pub async fn customer_get(
 ) -> ApiResult<Response> {
     require_view(&ctx)?;
     let mut tx = ctx.begin(&state.db).await?;
-    let row = customer(&mut tx, id, own_only(&ctx), false).await?;
+    let mut row = customer(&mut tx, id, own_only(&ctx), false).await?;
+    if !sees_personal(&ctx) {
+        row.hide_personal();
+    }
     Ok(concurrency::conditional_get(&headers, row.version, &row))
 }
 
@@ -922,6 +987,10 @@ pub async fn customer_update(
     })?;
     let mut body: NewCustomer = patched(&before, CUSTOMER_FIELDS, &patch)?;
     check_customer(&mut body)?;
+    // The office closes and opens the shipping and sets the kind, which selects the prices.
+    if body.kind != before.kind || (before.status == "blocked" && body.status != "blocked") {
+        ctx.require(OFFICE_PERMISSION)?;
+    }
     if body.sales_rep_id != before.sales_rep_id {
         match body.sales_rep_id {
             Some(rep) => check_person(&mut tx, &ctx, "/sales_rep_id", rep).await?,
@@ -1227,7 +1296,13 @@ pub async fn deliverypoint_list(
     ));
     let mut tx = ctx.begin(&state.db).await?;
     require_customer(&mut tx, &ctx, id).await?;
-    let rows = sqlx::query_as(sql).bind(id).fetch_all(&mut *tx).await?;
+    let mut rows: Vec<DeliveryPoint> = sqlx::query_as(sql).bind(id).fetch_all(&mut *tx).await?;
+    if !sees_personal(&ctx) {
+        let delivers = ctx.has_permission("delivery.perform");
+        for p in &mut rows {
+            p.hide_personal(delivers);
+        }
+    }
     Ok(Json(rows))
 }
 
@@ -1412,7 +1487,7 @@ pub async fn customervisit_list(
     ApiQuery(params): ApiQuery<ListParams>,
     ApiQuery(filter): ApiQuery<VisitFilter>,
 ) -> ApiResult<Json<Page<CustomerVisit>>> {
-    require_view(&ctx)?;
+    require_visits(&ctx)?;
     one_of("status", filter.status.as_deref(), VISIT_STATUSES)?;
     let paging = paging(&params, &["id"], "-id")?;
     let (cmp, dir) = paging.dir();
@@ -1645,7 +1720,7 @@ mod spec {
         file_op("deliverypoint_list", VIEW, None, READ),
         file_op("deliverypoint_create", MANAGE, None, CREATE),
         file_op("deliverypoint_update", MANAGE, LWW, UPDATE),
-        file_op("customervisit_list", VIEW, None, READ),
+        file_op("customervisit_list", MANAGE, None, READ),
         file_op("customervisit_create", MANAGE, None, CREATE),
         file_op("customervisit_update", MANAGE, LWW, UPDATE),
     ];

@@ -316,8 +316,9 @@ CREATE INDEX checklist_run_steps_attachment_idx
 
 -- checklist_tasks ----------------------------------------------------------------------------
 -- "Bugün" listesindeki görevler. Tetikleyiciden üretilir; başlanan görev kendi kaydına
--- (`run_id`) bağlanır. Bir tetikleyicinin aynı konu için en çok bir açık görevi vardır: yapılmayan
--- günlük liste birikmez, gecikmiş tek görev olarak kalır.
+-- (`run_id`) bağlanır. Bir tetikleyicinin aynı konu için başlanmamış en çok bir açık görevi vardır:
+-- yapılmayan günlük liste birikmez, gecikmiş tek görev olarak kalır. Başlanmış görev yeni olayın
+-- görevini engellemez.
 CREATE TABLE checklist_tasks (
     id                     uuid PRIMARY KEY,
     workspace_id           uuid NOT NULL REFERENCES workspaces (id) ON DELETE CASCADE,
@@ -348,7 +349,7 @@ CREATE TABLE checklist_tasks (
 );
 CREATE UNIQUE INDEX checklist_tasks_open_idx
     ON checklist_tasks (workspace_id, trigger_id, coalesce(subject, ''))
-    WHERE status = 'open' AND deleted_at IS NULL;
+    WHERE status = 'open' AND run_id IS NULL AND deleted_at IS NULL;
 CREATE UNIQUE INDEX checklist_tasks_run_idx
     ON checklist_tasks (workspace_id, run_id) WHERE run_id IS NOT NULL;
 CREATE INDEX checklist_tasks_due_idx

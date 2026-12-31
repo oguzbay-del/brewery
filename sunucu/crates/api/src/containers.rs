@@ -2449,6 +2449,10 @@ pub async fn cip_log_create(
     let mut targets: Vec<Uuid> = body.target_ids.clone();
     targets.retain(|id| seen.insert(*id));
     let mut tx = ctx.begin(&state.db).await?;
+    if body.target_kind == "container" {
+        // For the event below; before the row locks of the containers.
+        crate::checklists::lock_checklists(&mut tx, ws).await?;
+    }
     let mut in_use = Vec::new();
     for (i, target) in targets.iter().enumerate() {
         let found: ApiResult<()> = match body.target_kind.as_str() {

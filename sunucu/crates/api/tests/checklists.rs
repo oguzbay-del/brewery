@@ -144,17 +144,22 @@ fn one_step() -> Value {
 }
 
 async fn photo(w: &World, run: &str, uploaded: bool) -> String {
+    file(w, "checklist_run", run, uploaded).await
+}
+
+async fn file(w: &World, kind: &str, record: &str, uploaded: bool) -> String {
     let photo = Uuid::now_v7();
     sqlx::query(
         "INSERT INTO attachments (id, workspace_id, kind, record_kind, record_id, object_key, \
              content_type, size_bytes, sha256, uploaded_at) \
-         VALUES ($1, $2, 'photo', 'checklist_run', $3::uuid, $1::text, 'image/jpeg', 1, \
+         VALUES ($1, $2, 'photo', $5, $3::uuid, $1::text, 'image/jpeg', 1, \
              decode(repeat('00', 32), 'hex'), CASE WHEN $4 THEN now() END)",
     )
     .bind(photo)
     .bind(w.ws)
-    .bind(run)
+    .bind(record)
     .bind(uploaded)
+    .bind(kind)
     .execute(&w.pool)
     .await
     .unwrap();
@@ -794,4 +799,154 @@ async fn today_shows_due_tasks_and_roles_see_what_is_theirs(pool: PgPool) {
     assert_eq!(r.status, StatusCode::NOT_FOUND);
     let r = get(&second, &format!("/trade/checklist-templates/{t}")).await;
     assert_eq!(r.status, StatusCode::NOT_FOUND);
+}
+
+async fn batch(w: &World) -> String {
+    let (recipe, version, batch) = (Uuid::now_v7(), Uuid::now_v7(), Uuid::now_v7());
+    for (sql, ids) in [
+        (
+            "INSERT INTO recipes (id, workspace_id, name) VALUES ($1, $2, 'Pale')",
+            vec![recipe, w.ws],
+        ),
+        (
+            "INSERT INTO recipe_versions (id, workspace_id, recipe_id, number, status, \
+                 approved_at, approved_by, batch_volume_l, efficiency_pct) \
+             VALUES ($1, $2, $3, 1, 'approved', now(), $4, 20, 72)",
+            vec![version, w.ws, recipe, w.admin],
+        ),
+        (
+            "INSERT INTO batches (id, workspace_id, code, recipe_version_id) \
+             VALUES ($1, $2, 'B-1', $3)",
+            vec![batch, w.ws, version],
+        ),
+    ] {
+        let mut q = sqlx::query(sql);
+        for id in ids {
+            q = q.bind(id);
+        }
+        q.execute(&w.pool).await.unwrap();
+    }
+    batch.to_string()
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn checklist_photos_follow_the_rule_of_their_record(pool: PgPool) {
+    let w = checklist_world(&pool).await;
+    let (_, version) = approved(&w, "CLN-01").await;
+    let t = template(&w, "T", one_step(), None).await;
+    let body = json!({"template_id": t});
+    let theirs = created(&w, "/trade/checklist-runs", body.clone()).await;
+    let own = post_as(&w, w.other, "/trade/checklist-runs", body).await;
+    assert_eq!(own.status, StatusCode::CREATED, "{}", own.body);
+    let batch = batch(&w).await;
+    let theirs = photo(&w, id(&theirs), true).await;
+    let own = photo(&w, id(&own.body), true).await;
+    let guide = file(&w, "work_instruction_version", &version, true).await;
+    let plain = file(&w, "batch", &batch, true).await;
+
+    let (ok, no, gone) = (StatusCode::OK, StatusCode::FORBIDDEN, StatusCode::NOT_FOUND);
+    for (rights, expected) in [
+        (MANAGER, [ok, ok, ok, ok]),
+        (VIEWER, [ok, ok, ok, ok]),
+        (DRIVER, [gone, ok, ok, ok]),
+        (&["recipe.view", "batch.record"], [no, no, no, ok]),
+    ] {
+        w.auth.add(w.other, w.ws, rights);
+        let mut readable = Vec::new();
+        for (file, status) in [&theirs, &own, &guide, &plain].into_iter().zip(expected) {
+            let path = format!("/attachments/{file}");
+            let r = call_as(&w, w.other, "GET", &path, None, &[]).await;
+            assert_eq!(r.status, status, "{rights:?} {}", r.body);
+            if status == ok {
+                readable.push(file.clone());
+            }
+        }
+        readable.sort();
+        let r = call_as(&w, w.other, "GET", "/attachments", None, &[]).await;
+        assert_eq!(r.status, ok, "{}", r.body);
+        let items = r.body["items"].as_array().unwrap();
+        let mut listed: Vec<String> = items.iter().map(|x| id(x).to_owned()).collect();
+        listed.sort();
+        assert_eq!(listed, readable, "{rights:?}");
+        let path = "/attachments?record_kind=checklist_run";
+        let r = call_as(&w, w.other, "GET", path, None, &[]).await;
+        let runs = expected.iter().take(2).filter(|s| **s == ok).count();
+        assert_eq!(r.body["items"].as_array().unwrap().len(), runs);
+    }
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn an_event_during_a_started_checklist_opens_its_own_task(pool: PgPool) {
+    let w = checklist_world(&pool).await;
+    let t = template(&w, "T", one_step(), None).await;
+    created(
+        &w,
+        "/trade/checklist-triggers",
+        json!({"template_id": t, "name": "Wash", "trigger_kind": "event",
+               "event_type": "keg_wash"}),
+    )
+    .await;
+    let wash = json!({"event_type": "keg_wash"});
+    let start = async || -> (String, String) {
+        let r = post(&w, "/trade/checklist-events", wash.clone()).await;
+        assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+        let free = r.body["items"].as_array().unwrap().iter();
+        let task = free.filter(|x| x["run_id"].is_null()).map(id).next();
+        let task = task.unwrap().to_owned();
+        let run = created(&w, "/trade/checklist-runs", json!({"task_id": task})).await;
+        (task, format!("/trade/checklist-runs/{}", id(&run)))
+    };
+    let (first, first_run) = start().await;
+    let r = post(&w, "/trade/checklist-events", wash.clone()).await;
+    assert_eq!(r.body["items"].as_array().unwrap().len(), 2, "{}", r.body);
+    // One waiting task is enough: the abandoned one does not come back beside it.
+    let abandon = json!({"action": "abandon"});
+    let r = step(&w, w.admin, &first_run, "status", abandon.clone()).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    let open = open_tasks(&w).await;
+    assert_eq!(open.len(), 1, "{open:?}");
+    assert_ne!(id(&open[0]), first);
+    // Without another one it is free again.
+    let (second, second_run) = start().await;
+    let r = step(&w, w.admin, &second_run, "status", abandon).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    let open = open_tasks(&w).await;
+    assert_eq!(open.len(), 1, "{open:?}");
+    assert_eq!(id(&open[0]), second);
+    assert_eq!(open[0]["run_id"], Value::Null);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn a_single_task_that_was_moved_while_started_opens_again(pool: PgPool) {
+    let w = checklist_world(&pool).await;
+    let t = template(&w, "T", one_step(), None).await;
+    let g = created(
+        &w,
+        "/trade/checklist-triggers",
+        json!({"template_id": t, "name": "Once", "trigger_kind": "schedule",
+               "starts_at": Utc::now() - Duration::hours(1)}),
+    )
+    .await;
+    let task = open_tasks(&w).await.remove(0);
+    let run = created(&w, "/trade/checklist-runs", json!({"task_id": task["id"]})).await;
+    let moved = Utc::now() + Duration::days(2);
+    let rule = format!("/trade/checklist-triggers/{}", id(&g));
+    let r = change(&w, &rule, json!({"starts_at": moved})).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    // The started task is still the only one.
+    let open = open_tasks(&w).await;
+    assert_eq!(open.len(), 1, "{open:?}");
+    assert_eq!(open[0]["id"], task["id"]);
+
+    let path = format!("/trade/checklist-runs/{}", id(&run));
+    let answers = json!({"answers": [{"step_id": run["steps"][0]["id"], "checked": true}]});
+    let r = step(&w, w.admin, &path, "answers", answers).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    let r = step(&w, w.admin, &path, "status", json!({"action": "complete"})).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    let open = open_tasks(&w).await;
+    assert_eq!(open.len(), 1, "{open:?}");
+    assert_eq!(due(&open[0]).timestamp_micros(), moved.timestamp_micros());
+    fill(&w, w.admin, id(&open[0])).await;
+    assert_eq!(open_tasks(&w).await.len(), 0);
 }

@@ -7966,7 +7966,10 @@ export interface components {
             /** @description The new containers in the order of the request. */
             items: components["schemas"]["CreatedContainer"][];
         };
-        /** @description A customer. */
+        /**
+         * @description A customer. A role that only reads gets `null` in the tax, licence, e-mail, phone, address,
+         *     `block_reason` and `notes` fields and no contact.
+         */
         Customer: {
             /** @description Street address. */
             address?: string | null;
@@ -8223,7 +8226,10 @@ export interface components {
             /** @description `negative_stock` for each lot below zero. */
             warnings: components["schemas"]["StockWarning"][];
         };
-        /** @description A delivery point of a customer. */
+        /**
+         * @description A delivery point of a customer. A role that only reads gets no `entry_note`; the street address
+         *     and the position need a sales right or `delivery.perform`.
+         */
         DeliveryPoint: {
             /** @description A point that is not used gets `false`. */
             active: boolean;
@@ -9184,6 +9190,67 @@ export interface components {
             recipe_version_id: string;
             /** @description Subtract the stock on hand (default true). */
             subtract_stock?: boolean | null;
+        };
+        /** @description A goods receipt. `Receipt` is the name of a stock schema. */
+        GoodsReceipt: {
+            /** @description The id of the client. */
+            client_receipt_id?: string | null;
+            /**
+             * Format: uuid
+             * @description Identifier.
+             */
+            id: string;
+            /** @description Lines. */
+            lines: components["schemas"]["GoodsReceiptLine"][];
+            /** @description Notes. */
+            notes?: string | null;
+            /**
+             * Format: uuid
+             * @description Purchase order.
+             */
+            order_id: string;
+            /**
+             * Format: date-time
+             * @description Time of the receipt.
+             */
+            received_at: string;
+            /**
+             * Format: uuid
+             * @description Warehouse.
+             */
+            warehouse_id?: string | null;
+        };
+        /** @description A booked line. */
+        GoodsReceiptLine: {
+            /**
+             * Format: uuid
+             * @description Identifier.
+             */
+            id: string;
+            /**
+             * Format: uuid
+             * @description Stock lot; `null` for a line that is not a stock item.
+             */
+            lot_id?: string | null;
+            /**
+             * Format: uuid
+             * @description Order line.
+             */
+            order_line_id: string;
+            /** @description The receipts of this order line are more than 105 percent of the order. */
+            over_tolerance: boolean;
+            /**
+             * Format: double
+             * @description Received quantity.
+             */
+            quantity: number;
+            /**
+             * Format: double
+             * @description Sum of the reversals.
+             */
+            reversed_quantity: number;
+            /** @description Unit. */
+            unit?: string | null;
         };
         /** @description A grant. */
         Grant: {
@@ -14220,38 +14287,6 @@ export interface components {
              * @description Cost of one unit; needs `cost_currency`.
              */
             unit_cost?: number | null;
-        };
-        /** @description A booked line. */
-        ReceiptLine: {
-            /**
-             * Format: uuid
-             * @description Identifier.
-             */
-            id: string;
-            /**
-             * Format: uuid
-             * @description Stock lot; `null` for a line that is not a stock item.
-             */
-            lot_id?: string | null;
-            /**
-             * Format: uuid
-             * @description Order line.
-             */
-            order_line_id: string;
-            /** @description The receipts of this order line are more than 105 percent of the order. */
-            over_tolerance: boolean;
-            /**
-             * Format: double
-             * @description Received quantity.
-             */
-            quantity: number;
-            /**
-             * Format: double
-             * @description Sum of the reversals.
-             */
-            reversed_quantity: number;
-            /** @description Unit. */
-            unit?: string | null;
         };
         /** @description A recipe (the identity; the content is in the versions). */
         Recipe: {
@@ -71519,7 +71554,7 @@ export interface operations {
                      *       }
                      *     ]
                      */
-                    "application/json": components["schemas"]["Receipt"][];
+                    "application/json": components["schemas"]["GoodsReceipt"][];
                 };
             };
             /** @description Malformed request */
@@ -71652,7 +71687,7 @@ export interface operations {
                      *       "warehouse_id": null
                      *     }
                      */
-                    "application/json": components["schemas"]["Receipt"];
+                    "application/json": components["schemas"]["GoodsReceipt"];
                 };
             };
             /** @description The booked receipt */
@@ -71682,7 +71717,7 @@ export interface operations {
                      *       "warehouse_id": null
                      *     }
                      */
-                    "application/json": components["schemas"]["Receipt"];
+                    "application/json": components["schemas"]["GoodsReceipt"];
                 };
             };
             /** @description Malformed request */
@@ -71842,7 +71877,7 @@ export interface operations {
                      *       "warehouse_id": null
                      *     }
                      */
-                    "application/json": components["schemas"]["Receipt"];
+                    "application/json": components["schemas"]["GoodsReceipt"];
                 };
             };
             /** @description Malformed request */
@@ -71977,7 +72012,7 @@ export interface operations {
                      *       "warehouse_id": null
                      *     }
                      */
-                    "application/json": components["schemas"]["Receipt"];
+                    "application/json": components["schemas"]["GoodsReceipt"];
                 };
             };
             /** @description Malformed request */

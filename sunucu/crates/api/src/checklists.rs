@@ -75,6 +75,21 @@ fn access(ctx: &RequestContext) -> ApiResult<Access> {
     })
 }
 
+/// One writer of tasks at a time in a workspace. Take it before any row lock: the writes lock
+/// templates, triggers, tasks and checklists in different orders.
+pub(crate) async fn lock_checklists(tx: &mut PgConnection, ws: Uuid) -> ApiResult<()> {
+    sqlx::query("SELECT pg_advisory_xact_lock(hashtextextended($1::text || ':checklists', 0))")
+        .bind(ws)
+        .execute(tx)
+        .await?;
+    Ok(())
+}
+
+/// Which checklist files the caller reads: any at all, and those of everybody's checklists.
+pub(crate) fn file_access(ctx: &RequestContext) -> (bool, bool) {
+    access(ctx).map_or((false, false), |a| (true, a.all))
+}
+
 fn fill_access(ctx: &RequestContext) -> ApiResult<Access> {
     let a = access(ctx)?;
     if a.fill {
@@ -867,6 +882,29 @@ pub(crate) async fn check_file_change(
     }
 }
 
+/// Who may read a file of a checklist record: the photos of a filled checklist follow the rule of
+/// the checklist.
+pub(crate) async fn check_file_read(
+    tx: &mut PgConnection,
+    ctx: &RequestContext,
+    record_kind: &str,
+    record_id: Uuid,
+) -> ApiResult<()> {
+    let access = access(ctx)?;
+    if record_kind != RUN_FILES || access.all {
+        return Ok(());
+    }
+    let own: bool = sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM checklist_runs \
+         WHERE id = $1 AND deleted_at IS NULL AND created_by = $2)",
+    )
+    .bind(record_id)
+    .bind(ctx.identity.user_id)
+    .fetch_one(tx)
+    .await?;
+    if own { Ok(()) } else { Err(not_found()) }
+}
+
 /// Whether a file is the answer to a checklist step. Clear the answer before you delete it.
 pub(crate) async fn is_answer(tx: &mut PgConnection, attachment_id: Uuid) -> ApiResult<bool> {
     Ok(sqlx::query_scalar(
@@ -880,7 +918,8 @@ pub(crate) async fn is_answer(tx: &mut PgConnection, attachment_id: Uuid) -> Api
 // --- tasks -------------------------------------------------------------------------------
 
 /// Opens the next task of a schedule. The caller holds the lock of the trigger. `after` is the
-/// due time of the task that was finished or skipped.
+/// due time of the task that was finished or skipped. A task that is still open, started or not,
+/// keeps the next one back. A single task comes back only when `starts_at` was moved meanwhile.
 async fn open_next(
     tx: &mut PgConnection,
     ws: Uuid,
@@ -908,9 +947,12 @@ async fn open_next(
              JOIN workspaces w ON w.id = g.workspace_id \
              WHERE g.id = $3 AND g.active AND g.deleted_at IS NULL \
                  AND g.trigger_kind = 'schedule' \
+                 AND NOT EXISTS (SELECT 1 FROM checklist_tasks o \
+                     WHERE o.workspace_id = g.workspace_id AND o.trigger_id = g.id \
+                         AND o.status = 'open' AND o.deleted_at IS NULL) \
          ), due AS ( \
              SELECT b.*, CASE WHEN b.recurrence_unit IS NULL THEN \
-                 CASE WHEN $4::timestamptz IS NULL AND NOT EXISTS ( \
+                 CASE WHEN $4::timestamptz IS DISTINCT FROM b.starts_at AND NOT EXISTS ( \
                      SELECT 1 FROM checklist_tasks d WHERE d.workspace_id = b.workspace_id \
                          AND d.trigger_id = b.id AND d.status = 'done' \
                          AND d.due_at = b.starts_at) THEN b.starts_at END \
@@ -957,7 +999,7 @@ async fn cancel_unstarted(tx: &mut PgConnection, user: Uuid, triggers: &[Uuid]) 
 }
 
 /// Opens a task for each active trigger of an event. A trigger that still has an open task for
-/// the same subject gets no second one.
+/// the same subject that nobody started gets no second one. The caller holds [`lock_checklists`].
 pub(crate) async fn fire_event(
     tx: &mut PgConnection,
     ws: Uuid,
@@ -1759,6 +1801,7 @@ pub async fn checklisttemplate_update(
     let ws = workspace(&ctx)?;
     let user = ctx.identity.user_id;
     let mut tx = ctx.begin(&state.db).await?;
+    lock_checklists(&mut tx, ws).await?;
     let before = template(&mut tx, id, true).await?;
     check_if_match(Concurrency::FieldLww, &headers, before.version, || {
         json!(before)
@@ -1899,6 +1942,7 @@ pub async fn checklisttrigger_create(
     check_trigger(&body)?;
     let (id, user) = (Uuid::now_v7(), ctx.identity.user_id);
     let mut tx = ctx.begin(&state.db).await?;
+    lock_checklists(&mut tx, ws).await?;
     check_member(&mut tx, body.assigned_to).await?;
     sqlx::query(
         "INSERT INTO checklist_triggers (id, workspace_id, template_id, name, trigger_kind, \
@@ -1985,6 +2029,7 @@ pub async fn checklisttrigger_update(
     let ws = workspace(&ctx)?;
     let user = ctx.identity.user_id;
     let mut tx = ctx.begin(&state.db).await?;
+    lock_checklists(&mut tx, ws).await?;
     let before = trigger(&mut tx, id, true).await?;
     check_if_match(Concurrency::FieldLww, &headers, before.version, || {
         json!(before)
@@ -2092,6 +2137,7 @@ pub async fn checklistevent_create(
     let subject = body.subject.as_deref().map(str::trim);
     let user = ctx.identity.user_id;
     let mut tx = ctx.begin(&state.db).await?;
+    lock_checklists(&mut tx, ws).await?;
     fire_event(&mut tx, ws, user, &body.event_type, subject).await?;
     let sql = sqlx::AssertSqlSafe(format!(
         "{TASK_SELECT} AND {OWN_TASKS} AND t.status = 'open' \
@@ -2232,7 +2278,7 @@ pub async fn checklisttask_status(
         return Err(issue("/action", "invalid_value"));
     }
     let mut tx = ctx.begin(&state.db).await?;
-    // The trigger is locked before its tasks, everywhere.
+    lock_checklists(&mut tx, ws).await?;
     let trigger_id = task(&mut tx, id, access, user, false).await?.trigger_id;
     trigger(&mut tx, trigger_id, true).await?;
     let before = task(&mut tx, id, access, user, true).await?;
@@ -2339,6 +2385,7 @@ pub async fn checklistrun_create(
     check_subject(body.subject.as_deref())?;
     let (id, user) = (Uuid::now_v7(), ctx.identity.user_id);
     let mut tx = ctx.begin(&state.db).await?;
+    lock_checklists(&mut tx, ws).await?;
     let (template_id, subject) = match (body.task_id, body.template_id) {
         (Some(task_id), None) if body.subject.is_none() => {
             let t = task(&mut tx, task_id, access, user, true)
@@ -2642,6 +2689,7 @@ pub async fn checklistrun_status(
         _ => return Err(issue("/action", "invalid_value")),
     };
     let mut tx = ctx.begin(&state.db).await?;
+    lock_checklists(&mut tx, ws).await?;
     let before = open_run(&mut tx, &ctx, id).await?;
     check_if_match(Concurrency::Optimistic, &headers, before.version, || {
         json!(before)
@@ -2712,11 +2760,16 @@ async fn close_task(
         .map_err(constraint_error)?;
         return open_next(tx, ws, user, trigger_id, Some(due)).await;
     }
-    // A trigger or a template that was switched off meanwhile keeps no open task.
+    // A trigger or a template that was switched off meanwhile keeps no open task. When a later
+    // event opened a task for the same subject, that one is enough.
     sqlx::query(
         "UPDATE checklist_tasks t SET run_id = NULL, updated_by = $2, \
              status = CASE WHEN $3 AND (SELECT p.active FROM checklist_templates p \
                  WHERE p.workspace_id = t.workspace_id AND p.id = t.template_id) \
+                 AND NOT EXISTS (SELECT 1 FROM checklist_tasks o \
+                     WHERE o.workspace_id = t.workspace_id AND o.trigger_id = t.trigger_id \
+                         AND coalesce(o.subject, '') = coalesce(t.subject, '') \
+                         AND o.status = 'open' AND o.run_id IS NULL AND o.deleted_at IS NULL) \
                  THEN 'open' ELSE 'cancelled' END \
          WHERE t.run_id = $1",
     )

@@ -245,6 +245,7 @@ async fn personal_data_and_prices_need_the_sales_rights(pool: PgPool) {
         }
     }
 
+    let personal = |rights: &[&str]| rights.contains(&"sales.approve");
     for (rights, customer, price) in [
         (&["packaging.view"][..], false, false),
         // The driver sees customers only through a stop, and no price.
@@ -255,13 +256,14 @@ async fn personal_data_and_prices_need_the_sales_rights(pool: PgPool) {
             false,
         ),
         (&["sales.view"], true, false),
+        (&["sales.view", "sales.approve"], true, false),
     ] {
         w.auth.add(w.other, w.ws, rights);
         for (path, allowed) in [
             ("/trade/customers".to_owned(), customer),
             (path.clone(), customer),
             (format!("{path}/delivery-points"), customer),
-            ("/trade/customer-visits".to_owned(), customer),
+            ("/trade/customer-visits".to_owned(), personal(rights)),
             (format!("{path}/prices"), price),
             ("/trade/price-lists".to_owned(), price),
         ] {
@@ -276,6 +278,101 @@ async fn personal_data_and_prices_need_the_sales_rights(pool: PgPool) {
         let r = field(&w, "PATCH", &path, Some(json!({"city": "York"}))).await;
         assert_eq!(r.status, StatusCode::FORBIDDEN, "{rights:?} {}", r.body);
     }
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn a_role_that_only_reads_gets_no_personal_data(pool: PgPool) {
+    let w = sales_world(&pool).await;
+    let mut body = card("C-1", "Example Bar");
+    for (name, value) in [
+        ("tax_number", "Hidden 1"),
+        ("tax_office", "Hidden 2"),
+        ("email", "hidden@example.com"),
+        ("phone", "Hidden 3"),
+        ("address", "Hidden 4"),
+        ("alcohol_licence_no", "Hidden 5"),
+        ("alcohol_licence_expires_on", "2028-03-31"),
+        ("notes", "Hidden 6"),
+        ("status", "blocked"),
+        ("block_reason", "Hidden 7"),
+        ("city", "Leeds"),
+    ] {
+        body[name] = json!(value);
+    }
+    body["contacts"] = json!([{"full_name": "Hidden Person"}]);
+    let row = created(&w, "/trade/customers", body).await;
+    let path = format!("/trade/customers/{}", id(&row));
+    let points = format!("{path}/delivery-points");
+    created(
+        &w,
+        &points,
+        json!({"name": "Cellar", "address": "Street 1", "city": "Leeds", "latitude": 53.8,
+               "longitude": -1.55, "entry_note": "Hidden door"}),
+    )
+    .await;
+
+    let preset = |key: &str| -> Vec<&'static str> {
+        let role = api::authz::PRESETS.iter().find(|r| r.key == key).unwrap();
+        role.permissions.iter().map(|p| p.as_str()).collect()
+    };
+    for (role, street) in [
+        ("brewmaster", false),
+        ("accounting", false),
+        ("quality", false),
+        ("viewer", false),
+        ("warehouse", true),
+    ] {
+        w.auth.add(w.other, w.ws, &preset(role));
+        let list = field(&w, "GET", "/trade/customers", None).await;
+        let one = field(&w, "GET", &path, None).await;
+        for (r, row) in [(&list, &list.body["items"][0]), (&one, &one.body)] {
+            assert_eq!(r.status, StatusCode::OK, "{role} {}", r.body);
+            assert!(!r.body.to_string().to_lowercase().contains("hidden"));
+            assert_eq!(row["alcohol_licence_expires_on"], Value::Null);
+            assert_eq!(row["contacts"], json!([]));
+            assert_eq!(row["code"], "C-1");
+            assert_eq!(row["legal_name"], "Example Bar");
+            assert_eq!(row["kind"], "bar");
+            assert_eq!(row["status"], "blocked");
+            assert_eq!(row["city"], "Leeds");
+        }
+        let r = field(&w, "GET", &points, None).await;
+        assert_eq!(r.status, StatusCode::OK, "{role} {}", r.body);
+        assert_eq!(r.body[0]["name"], "Cellar");
+        assert_eq!(r.body[0]["entry_note"], Value::Null);
+        assert_eq!(r.body[0]["address"].is_string(), street, "{role}");
+        assert_eq!(r.body[0]["latitude"].is_number(), street, "{role}");
+        let r = field(&w, "GET", "/trade/customer-visits", None).await;
+        assert_eq!(r.status, StatusCode::FORBIDDEN, "{role} {}", r.body);
+    }
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn only_the_office_opens_a_blocked_customer_and_changes_the_kind(pool: PgPool) {
+    let w = sales_world(&pool).await;
+    let r = field(&w, "POST", "/trade/customers", Some(card("C-1", "Own Bar"))).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+    let path = format!("/trade/customers/{}", id(&r.body));
+    let r = field(&w, "PATCH", &path, Some(json!({"kind": "hotel"}))).await;
+    assert_eq!(r.status, StatusCode::FORBIDDEN, "{}", r.body);
+    let block = json!({"status": "blocked", "block_reason": "Late payment"});
+    let r = field(&w, "PATCH", &path, Some(block)).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    for status in ["active", "candidate", "passive"] {
+        let r = field(&w, "PATCH", &path, Some(json!({"status": status}))).await;
+        assert_eq!(r.status, StatusCode::FORBIDDEN, "{status} {}", r.body);
+    }
+    let r = field(&w, "PATCH", &path, Some(json!({"city": "York"}))).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    let etag = r.header("etag").to_owned();
+    let r = patch(
+        &w,
+        &path,
+        json!({"status": "active", "kind": "hotel"}),
+        &etag,
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
 }
 
 #[sqlx::test(migrations = "../../migrations")]

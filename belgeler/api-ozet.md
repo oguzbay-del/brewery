@@ -572,7 +572,7 @@ Trade master data: items, warehouses, finished products
 | POST | `/v1/workspaces/{workspace_id}/trade/checklist-triggers` | Creates a trigger. A schedule opens its first task at once. | checklists.manage | required |  |
 | GET | `/v1/workspaces/{workspace_id}/trade/checklist-triggers/{id}` | Reads a trigger. | checklists.view |  |  |
 | PATCH | `/v1/workspaces/{workspace_id}/trade/checklist-triggers/{id}` | Changes a trigger. A new time or `active` replaces its open task that nobody started. | checklists.manage |  |  |
-| GET | `/v1/workspaces/{workspace_id}/trade/customer-visits` |  | sales.view |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/customer-visits` |  | sales.manage |  |  |
 | PATCH | `/v1/workspaces/{workspace_id}/trade/customer-visits/{id}` |  | sales.manage |  |  |
 | GET | `/v1/workspaces/{workspace_id}/trade/customers` |  | sales.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/trade/customers` |  | sales.manage |  |  |

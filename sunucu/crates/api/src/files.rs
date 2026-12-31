@@ -70,6 +70,9 @@ struct Spec {
     /// Text filter column (`$1` of the list query) and uuid filter column (`$2`).
     text_filter: &'static str,
     uuid_filter: &'static str,
+    /// Rows of the list that the caller may read. `$8`: reads checklist files, `$9`: those of
+    /// everybody, `$10`: the caller.
+    read_filter: &'static str,
 }
 
 const ATTACHMENTS: Spec = Spec {
@@ -80,6 +83,10 @@ const ATTACHMENTS: Spec = Spec {
     segment: "attachments",
     text_filter: "record_kind",
     uuid_filter: "record_id",
+    read_filter: "(record_kind NOT IN ('work_instruction_version', 'checklist_run') \
+              OR ($8 AND (record_kind <> 'checklist_run' OR $9 OR EXISTS ( \
+                  SELECT 1 FROM checklist_runs r WHERE r.id = record_id \
+                      AND r.deleted_at IS NULL AND r.created_by = $10))))",
 };
 
 const DOCUMENTS: Spec = Spec {
@@ -90,6 +97,7 @@ const DOCUMENTS: Spec = Spec {
     segment: "documents",
     text_filter: "form_type",
     uuid_filter: "batch_id",
+    read_filter: "true",
 };
 
 // --- representations ----------------------------------------------------------------------
@@ -470,6 +478,7 @@ async fn get_one<T: FileRow>(
     headers: &HeaderMap,
 ) -> ApiResult<Response> {
     let mut tx = ctx.begin(&state.db).await?;
+    check_read(&mut tx, ctx, spec, id).await?;
     let row: T = fetch(&mut tx, spec, id).await?;
     Ok(concurrency::conditional_get(headers, row.version(), &row))
 }
@@ -509,13 +518,16 @@ async fn list_rows<T: FileRow>(
            AND ($2::uuid IS NULL OR {uf} = $2) \
            AND ($4::timestamptz IS NULL OR updated_at >= $4) \
            AND ($5::timestamptz IS NULL OR (created_at, id) {cmp} ($5, $6)) \
+           AND {rf} \
          ORDER BY created_at {dir}, id {dir} LIMIT $7",
         cols = spec.columns,
         table = spec.table,
         tf = spec.text_filter,
         uf = spec.uuid_filter,
+        rf = spec.read_filter,
     );
     let mut tx = ctx.begin(&state.db).await?;
+    let (checklist_files, all_runs) = checklists::file_access(ctx);
     let rows: Vec<T> = sqlx::query_as(sqlx::AssertSqlSafe(sql))
         .bind(text)
         .bind(id_filter)
@@ -524,6 +536,9 @@ async fn list_rows<T: FileRow>(
         .bind(cursor_at)
         .bind(cursor_id)
         .bind(i64::from(limit) + 1)
+        .bind(checklist_files)
+        .bind(all_runs)
+        .bind(ctx.identity.user_id)
         .fetch_all(&mut *tx)
         .await?;
     Ok(Json(Page::from_rows(rows, limit, &sort, |r| Cursor {
@@ -543,6 +558,37 @@ fn is_checklist_file(record_kind: &str) -> bool {
     )
 }
 
+/// The checklist record of a file; `None` for every other file.
+async fn checklist_record(
+    tx: &mut Transaction<'static, Postgres>,
+    spec: &Spec,
+    id: Uuid,
+) -> ApiResult<Option<(String, Uuid)>> {
+    if spec.table != ATTACHMENTS.table {
+        return Ok(None);
+    }
+    let target: Option<(String, Uuid)> = sqlx::query_as(
+        "SELECT record_kind, record_id FROM attachments WHERE id = $1 AND deleted_at IS NULL",
+    )
+    .bind(id)
+    .fetch_optional(&mut **tx)
+    .await?;
+    Ok(target.filter(|(kind, _)| is_checklist_file(kind)))
+}
+
+/// Requires the right to read a file of a checklist record. Members read the other files.
+async fn check_read(
+    tx: &mut Transaction<'static, Postgres>,
+    ctx: &RequestContext,
+    spec: &Spec,
+    id: Uuid,
+) -> ApiResult<()> {
+    match checklist_record(tx, spec, id).await? {
+        Some((kind, record_id)) => checklists::check_file_read(tx, ctx, &kind, record_id).await,
+        None => Ok(()),
+    }
+}
+
 /// Requires the right to change a file. The photos of a checklist record follow its own rules.
 async fn check_write(
     tx: &mut Transaction<'static, Postgres>,
@@ -550,18 +596,8 @@ async fn check_write(
     spec: &Spec,
     id: Uuid,
 ) -> ApiResult<()> {
-    if spec.table == ATTACHMENTS.table {
-        let target: Option<(String, Uuid)> = sqlx::query_as(
-            "SELECT record_kind, record_id FROM attachments WHERE id = $1 AND deleted_at IS NULL",
-        )
-        .bind(id)
-        .fetch_optional(&mut **tx)
-        .await?;
-        if let Some((kind, record_id)) = target
-            && is_checklist_file(&kind)
-        {
-            return checklists::check_file_change(tx, ctx, &kind, record_id).await;
-        }
+    if let Some((kind, record_id)) = checklist_record(tx, spec, id).await? {
+        return checklists::check_file_change(tx, ctx, &kind, record_id).await;
     }
     ctx.require(WRITE_PERMISSION)
 }
@@ -642,6 +678,7 @@ async fn download_link(
 ) -> ApiResult<Response> {
     let store = store(state)?;
     let mut tx = ctx.begin(&state.db).await?;
+    check_read(&mut tx, ctx, spec, id).await?;
     let row = core(&mut tx, spec, id).await?;
     if row.uploaded_at.is_none() {
         return Err(ApiError::new(ErrorCode::Conflict)
