@@ -23,14 +23,14 @@ Bu depo bira demleme uygulamasının (Ev ve İşletme modu) planı, tasarımı v
 
 ## Soru kuralı
 
-Kararları tek tek sor, bir seferde bir soru; önerilen seçenek birinci ve "(Recommended)" etiketli. Cevap bekleyen karar `gelistirme/SORU-KAYDI.md`'ye yazılır, geri alınabilir işte birinci seçenekle devam edilir. Production yayını, sürüm, silme, veri ve güvenlik kararı, doğrudan `main` push'u (doküman fast-forward hariç) ve merge sahip yanıtı olmadan yapılmaz. Tam metin: `sahip-kararlari` skill'i. Plan, konsept ve tasarım sistemi güncellemeleri için izin isteme; kapsam veya ürün kararını sor.
+Kararları tek tek sor, bir seferde bir soru; önerilen seçenek birinci ve "(Recommended)" etiketli. Cevap bekleyen karar `gelistirme/SORU-KAYDI.md`'ye yazılır, geri alınabilir işte birinci seçenekle devam edilir. Production yayını, sürüm, silme, veri ve güvenlik kararı, doğrudan `main` push'u (doküman fast-forward hariç) sahip yanıtı olmadan yapılmaz. PR birleştirme sorulmaz (`gelistirme/dongu/README.md` › 7). Tam metin: `sahip-kararlari` skill'i. Plan, konsept ve tasarım sistemi güncellemeleri için izin isteme; kapsam veya ürün kararını sor.
 
 ## Git, plan ve inceleme
 
-- Commit ve push'u Claude onay istemeden yönetir: oturum dalına her işten sonra, `main`'e testler yeşilken ve iş tutarlı bir noktadayken (hızlı ileri). Commit mesajı iş numarasıyla başlar (`T0.2: ...`). Geçmiş yeniden yazılmaz: force push yok.
+- Commit ve push'u Claude onay istemeden yönetir: oturum dalına her işten sonra. Kod `main`'e yalnız PR ile girer; doğrudan push yalnız doküman hızlı ileri. Commit mesajı iş numarasıyla başlar (`T0.2: ...`). Geçmiş yeniden yazılmaz: force push yok.
 - Kodlamadan önce değişikliğin planını yaz (`belgeler/sablonlar/plan.md`; dosyalar, sıra, riskler, kanıt testi). Durum ve atama yalnız GitHub etiketlerindedir (`assigned-*`, `status:*`).
-- PR'ları `REVIEW.md` ile incele. İncelenmiş PR'ı CI yeşilse merge et (Oğuz, 27.11.2026): elle squash, beklenen head SHA, auto-merge yok. Production yayını, sürüm ve production ayarı sahip onayındadır.
-- Yetki sınıfları (A, B, C), ChatGPT, DeepSeek, Kaptan, Copilot ve Claude-2 kuralları: `ajan-isbirligi` skill'i, `marketing-site/CHATGPT-SCOPE.md`, `gelistirme/dongu/README.md`, `AGENTS.md`. C sınıfı yollar: `.github/korumali-yollar.txt`.
+- PR'ları `REVIEW.md` ile incele. Birleştirme kuralının tek kaynağı `gelistirme/dongu/README.md` › 7'dir (Oğuz, 30.12.2026): Claude incelenmiş ve CI'ı yeşil PR'ı sormadan birleştirir; diğer ajanlar birleştirmez. Production yayını, sürüm ve production ayarı sahip onayındadır.
+- ChatGPT ve Codex kapalı (Oğuz, 30.12.2026): işlerini Claude yapar. Yetki sınıfları (A, B, C), DeepSeek, Kaptan, Copilot ve Claude-2 kuralları: `ajan-isbirligi` skill'i, `marketing-site/CHATGPT-SCOPE.md`, `gelistirme/dongu/README.md`, `AGENTS.md`. C sınıfı yollar: `.github/korumali-yollar.txt`.
 
 ## Ürün ekranı uyumu
 

@@ -25,12 +25,12 @@ Read this file before you write an issue for the DeepSeek agent. Rules: `gelisti
 - Write the approved design in "Sınıf": an ADR, an issue or a plan section.
 - Do not write `/c-onay` yourself. Only Claude or the owner approves class C, after a design check. The approval comment holds the hash of the issue text.
 - Do not edit the issue text after the approval. The approval ends and the run is refused.
-- A dependency needs the extra word `bagimlilik` in the approval. Claude gives it after an architecture review.
+- A dependency needs the extra word `bagimlilik` in the approval. Claude gives it after an architecture review and the approval of the owner.
 - These paths are always closed: `.github/**`, `adr/**`, `gelistirme/**`, `CLAUDE.md` files, `AGENTS.md`, `REVIEW.md`, `.claude/**`, baselines and snapshots, secrets.
 
 ## After the run
 
 - The agent opens a PR on `deepseek/issue-<N>`. The PR has no CI at first. Close and reopen the PR to start CI.
-- ChatGPT independently reviews eligible class A and B PRs and merges them when required checks and guards pass. Class C PRs have the label `class:c`; Claude or the owner reviews and merges them. DeepSeek does not approve or merge its own PRs.
+- Claude reviews and merges all PRs (README › 7). DeepSeek does not approve or merge its own PRs.
 - After three failed automatic fix rounds, hand the task to Claude or do it yourself. Do not run the agent again and again.
 - Report only real results. If the agent made no change, say so.

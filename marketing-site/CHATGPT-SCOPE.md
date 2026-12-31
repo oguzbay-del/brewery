@@ -1,5 +1,7 @@
 # ChatGPT work rules — GRISTORA (Claude and ChatGPT on one GitHub record)
 
+**ChatGPT and Codex are off (owner decision, 2026-12-30).** Claude does their work, marketing included (`gelistirme/dongu/README.md`, top). This file stays for the permission classes and for a later restart.
+
 **Owner decision (Oğuz, 22 November 2026).** This replaces the rule of 15 November 2026 ("marketing website only"). ChatGPT is an independent contributor. It works on the marketing website and on product tasks that have the label `assigned-chatgpt`.
 
 Do not restore the agent bridge (Cloudflare Worker `gristora-agent-bridge`), agent runners or automatic merge. The owner cancelled them on 22 November 2026. GitHub Issues, branches and pull requests are the only coordination layer.
@@ -34,27 +36,27 @@ Before you start a task:
 
 - Work in `marketing-site/` and `web-stratejisi/`. You can also change the marketing section of `OTURUM.md`.
 - Take marketing tasks without an assignment. Open an issue for each task with `assigned-chatgpt` and `area:marketing`.
-- **Owner decision (2026-11-27):** ChatGPT can make all marketing-site commits and merge all eligible marketing-only class A pull requests, including those from other contributors after coordination. No separate owner or Claude approval is necessary for each eligible merge. Check the complete diff, current head CI, required reviews, conflicts and stop labels. Use a manual squash merge with the expected head SHA. Do not use auto-merge. Protected class C paths, required reviews, product permissions, the prohibition on direct pushes to main and production approval rules stay unchanged.
+- **Owner decision (2026-11-27):** ChatGPT can make all marketing-site commits. The merge permission of this decision ended on 2026-12-30: ChatGPT does not merge (`gelistirme/dongu/README.md` › 7).
 - Keep public claims aligned with document 41 (`web-stratejisi/41-*`). Do not invent availability, features, integrations, customers, metrics, prices or certifications.
 
 ## Product (only assigned issues)
 
 - Work only on issues with `assigned-chatgpt` and `area:product`. Do not take other product tasks.
 - Change only the files that the issue names.
-- Open a pull request to `main` from your branch. Merge rule: a class A or class B product pull request you may merge yourself when the checks, the guard, the conflict check and the stop-label check pass on the current head SHA (Permission classes below). A class C pull request waits for the Claude review and is merged by Claude or the owner.
+- Open a pull request to `main` from your branch. Do not merge it. Claude or the owner merges (`gelistirme/dongu/README.md` › 7).
 - Do not change these files: `gelistirme/ISLER.md`, `gelistirme/DURUM.md`, the root `CLAUDE.md`, `sunucu/CLAUDE.md`, `web/CLAUDE.md`, `ios/CLAUDE.md`, ADRs in `adr/`. Claude keeps the product queue. If you think that a task or a rule must change, write a comment on the issue.
 - Do not add a database migration while an open issue of Claude adds one. Two new migrations at the same time cause a number conflict.
 - Read the `CLAUDE.md` file of the area that you change (`sunucu/`, `web/`, `ios/`). Write `TODO` notes, issue text and handoff notes in ASD-STE100 (root `CLAUDE.md` › Yazım standardı).
 
 ## Permission classes (owner decision, Oğuz, 2026-11-24)
 
-This section replaces "Change only the files that the issue names" and the product rule "Do not merge a product pull request" for the paths below. The aim: fewer round trips with Claude and the same architecture.
+This section replaces "Change only the files that the issue names" for the paths below. The classes control who can change a path. They give no merge permission. The aim: fewer round trips with Claude and the same architecture.
 
-| Class | Paths | Who merges |
+| Class | Paths | ChatGPT can change |
 |---|---|---|
-| A: free | `belgeler/`, `marketing-site/`, `web-stratejisi/`, test files (`**/tests/**`, `web/e2e/`, `*.test.ts`), `sunucu/crates/e2e/` | ChatGPT, when CI is green |
-| B: free when CI is green and the guard check passes | `web/src/**`, `altyapi/compose/` | ChatGPT, when CI is green |
-| C: Claude approval | All other paths, in particular the protected paths below | Claude, after review |
+| A: free | `belgeler/`, `marketing-site/`, `web-stratejisi/`, test files (`**/tests/**`, `web/e2e/`, `*.test.ts`), `sunucu/crates/e2e/` | Yes |
+| B: free when CI is green and the guard check passes | `web/src/**`, `altyapi/compose/` | Yes |
+| C: Claude approval | All other paths, in particular the protected paths below | Only when the issue names the path |
 
 Protected paths (always class C):
 
@@ -83,6 +85,7 @@ DeepSeek agent (owner decision, 2026-11-29; ADR-0017): the agent does class A, B
 
 ## Recent owner decisions (keep this list short)
 
+- 2026-12-30: only Claude or the owner merges; ChatGPT does not merge (`gelistirme/dongu/README.md` › 7).
 - 2026-11-27: ChatGPT owns marketing website commits and eligible class A merges; keep CI, protected paths and production approval rules.
 
 - 2026-11-24: Vercel is not used. The W12 deployment guard is cleared. Previews run on Cloudflare Pages.
@@ -101,7 +104,7 @@ DeepSeek agent (owner decision, 2026-11-29; ADR-0017): the agent does class A, B
 
 ## Approvals
 
-- `main`: Claude merges product pull requests when the tests are green (owner rule of 11 November 2026). ChatGPT merges eligible marketing-only class A pull requests when the required CI is green, under the 27 November 2026 owner decision in the Marketing website section.
+- `main`: only Claude or the owner merges (`gelistirme/dongu/README.md` › 7; owner decision, 2026-12-30).
 - Production: do not deploy to production, change production configuration or publish a release without the approval of the owner.
 
 ## Work loop (each run, without a request from the owner)
@@ -158,10 +161,10 @@ Write it in the pull request description:
 
 Source: [direct owner instruction recorded in #344](https://github.com/oguzbay-del/brewery/issues/344#issuecomment-7602443836). This decision takes precedence over older actor-only dispatch and per-item routine merge restrictions in this file.
 
-- ChatGPT/Codex coordinates six low-cost review workers and one delivery coordinator, within actual runtime slots. Prefer DeepSeek or Kaptan for code writing. Another worker reviews the changed code before merge. Use the least expensive model that can do the task correctly.
-- The owner authorizes ChatGPT/Codex to assign or reassign unclaimed development work, implement the reviewed provider integration, and perform reviewed class A, B and C manual squash merges. Do not request routine approval again. Record the first reasonable reversible choice and its reason. This does not create a Claude or human approval identity for an agent review.
+- ChatGPT/Codex coordinates six low-cost review workers and one delivery coordinator, within actual runtime slots. Prefer DeepSeek or Kaptan for code writing. Claude reviews the changed code before merge. Use the least expensive model that can do the task correctly.
+- The owner authorizes ChatGPT/Codex to assign or reassign unclaimed development work and to implement the reviewed provider integration. ChatGPT and Codex do not merge; merge follows `gelistirme/dongu/README.md` › 7 (owner decision, 2026-12-30). Do not request routine approval again. Record the first reasonable reversible choice and its reason.
 - Keep current-head CI, guards, required repository reviews, conflict checks, expected head SHA and pause/stop labels. Keep dependency architecture approval, secret isolation, server-only calculations, baseline permissions and production approval boundaries. Do not bypass failed checks or use GitHub auto-merge, force pushes or direct main pushes.
 - Keep one writer per issue and reserved file scope. Use the shared coding lease on coord/coding-leases. Merge shared contracts serially, regenerate with the real generator, then validate the new head. Never hand-edit generated contracts to hide an error.
 - Build a queue of substantive existing work across screen, API, UIQ and E2E layers. Queue assignment is not a provider start or a completed delivery. Dispatch only ready, unclaimed, independent scopes. Retain precise blockers; do not create filler work to reach a count.
-- The writing watchdog and review/merge watchdog check each other's GitHub checkpoints. Resume eligible unclaimed work when one fails. Do not recursively create automations or automatically retry a paid failure. Preserve one action per head, quiet time and fix-round limits.
+- The writing watchdog and review watchdog check each other's GitHub checkpoints. Resume eligible unclaimed work when one fails. Do not recursively create automations or automatically retry a paid failure. Preserve one action per head, quiet time and fix-round limits.
 - A screen is complete only with live integration, required states, acceptance tests, UIQ/visual evidence and main merge. Keep partial source issues open. Record actual run, commit, review and merge links.
