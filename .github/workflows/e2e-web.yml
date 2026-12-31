@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main, "is/**"]
-    paths: &paths
+    paths:
       - "web/**"
       - "sunucu/**"
       - "sozlesme/**"
@@ -14,7 +14,14 @@ on:
       - "Makefile"
       - ".github/workflows/e2e-web.yml"
   pull_request:
-    paths: *paths
+    paths:
+      - "web/**"
+      - "sunucu/**"
+      - "sozlesme/**"
+      - "altyapi/compose/**"
+      - "tasarim-sistemi/tokens.json"
+      - "Makefile"
+      - ".github/workflows/e2e-web.yml"
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}

@@ -14,7 +14,7 @@ function watchFailures(page: Page): string[] {
     if (!pathname.startsWith('/v1/')) return;
     const method = response.request().method();
     const status = response.status();
-    if (status >= 500 || (status >= 400 && method !== 'GET')) {
+    if (status >= 500 || status === 429 || (status >= 400 && method !== 'GET')) {
       failures.push(`${method} ${pathname}: ${status}`);
     }
   });

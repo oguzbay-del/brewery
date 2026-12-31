@@ -69,8 +69,12 @@ E2E_WEB_PORT ?= 3001
 
 # web servisinin ana makine portu yoktur; test için geçici bir web kabı yayımlanır. Aynı kökeni
 # http://localhost:3000 (WEB_BASE_URL) web/e2e-real/gateway.mjs verir: /v1 API'ye, kalanı web'e.
+# API hız sınırları (IP başına dakikada 300 istek, saatte 20 giriş e-postası) yerelde Redis'te
+# tutulur; bir koşu yaklaşık 240 istek ve 3 e-posta harcar. Art arda koşular birbirini düşürmesin
+# diye koşudan önce yalnız yerel compose Redis'inin sayaçları (rl:*) silinir.
 e2e-web: ## Tarayıcı uçtan uca testi, gerçek API (önce make up ve web/ içinde npm ci)
 	@set -eu; \
+	$(COMPOSE) exec -T redis sh -c "redis-cli --scan --pattern 'rl:*' | xargs -r redis-cli del" >/dev/null; \
 	web_id=$$($(COMPOSE) run --no-deps -d -p 127.0.0.1:$(E2E_WEB_PORT):8080 web); \
 	cleanup() { docker rm -f "$$web_id" >/dev/null 2>&1 || true; }; \
 	trap cleanup EXIT; \
