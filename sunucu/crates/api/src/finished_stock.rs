@@ -42,6 +42,8 @@ pub struct FinishedLot {
     pub id: Uuid,
     /// Line of the packaging record.
     pub packaging_run_line_id: Uuid,
+    /// Packaging work order.
+    pub work_order_id: Option<Uuid>,
     /// Finished product.
     pub finished_product_id: Option<Uuid>,
     /// Name of the product.
@@ -111,6 +113,8 @@ pub struct NewFinishedLot {
     pub finished_product_id: Uuid,
     /// Warehouse.
     pub warehouse_id: Option<Uuid>,
+    /// Packaging work order of the same product.
+    pub work_order_id: Option<Uuid>,
     /// Best-before date. Default: the filling date plus the shelf life of the product.
     pub expires_on: Option<NaiveDate>,
     /// Up to 2000 characters.
@@ -171,7 +175,7 @@ pub struct FinishedStock {
 }
 
 const LOT_SELECT: &str = "SELECT l.id, l.packaging_run_line_id, l.finished_product_id, \
-     p.name AS product_name, l.lot_code, l.packaged_at, l.expires_on, l.warehouse_id, \
+     p.name AS product_name, l.work_order_id, l.lot_code, l.packaged_at, l.expires_on, l.warehouse_id, \
      l.quantity, l.status, l.notes, l.version \
      FROM finished_goods_lots l LEFT JOIN finished_products p ON p.id = l.finished_product_id \
      WHERE l.deleted_at IS NULL";
@@ -339,11 +343,24 @@ pub async fn finishedlot_create(
         packaged_at.date_naive().checked_add_days(Days::new(days))
     });
     check_expiry(expires_on, packaged_at)?;
+    if let Some(order) = body.work_order_id {
+        let product: Option<Uuid> = sqlx::query_scalar(
+            "SELECT finished_product_id FROM packaging_work_orders \
+             WHERE id = $1 AND deleted_at IS NULL AND status <> 'cancelled'",
+        )
+        .bind(order)
+        .fetch_optional(&mut *tx)
+        .await?;
+        if product != Some(body.finished_product_id) {
+            return Err(issue("/work_order_id", "reference_not_found"));
+        }
+    }
     let id = Uuid::now_v7();
     sqlx::query(
         "INSERT INTO finished_goods_lots (id, workspace_id, packaging_run_line_id, \
              finished_product_id, lot_code, packaged_at, expires_on, warehouse_id, notes, \
-             created_by, updated_by) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $10)",
+             created_by, updated_by, work_order_id) \
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $10, $11)",
     )
     .bind(id)
     .bind(ws)
@@ -355,6 +372,7 @@ pub async fn finishedlot_create(
     .bind(body.warehouse_id)
     .bind(&body.notes)
     .bind(user)
+    .bind(body.work_order_id)
     .execute(&mut *tx)
     .await
     .map_err(|e| match sqlstate(&e).as_deref() {
@@ -712,7 +730,7 @@ fn lot_example() -> Value {
     json!({"id": "0192f1c07a3b70008000000000000021",
         "packaging_run_line_id": "0192f1c07a3b7000800000000000000f",
         "finished_product_id": "0192f1c07a3b70008000000000000020",
-        "product_name": "Pale Ale 30 l keg", "lot_code": "B-2026-014",
+        "product_name": "Pale Ale 30 l keg", "work_order_id": null, "lot_code": "B-2026-014",
         "packaged_at": "2026-12-01T10:00:00Z", "expires_on": "2027-03-01",
         "warehouse_id": null, "quantity": 4, "status": "quarantine", "notes": null,
         "version": 2})

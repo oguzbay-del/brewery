@@ -32,6 +32,7 @@ pub mod modules;
 pub mod notifications;
 pub mod oauth;
 pub mod openapi;
+pub mod packaging_orders;
 pub mod pagination;
 pub mod purchase_orders;
 pub mod ratelimit;

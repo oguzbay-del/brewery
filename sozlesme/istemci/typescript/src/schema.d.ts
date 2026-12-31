@@ -4741,6 +4741,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/workspaces/{workspace_id}/trade/packaging-orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["packagingorder_list"];
+        put?: never;
+        post: operations["packagingorder_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/trade/packaging-orders/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["packagingorder_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/trade/packaging-orders/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["packagingorder_status"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/workspaces/{workspace_id}/trade/purchase-approval-settings": {
         parameters: {
             query?: never;
@@ -7960,6 +8008,11 @@ export interface components {
              * @description Warehouse.
              */
             warehouse_id?: string | null;
+            /**
+             * Format: uuid
+             * @description Packaging work order.
+             */
+            work_order_id?: string | null;
         };
         /** @description A lot with its movements and containers. */
         FinishedLotDetail: components["schemas"]["FinishedLot"] & {
@@ -9255,6 +9308,11 @@ export interface components {
              * @description Warehouse.
              */
             warehouse_id?: string | null;
+            /**
+             * Format: uuid
+             * @description Packaging work order of the same product.
+             */
+            work_order_id?: string | null;
         };
         /** @description Body of a new finished product card. */
         NewFinishedProduct: {
@@ -9416,6 +9474,21 @@ export interface components {
              */
             unit_price: number;
         };
+        /** @description Material of a new order. */
+        NewOrderMaterial: {
+            /**
+             * Format: uuid
+             * @description Purchase item.
+             */
+            purchase_item_id: string;
+            /**
+             * Format: double
+             * @description More than zero.
+             */
+            quantity: number;
+            /** @description The base unit of the item or one of its units. */
+            unit: string;
+        };
         /** @description Body of a package create. */
         NewPackage: {
             /**
@@ -9423,6 +9496,45 @@ export interface components {
              * @description Life of the package in hours, 1 to 168 (default 72).
              */
             valid_hours?: number | null;
+        };
+        /** @description Body of a new order. */
+        NewPackagingOrder: {
+            /**
+             * Format: uuid
+             * @description Source batch.
+             */
+            batch_id?: string | null;
+            /** @description 1 to 100 characters, unique in the workspace. */
+            code: string;
+            /**
+             * Format: uuid
+             * @description Finished product.
+             */
+            finished_product_id: string;
+            /** @description Up to 50 items, each one time. */
+            materials?: components["schemas"]["NewOrderMaterial"][];
+            /** @description Up to 2000 characters. */
+            notes?: string | null;
+            /**
+             * Format: date
+             * @description Planned day.
+             */
+            planned_on?: string | null;
+            /**
+             * Format: int32
+             * @description 1 or more.
+             */
+            planned_quantity: number;
+            /**
+             * Format: double
+             * @description More than zero.
+             */
+            planned_volume_l?: number | null;
+            /**
+             * Format: uuid
+             * @description Source tank.
+             */
+            source_vessel_id?: string | null;
         };
         /** @description Request to plan a batch for a vessel. */
         NewPlannedPlacement: {
@@ -10091,6 +10203,28 @@ export interface components {
              */
             unit_price: number;
         };
+        /** @description Packaging material of an order. */
+        OrderMaterial: {
+            /**
+             * Format: double
+             * @description Used quantity, after `complete`.
+             */
+            consumed_quantity?: number | null;
+            /** @description Name of the item. */
+            item_name: string;
+            /**
+             * Format: uuid
+             * @description Purchase item.
+             */
+            purchase_item_id: string;
+            /**
+             * Format: double
+             * @description Needed quantity.
+             */
+            quantity: number;
+            /** @description Unit of the item. */
+            unit: string;
+        };
         /** @description A step of the order that the buyer takes. */
         OrderStatusAction: {
             /** @description `submit`, `send`, `confirm`, `cancel`, `close` or `revise`. */
@@ -10135,6 +10269,106 @@ export interface components {
         PackageTypeList: {
             /** @description The rows. */
             items: components["schemas"]["PackageType"][];
+        };
+        /** @description A packaging work order. */
+        PackagingOrder: {
+            /**
+             * Format: int32
+             * @description Filled packages.
+             */
+            actual_quantity?: number | null;
+            /**
+             * Format: double
+             * @description Filled volume in litres.
+             */
+            actual_volume_l?: number | null;
+            /**
+             * Format: uuid
+             * @description Source batch.
+             */
+            batch_id?: string | null;
+            /** @description Number that people use. */
+            code: string;
+            /**
+             * Format: date-time
+             * @description End of the work.
+             */
+            completed_at?: string | null;
+            /**
+             * Format: uuid
+             * @description Finished product.
+             */
+            finished_product_id: string;
+            /**
+             * Format: uuid
+             * @description Identifier.
+             */
+            id: string;
+            /**
+             * Format: double
+             * @description Loss in litres.
+             */
+            loss_l?: number | null;
+            /** @description Packaging material; empty in the list. */
+            materials: components["schemas"]["OrderMaterial"][];
+            /** @description Notes. */
+            notes?: string | null;
+            /**
+             * Format: date
+             * @description Planned day.
+             */
+            planned_on?: string | null;
+            /**
+             * Format: int32
+             * @description Planned packages.
+             */
+            planned_quantity: number;
+            /**
+             * Format: double
+             * @description Planned volume in litres.
+             */
+            planned_volume_l?: number | null;
+            /** @description Name of the product. */
+            product_name: string;
+            /**
+             * Format: uuid
+             * @description Source tank.
+             */
+            source_vessel_id?: string | null;
+            /**
+             * Format: date-time
+             * @description Start of the work.
+             */
+            started_at?: string | null;
+            /** @description `open`, `in_progress`, `done` or `cancelled`. */
+            status: string;
+            /**
+             * Format: int64
+             * @description Version for `If-Match`.
+             */
+            version: number;
+        };
+        /** @description Body of a step. */
+        PackagingOrderStep: {
+            /** @description `start`, `complete` or `cancel`. */
+            action: string;
+            /**
+             * Format: int32
+             * @description Necessary for `complete`.
+             */
+            actual_quantity?: number | null;
+            /**
+             * Format: double
+             * @description Filled volume in litres.
+             */
+            actual_volume_l?: number | null;
+            /**
+             * Format: double
+             * @description Loss in litres.
+             */
+            loss_l?: number | null;
+            /** @description Used material for `complete`. A material that is not named uses its planned quantity. */
+            used?: components["schemas"]["UsedMaterial"][];
         };
         /** @description A packaging run with its totals. */
         PackagingRun: {
@@ -14272,6 +14506,19 @@ export interface components {
             method: string;
             /** @description Presigned URL (signature in the query string). */
             url: string;
+        };
+        /** @description Used quantity of one material. */
+        UsedMaterial: {
+            /**
+             * Format: uuid
+             * @description Purchase item of the order.
+             */
+            purchase_item_id: string;
+            /**
+             * Format: double
+             * @description Zero or more, in the unit of the order.
+             */
+            quantity: number;
         };
         /** @description The signed-in user. */
         UserSummary: {
@@ -59706,7 +59953,8 @@ export interface operations {
                      *         "quantity": 4,
                      *         "status": "quarantine",
                      *         "version": 2,
-                     *         "warehouse_id": null
+                     *         "warehouse_id": null,
+                     *         "work_order_id": null
                      *       }
                      *     ]
                      */
@@ -59851,7 +60099,8 @@ export interface operations {
                      *       "quantity": 4,
                      *       "status": "quarantine",
                      *       "version": 2,
-                     *       "warehouse_id": null
+                     *       "warehouse_id": null,
+                     *       "work_order_id": null
                      *     }
                      */
                     "application/json": components["schemas"]["FinishedLotDetail"];
@@ -60022,7 +60271,8 @@ export interface operations {
                      *       "quantity": 4,
                      *       "status": "quarantine",
                      *       "version": 2,
-                     *       "warehouse_id": null
+                     *       "warehouse_id": null,
+                     *       "work_order_id": null
                      *     }
                      */
                     "application/json": components["schemas"]["FinishedLotDetail"];
@@ -60168,7 +60418,8 @@ export interface operations {
                      *       "quantity": 4,
                      *       "status": "quarantine",
                      *       "version": 2,
-                     *       "warehouse_id": null
+                     *       "warehouse_id": null,
+                     *       "work_order_id": null
                      *     }
                      */
                     "application/json": components["schemas"]["FinishedLotDetail"];
@@ -60350,7 +60601,8 @@ export interface operations {
                      *       "quantity": 4,
                      *       "status": "quarantine",
                      *       "version": 2,
-                     *       "warehouse_id": null
+                     *       "warehouse_id": null,
+                     *       "work_order_id": null
                      *     }
                      */
                     "application/json": components["schemas"]["FinishedLotDetail"];
@@ -60528,7 +60780,8 @@ export interface operations {
                      *       "quantity": 4,
                      *       "status": "quarantine",
                      *       "version": 2,
-                     *       "warehouse_id": null
+                     *       "warehouse_id": null,
+                     *       "work_order_id": null
                      *     }
                      */
                     "application/json": components["schemas"]["FinishedLotDetail"];
@@ -61342,6 +61595,652 @@ export interface operations {
             };
             /** @description Upgrade required */
             426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    packagingorder_list: {
+        parameters: {
+            query?: {
+                /** @description Only this status. */
+                status?: string;
+            };
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Up to 500 orders, newest first */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example [
+                     *       {
+                     *         "actual_quantity": null,
+                     *         "actual_volume_l": null,
+                     *         "batch_id": null,
+                     *         "code": "PK-2027-001",
+                     *         "completed_at": null,
+                     *         "finished_product_id": "0192f1c07a3b70008000000000000020",
+                     *         "id": "0192f1c07a3b70008000000000000031",
+                     *         "loss_l": null,
+                     *         "materials": [
+                     *           {
+                     *             "consumed_quantity": null,
+                     *             "item_name": "Keg seal",
+                     *             "purchase_item_id": "0192f1c07a3b70008000000000000032",
+                     *             "quantity": 4,
+                     *             "unit": "count"
+                     *           }
+                     *         ],
+                     *         "notes": null,
+                     *         "planned_on": "2027-01-05",
+                     *         "planned_quantity": 4,
+                     *         "planned_volume_l": 120,
+                     *         "product_name": "Pale Ale 30 l keg",
+                     *         "source_vessel_id": null,
+                     *         "started_at": null,
+                     *         "status": "open",
+                     *         "version": 1
+                     *       }
+                     *     ]
+                     */
+                    "application/json": components["schemas"]["PackagingOrder"][];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden; Module disabled; Subscription required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    packagingorder_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewPackagingOrder"];
+            };
+        };
+        responses: {
+            /** @description The order */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "actual_quantity": null,
+                     *       "actual_volume_l": null,
+                     *       "batch_id": null,
+                     *       "code": "PK-2027-001",
+                     *       "completed_at": null,
+                     *       "finished_product_id": "0192f1c07a3b70008000000000000020",
+                     *       "id": "0192f1c07a3b70008000000000000031",
+                     *       "loss_l": null,
+                     *       "materials": [
+                     *         {
+                     *           "consumed_quantity": null,
+                     *           "item_name": "Keg seal",
+                     *           "purchase_item_id": "0192f1c07a3b70008000000000000032",
+                     *           "quantity": 4,
+                     *           "unit": "count"
+                     *         }
+                     *       ],
+                     *       "notes": null,
+                     *       "planned_on": "2027-01-05",
+                     *       "planned_quantity": 4,
+                     *       "planned_volume_l": 120,
+                     *       "product_name": "Pale Ale 30 l keg",
+                     *       "source_vessel_id": null,
+                     *       "started_at": null,
+                     *       "status": "open",
+                     *       "version": 1
+                     *     }
+                     */
+                    "application/json": components["schemas"]["PackagingOrder"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden; Module disabled; Subscription required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict; Request with this idempotency key is in progress */
+            409: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed; Idempotency key reused with a different request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    packagingorder_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+                /** @description Order */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The order */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "actual_quantity": null,
+                     *       "actual_volume_l": null,
+                     *       "batch_id": null,
+                     *       "code": "PK-2027-001",
+                     *       "completed_at": null,
+                     *       "finished_product_id": "0192f1c07a3b70008000000000000020",
+                     *       "id": "0192f1c07a3b70008000000000000031",
+                     *       "loss_l": null,
+                     *       "materials": [
+                     *         {
+                     *           "consumed_quantity": null,
+                     *           "item_name": "Keg seal",
+                     *           "purchase_item_id": "0192f1c07a3b70008000000000000032",
+                     *           "quantity": 4,
+                     *           "unit": "count"
+                     *         }
+                     *       ],
+                     *       "notes": null,
+                     *       "planned_on": "2027-01-05",
+                     *       "planned_quantity": 4,
+                     *       "planned_volume_l": 120,
+                     *       "product_name": "Pale Ale 30 l keg",
+                     *       "source_vessel_id": null,
+                     *       "started_at": null,
+                     *       "status": "open",
+                     *       "version": 1
+                     *     }
+                     */
+                    "application/json": components["schemas"]["PackagingOrder"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden; Module disabled; Subscription required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    packagingorder_status: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Version of the order */
+                "If-Match": string;
+            };
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+                /** @description Order */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PackagingOrderStep"];
+            };
+        };
+        responses: {
+            /** @description The order after the step */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "actual_quantity": null,
+                     *       "actual_volume_l": null,
+                     *       "batch_id": null,
+                     *       "code": "PK-2027-001",
+                     *       "completed_at": null,
+                     *       "finished_product_id": "0192f1c07a3b70008000000000000020",
+                     *       "id": "0192f1c07a3b70008000000000000031",
+                     *       "loss_l": null,
+                     *       "materials": [
+                     *         {
+                     *           "consumed_quantity": null,
+                     *           "item_name": "Keg seal",
+                     *           "purchase_item_id": "0192f1c07a3b70008000000000000032",
+                     *           "quantity": 4,
+                     *           "unit": "count"
+                     *         }
+                     *       ],
+                     *       "notes": null,
+                     *       "planned_on": "2027-01-05",
+                     *       "planned_quantity": 4,
+                     *       "planned_volume_l": 120,
+                     *       "product_name": "Pale Ale 30 l keg",
+                     *       "source_vessel_id": null,
+                     *       "started_at": null,
+                     *       "status": "open",
+                     *       "version": 1
+                     *     }
+                     */
+                    "application/json": components["schemas"]["PackagingOrder"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden; Module disabled; Subscription required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Version mismatch */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Precondition required */
+            428: {
                 headers: {
                     [name: string]: unknown;
                 };
