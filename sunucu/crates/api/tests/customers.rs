@@ -13,6 +13,13 @@ use support::Reply;
 use uuid::Uuid;
 
 const OFFICE: &[&str] = &["sales.view", "sales.manage", "sales.approve"];
+/// The office that also sets the discount limit of a price list.
+const ADMIN: &[&str] = &[
+    "sales.view",
+    "sales.manage",
+    "sales.approve",
+    "workspace.manage",
+];
 const FIELD: &[&str] = &["sales.view", "sales.manage"];
 
 /// The administrator is the sales office; the other user is field sales and a member.
@@ -446,6 +453,7 @@ async fn delivery_points_and_visits_are_checked_and_changed(pool: PgPool) {
 #[sqlx::test(migrations = "../../migrations")]
 async fn price_comes_from_the_nearest_valid_list_and_step(pool: PgPool) {
     let w = sales_world(&pool).await;
+    w.auth.add(w.admin, w.ws, ADMIN);
     let ipa = product(&pool, w.ws, "IPA").await;
     let ale = product(&pool, w.ws, "ALE").await;
     let row = created(&w, "/trade/customers", card("C-1", "Example Bar")).await;
@@ -559,6 +567,22 @@ async fn price_comes_from_the_nearest_valid_list_and_step(pool: PgPool) {
         assert_eq!(r.status, StatusCode::UNPROCESSABLE_ENTITY, "{}", r.body);
         assert_eq!(r.body["errors"][0]["field"], at, "{}", r.body);
     }
+
+    // Who approves a discount cannot set or change its limit.
+    w.auth.add(w.admin, w.ws, OFFICE);
+    let limit = json!({"max_discount_pct": 50});
+    let r = post(
+        &w,
+        "/trade/price-lists",
+        list("Z", limit.clone(), json!([])),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::FORBIDDEN, "{}", r.body);
+    let etag = get(&w, &path).await.header("etag").to_owned();
+    let r = patch(&w, &path, limit, &etag).await;
+    assert_eq!(r.status, StatusCode::FORBIDDEN, "{}", r.body);
+    let r = patch(&w, &path, json!({"name": "Bars and pubs"}), &etag).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
 
     // Field sales reads the lists except the one of a customer that is not its own.
     let r = field(&w, "GET", "/trade/price-lists", None).await;
