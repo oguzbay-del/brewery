@@ -36,7 +36,13 @@ export const version = {
   boil_time_min: 60,
   efficiency_pct: 72,
   fermentables: [
-    { id: uid(110), name: 'Floor-malted Maris Otter', amount_kg: 4.5, color_srm: 3, kind: 'grain' },
+    {
+      id: uid(110),
+      name: 'Floor-malted Maris Otter',
+      amount_kg: 4.5,
+      color_srm: 3,
+      grain_type: 'grain',
+    },
   ],
   hops: [
     {
