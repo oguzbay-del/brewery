@@ -132,14 +132,18 @@ export const PRODUCTION_SCREENS: Screen[] = [
       [`GET ${WS}/stock/totals`]: { items: [], warnings: [] },
       [`GET ${WS}/stock/lots`]: page([]),
       [`GET ${WS}/ingredients`]: page([ingredient]),
-      [`GET ${WS}/ingredients/${ingredient.id}`]: ingredient,
+      // A hop, so that the substitute list shows.
+      [`GET ${WS}/ingredients/${ingredient.id}`]: { ...ingredient, kind: 'hop' },
+      [`GET ${WS}/ingredients/${ingredient.id}/substitutes`]: {
+        items: [{ ingredient_id: uid(401), name: 'East Kent Goldings' }],
+      },
       [`GET ${WS}/ingredients/${ingredient.id}/recipes`]: page([]),
     },
     heading: { en: 'Ingredient detail', tr: 'Malzeme detayı' },
     open: async (current) => {
       await current.getByRole('main').getByRole('button', { name: ingredient.name }).click();
     },
-    see: [ingredient.name],
+    see: [ingredient.name, 'East Kent Goldings'],
     empty: null,
     error: { request: `GET ${WS}/ingredients/${ingredient.id}` },
   },
@@ -163,6 +167,20 @@ export const PRODUCTION_SCREENS: Screen[] = [
           steps: [],
         },
       ]),
+      // The name of the operator of the run.
+      [`GET ${WS}/members`]: {
+        items: [
+          {
+            id: uid(321),
+            user_id: uid(2),
+            display_name: 'Elif S.',
+            status: 'active',
+            joined_at: AT,
+            version: 1,
+            assignments: [],
+          },
+        ],
+      },
       // The packaging run form reads both lists.
       [`GET ${WS}/batches`]: page([batch]),
       [`GET ${WS}/package-types`]: { items: [packageType] },
