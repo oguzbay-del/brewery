@@ -10,6 +10,24 @@ protocol TradeRecord: Decodable, Identifiable, Equatable, Sendable {
     var version: Int { get }
 }
 
+/// A unit conversion of a purchase item: 1 `unit` is `factor` base units.
+struct TradeUnit: Codable, Equatable, Sendable {
+    var unit: String
+    var factor: Double
+    var isPurchaseDefault: Bool = false
+}
+
+/// A card that a link field can point to: an ingredient or a recipe.
+struct TradeLinkOption: Decodable, Identifiable, Equatable, Sendable {
+    let id: String
+    let name: String
+    var manufacturer: String?
+}
+
+enum TradeLinkKind: Sendable {
+    case ingredient, recipe
+}
+
 struct PurchaseItem: TradeRecord {
     let id: String
     var code: String
@@ -20,6 +38,8 @@ struct PurchaseItem: TradeRecord {
     var active: Bool = true
     var notes: String?
     var version: Int = 1
+    var ingredientId: String?
+    var units: [TradeUnit] = []
 }
 
 struct Warehouse: TradeRecord {

@@ -91,10 +91,15 @@ private struct PurchaseItemForm: View {
                 TradeTextField(label: TradeText.baseUnit, text: $draft.baseUnit)
                 TradeTextField(label: TradeText.minStock, text: $draft.minStock, keyboard: .decimalPad)
                 TradeTextField(label: TradeText.notes, text: $draft.notes)
+                TradeLinkField(
+                    title: TradeText.ingredient, kind: .ingredient, service: service,
+                    selection: $draft.ingredientID
+                )
                 if record?.active == false {
                     Toggle(TradeText.active, isOn: $draft.active)
                 }
             }
+            TradeUnitSection(draft: $draft)
         }
     }
 
