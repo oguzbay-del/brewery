@@ -39,6 +39,7 @@ import { scaleHash, startBatchHash } from '../../shell/screenLinks';
 import { useShellLayout } from '../../shell/useShellLayout';
 
 const APPROVALS_HASH = '#/approvals';
+import { recordAccess } from '../../workspace/recordAccess';
 import { useWorkspace } from '../../workspace/useWorkspace';
 import { createDraft, getVersionWithEtag } from './api';
 import { CostLine } from './CostLine';
@@ -183,7 +184,7 @@ function DraftTabs({ workspaceId, recipeId, text, details, onChanged }: DraftTab
   const referenceOptions = useReferenceOptions(workspaceId);
   const workspace = useWorkspace();
   const moduleAccess = useModuleAccess('core');
-  const permissions = workspace.status === 'ready' ? workspace.permissions : undefined;
+  const { permissions, viaShare } = recordAccess(workspace, 'recipe', recipeId);
   const mode = workspace.status === 'ready' ? workspace.mode : undefined;
   const [token, setToken] = useState(0);
   const [state, setState] = useState<{ key: string; draft: DraftState } | null>(null);
@@ -465,10 +466,11 @@ function DraftTabs({ workspaceId, recipeId, text, details, onChanged }: DraftTab
         label={text.tabsLabel}
         tabs={[
           { id: 'recipe', label: text.tabRecipe, content: recipeTab },
-          ...(permission === 'allowed'
+          // Target adjustment, publish and export stay with the owner of a shared recipe.
+          ...(permission === 'allowed' && !viaShare
             ? [{ id: 'adjust', label: text.tabAdjust, content: adjustTab }]
             : []),
-          { id: 'finish', label: text.tabFinish, content: finishTab },
+          ...(viaShare ? [] : [{ id: 'finish', label: text.tabFinish, content: finishTab }]),
         ]}
       />
     </div>

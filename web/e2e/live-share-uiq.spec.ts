@@ -123,3 +123,80 @@ test('T3.26 the invited user opens the shared recipe', async ({ page }) => {
   await expect(page).toHaveURL(new RegExp(`#/recipes/${recipeId}$`));
   await expect(page.getByRole('heading', { name: 'Pale Ale' }).first()).toBeVisible();
 });
+
+const batchId = '0192f1c0-7a3b-7000-8000-000000000002';
+
+/** The session of a friend: no permission in the workspace, only one share. */
+async function stubFriend(page: Page, share: { kind: string; id: string; permissions: string[] }) {
+  await stubShell(page);
+  // The server refuses every route that is not a part of the share.
+  await page.route(`**/v1/workspaces/${workspaceId}/**`, (route) => {
+    const { pathname } = new URL(route.request().url());
+    const collection = share.kind === 'recipe' ? 'recipes' : 'batches';
+    return pathname.includes(`/${collection}/${share.id}`)
+      ? route.fallback()
+      : route.fulfill({
+          status: 403,
+          contentType: 'application/problem+json',
+          json: { type: '/errors/forbidden', title: 'Forbidden', status: 403, code: 'forbidden' },
+        });
+  });
+  await page.route('**/v1/me/session', (route) =>
+    route.fulfill({
+      json: { workspaces: [{ id: workspaceId, mode: 'home', permissions: [], shares: [share] }] },
+    }),
+  );
+}
+
+test('T3.26 the invited user opens the shared batch', async ({ page }) => {
+  await stubFriend(page, { kind: 'batch', id: batchId, permissions: ['recipe.view'] });
+  await page.route(`**/v1/workspaces/${workspaceId}/batches/${batchId}/summary`, (route) =>
+    route.fulfill({
+      json: {
+        batch: { id: batchId, code: 'B-7', version: 1, tasting_note: 'Dry and bright' },
+        plan: { volume_l: 20 },
+        actual: { volume_l: 19 },
+        steps: { done: 0, total: 0, items: [] },
+      },
+    }),
+  );
+  await page.route('**/v1/invitations/preview', (route) =>
+    route.fulfill({
+      json: {
+        workspace_name: 'Home brewery',
+        role_name: 'Viewer',
+        status: 'pending',
+        expires_at: '2027-01-06T10:00:00Z',
+      },
+    }),
+  );
+  await page.route('**/v1/invitations/accept', (route) =>
+    route.fulfill({
+      json: {
+        workspace_id: workspaceId,
+        member_id: 'm',
+        role_id: 'r',
+        scope_kind: 'batch',
+        scope_id: batchId,
+      },
+    }),
+  );
+  await page.goto('/#/invite/token-1');
+  await page.getByRole('button', { name: 'Accept invitation' }).click();
+  await page.getByRole('button', { name: 'Open the shared batch' }).click();
+  await expect(page).toHaveURL(new RegExp(`#/batches/${batchId}$`));
+  await expect(page.getByText('Dry and bright').first()).toBeVisible();
+  const axe = await new AxeBuilder({ page }).include('.batches__summary-flow').analyze();
+  expect(axe.violations).toEqual([]);
+});
+
+test('T3.26 an editor can start a draft of the shared recipe', async ({ page }) => {
+  await stubFriend(page, {
+    kind: 'recipe',
+    id: recipeId,
+    permissions: ['batch.record', 'recipe.edit', 'recipe.view'],
+  });
+  await page.goto(`/#/recipes/${recipeId}`);
+  await expect(page.getByRole('button', { name: 'Start a new draft' })).toBeEnabled();
+  await expect(page.getByRole('tab')).toHaveCount(1);
+});

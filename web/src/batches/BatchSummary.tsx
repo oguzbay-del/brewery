@@ -31,7 +31,8 @@ import { Button } from '../kit/Button/Button';
 interface Props {
   summary: BatchSummaryData;
   strings: BatchSummaryBaseLabels;
-  onClose: () => void;
+  /** Missing: the summary is the whole page and has no close button. */
+  onClose?: () => void;
   /** The workspace identifier. The batch record in the summary is the default. */
   workspaceId?: string;
   /** The batch identifier. The batch record in the summary is the default. */
@@ -42,6 +43,8 @@ interface Props {
   onVersionChanged?: (version: number) => void;
   /** Permission `batch.record`. */
   canRecord?: boolean;
+  /** The batch comes from a share: only its own record is open, and a viewer cannot write. */
+  viaShare?: boolean;
 }
 
 function numberValue(value: unknown): string {
@@ -87,6 +90,7 @@ interface TastingNoteEditorProps {
   batchId: string | null;
   note: string;
   version: number | null;
+  readOnly: boolean;
   labels: BatchTastingNoteLabels;
   onVersionChanged?: (version: number) => void;
 }
@@ -96,6 +100,7 @@ function TastingNoteEditor({
   batchId,
   note,
   version,
+  readOnly,
   labels,
   onVersionChanged,
 }: TastingNoteEditorProps) {
@@ -107,7 +112,7 @@ function TastingNoteEditor({
   const [error, setError] = useState<string | null>(null);
 
   const fieldId = `tasting-note-${batchId ?? 'batch'}`;
-  const canEdit = workspaceId !== null && batchId !== null && currentVersion !== null;
+  const canEdit = !readOnly && workspaceId !== null && batchId !== null && currentVersion !== null;
 
   async function handleSave() {
     if (workspaceId === null || batchId === null || currentVersion === null) {
@@ -177,6 +182,7 @@ export default function BatchSummary({
   version,
   onVersionChanged,
   canRecord = false,
+  viaShare = false,
 }: Props) {
   const labels = batchSummaryLabels(strings);
   const steps = toBatchStepActuals(summary);
@@ -192,9 +198,11 @@ export default function BatchSummary({
       <div className="batches__summary-header">
         <Heading level={2}>{labels.summary}</Heading>
         {/* Close stays the first button: it takes the focus when the summary opens. */}
-        <Button variant="secondary" type="button" onClick={onClose}>
-          {labels.close}
-        </Button>
+        {onClose && (
+          <Button variant="secondary" type="button" onClick={onClose}>
+            {labels.close}
+          </Button>
+        )}
         <Button
           variant="secondary"
           type="button"
@@ -246,10 +254,12 @@ export default function BatchSummary({
         batchId={noteBatch}
         note={noteText}
         version={noteVersion}
+        readOnly={viaShare && !canRecord}
         labels={labels}
         onVersionChanged={onVersionChanged}
       />
-      {noteWorkspace !== null &&
+      {!viaShare &&
+        noteWorkspace !== null &&
         noteBatch !== null &&
         summary.batch?.recipe_id &&
         summary.batch.recipe_version_id && (

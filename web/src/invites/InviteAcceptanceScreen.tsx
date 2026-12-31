@@ -12,7 +12,7 @@ import {
 import { resolveLocale } from '../i18n/catalog';
 import { inviteText, type InviteText } from './text';
 import './invite.css';
-import { recipeHash, BATCHES_HASH } from '../shell/screenLinks';
+import { batchHash, recipeHash } from '../shell/screenLinks';
 import { useWorkspaceActions } from '../workspace/WorkspaceProvider';
 import { DescList, Detail, Form, Heading, Input, Label, Term } from '../kit/Elements/Elements';
 
@@ -79,7 +79,7 @@ function SharedRecordLink({
   return (
     <Button
       variant="primary"
-      onPress={() => onOpen(kind === 'recipe' ? recipeHash(id) : BATCHES_HASH)}
+      onPress={() => onOpen(kind === 'recipe' ? recipeHash(id) : batchHash(id))}
     >
       {kind === 'recipe' ? strings.openRecipe : strings.openBatch}
     </Button>
