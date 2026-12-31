@@ -3,6 +3,7 @@ import { PaddleCheckoutHost } from './settings/PaddleCheckoutHost';
 import { useLocale } from './i18n/locale';
 import { useText } from './i18n/useText';
 import { OfflineBoundary } from './offline/OfflineBoundary';
+import { NotificationBell } from './notifications/live/NotificationBell';
 import { AppShell, type ShellLabels } from './shell/AppShell';
 import { NavigationProfileProvider } from './shell/NavigationProfile';
 import { RouteContent } from './shell/routes';
@@ -37,7 +38,11 @@ export default function App() {
         <UnauthorizedRedirect />
         <ModulesProvider>
           <NavigationProfileProvider>
-            <AppShell labels={labels} returnStrip={<BrewReturnStrip />}>
+            <AppShell
+              labels={labels}
+              returnStrip={<BrewReturnStrip />}
+              headerTools={<NotificationBell />}
+            >
               {/* Screens read the locale when they mount, so a new locale mounts them again. */}
               <OfflineBoundary>
                 <PaddleCheckoutHost />

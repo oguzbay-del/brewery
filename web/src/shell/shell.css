@@ -82,7 +82,8 @@
   font-size: var(--t-footnote-size);
 }
 
-.app-shell__profile {
+.app-shell__profile,
+.app-shell__tools {
   margin-inline-start: auto;
 }
 
@@ -103,8 +104,14 @@
   column-gap: var(--space-3);
 }
 
+.app-shell__tools:empty {
+  display: none;
+}
+
 /* The free space of the row is before the action, not between the action and the profile. */
-.app-shell__primary:not(:empty) + .app-shell__profile {
+.app-shell__primary:not(:empty) + .app-shell__tools,
+.app-shell__primary:not(:empty) + .app-shell__tools + .app-shell__profile,
+.app-shell__tools:not(:empty) + .app-shell__profile {
   margin-inline-start: 0;
 }
 

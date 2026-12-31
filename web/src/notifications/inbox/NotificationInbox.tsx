@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { ApiError } from '../../api/errors';
-import { resolveLocale, translate, type TextParams } from '../../i18n/catalog';
+import { resolveLocale } from '../../i18n/catalog';
 import { StateView } from '../../kit';
 import { useModuleAccess } from '../../modules/ModulesProvider';
 import {
@@ -12,6 +12,8 @@ import {
   type NotificationAction,
 } from './api';
 import { notificationInboxText } from './text';
+import { catalogNotificationText } from './notificationText';
+import { announceNotificationChange, subscribeNotificationChanges } from '../live/events';
 import './notification-inbox.css';
 import {
   DescList,
@@ -43,23 +45,6 @@ function isInboxNotification(item: Notification): boolean {
 
 function actionWindowConfirmed(action: NotificationAction, confirmText: string): boolean {
   return action === 'postpone' || window.confirm(confirmText);
-}
-
-/** Server text keys that the web catalog holds under `ui.`. */
-const CATALOG_KEYS: Record<string, string> = {
-  'notification.alert.threshold': 'ui.notification.alert.threshold',
-};
-
-function catalogNotificationText(item: Notification): string {
-  const locale = resolveLocale();
-  const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 3 });
-  const params = Object.fromEntries(
-    Object.entries(item.params as unknown as TextParams).map(([name, value]) => [
-      name,
-      typeof value === 'number' ? number.format(value) : value,
-    ]),
-  );
-  return translate(CATALOG_KEYS[item.text_key] ?? item.text_key, locale, params);
 }
 
 function merged(current: Notification[], next: Notification[]): Notification[] {
@@ -132,6 +117,31 @@ export default function NotificationInbox({
     return () => controller.abort();
   }, [workspaceId, reload]);
 
+  // A live event adds the new notifications. It does not read the inbox again from the start, so
+  // the selection, the history pages and a running action stay.
+  useEffect(() => {
+    const controller = new AbortController();
+    const unsubscribe = subscribeNotificationChanges(workspaceId, () => {
+      listNotifications(workspaceId, INBOX_STATUSES, null, controller.signal).then(
+        (page) => {
+          if (controller.signal.aborted) return;
+          setLoad((state) => {
+            if (state.workspaceId !== workspaceId || state.kind !== 'ready') return state;
+            const known = new Set(state.items.map((item) => item.id));
+            const added = page.items.filter((item) => !known.has(item.id));
+            return added.length === 0 ? state : { ...state, items: [...state.items, ...added] };
+          });
+        },
+        // The next event or a page load reads the list again.
+        () => undefined,
+      );
+    });
+    return () => {
+      controller.abort();
+      unsubscribe();
+    };
+  }, [workspaceId]);
+
   const current: LoadState =
     load.workspaceId === workspaceId ? load : { workspaceId, kind: 'loading' };
   const canWrite = access === 'on' && deniedWorkspace !== workspaceId;
@@ -163,6 +173,7 @@ export default function NotificationInbox({
       setActionErrorWorkspace(null);
       try {
         const updated = await actionNotification(targetWorkspace, item.id, action, until);
+        announceNotificationChange(targetWorkspace);
         if (
           activeWorkspace.current !== targetWorkspace ||
           loadGeneration.current !== targetGeneration
