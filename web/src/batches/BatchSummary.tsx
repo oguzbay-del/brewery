@@ -4,6 +4,7 @@ import { formatNumber } from '../i18n/numbers';
 import { ApiError } from '../api/errors';
 import { TASTING_NOTE_MAX, updateTastingNote, type BatchSummaryData } from './api';
 import { BatchSummaryActions } from './BatchSummaryActions';
+import { ShareAction } from '../sharing/ShareAction';
 import { batchStepName } from './stepNames';
 import {
   batchSummaryLabels,
@@ -264,6 +265,7 @@ export default function BatchSummary({
             canRecord={canRecord}
           />
         )}
+      {noteBatch !== null && <ShareAction key={noteBatch} kind="batch" id={noteBatch} />}
     </aside>
   );
 }

@@ -23,6 +23,7 @@ pub mod error;
 pub mod events;
 pub mod files;
 pub mod finished_stock;
+mod home_share;
 pub mod idempotency;
 pub mod import_export;
 pub mod internal;

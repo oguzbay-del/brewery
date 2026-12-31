@@ -139,6 +139,11 @@ export function useWorkspaceName(): string | undefined {
   return state?.status === 'ready' ? state.name : undefined;
 }
 
+/** The state of the provider, or `null` without a provider (an optional control). */
+export function useWorkspaceIfAny(): WorkspaceState | null {
+  return useContext(WorkspaceContext);
+}
+
 /** Actions of the provider. Without a provider, `reload` does nothing. */
 export function useWorkspaceActions(): WorkspaceActions {
   return useContext(WorkspaceActionsContext) ?? NO_ACTIONS;
