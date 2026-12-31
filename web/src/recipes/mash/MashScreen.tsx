@@ -12,6 +12,7 @@ import {
   type MashStep,
 } from './api';
 import { YeastStarter, type YeastStarterLabels } from './YeastStarter';
+import { MashHistory } from './MashHistory';
 import './mash.css';
 import {
   FieldSet,
@@ -708,6 +709,26 @@ function MashScreenForWorkspace({
               >
                 {labels.edit}
               </Button>
+              <MashHistory
+                key={selected.id}
+                workspaceId={workspaceId}
+                profileId={selected.id}
+                canWrite={canWrite}
+                locale={locale}
+                onRestored={(restored) => {
+                  setState((current) =>
+                    current.kind === 'ready'
+                      ? {
+                          ...current,
+                          profiles: current.profiles.map((item) =>
+                            item.id === restored.id ? restored : item,
+                          ),
+                        }
+                      : current,
+                  );
+                  setSelected(restored);
+                }}
+              />
             </div>
           ) : (
             <StateView kind="empty" title={labels.empty} />

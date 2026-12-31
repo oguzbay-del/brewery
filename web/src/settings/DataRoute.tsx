@@ -2,13 +2,22 @@ import { useEffect, useRef, useState } from 'react';
 import type { components } from '../../../sozlesme/istemci/typescript/src/schema';
 import { apiFetch } from '../api/client';
 import { ApiError } from '../api/errors';
+import { ExportAction } from '../exports/ExportAction';
 import { useLocale } from '../i18n/locale';
 import { useTranslate } from '../i18n/useText';
 import { Button, StateView } from '../kit';
 import { useWorkspace } from '../workspace/useWorkspace';
 import { SignedOutRedirect, WorkspaceStatus } from '../workspace/WorkspaceGate';
 import './DataRoute.css';
-import { DescList, Detail, Heading, List, ListItem, Term } from '../kit/Elements/Elements';
+import {
+  DescList,
+  Detail,
+  Heading,
+  List,
+  ListItem,
+  Term,
+  TextLink,
+} from '../kit/Elements/Elements';
 
 type TrashItem = components['schemas']['TrashItem'];
 type Page = components['schemas']['Page_TrashItem'];
@@ -46,7 +55,15 @@ export function DataRoute() {
       <SignedOutRedirect />
       <Heading level={1}>{translate('ui.data.title')}</Heading>
       {workspace.status === 'ready' ? (
-        <RecentlyDeleted key={workspace.workspaceId} workspaceId={workspace.workspaceId} />
+        <>
+          <RecentlyDeleted key={workspace.workspaceId} workspaceId={workspace.workspaceId} />
+          <ExportAction
+            key={`export-${workspace.workspaceId}`}
+            workspaceId={workspace.workspaceId}
+            scope="workspace"
+          />
+          <TextLink href="#/import">{translate('ui.nav.import')}</TextLink>
+        </>
       ) : (
         <WorkspaceStatus />
       )}
