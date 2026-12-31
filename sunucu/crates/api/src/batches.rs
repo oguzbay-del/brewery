@@ -45,6 +45,7 @@ use crate::{
     pagination::{DEFAULT_LIMIT, ListParams, Page},
     recipe_org::conflict,
     recipes::version_json,
+    trade_master::audit,
 };
 
 /// Permission that plans batches.
@@ -912,6 +913,18 @@ pub async fn batch_delete(
     check_if_match(Concurrency::Optimistic, &headers, before.version, || {
         json!(before)
     })?;
+    // A batch with packaged goods stays: a quality hold and a recall start from it.
+    let packaged: bool = sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM finished_goods_lots f \
+             JOIN packaging_run_lines l ON l.id = f.packaging_run_line_id \
+             WHERE l.batch_id = $1 AND f.deleted_at IS NULL)",
+    )
+    .bind(id)
+    .fetch_one(&mut *tx)
+    .await?;
+    if packaged {
+        return Err(conflict("/id", "has_finished_lots"));
+    }
     end_batch_occupancies(&mut tx, id, ctx.identity.user_id, None).await?;
     sqlx::query("UPDATE batches SET deleted_at = now(), updated_by = $2 WHERE id = $1")
         .bind(id)
@@ -3360,7 +3373,10 @@ const CURRENT_LAB_SQL: &str = "SELECT l.parameter, l.value, l.source, l.measured
        AND NOT EXISTS (SELECT 1 FROM lab_results c \
                        WHERE c.workspace_id = l.workspace_id AND c.corrects_id = l.id)";
 
-async fn current_results(tx: &mut PgConnection, batch_id: Uuid) -> ApiResult<Vec<QualityResult>> {
+pub(crate) async fn current_results(
+    tx: &mut PgConnection,
+    batch_id: Uuid,
+) -> ApiResult<Vec<QualityResult>> {
     let rows: Vec<LabRow> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
         "{CURRENT_LAB_SQL} ORDER BY l.parameter"
     )))
@@ -3621,9 +3637,24 @@ pub async fn batchquality_release(
             ]));
         }
     }
+    // A hold or a rejection blocks the sellable lots (trigger of 0300); the audit names them.
+    let blocked: Vec<Uuid> = if body.decision == "released" {
+        Vec::new()
+    } else {
+        sqlx::query_scalar(
+            "SELECT f.id FROM finished_goods_lots f \
+             JOIN packaging_run_lines l ON l.id = f.packaging_run_line_id \
+             WHERE l.batch_id = $1 AND f.status = 'sellable' ORDER BY f.id FOR UPDATE OF f",
+        )
+        .bind(id)
+        .fetch_all(&mut *tx)
+        .await?
+    };
+    // The time after the batch lock, not the transaction start: the last commit is the last.
     let release: QualityRelease = sqlx::query_as::<_, (String, Option<String>, Uuid, DateTime<Utc>)>(
-        "INSERT INTO releases (id, workspace_id, batch_id, decision, decided_by, reason, created_by)
-         VALUES ($1, $2, $3, $4, $5, $6, $5)
+        "INSERT INTO releases (id, workspace_id, batch_id, decision, decided_by, reason, created_by,
+             decided_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $5, clock_timestamp())
          RETURNING decision, reason, decided_by, decided_at",
     )
     .bind(Uuid::now_v7())
@@ -3641,6 +3672,18 @@ pub async fn batchquality_release(
         decided_by,
         decided_at,
     })?;
+    for lot in blocked {
+        audit(
+            &mut tx,
+            &ctx,
+            ws,
+            "finished_lot",
+            lot,
+            Some(&json!({"status": "sellable"})),
+            &json!({"status": "blocked", "reason": release.reason}),
+        )
+        .await?;
+    }
     batch_event(
         &mut tx,
         ws,

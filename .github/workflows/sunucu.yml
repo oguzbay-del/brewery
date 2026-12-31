@@ -23,6 +23,9 @@ permissions:
 
 env:
   CARGO_TERM_COLOR: always
+  # Test derlemesi hata ayıklama bilgisi ve artımlı önbellek olmadan: bağlama süresi ve disk azalır.
+  CARGO_INCREMENTAL: "0"
+  CARGO_PROFILE_DEV_DEBUG: "0"
   SQLX_CLI_VERSION: 0.9.0
   # Servis konteyneri (aşağıda) ile aynı; yalnız CI için örnek değer.
   DATABASE_URL: postgres://demleme:demleme-ci@localhost:5432/demleme
@@ -34,7 +37,8 @@ jobs:
   rust:
     name: fmt, clippy, test
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # Uç testleri 30 dakikayı aşıyor; sınır testleri atlamadan yükseltildi.
+    timeout-minutes: 45
     services:
       postgres:
         image: postgres:17-alpine

@@ -2,7 +2,7 @@
 
 Bu dosya sozlesme/openapi/openapi.json kaynağından belgeler/uret-api-ozet.py ile üretilir. Kaynak sözleşmeyi değiştirin; bu dosyayı elle düzenlemeyin.
 
-Toplam **389** operasyon. Yetki ve adım bilgisi yalnız OpenAPI operasyon alanlarından alınır. Boş hücre, sözleşmede ilgili bilgi bulunmadığını gösterir.
+Toplam **396** operasyon. Yetki ve adım bilgisi yalnız OpenAPI operasyon alanlarından alınır. Boş hücre, sözleşmede ilgili bilgi bulunmadığını gösterir.
 
 ## access
 
@@ -555,10 +555,17 @@ Trade master data: items, warehouses, finished products
 
 | Yöntem | Yol | Açıklama | Yetki / ek adım | Idempotency-Key | If-Match |
 |---|---|---|---|---|---|
+| GET | `/v1/workspaces/{workspace_id}/trade/finished-lots` |  | packaging.view |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/finished-lots` |  | packaging.manage |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/finished-lots/{id}` |  | packaging.view |  |  |
+| PATCH | `/v1/workspaces/{workspace_id}/trade/finished-lots/{id}` |  | packaging.manage |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/finished-lots/{id}/adjustments` |  | packaging.manage |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/finished-lots/{id}/status` |  | packaging.view |  | required |
 | GET | `/v1/workspaces/{workspace_id}/trade/finished-products` |  | sales.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/trade/finished-products` |  | packaging.manage |  |  |
 | GET | `/v1/workspaces/{workspace_id}/trade/finished-products/{id}` |  | sales.view |  |  |
 | PATCH | `/v1/workspaces/{workspace_id}/trade/finished-products/{id}` |  | packaging.manage |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/finished-stock` |  | packaging.view |  |  |
 | GET | `/v1/workspaces/{workspace_id}/trade/purchase-approval-settings` |  | purchasing.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/trade/purchase-approval-settings` |  | workspace.manage |  |  |
 | GET | `/v1/workspaces/{workspace_id}/trade/purchase-items` |  | purchasing.view |  |  |
