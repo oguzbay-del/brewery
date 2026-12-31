@@ -141,16 +141,18 @@ extension ContentView {
             Task { await BrewDaySessionEnd().run() }
         }
         fieldView = false
+        businessMode = false
         showsEquipmentStep = false
         deepLink = nil
     }
 
-    /// Reads the role landing screen once. A failed read keeps the full tab set.
+    /// Reads the mode and the role landing screen. A failed read keeps the full tab set.
     private func loadFieldView() async {
-        guard !isPad, let live else { return }
+        guard let live else { return }
         let generation = session.generation
         let context = try? await live.workspace.context()
         guard generation == session.generation else { return }
-        fieldView = context?.opensFieldView ?? false
+        businessMode = context?.mode == "business"
+        fieldView = !isPad && (context?.opensFieldView ?? false)
     }
 }
