@@ -42,6 +42,7 @@ struct IPadRouteTests {
         let hidden = IPadRoute.allCases.filter { !$0.isInHomeMode }
         let business: Set<IPadRoute> = [
             .suppliers, .purchaseOrders, .tradeCards, .finishedStock, .expectedDeliveries, .customers,
+            .packagingOrders, .checklistTemplates, .checklistFill,
         ]
         #expect(Set(hidden) == business)
     }
