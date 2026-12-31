@@ -104,6 +104,8 @@ struct IPadRouteDestination: View {
                 .purchaseApprovalsLink(api: api, workspace: workspace)
         case .suppliers, .purchaseOrders, .finishedStock, .expectedDeliveries, .packagingOrders:
             tradeScreen(live)
+        case .checklistTemplates:
+            checklistScreen(live)
         default:
             otherProductionScreen(live)
         }
@@ -131,6 +133,15 @@ struct IPadRouteDestination: View {
             ExpectedDeliveriesView(service: LiveGoodsReceiptService(api: api, workspace: workspace)) {
                 (try? await workspace.context())?.permissions ?? []
             }
+        }
+    }
+
+    /// The checklist screens (E88).
+    @ViewBuilder
+    private func checklistScreen(_ live: AppLive) -> some View {
+        let workspace = live.workspace
+        ChecklistTemplatesView(service: LiveChecklistTemplateService(api: live.api, workspace: workspace)) {
+            (try? await workspace.context())?.permissions ?? []
         }
     }
 
