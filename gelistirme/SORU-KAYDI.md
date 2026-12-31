@@ -215,3 +215,22 @@ Her konuda birinci seçenek önerilendir. Hiçbiri henüz uygulanmadı.
 - **Sharing in Home mode (open, security decision, no automatic acceptance):** `POST /shares` fails in Home mode, because `modules.rs` puts the `access` routes in the `team` module. The plan and ADR-0009 say that Home sharing works. Option 1 (recommended): make sharing `core` and change the authz test. Option 2: keep the block, correct the plan. The share screen (T3.26) is not merged; its commit is `19367356`.
 - **ADR-0015 rules 6.4 and 7 (automatic acceptance):** the M5 review changed `destructiveHint` to `true` for two tools and the token rate limit to client plus IP. The proposed ADR text is in `gelistirme/raporlar/M5-mcp-guvenlik.md`. The ADR is not changed.
 - **T3.19 count in Home mode (open):** no Home operation stores the bottle or keg count.
+
+## 2026-12-31: #2322 hesap araçlarının ekranları (Claude, otomatik kabul)
+
+#2286 ile API ucu alan 26 hesap için karar (önerilen seçenek). Web ekranı `#/tools` (E16). iPad ve iPhone ekranları bu işte yapılmadı.
+
+| Hesap (`tools/...`) | Karar |
+| --- | --- |
+| `mash-schedule`, `decoction-volume`, `sparge-plan`, `total-water` | Ekran: Strike ve infüzyon sekmesi |
+| `cask-conditioning` | Ekran: Priming şekeri sekmesi |
+| `fermentation-schedule`, `spunding`, `no-chill-ibu` | Ekran: Fermantasyon sekmesi |
+| `blend`, `blend-to-target` | Ekran: Seyreltme sekmesi |
+| `yeast-reuse` | Ekran: Maya sekmesi |
+| `profile-describe`, `profile-tool` | Ekran: Su profili sekmesi. Tuz dışlama listesi ekranda yok; sunucu bütün tuzları kullanır. |
+| `malt-analysis`, `diastatic-check` | Ekran: Malt sekmesi |
+| `mead-nutrients`, `wine-stabilizers`, `backsweeten` | Ekran: Bal şarabı ve şarap sekmesi |
+| `ispindel-calibrate`, `ispindel-convert`, `tilt-calibrate`, `tilt-convert` | Ekran: Sensör kalibrasyonu sekmesi. Kalibrasyonu saklayan bir operasyon yok; katsayılar elle girilir. |
+| `label-energy`, `landed-price` | Ekran: Etiket ve maliyet sekmesi |
+| `fermentation-track` | Ekran yok. Girdisi bir partinin ölçüm serisidir; elle yeniden girmek kayıtlı veriyi tekrarlar. Yeri parti fermantasyon ekranıdır (ayrı iş). |
+| `tax-report` | Ekran yok. Girdisi vergi oranı satırı (mevzuat verisi) ve dönemin üretim olaylarıdır; elle girilen yanlış satır yanlış vergi verir. Yeri, kayıtlı olayları ve doğrulanmış oran tablosunu okuyan bir rapor ekranıdır; ikisi de henüz yok. |
