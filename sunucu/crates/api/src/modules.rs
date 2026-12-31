@@ -78,6 +78,7 @@ pub const MODULES: &[Module] = &[
     crate::keg_statement::MODULE,
     crate::checklists::MODULE,
     crate::complaints::MODULE,
+    crate::planning::MODULE,
     crate::notifications::MODULE,
     crate::support::MODULE,
     crate::support_access::MODULE,
@@ -247,6 +248,7 @@ pub const MODULE_KEY_MAP: &[(&str, &str)] = &[
     ("keg_statement", "production"),
     ("checklists", "production"),
     ("complaints", "production"),
+    ("planning", "production"),
     ("mcp", "core"),
 ];
 

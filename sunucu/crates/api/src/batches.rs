@@ -478,7 +478,7 @@ fn constraint_error(e: sqlx::Error) -> ApiError {
     }
 }
 
-fn batch_example() -> Value {
+pub(crate) fn batch_example() -> Value {
     json!({
         "id": "0192f1c07a3b7000800000000000000b", "code": "B-0001", "name": "House IPA",
         "recipe_version_id": "0192f1c07a3b7000800000000000000c",
@@ -638,8 +638,24 @@ pub async fn batch_create(
     ctx: RequestContext,
     ApiJson(new): ApiJson<NewBatch>,
 ) -> ApiResult<Response> {
+    let mut tx = ctx.begin(&state.db).await?;
+    let row = insert_batch(&mut tx, &ctx, &new).await?;
+    tx.commit().await?;
+    Ok(created_response(
+        &format!("/v1/workspaces/{}/batches/{}", workspace(&ctx)?, row.id),
+        row.version,
+        &row,
+    ))
+}
+
+/// Saves a batch in stage `planned` with its steps. It needs `batch.plan`.
+pub(crate) async fn insert_batch(
+    tx: &mut PgConnection,
+    ctx: &RequestContext,
+    new: &NewBatch,
+) -> ApiResult<Batch> {
     ctx.require(PLAN_PERMISSION)?;
-    let ws = workspace(&ctx)?;
+    let ws = workspace(ctx)?;
     let user = ctx.identity.user_id;
     if new.planned_date.is_some() && new.ready_date.is_some() {
         return Err(issue("/ready_date", "exclusive_with_planned_date"));
@@ -647,7 +663,6 @@ pub async fn batch_create(
     if new.target_volume_l.is_some_and(|v| v.is_nan() || v <= 0.0) {
         return Err(issue("/target_volume_l", "out_of_range"));
     }
-    let mut tx = ctx.begin(&state.db).await?;
     let status: Option<(String, Option<String>, Option<Uuid>)> = sqlx::query_as(
         "SELECT status, engine_version, equipment_id FROM recipe_versions \
          WHERE id = $1 AND deleted_at IS NULL",
@@ -660,7 +675,7 @@ pub async fn batch_create(
     if !matches!(status.as_str(), "approved" | "released") {
         return Err(conflict("/recipe_version_id", "version_not_approved"));
     }
-    let v = version_json(&mut tx, new.recipe_version_id).await?;
+    let v = version_json(&mut *tx, new.recipe_version_id).await?;
     let planned_date = match (new.planned_date, new.ready_date) {
         (Some(d), None) => Some(d),
         (None, Some(ready)) => Some(
@@ -755,14 +770,9 @@ pub async fn batch_create(
     .bind(user)
     .execute(&mut *tx)
     .await?;
-    let row = fetch_batch(&mut tx, id, false).await?;
-    batch_event(&mut tx, ws, "batch.created", id, row.version, None).await?;
-    tx.commit().await?;
-    Ok(created_response(
-        &format!("/v1/workspaces/{ws}/batches/{id}"),
-        row.version,
-        &row,
-    ))
+    let row = fetch_batch(&mut *tx, id, false).await?;
+    batch_event(&mut *tx, ws, "batch.created", id, row.version, None).await?;
+    Ok(row)
 }
 
 /// Reads a batch.
