@@ -1193,8 +1193,9 @@ pub(crate) mod errors {
     use crate::error::ErrorCode;
     use crate::error::ErrorCode::{
         Conflict, Forbidden, IdempotencyInProgress, IdempotencyMismatch, Internal,
-        MalformedRequest, NotFound, PayloadTooLarge, RateLimited, Unauthenticated, Unavailable,
-        UnsupportedMediaType, UpgradeRequired, ValidationFailed, VersionMismatch,
+        MalformedRequest, NotFound, PayloadTooLarge, PreconditionRequired, RateLimited,
+        Unauthenticated, Unavailable, UnsupportedMediaType, UpgradeRequired, ValidationFailed,
+        VersionMismatch,
     };
 
     pub(crate) const READ: &[ErrorCode] = &[
@@ -1215,6 +1216,23 @@ pub(crate) mod errors {
         NotFound,
         Conflict,
         VersionMismatch,
+        PayloadTooLarge,
+        UnsupportedMediaType,
+        ValidationFailed,
+        RateLimited,
+        UpgradeRequired,
+        Internal,
+        Unavailable,
+    ];
+    /// The update errors and the missing `If-Match`.
+    pub(crate) const STEP: &[ErrorCode] = &[
+        MalformedRequest,
+        Unauthenticated,
+        Forbidden,
+        NotFound,
+        Conflict,
+        VersionMismatch,
+        PreconditionRequired,
         PayloadTooLarge,
         UnsupportedMediaType,
         ValidationFailed,

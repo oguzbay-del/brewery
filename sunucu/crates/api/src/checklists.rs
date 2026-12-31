@@ -86,8 +86,8 @@ pub(crate) async fn lock_checklists(tx: &mut PgConnection, ws: Uuid) -> ApiResul
 }
 
 /// Which checklist files the caller reads: any at all, and those of everybody's checklists.
-pub(crate) fn file_access(ctx: &RequestContext) -> (bool, bool) {
-    access(ctx).map_or((false, false), |a| (true, a.all))
+pub(crate) fn file_access(ctx: &RequestContext) -> (bool, bool, bool) {
+    access(ctx).map_or((false, false, false), |a| (true, a.all, a.manage))
 }
 
 fn fill_access(ctx: &RequestContext) -> ApiResult<Access> {
@@ -883,7 +883,7 @@ pub(crate) async fn check_file_change(
 }
 
 /// Who may read a file of a checklist record: the photos of a filled checklist follow the rule of
-/// the checklist.
+/// the checklist, and the photos of a draft instruction need the manage right, as its text does.
 pub(crate) async fn check_file_read(
     tx: &mut PgConnection,
     ctx: &RequestContext,
@@ -891,7 +891,20 @@ pub(crate) async fn check_file_read(
     record_id: Uuid,
 ) -> ApiResult<()> {
     let access = access(ctx)?;
-    if record_kind != RUN_FILES || access.all {
+    if access.manage {
+        return Ok(());
+    }
+    if record_kind == VERSION_FILES {
+        let published: bool = sqlx::query_scalar(
+            "SELECT EXISTS (SELECT 1 FROM work_instruction_versions \
+             WHERE id = $1 AND deleted_at IS NULL AND status <> 'draft')",
+        )
+        .bind(record_id)
+        .fetch_one(tx)
+        .await?;
+        return if published { Ok(()) } else { Err(not_found()) };
+    }
+    if access.all {
         return Ok(());
     }
     let own: bool = sqlx::query_scalar(
