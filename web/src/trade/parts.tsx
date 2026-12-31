@@ -1,8 +1,17 @@
+import { parseDate, type CalendarDate } from '@internationalized/date';
 import type { ReactNode } from 'react';
 import { isForbidden } from '../api/errors';
 import { useLocale } from '../i18n/locale';
 import { useTranslate } from '../i18n/useText';
-import { Button, Callout, I18nProvider, StateView, StatusBadge, TextField } from '../kit';
+import {
+  Button,
+  Callout,
+  DatePicker,
+  I18nProvider,
+  StateView,
+  StatusBadge,
+  TextField,
+} from '../kit';
 import { FieldSet, Form, Heading } from '../kit/Elements/Elements';
 import { PageHeader } from '../kit/PageHeader/PageHeader';
 import type { Pages, Submit } from './hooks';
@@ -213,9 +222,16 @@ export function FormFrame({
   );
 }
 
-/** A calendar day. The browser draws the picker. */
+function toDay(value: string): CalendarDate | null {
+  try {
+    return value ? parseDate(value) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** A calendar day with the Kit date picker. The value is `YYYY-MM-DD`, or empty. */
 export function DayField({
-  label,
   value,
   onChange,
   ...props
@@ -228,7 +244,17 @@ export function DayField({
   validationBehavior?: 'aria';
   errorMessage?: string;
 }) {
-  return <TextField type="date" label={label} value={value} onChange={onChange} {...props} />;
+  const t = useTranslate();
+  return (
+    <DatePicker
+      openLabel={t('ui.purchasing.open_calendar')}
+      previousLabel={t('ui.purchasing.previous_month')}
+      nextLabel={t('ui.purchasing.next_month')}
+      value={toDay(value)}
+      onChange={(day) => onChange(day ? day.toString() : '')}
+      {...props}
+    />
+  );
 }
 
 /** An ISO currency code. The server takes three capital letters. */
