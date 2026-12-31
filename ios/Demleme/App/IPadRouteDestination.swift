@@ -194,6 +194,10 @@ struct IPadRouteDestination: View {
         let api = live.api
         let workspace = live.workspace
         switch route {
+        case .tradeCards:
+            IPadTradeScreen(service: LiveTradeMasterService(api: api, workspace: workspace)) {
+                (try? await workspace.context())?.permissions ?? []
+            }
         case .alertRules:
             IPadE28AlertRulesView(service: LiveAlertRulesService(api: api, workspace: workspace))
         case .equipment:
