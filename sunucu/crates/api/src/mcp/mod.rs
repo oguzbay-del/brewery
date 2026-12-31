@@ -11,7 +11,7 @@
 #![allow(clippy::result_large_err)]
 
 pub(crate) mod dispatch;
-mod output;
+pub(crate) mod output;
 mod protocol;
 mod tools;
 
@@ -39,19 +39,11 @@ use crate::{
     context::{Identity, workspace_mode_and_paid},
     error::{ApiError, ErrorCode},
     modules,
-    oauth::{self, OAuthBinding, scopes, verify},
-    ratelimit::Slot,
+    oauth::{self, OAuthBinding, limits, scopes, verify},
 };
 
 /// Largest answer of a tool, in bytes of JSON.
 const MAX_RESULT_BYTES: usize = 64 * 1024;
-/// Limits of tool calls (ADR-0015 rule 7), per minute unless named.
-const READ_LIMIT: u32 = 60;
-const WRITE_LIMIT: u32 = 20;
-const WRITE_DAY_LIMIT: u32 = 500;
-const CALC_LIMIT: u32 = 30;
-const WORKSPACE_LIMIT: u32 = 300;
-const USER_LIMIT: u32 = 120;
 
 fn routes(state: &AppState) -> Router<AppState> {
     let dispatcher = Arc::new(Dispatcher::new(state));
@@ -125,15 +117,13 @@ async fn authenticate(state: &AppState, headers: &HeaderMap) -> Result<Identity,
         return Err(unauthorized(state));
     };
     match verify::authenticate(&state.db, token).await {
-        Ok(identity)
-            if identity
-                .oauth
-                .as_ref()
-                .is_some_and(|b| b.resource == state.config.oauth.mcp_resource) =>
-        {
-            Ok(identity)
-        }
-        Ok(_) => Err(unauthorized(state)),
+        Ok(mut identity) => match &mut identity.oauth {
+            Some(binding) if binding.resource == state.config.oauth.mcp_resource => {
+                binding.channel = "mcp";
+                Ok(identity)
+            }
+            _ => Err(unauthorized(state)),
+        },
         Err(e) if e.code() == ErrorCode::Unauthenticated => Err(unauthorized(state)),
         Err(e) => Err(e.into_response()),
     }
@@ -268,41 +258,6 @@ async fn list_tools(state: &AppState, identity: &Identity) -> Result<Value, ApiE
     Ok(json!({ "tools": tools }))
 }
 
-/// The limits of one tool call. Without Redis no limit applies (writes are closed by the gate).
-async fn limit(
-    state: &AppState,
-    identity: &Identity,
-    binding: &OAuthBinding,
-    tool: &Tool,
-) -> Result<(), ApiError> {
-    let slot = Slot::default();
-    let client = format!("{}:{}", binding.client_pk, binding.workspace_id);
-    let (class, per_minute) = if tool.write {
-        ("mcp_write", WRITE_LIMIT)
-    } else if tool.scope == "calc" {
-        ("mcp_calc", CALC_LIMIT)
-    } else {
-        ("mcp_read", READ_LIMIT)
-    };
-    state.rate.check(&slot, class, &client, per_minute).await?;
-    if tool.write {
-        state
-            .rate
-            .check_window("mcp_write_day", &client, WRITE_DAY_LIMIT, 24 * 3600)
-            .await?;
-    }
-    let workspace = binding.workspace_id.to_string();
-    state
-        .rate
-        .check(&slot, "oauth_workspace", &workspace, WORKSPACE_LIMIT)
-        .await?;
-    let user = identity.user_id.to_string();
-    state
-        .rate
-        .check(&slot, "oauth_user", &user, USER_LIMIT)
-        .await
-}
-
 /// Seconds to wait, from a limiter error.
 fn retry_after(error: ApiError) -> Option<u64> {
     error
@@ -367,7 +322,7 @@ async fn call_tool(
         None | Some(Value::Null) => json!({}),
         Some(args) => args.clone(),
     };
-    let outcome = if let Err(e) = limit(state, identity, binding, tool).await {
+    let outcome = if let Err(e) = limits::check(state, binding, tool.scope).await {
         let code = e.code();
         Err(ToolError::new(code.status(), code.as_str()).retry_after(retry_after(e)))
     } else {

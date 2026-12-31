@@ -124,6 +124,30 @@ struct PurchasingPage<Item: Decodable & Sendable>: Decodable, Sendable {
     let nextCursor: String?
 }
 
+/// The records of a list that the app read. `hasMore`: the server has records that are not here.
+struct PurchasingList<Item: Equatable & Sendable>: Equatable, Sendable {
+    var items: [Item] = []
+    var hasMore = false
+
+    /// Pages that one list reads at most.
+    static var maxPages: Int { 10 }
+
+    static func collect(
+        page: (_ cursor: String?) async throws -> PurchasingPage<Item>
+    ) async throws -> PurchasingList<Item> where Item: Decodable {
+        var list = PurchasingList<Item>()
+        var cursor: String?
+        for _ in 0..<maxPages {
+            let next = try await page(cursor)
+            list.items += next.items
+            cursor = next.nextCursor
+            if cursor == nil { break }
+        }
+        list.hasMore = cursor != nil
+        return list
+    }
+}
+
 /// Status codes of a purchase order, in the order of the work flow.
 enum PurchasingOrderStatus {
     static let all = [

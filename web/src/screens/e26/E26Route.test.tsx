@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../../api/errors';
+import { resolveLocale, translate } from '../../i18n/catalog';
 import {
   createReportRun,
   getReportRun,
@@ -276,4 +277,18 @@ describe('E26Route', () => {
     expect(tr.batchStatus('mystery_status')).toBe('mystery_status');
     expect(e26Titles('en').batchStatus('fermenting')).toBe('Fermenting');
   });
+});
+
+it('links to the lot traceability and the cost report', async () => {
+  list.mockResolvedValue(definitions);
+  render(<E26Route workspaceId="workspace-links" />);
+  await flush();
+  expect(
+    screen.getByRole('link', { name: translate('ui.reports.cost_report', resolveLocale()) }),
+  ).toHaveAttribute('href', '#/production/costs');
+  expect(
+    screen.getByRole('link', {
+      name: translate('ui.reports.lot_traceability_report', resolveLocale()),
+    }),
+  ).toHaveAttribute('href', '#/stock/inventory');
 });

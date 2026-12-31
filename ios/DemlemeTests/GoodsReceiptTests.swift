@@ -132,6 +132,22 @@ struct ReceiptFormStoreTests {
         #expect(record.receipts.map(\.id) == ["r-1"])
     }
 
+    @Test func theReceiptHistoryKeepsTheMoreRecordsMarkOfTheOrders() async throws {
+        let page = QueuedTransport.Reply(body: #"{"items":[],"next_cursor":"next"}"#)
+        let pages = Array(repeating: page, count: PurchasingList<PurchasingOrder>.maxPages)
+        let transport = QueuedTransport(
+            [QueuedTransport.session(mode: "business"), .init(body: "[\(receipt)]")] + pages
+        )
+        let service = LiveGoodsReceiptService(api: transport.api, workspace: WorkspaceResolver(api: transport.api))
+        let store = ReceiptHistoryStore(service: service)
+        await store.load()
+        guard case let .loaded(history) = store.phase else {
+            Issue.record("not loaded")
+            return
+        }
+        #expect(history.orderNumbers.hasMore)
+    }
+
     @Test func aReceiptNeedsAReadableQuantity() {
         var draft = ReceiptDraft(order: order())
         #expect(throws: ReceiptInvalid(issue: .noQuantity)) {
