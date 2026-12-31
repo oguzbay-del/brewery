@@ -172,6 +172,8 @@ export const SETTINGS_SCREENS: Screen[] = [
           // The server repeats the action code; the screen does not show it.
           summary: 'recipe.approve',
           request_id: uid(851),
+          via: 'app',
+          client_name: null,
         },
       ]),
     },

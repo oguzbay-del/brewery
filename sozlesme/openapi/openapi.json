@@ -937,6 +937,13 @@
             "$ref": "#/components/schemas/AuditActor",
             "description": "Who did it."
           },
+          "client_name": {
+            "description": "Name of the connected app of the entry; `null` when no app is part of it. The app chose\nthe name; it is not verified.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "id": {
             "description": "Entry.",
             "format": "uuid",
@@ -963,6 +970,10 @@
           "summary": {
             "description": "Short text for the screen.",
             "type": "string"
+          },
+          "via": {
+            "description": "Channel of the action: `app`, `mcp` (MCP server) or `api` (open API).",
+            "type": "string"
           }
         },
         "required": [
@@ -973,7 +984,8 @@
           "resource_type",
           "resource_id",
           "summary",
-          "request_id"
+          "request_id",
+          "via"
         ],
         "type": "object"
       },
@@ -34506,12 +34518,14 @@
                         "display_name": "Ada",
                         "id": "0192f1c07a3b7000800000000000000a"
                       },
+                      "client_name": null,
                       "id": "0192f1c07a3b7000800000000000000e",
                       "occurred_at": "2026-12-01T10:00:00Z",
                       "request_id": "0192f1c07a3b7000800000000000000c",
                       "resource_id": "0192f1c07a3b7000800000000000000b",
                       "resource_type": "recipe",
-                      "summary": "Recipe approved"
+                      "summary": "Recipe approved",
+                      "via": "app"
                     }
                   ],
                   "next_cursor": null
