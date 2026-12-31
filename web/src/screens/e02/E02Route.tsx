@@ -33,6 +33,7 @@ import {
   type RecipeVersionReaderStock,
 } from '../../recipes/editor/RecipeVersionReader';
 import { RecipeDetailLinks } from '../../shell/RecipeDetailLinks';
+import { ShareAction } from '../../sharing/ShareAction';
 import { getTotals } from '../../inventory/api';
 import { scaleHash, startBatchHash } from '../../shell/screenLinks';
 import { useShellLayout } from '../../shell/useShellLayout';
@@ -584,6 +585,7 @@ export function E02Route({ workspaceId, recipeId }: E02RouteProps) {
             recipeId={recipeId}
             selectedVersionId={selectedVersionId}
           />
+          <ShareAction kind="recipe" id={recipeId} />
         </div>
       </div>
     </div>

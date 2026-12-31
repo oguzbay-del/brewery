@@ -12,6 +12,8 @@ import {
 import { resolveLocale } from '../i18n/catalog';
 import { inviteText, type InviteText } from './text';
 import './invite.css';
+import { recipeHash, BATCHES_HASH } from '../shell/screenLinks';
+import { useWorkspaceActions } from '../workspace/WorkspaceProvider';
 import { DescList, Detail, Form, Heading, Input, Label, Term } from '../kit/Elements/Elements';
 
 export interface InviteAcceptanceScreenProps {
@@ -62,6 +64,28 @@ function statusOf(error: unknown): number | null {
   return typeof status === 'number' ? status : null;
 }
 
+/** A share of one recipe or batch opens that record in the workspace of the friend. */
+function SharedRecordLink({
+  invitation,
+  strings,
+  onOpen,
+}: {
+  invitation: AcceptedInvitation;
+  strings: InviteText;
+  onOpen: (hash: string) => void;
+}) {
+  const { scope_kind: kind, scope_id: id } = invitation;
+  if (!id || (kind !== 'recipe' && kind !== 'batch')) return null;
+  return (
+    <Button
+      variant="primary"
+      onPress={() => onOpen(kind === 'recipe' ? recipeHash(id) : BATCHES_HASH)}
+    >
+      {kind === 'recipe' ? strings.openRecipe : strings.openBatch}
+    </Button>
+  );
+}
+
 /**
  * The key resets every token-bound state (preview, accept result, PIN) when the token changes,
  * so the data and actions of the previous invitation never show for a new link.
@@ -78,6 +102,7 @@ function InviteAcceptanceBody({ token = null }: InviteAcceptanceScreenProps) {
   const [pin, setPin] = useState('');
   const [pinState, setPinState] = useState<PinState>({ kind: 'idle' });
   const [pinInvalid, setPinInvalid] = useState(false);
+  const { reload } = useWorkspaceActions();
 
   // E64 reads the invitation before the user accepts it (`invitations_preview`).
   useEffect(() => {
@@ -149,6 +174,14 @@ function InviteAcceptanceBody({ token = null }: InviteAcceptanceScreenProps) {
       {state.kind === 'accepted' ? (
         <>
           <Callout tone="success" title={strings.accepted} />
+          <SharedRecordLink
+            invitation={state.invitation}
+            strings={strings}
+            onOpen={(hash) => {
+              reload(state.invitation.workspace_id);
+              window.location.hash = hash;
+            }}
+          />
           <Form className="invite-screen__pin" onSubmit={(event) => void savePin(event)}>
             <Heading level={2}>{strings.pinLabel}</Heading>
             <p>{strings.pinIntro}</p>
