@@ -550,6 +550,7 @@ pub async fn finishedlot_status(
     let user = ctx.identity.user_id;
     let mut tx = ctx.begin(&state.db).await?;
     let mut failed_result = false;
+    let mut batch_id = None;
     if body.status == "sellable" {
         // The batch first, as a quality decision does. A decision that runs now waits or is seen.
         let batch: Option<Uuid> = sqlx::query_scalar(
@@ -560,6 +561,7 @@ pub async fn finishedlot_status(
         .bind(id)
         .fetch_optional(&mut *tx)
         .await?;
+        batch_id = batch;
         if let Some(batch) = batch {
             failed_result = current_results(&mut tx, batch)
                 .await?
@@ -576,6 +578,10 @@ pub async fn finishedlot_status(
     }
     if failed_result {
         return Err(conflict("/status", "quality_result_failed"));
+    }
+    // A hold after the release of the batch also stops its lots.
+    if let Some(batch) = batch_id {
+        crate::deviations::check_not_held(&mut tx, batch, "/status").await?;
     }
     if body.status == "sellable" {
         // The last quality decision for the batch, or for the packaging run of the lot.

@@ -948,6 +948,18 @@ pub async fn batch_delete(
     if packaged {
         return Err(conflict("/id", "has_finished_lots"));
     }
+    // Only a decision ends a hold. In Home mode there is no decision, so the delete stays open.
+    if before.on_hold {
+        let business: bool = sqlx::query_scalar(
+            "SELECT EXISTS (SELECT 1 FROM workspaces WHERE id = $1 AND mode = 'business')",
+        )
+        .bind(workspace(&ctx)?)
+        .fetch_one(&mut *tx)
+        .await?;
+        if business {
+            return Err(conflict("/id", "batch_on_hold"));
+        }
+    }
     end_batch_occupancies(&mut tx, id, ctx.identity.user_id, None).await?;
     sqlx::query("UPDATE batches SET deleted_at = now(), updated_by = $2 WHERE id = $1")
         .bind(id)

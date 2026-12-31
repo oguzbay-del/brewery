@@ -125,6 +125,17 @@ async fn a_manual_deviation_holds_the_batch_until_every_decision(pool: PgPool) {
     )
     .await;
     refused(&release, "batch_on_hold");
+    let etag = get(&w, &path).await.header("etag").to_owned();
+    let delete = call_as(
+        &w,
+        w.admin,
+        "DELETE",
+        &path,
+        None,
+        &[("if-match", etag.as_str())],
+    )
+    .await;
+    refused(&delete, "batch_on_hold");
     let keg = post(
         &w,
         "/package-types",
