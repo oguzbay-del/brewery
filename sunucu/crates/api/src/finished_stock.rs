@@ -168,6 +168,10 @@ pub struct FinishedStock {
     pub warehouse_id: Option<Uuid>,
     /// Packages that can be sold.
     pub sellable: i64,
+    /// Packages of these that sales orders hold.
+    pub reserved: i64,
+    /// Packages for a new order: sellable and not past the best-before date, less the reserved.
+    pub available: i64,
     /// Packages that wait for a release.
     pub quarantine: i64,
     /// Blocked packages.
@@ -715,10 +719,16 @@ pub async fn finishedstock_list(
     let rows = sqlx::query_as(
         "SELECT l.finished_product_id, p.name AS product_name, l.warehouse_id, \
              coalesce(sum(l.quantity) FILTER (WHERE l.status = 'sellable'), 0) AS sellable, \
+             coalesce(sum(r.quantity), 0)::bigint AS reserved, \
+             coalesce(sum(l.quantity - coalesce(r.quantity, 0)) FILTER (WHERE \
+                 l.status = 'sellable' AND (l.expires_on IS NULL \
+                 OR l.expires_on >= current_date)), 0)::bigint AS available, \
              coalesce(sum(l.quantity) FILTER (WHERE l.status = 'quarantine'), 0) AS quarantine, \
              coalesce(sum(l.quantity) FILTER (WHERE l.status = 'blocked'), 0) AS blocked \
          FROM finished_goods_lots l \
          LEFT JOIN finished_products p ON p.id = l.finished_product_id \
+         LEFT JOIN LATERAL (SELECT sum(quantity) AS quantity FROM sales_order_reservations \
+             WHERE lot_id = l.id AND status = 'active') r ON true \
          WHERE l.deleted_at IS NULL AND l.quantity > 0 \
          GROUP BY l.finished_product_id, p.name, l.warehouse_id \
          ORDER BY p.name, l.finished_product_id, l.warehouse_id",
@@ -752,7 +762,7 @@ fn detail_example() -> Value {
 fn stock_example() -> Value {
     json!({"finished_product_id": "0192f1c07a3b70008000000000000020",
         "product_name": "Pale Ale 30 l keg", "warehouse_id": null, "sellable": 12,
-        "quarantine": 4, "blocked": 0})
+        "reserved": 5, "available": 7, "quarantine": 4, "blocked": 0})
 }
 
 // --- registry entry ----------------------------------------------------------------------

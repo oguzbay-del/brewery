@@ -2,7 +2,7 @@
 
 Bu dosya sozlesme/openapi/openapi.json kaynağından belgeler/uret-api-ozet.py ile üretilir. Kaynak sözleşmeyi değiştirin; bu dosyayı elle düzenlemeyin.
 
-Toplam **442** operasyon. Yetki ve adım bilgisi yalnız OpenAPI operasyon alanlarından alınır. Boş hücre, sözleşmede ilgili bilgi bulunmadığını gösterir.
+Toplam **453** operasyon. Yetki ve adım bilgisi yalnız OpenAPI operasyon alanlarından alınır. Boş hücre, sözleşmede ilgili bilgi bulunmadığını gösterir.
 
 ## access
 
@@ -582,6 +582,8 @@ Trade master data: items, warehouses, finished products
 | GET | `/v1/workspaces/{workspace_id}/trade/customers/{id}/delivery-points` |  | sales.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/trade/customers/{id}/delivery-points` |  | sales.manage |  |  |
 | PATCH | `/v1/workspaces/{workspace_id}/trade/customers/{id}/delivery-points/{point_id}` |  | sales.manage |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/customers/{id}/order-templates` |  | sales.manage |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/customers/{id}/order-templates` |  | sales.manage |  |  |
 | GET | `/v1/workspaces/{workspace_id}/trade/customers/{id}/prices` |  | sales.manage |  |  |
 | POST | `/v1/workspaces/{workspace_id}/trade/customers/{id}/visits` |  | sales.manage |  |  |
 | GET | `/v1/workspaces/{workspace_id}/trade/finished-lots` |  | packaging.view |  |  |
@@ -595,6 +597,8 @@ Trade master data: items, warehouses, finished products
 | GET | `/v1/workspaces/{workspace_id}/trade/finished-products/{id}` |  | sales.view |  |  |
 | PATCH | `/v1/workspaces/{workspace_id}/trade/finished-products/{id}` |  | packaging.manage |  |  |
 | GET | `/v1/workspaces/{workspace_id}/trade/finished-stock` |  | packaging.view |  |  |
+| PATCH | `/v1/workspaces/{workspace_id}/trade/order-templates/{id}` |  | sales.manage |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/order-templates/{id}/orders` |  | sales.manage |  |  |
 | GET | `/v1/workspaces/{workspace_id}/trade/packaging-orders` |  | packaging.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/trade/packaging-orders` |  | packaging.manage |  |  |
 | GET | `/v1/workspaces/{workspace_id}/trade/packaging-orders/{id}` |  | packaging.view |  |  |
@@ -621,6 +625,13 @@ Trade master data: items, warehouses, finished products
 | GET | `/v1/workspaces/{workspace_id}/trade/receipts/{id}` |  | purchasing.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/trade/receipts/{id}/reversals` |  | stock.move |  |  |
 | GET | `/v1/workspaces/{workspace_id}/trade/receiving/open-orders` |  | purchasing.view |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/sales-orders` |  | sales.view |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/sales-orders` |  | sales.manage |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/sales-orders/{id}` |  | sales.view |  |  |
+| PATCH | `/v1/workspaces/{workspace_id}/trade/sales-orders/{id}` |  | sales.manage |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/sales-orders/{id}/decision` |  | sales.approve |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/sales-orders/{id}/repeat` |  | sales.manage |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/sales-orders/{id}/status` |  | sales.manage |  |  |
 | GET | `/v1/workspaces/{workspace_id}/trade/supplier-documents` |  | purchasing.view |  |  |
 | GET | `/v1/workspaces/{workspace_id}/trade/suppliers` |  | purchasing.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/trade/suppliers` |  | purchasing.manage |  |  |

@@ -47,6 +47,8 @@ pub mod recipes;
 pub use common::redis_client;
 pub mod request;
 pub mod routes;
+pub mod sales_order_templates;
+pub mod sales_orders;
 pub mod search;
 pub mod settings;
 pub mod stock;

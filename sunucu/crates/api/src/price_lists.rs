@@ -4,7 +4,8 @@
 //! the list for all; in one group the list that started last wins.
 //!
 //! Many roles hold `sales.view` and must not see a price (the driver, the warehouse, quality), so
-//! prices need `sales.manage`, and only the sales office (`sales.approve`) writes a list.
+//! prices need `sales.manage`, and only the sales office (`sales.approve`) writes a list. The
+//! discount limit of a list needs `workspace.manage`: who approves must not move the limit.
 
 use std::collections::HashSet;
 
@@ -107,7 +108,8 @@ pub struct NewPriceList {
     pub valid_from: NaiveDate,
     /// Last day.
     pub valid_until: Option<NaiveDate>,
-    /// 0 to 100. Default 0: each discount needs an approval.
+    /// 0 to 100. Default 0: each discount needs an approval. Another value, or a change of it,
+    /// needs `workspace.manage`.
     #[serde(default)]
     pub max_discount_pct: f64,
     /// Default `true`.
@@ -179,6 +181,20 @@ pub struct PriceQuery {
     /// Day of the price, default today (UTC).
     pub on: Option<NaiveDate>,
 }
+
+/// The lists that a customer `c` can buy from on day `$2`, with their lines.
+const VALID_ITEMS: &str = "JOIN price_lists l ON l.customer_id = c.id OR l.customer_kind = c.kind \
+         OR (l.customer_id IS NULL AND l.customer_kind IS NULL) \
+     JOIN price_list_items i ON i.price_list_id = l.id \
+     WHERE c.id = $1 AND l.deleted_at IS NULL AND l.active AND l.valid_from <= $2 \
+         AND (l.valid_until IS NULL OR l.valid_until >= $2)";
+/// The first row is the price: own list, list of the kind, list for all; then the newest list and
+/// the highest quantity step.
+const PRIORITY: &str = "l.customer_id IS NULL, l.customer_kind IS NULL, l.valid_from DESC, \
+     l.id DESC, i.min_quantity DESC";
+/// Sets the discount limit of a list. Not the approve right: a seller who also approves could
+/// raise the limit and skip the approval of an own order.
+const LIMIT_PERMISSION: &str = "workspace.manage";
 
 const COLUMNS: &str = "l.id, l.code, l.name, l.customer_id, l.customer_kind, \
      l.currency::text AS currency, l.valid_from, l.valid_until, \
@@ -362,6 +378,44 @@ fn price_example() -> Value {
     })
 }
 
+/// The list price of one order line.
+#[derive(Debug, Clone, FromRow)]
+pub(crate) struct LinePrice {
+    pub(crate) price_list_id: Uuid,
+    pub(crate) unit_price: f64,
+    pub(crate) currency: String,
+    pub(crate) max_discount_pct: f64,
+}
+
+/// The price of a customer today for each product and quantity, in the order of `lines`; `None`
+/// without a valid price.
+pub(crate) async fn line_prices(
+    tx: &mut PgConnection,
+    customer: Uuid,
+    lines: &[(Uuid, i32)],
+) -> ApiResult<Vec<Option<LinePrice>>> {
+    let sql = format!(
+        "SELECT l.id AS price_list_id, i.unit_price::float8 AS unit_price, \
+             l.currency::text AS currency, l.max_discount_pct::float8 AS max_discount_pct \
+         FROM customers c {VALID_ITEMS} AND i.product_id = $3 AND i.min_quantity <= $4 \
+         ORDER BY {PRIORITY} LIMIT 1"
+    );
+    let today = Utc::now().date_naive();
+    let mut prices = Vec::with_capacity(lines.len());
+    for (product, quantity) in lines {
+        prices.push(
+            sqlx::query_as(sqlx::AssertSqlSafe(sql.clone()))
+                .bind(customer)
+                .bind(today)
+                .bind(product)
+                .bind(quantity)
+                .fetch_optional(&mut *tx)
+                .await?,
+        );
+    }
+    Ok(prices)
+}
+
 #[utoipa::path(
     get,
     path = "/v1/workspaces/{workspace_id}/trade/price-lists",
@@ -439,6 +493,9 @@ pub async fn pricelist_create(
     ApiJson(body): ApiJson<NewPriceList>,
 ) -> ApiResult<Response> {
     ctx.require(OFFICE_PERMISSION)?;
+    if body.max_discount_pct > 0.0 {
+        ctx.require(LIMIT_PERMISSION)?;
+    }
     let ws = workspace(&ctx)?;
     check_list(&body)?;
     let (id, user) = (Uuid::now_v7(), ctx.identity.user_id);
@@ -532,6 +589,9 @@ pub async fn pricelist_update(
         || json!(before),
     )?;
     let body: NewPriceList = patched(&before, FIELDS, &patch)?;
+    if (body.max_discount_pct - before.list.max_discount_pct).abs() > f64::EPSILON {
+        ctx.require(LIMIT_PERMISSION)?;
+    }
     check_list(&body)?;
     check_references(&mut tx, &body).await?;
     let update = sqlx::query(
@@ -586,30 +646,24 @@ pub async fn customerprice_list(
     }
     let mut tx = ctx.begin(&state.db).await?;
     require_customer(&mut tx, &ctx, id).await?;
-    let rows = sqlx::query_as(
-        "SELECT * FROM (SELECT DISTINCT ON (i.product_id) i.product_id, \
-                 p.name AS product_name, l.id AS price_list_id, i.min_quantity, \
+    let sql = sqlx::AssertSqlSafe(format!(
+        "SELECT prices.*, p.name AS product_name FROM (SELECT DISTINCT ON (i.product_id) \
+                 i.product_id, l.id AS price_list_id, i.min_quantity, \
                  i.unit_price::float8 AS unit_price, l.currency::text AS currency, \
                  l.max_discount_pct::float8 AS max_discount_pct \
-             FROM customers c \
-             JOIN price_lists l ON l.customer_id = c.id OR l.customer_kind = c.kind \
-                 OR (l.customer_id IS NULL AND l.customer_kind IS NULL) \
-             JOIN price_list_items i ON i.price_list_id = l.id \
-             JOIN finished_products p ON p.id = i.product_id \
-             WHERE c.id = $1 AND l.deleted_at IS NULL AND l.active AND l.valid_from <= $2 \
-                 AND (l.valid_until IS NULL OR l.valid_until >= $2) AND i.min_quantity <= $3 \
-                 AND p.deleted_at IS NULL AND p.active \
+             FROM customers c {VALID_ITEMS} AND i.min_quantity <= $3 \
                  AND ($4::uuid IS NULL OR i.product_id = $4) \
-             ORDER BY i.product_id, l.customer_id IS NULL, l.customer_kind IS NULL, \
-                 l.valid_from DESC, l.id DESC, i.min_quantity DESC) prices \
-         ORDER BY lower(product_name), product_id",
-    )
-    .bind(id)
-    .bind(query.on.unwrap_or_else(|| Utc::now().date_naive()))
-    .bind(quantity)
-    .bind(query.product_id)
-    .fetch_all(&mut *tx)
-    .await?;
+             ORDER BY i.product_id, {PRIORITY}) prices \
+         JOIN finished_products p ON p.id = prices.product_id \
+         WHERE p.deleted_at IS NULL AND p.active ORDER BY lower(p.name), p.id"
+    ));
+    let rows = sqlx::query_as(sql)
+        .bind(id)
+        .bind(query.on.unwrap_or_else(|| Utc::now().date_naive()))
+        .bind(quantity)
+        .bind(query.product_id)
+        .fetch_all(&mut *tx)
+        .await?;
     Ok(Json(rows))
 }
 
