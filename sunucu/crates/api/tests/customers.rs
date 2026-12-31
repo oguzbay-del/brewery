@@ -15,7 +15,7 @@ use trade::{customer, foreign_get, id, member, post_as, price_list, product, tra
 #[sqlx::test(migrator = "db::MIGRATOR")]
 async fn customer_crud_tax_number_block_and_permissions(pool: PgPool) {
     let w = trade_world(&pool).await;
-    let body = json!({"code": "BAR-1", "name": "Harbor Bar", "tax_number": "111",
+    let body = json!({"code": "BAR-1", "name": "Harbor Bar", "tax_number": "tr111",
         "payment_term_days": 30});
     let first = call_as(
         &w,
@@ -43,7 +43,7 @@ async fn customer_crud_tax_number_block_and_permissions(pool: PgPool) {
     let dup = post(
         &w,
         "/customers",
-        json!({"code": "BAR-2", "name": "B", "tax_number": "111"}),
+        json!({"code": "BAR-2", "name": "B", "tax_number": " TR111 "}),
     )
     .await;
     assert_eq!(dup.status, StatusCode::CONFLICT, "{}", dup.body);
@@ -51,7 +51,7 @@ async fn customer_crud_tax_number_block_and_permissions(pool: PgPool) {
     let dup = patch(
         &w,
         &format!("/customers/{second}"),
-        json!({"tax_number": "111"}),
+        json!({"tax_number": "Tr111"}),
         "\"1\"",
     )
     .await;

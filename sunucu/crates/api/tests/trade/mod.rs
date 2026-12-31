@@ -10,7 +10,7 @@ use sqlx::PgPool;
 use uuid::Uuid;
 
 use crate::{
-    domain::{World, call_as, post, world},
+    domain::{World, call_as, ipa, post, published_recipe, world},
     support::{Reply, insert_user, insert_workspace, req, send},
 };
 
@@ -40,7 +40,9 @@ pub async fn trade_world(pool: &PgPool) -> World {
     .execute(pool)
     .await
     .unwrap();
-    w.auth.add(w.admin, w.ws, OFFICE);
+    let mut all = OFFICE.to_vec();
+    all.extend_from_slice(crate::domain::ALL);
+    w.auth.add(w.admin, w.ws, &all);
     w.auth.add(w.other, w.ws, OFFICE);
     w
 }
@@ -140,4 +142,65 @@ pub async fn price_list(w: &World, product: Uuid) -> String {
     .await;
     assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
     id(&r)
+}
+
+/// A packaging run with one line, made by SQL (the fill of a batch).
+pub async fn run_line(w: &World, package: Uuid, quantity: i32) -> Uuid {
+    let (_, version) = published_recipe(w, ipa()).await;
+    let batch = post(w, "/batches", json!({"recipe_version_id": version})).await;
+    let batch_id: Uuid = batch.body["id"].as_str().unwrap().parse().unwrap();
+    let (run, line) = (Uuid::now_v7(), Uuid::now_v7());
+    sqlx::query("INSERT INTO packaging_runs (id, workspace_id) VALUES ($1, $2)")
+        .bind(run)
+        .bind(w.ws)
+        .execute(&w.pool)
+        .await
+        .unwrap();
+    sqlx::query(
+        "INSERT INTO packaging_run_lines (id, workspace_id, run_id, batch_id, package_type_id,
+             quantity, volume_l, lot_code) VALUES ($1, $2, $3, $4, $5, $6, 30, $7)",
+    )
+    .bind(line)
+    .bind(w.ws)
+    .bind(run)
+    .bind(batch_id)
+    .bind(package)
+    .bind(quantity)
+    .bind(format!("P-{line}"))
+    .execute(&w.pool)
+    .await
+    .unwrap();
+    line
+}
+
+/// A sellable lot of `quantity` packs, made over HTTP.
+pub async fn stock_lot(
+    w: &World,
+    package: Uuid,
+    product: Uuid,
+    warehouse: Uuid,
+    quantity: i32,
+    expires_on: &str,
+) -> String {
+    let line = run_line(w, package, quantity).await;
+    let r = post(
+        w,
+        "/finished-goods/lots",
+        json!({"packaging_run_line_id": line, "finished_product_id": product,
+            "warehouse_id": warehouse, "expires_on": expires_on}),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+    let lot = id(&r);
+    let sellable = call_as(
+        w,
+        w.admin,
+        "POST",
+        &format!("/finished-goods/lots/{lot}/status"),
+        Some(json!({"status": "sellable"})),
+        &[("if-match", &format!("\"{}\"", r.body["version"]))],
+    )
+    .await;
+    assert_eq!(sellable.status, StatusCode::OK, "{}", sellable.body);
+    lot
 }

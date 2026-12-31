@@ -689,30 +689,17 @@ async fn fetch_price_list(tx: &mut PgConnection, id: Uuid, lock: bool) -> ApiRes
 
 // --- writes --------------------------------------------------------------------------------
 
-/// Refuses a tax number that another live customer uses. The advisory lock orders two
-/// concurrent writers of the same number; the schema has no unique index for it.
-async fn ensure_tax_number_free(
-    tx: &mut PgConnection,
-    ws: Uuid,
-    tax_number: &str,
-    own: Option<Uuid>,
-) -> ApiResult<()> {
-    sqlx::query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))")
-        .bind(format!("customer-tax:{ws}:{tax_number}"))
-        .execute(&mut *tx)
-        .await?;
-    let used: Option<i32> = sqlx::query_scalar(
-        "SELECT 1 FROM customers WHERE tax_number = $1 AND deleted_at IS NULL \
-           AND ($2::uuid IS NULL OR id <> $2) LIMIT 1",
-    )
-    .bind(tax_number)
-    .bind(own)
-    .fetch_optional(tx)
-    .await?;
-    if used.is_some() {
-        return Err(conflict("/tax_number", "already_exists"));
+/// The unique indexes of a customer give a conflict on their field. The tax number is unique
+/// without regard to case and outer spaces (migration 0299).
+fn customer_error(e: sqlx::Error) -> ApiError {
+    match e
+        .as_database_error()
+        .and_then(sqlx::error::DatabaseError::constraint)
+    {
+        Some("customers_tax_number_idx") => conflict("/tax_number", "already_exists"),
+        Some("customers_code_idx") => conflict("/code", "already_exists"),
+        _ => db_error(e),
     }
-    Ok(())
 }
 
 fn payment_term(value: Option<i32>) -> ApiResult<Option<i32>> {
@@ -914,9 +901,6 @@ pub async fn customer_create(
     let tax = opt_text("/tax_number", body.tax_number.as_deref(), 50)?.filter(|t| !t.is_empty());
     let term = payment_term(body.payment_term_days)?.unwrap_or(0);
     let mut tx = ctx.begin(&state.db).await?;
-    if let Some(tax) = &tax {
-        ensure_tax_number_free(&mut tx, ws, tax, None).await?;
-    }
     let id = Uuid::now_v7();
     sqlx::query(
         "INSERT INTO customers (id, workspace_id, code, name, tax_number, tax_office, \
@@ -944,10 +928,7 @@ pub async fn customer_create(
     .bind(user)
     .execute(&mut *tx)
     .await
-    .map_err(|e| match sqlstate(&e).as_deref() {
-        Some("23505") => conflict("/code", "already_exists"),
-        _ => db_error(e),
-    })?;
+    .map_err(customer_error)?;
     audit(
         &mut tx,
         &ctx,
@@ -1061,9 +1042,6 @@ pub async fn customer_update(
     {
         return Err(issue("/blocked_reason", "required"));
     }
-    if let Some(tax) = tax.as_deref().filter(|t| !t.is_empty()) {
-        ensure_tax_number_free(&mut tx, ws, tax, Some(id)).await?;
-    }
     sqlx::query(
         "UPDATE customers SET name = coalesce($2, name), \
              tax_number = CASE WHEN $3::text IS NULL THEN tax_number ELSE nullif($3, '') END, \
@@ -1098,7 +1076,7 @@ pub async fn customer_update(
     .bind(user)
     .execute(&mut *tx)
     .await
-    .map_err(db_error)?;
+    .map_err(customer_error)?;
     let event = if status == before.status {
         AuditEvent::RecordUpdate
     } else {
