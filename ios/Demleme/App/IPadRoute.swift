@@ -72,6 +72,7 @@ enum IPadRoute: String, CaseIterable, Identifiable, Sendable {
     case expectedDeliveries // E76
     case packagingOrders // E77
     case checklistTemplates // E88
+    case checklistFill // E89
 
     var id: String { rawValue }
 
@@ -97,7 +98,7 @@ enum IPadRoute: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .suppliers, .purchaseOrders, .tradeCards: false
         case .finishedStock, .expectedDeliveries, .packagingOrders: false
-        case .checklistTemplates: false
+        case .checklistTemplates, .checklistFill: false
         default: true
         }
     }
@@ -157,6 +158,11 @@ struct IPadRouteInfo: Sendable {
             screenKeys: "E88", section: .production, systemImage: "list.bullet.rectangle",
             moduleID: "production", titleKey: "checklists.title_templates",
             english: "Checklist templates", turkish: "Kontrol listesi şablonları"
+        ),
+        .checklistFill: IPadRouteInfo(
+            screenKeys: "E89", section: .production, systemImage: "checklist.checked",
+            moduleID: "production", titleKey: "checklists.title_fill",
+            english: "Checklists", turkish: "Kontrol listeleri"
         ),
         .tradeCards: IPadRouteInfo(
             screenKeys: "E08-trade", section: .workspace, systemImage: "building.2", moduleID: nil,

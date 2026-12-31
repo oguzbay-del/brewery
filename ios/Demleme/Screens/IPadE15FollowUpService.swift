@@ -30,8 +30,13 @@ struct LiveIPadE15FollowUpService: IPadE15FollowUpService {
     static let photoType = "image/jpeg"
 
     func addPhoto(_ jpeg: Data, batchID: String) async throws {
+        _ = try await uploadPhoto(jpeg, recordKind: "batch", recordID: batchID)
+    }
+
+    /// Stores a JPEG photo of one record. Returns the id of the attachment.
+    func uploadPhoto(_ jpeg: Data, recordKind: String, recordID: String) async throws -> String {
         let workspaceID = try await requireWorkspace()
-        let target = try await createPhoto(jpeg, batchID: batchID, workspaceID: workspaceID)
+        let target = try await createPhoto(jpeg, recordKind: recordKind, recordID: recordID, workspaceID: workspaceID)
         try await uploader.put(jpeg, to: target.url, headers: target.headers)
         _ = try await PhoneLiveRead.capture {
             let output = try await api.client.attachment_complete(
@@ -39,6 +44,7 @@ struct LiveIPadE15FollowUpService: IPadE15FollowUpService {
             )
             guard case .ok = output else { throw APIError.unexpected(status: 0) }
         }
+        return target.attachmentID
     }
 
     func createDraft(recipeID: String, fromVersionID: String) async throws -> Int {
@@ -77,27 +83,35 @@ struct LiveIPadE15FollowUpService: IPadE15FollowUpService {
         let headers: [String: String]
     }
 
-    private func createPhoto(_ jpeg: Data, batchID: String, workspaceID: String) async throws -> Target {
+    private func createPhoto(
+        _ jpeg: Data,
+        recordKind: String,
+        recordID: String,
+        workspaceID: String
+    ) async throws -> Target {
         let body = Components.Schemas.NewAttachment(
             content_type: Self.photoType,
             kind: "photo",
-            record_id: batchID,
-            record_kind: "batch",
+            record_id: recordID,
+            record_kind: recordKind,
             sha256: LiveBrewSheetScanService.hexDigest(jpeg),
             size_bytes: Int64(jpeg.count)
         )
-        let key = UUID().uuidString.lowercased()
-        let data = try await PhoneLiveRead.capture {
-            let output = try await APIClient.withHeaders(idempotencyKey: key) {
-                try await api.client.attachment_create(
-                    .init(
-                        path: .init(workspace_id: workspaceID),
-                        headers: .init(Idempotency_hyphen_Key: key),
-                        body: .json(body)
+        let signature = try RetryKeys.Signature(operation: "attachment_create", workspaceID: workspaceID, body: body)
+        let api = api
+        let data: Data = try await retryKeys.perform(signature) { key in
+            try await PhoneLiveRead.capture {
+                let output = try await APIClient.withHeaders(idempotencyKey: key) {
+                    try await api.client.attachment_create(
+                        .init(
+                            path: .init(workspace_id: workspaceID),
+                            headers: .init(Idempotency_hyphen_Key: key),
+                            body: .json(body)
+                        )
                     )
-                )
+                }
+                guard case .created = output else { throw APIError.unexpected(status: 0) }
             }
-            guard case .created = output else { throw APIError.unexpected(status: 0) }
         }
         let object = try PhoneLiveRead.object(data)
         let upload = object["upload"] as? [String: Any]
