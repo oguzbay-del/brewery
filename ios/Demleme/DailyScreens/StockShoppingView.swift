@@ -5,6 +5,8 @@ import SwiftUI
 struct StockShoppingView: View {
     @State private var store: StockShoppingStore
     @State private var form: StockForm?
+    /// The lot of the open correction form.
+    @State private var correcting: StockLotRow?
     @State private var scansCount = false
     @State private var noLotMatch = false
     @State private var scannedCode: String?
@@ -13,9 +15,11 @@ struct StockShoppingView: View {
     /// True when the session has `stock.move`. The server checks each write again.
     @State private var canMove = false
     private let workspace: WorkspaceResolver
+    private let corrections: any StockCorrectionService
 
     init(live: AppLive) {
         workspace = live.workspace
+        corrections = LiveStockCorrectionService(api: live.api, workspace: live.workspace)
         let service = LiveStockShoppingService(api: live.api, workspace: live.workspace)
         _store = State(initialValue: StockShoppingStore(service: service, register: .shared))
     }
@@ -57,6 +61,11 @@ struct StockShoppingView: View {
             }
             .sheet(item: $form) { form in
                 StockFormView(form: form, store: store)
+            }
+            .sheet(item: $correcting) { lot in
+                StockCorrectionView(lot: lot, service: corrections) {
+                    Task { await store.reload() }
+                }
             }
             .accessibilityIdentifier("e07.screen")
     }
@@ -203,9 +212,23 @@ struct StockShoppingView: View {
                     .accessibilityLabel(UpliftAccessibility.countName(ingredient: row.name, lot: row.lotCode))
                     .accessibilityHint(UpliftAccessibility.countHint())
                     .accessibilityIdentifier("e07.count.\(row.id)")
+                    if canMove { correctButton(row) }
                 }
             }
         }
+    }
+
+    /// Opens the stock correction of one lot (loss, damage or a wrong record).
+    private func correctButton(_ row: StockLotRow) -> some View {
+        Button {
+            correcting = row
+        } label: {
+            Label(RecordText.text("stock_correction.open", ["lot": row.lotCode]), systemImage: "plusminus")
+        }
+        .labelStyle(.iconOnly)
+        .buttonStyle(.borderless)
+        .frame(minWidth: UpliftLabels.minTap, minHeight: UpliftLabels.minTap)
+        .accessibilityIdentifier("e07.correct.\(row.id)")
     }
 
     private func receiveButton(ingredientID: String, name: String, unit: String) -> some View {
