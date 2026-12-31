@@ -427,7 +427,7 @@ async fn set_lines(
     Ok(())
 }
 
-fn request_example() -> Value {
+pub(crate) fn request_example() -> Value {
     json!({
         "id": "0192f1c07a3b7000800000000000000a", "request_number": "ST-2027-00001",
         "title": "Malt for January", "supplier_id": null, "supplier_name": null,
@@ -519,16 +519,35 @@ pub async fn purchaserequest_create(
     ctx: RequestContext,
     ApiJson(body): ApiJson<NewPurchaseRequest>,
 ) -> ApiResult<Response> {
-    ctx.require(REQUEST_PERMISSION)?;
-    let ws = workspace(&ctx)?;
-    check_request(&body)?;
-    let (id, user) = (Uuid::now_v7(), ctx.identity.user_id);
     let mut tx = ctx.begin(&state.db).await?;
+    let row = insert_request(&mut tx, &ctx, &body).await?;
+    tx.commit().await?;
+    Ok(request_created(workspace(&ctx)?, &row))
+}
+
+pub(crate) fn request_created(ws: Uuid, row: &PurchaseRequest) -> Response {
+    created_response(
+        &format!("/v1/workspaces/{ws}/trade/purchase-requests/{}", row.id),
+        row.version,
+        row,
+    )
+}
+
+/// Saves a draft request of the caller.
+async fn insert_request(
+    tx: &mut PgConnection,
+    ctx: &RequestContext,
+    body: &NewPurchaseRequest,
+) -> ApiResult<PurchaseRequest> {
+    ctx.require(REQUEST_PERMISSION)?;
+    let ws = workspace(ctx)?;
+    check_request(body)?;
+    let (id, user) = (Uuid::now_v7(), ctx.identity.user_id);
     if let Some(supplier) = body.supplier_id {
-        check_supplier(&mut tx, supplier).await?;
+        check_supplier(&mut *tx, supplier).await?;
     }
     let today = Utc::now().date_naive();
-    let number = next_number(&mut tx, ws, ("purchase_request", "ST"), today).await?;
+    let number = next_number(&mut *tx, ws, ("purchase_request", "ST"), today).await?;
     sqlx::query(
         "INSERT INTO purchase_requests (id, workspace_id, request_number, title, supplier_id, \
              warehouse_id, needed_by, notes, requested_by, created_by, updated_by) \
@@ -546,15 +565,49 @@ pub async fn purchaserequest_create(
     .execute(&mut *tx)
     .await
     .map_err(constraint_error)?;
-    set_lines(&mut tx, ws, user, id, &body.lines).await?;
-    let row = request(&mut tx, &ctx, id, false).await?;
-    audit(&mut tx, &ctx, ws, "purchase_request", id, None, &row).await?;
-    tx.commit().await?;
-    Ok(created_response(
-        &format!("/v1/workspaces/{ws}/trade/purchase-requests/{id}"),
-        row.version,
-        &row,
-    ))
+    set_lines(&mut *tx, ws, user, id, &body.lines).await?;
+    let row = request(&mut *tx, ctx, id, false).await?;
+    audit(&mut *tx, ctx, ws, "purchase_request", id, None, &row).await?;
+    Ok(row)
+}
+
+/// The draft request for what the planned batches need and nobody buys yet. The caller holds the
+/// planning lock, so two calls do not ask for the same goods.
+pub(crate) async fn request_for_batches(
+    tx: &mut PgConnection,
+    ctx: &RequestContext,
+    title: String,
+    needed_by: Option<NaiveDate>,
+) -> ApiResult<PurchaseRequest> {
+    let rows: Vec<ReorderSuggestion> = sqlx::query_as(sqlx::AssertSqlSafe(suggestion_sql()))
+        .fetch_all(&mut *tx)
+        .await?;
+    let lines: Vec<NewRequestLine> = rows
+        .into_iter()
+        .filter(|r| r.batch_need > 0.0)
+        .filter_map(|r| {
+            let quantity = r.suggested_quantity - r.in_preparation;
+            (quantity >= 0.0001).then_some(NewRequestLine {
+                item_id: Some(r.item_id),
+                description: String::new(),
+                quantity,
+                unit: r.unit,
+            })
+        })
+        .take(MAX_LINES)
+        .collect();
+    if lines.is_empty() {
+        return Err(conflict("/lines", "nothing_missing"));
+    }
+    let body = NewPurchaseRequest {
+        title,
+        supplier_id: None,
+        warehouse_id: None,
+        needed_by,
+        notes: None,
+        lines,
+    };
+    insert_request(tx, ctx, &body).await
 }
 
 #[utoipa::path(

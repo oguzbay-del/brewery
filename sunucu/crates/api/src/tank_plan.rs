@@ -287,7 +287,7 @@ fn summary(
 }
 
 /// Today in the workspace time zone.
-async fn today(tx: &mut PgConnection, ws: Uuid) -> ApiResult<NaiveDate> {
+pub(crate) async fn today(tx: &mut PgConnection, ws: Uuid) -> ApiResult<NaiveDate> {
     sqlx::query_scalar("SELECT (now() AT TIME ZONE time_zone)::date FROM workspaces WHERE id = $1")
         .bind(ws)
         .fetch_optional(tx)

@@ -2,7 +2,7 @@
 
 Bu dosya sozlesme/openapi/openapi.json kaynağından belgeler/uret-api-ozet.py ile üretilir. Kaynak sözleşmeyi değiştirin; bu dosyayı elle düzenlemeyin.
 
-Toplam **510** operasyon. Yetki ve adım bilgisi yalnız OpenAPI operasyon alanlarından alınır. Boş hücre, sözleşmede ilgili bilgi bulunmadığını gösterir.
+Toplam **504** operasyon. Yetki ve adım bilgisi yalnız OpenAPI operasyon alanlarından alınır. Boş hücre, sözleşmede ilgili bilgi bulunmadığını gösterir.
 
 ## access
 
@@ -125,10 +125,6 @@ Containers, scan codes, status changes, fills, recall and labels
 | POST | `/v1/workspaces/{workspace_id}/containers` | Creates many containers with serial numbers. Each container gets a scan code. The tokens are in the answer only. | container.manage | required |  |
 | POST | `/v1/workspaces/{workspace_id}/containers/fill` | Fills containers from a packaging run line. The whole request fails with `409` when one container is dirty, in maintenance, retired, already filled or of another package type. | container.status | required |  |
 | GET | `/v1/workspaces/{workspace_id}/containers/{id}` | Reads one container with its latest history. | field.view |  |  |
-| PATCH | `/v1/workspaces/{workspace_id}/containers/{id}` | Changes the card of a container: coupler, owner and day of purchase. The serial number and the size do not change. Fields: `connection_type`, `ownership`, `purchased_on`. | container.manage |  |  |
-| GET | `/v1/workspaces/{workspace_id}/containers/{id}/maintenance` |  | field.view |  |  |
-| POST | `/v1/workspaces/{workspace_id}/containers/{id}/maintenance` |  | container.manage |  |  |
-| POST | `/v1/workspaces/{workspace_id}/containers/{id}/maintenance/close` |  | container.manage |  |  |
 | POST | `/v1/workspaces/{workspace_id}/containers/{id}/retire` | Retires a container for good. A retired container cannot be filled or changed. Repeat is safe. | container.manage |  |  |
 | POST | `/v1/workspaces/{workspace_id}/containers/{id}/status` | Changes the status of one container from its detail page, without a scan. The same rules as a scan apply: the same status is a no-op, and a retired container does not change. | container.status |  |  |
 | POST | `/v1/workspaces/{workspace_id}/labels` | Prints labels. Each target gets a new scan code whose token is in the QR code. The answer is one PDF with 24 labels on a page (A4 or US Letter by `paper`). Every call issues new codes. A reprint does not revoke earlier codes: retire a container to revoke its codes. | container.manage |  |  |
@@ -602,9 +598,6 @@ Trade master data: items, warehouses, finished products
 | GET | `/v1/workspaces/{workspace_id}/trade/customers/{id}/delivery-points` |  | sales.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/trade/customers/{id}/delivery-points` |  | sales.manage |  |  |
 | PATCH | `/v1/workspaces/{workspace_id}/trade/customers/{id}/delivery-points/{point_id}` |  | sales.manage |  |  |
-| GET | `/v1/workspaces/{workspace_id}/trade/customers/{id}/keg-statement` |  | field.view |  |  |
-| GET | `/v1/workspaces/{workspace_id}/trade/customers/{id}/keg-statement/pdf` |  | field.view |  |  |
-| GET | `/v1/workspaces/{workspace_id}/trade/customers/{id}/keg-statement/xlsx` |  | field.view |  |  |
 | GET | `/v1/workspaces/{workspace_id}/trade/customers/{id}/order-templates` |  | sales.manage |  |  |
 | POST | `/v1/workspaces/{workspace_id}/trade/customers/{id}/order-templates` |  | sales.manage |  |  |
 | GET | `/v1/workspaces/{workspace_id}/trade/customers/{id}/prices` |  | sales.manage |  |  |
@@ -620,21 +613,24 @@ Trade master data: items, warehouses, finished products
 | GET | `/v1/workspaces/{workspace_id}/trade/finished-products/{id}` |  | sales.view |  |  |
 | PATCH | `/v1/workspaces/{workspace_id}/trade/finished-products/{id}` |  | packaging.manage |  |  |
 | GET | `/v1/workspaces/{workspace_id}/trade/finished-stock` |  | packaging.view |  |  |
-| GET | `/v1/workspaces/{workspace_id}/trade/keg-balances` |  | field.view |  |  |
-| GET | `/v1/workspaces/{workspace_id}/trade/keg-losses` |  | field.view |  |  |
-| POST | `/v1/workspaces/{workspace_id}/trade/keg-losses` |  | container.status |  |  |
-| POST | `/v1/workspaces/{workspace_id}/trade/keg-losses/{id}/decision` |  | workspace.manage |  |  |
-| GET | `/v1/workspaces/{workspace_id}/trade/keg-positions` |  | field.view |  |  |
-| POST | `/v1/workspaces/{workspace_id}/trade/keg-returns` |  | container.manage |  |  |
-| GET | `/v1/workspaces/{workspace_id}/trade/keg-settings` |  | field.view |  |  |
-| PUT | `/v1/workspaces/{workspace_id}/trade/keg-settings` |  | workspace.manage |  |  |
-| POST | `/v1/workspaces/{workspace_id}/trade/kegs/import` |  | container.manage |  |  |
 | PATCH | `/v1/workspaces/{workspace_id}/trade/order-templates/{id}` |  | sales.manage |  |  |
 | POST | `/v1/workspaces/{workspace_id}/trade/order-templates/{id}/orders` |  | sales.manage |  |  |
 | GET | `/v1/workspaces/{workspace_id}/trade/packaging-orders` |  | packaging.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/trade/packaging-orders` |  | packaging.manage |  |  |
 | GET | `/v1/workspaces/{workspace_id}/trade/packaging-orders/{id}` |  | packaging.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/trade/packaging-orders/{id}/status` |  | packaging.manage |  | required |
+| GET | `/v1/workspaces/{workspace_id}/trade/planning/affected-orders` |  | planning.view |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/planning/board` |  | planning.view |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/planning/brew-suggestions` |  | planning.view |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/planning/brew-suggestions/accept` |  | planning.manage |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/planning/demand` |  | planning.view |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/planning/earliest-delivery` |  | planning.view |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/planning/products/{product_id}` |  | planning.view |  |  |
+| PUT | `/v1/workspaces/{workspace_id}/trade/planning/products/{product_id}/minimum` |  | planning.manage |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/planning/purchase-request` |  | planning.manage |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/planning/standing-orders` |  | planning.view |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/planning/standing-orders` |  | planning.manage |  |  |
+| PATCH | `/v1/workspaces/{workspace_id}/trade/planning/standing-orders/{id}` |  | planning.manage |  |  |
 | GET | `/v1/workspaces/{workspace_id}/trade/price-lists` |  | sales.manage |  |  |
 | POST | `/v1/workspaces/{workspace_id}/trade/price-lists` |  | sales.approve |  |  |
 | GET | `/v1/workspaces/{workspace_id}/trade/price-lists/{id}` |  | sales.manage |  |  |
@@ -678,11 +674,9 @@ Trade master data: items, warehouses, finished products
 | GET | `/v1/workspaces/{workspace_id}/trade/shipments/{id}` |  | sales.view |  |  |
 | PATCH | `/v1/workspaces/{workspace_id}/trade/shipments/{id}` |  | delivery.perform |  |  |
 | POST | `/v1/workspaces/{workspace_id}/trade/shipments/{id}/close` |  | delivery.perform |  |  |
-| DELETE | `/v1/workspaces/{workspace_id}/trade/shipments/{id}/kegs/{container_id}` |  | delivery.perform |  |  |
 | DELETE | `/v1/workspaces/{workspace_id}/trade/shipments/{id}/loads/{load_id}` |  | delivery.perform |  |  |
 | POST | `/v1/workspaces/{workspace_id}/trade/shipments/{id}/status` |  | delivery.perform |  |  |
 | POST | `/v1/workspaces/{workspace_id}/trade/shipments/{id}/stops/{stop_id}/delivery` |  | delivery.perform |  |  |
-| POST | `/v1/workspaces/{workspace_id}/trade/shipments/{id}/stops/{stop_id}/kegs` |  | delivery.perform |  |  |
 | POST | `/v1/workspaces/{workspace_id}/trade/shipments/{id}/stops/{stop_id}/loads` |  | delivery.perform |  |  |
 | GET | `/v1/workspaces/{workspace_id}/trade/shippable-orders` |  | delivery.perform |  |  |
 | GET | `/v1/workspaces/{workspace_id}/trade/supplier-documents` |  | purchasing.view |  |  |
