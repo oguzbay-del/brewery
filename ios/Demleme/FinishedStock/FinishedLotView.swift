@@ -3,11 +3,13 @@ import SwiftUI
 private enum LotSheet: Identifiable {
     case step(String)
     case adjust
+    case edit
 
     var id: String {
         switch self {
         case let .step(status): status
         case .adjust: "adjust"
+        case .edit: "edit"
         }
     }
 }
@@ -46,6 +48,10 @@ struct FinishedLotView: View {
                 FinishedLotStepForm(store: store, status: status)
             case .adjust:
                 FinishedAdjustForm(store: store)
+            case .edit:
+                if case let .loaded(record) = store.phase {
+                    FinishedLotEditForm(store: store, record: record)
+                }
             }
         }
         .task { await store.load() }
@@ -74,8 +80,17 @@ struct FinishedLotView: View {
     private func actions(_ lot: FinishedLot) -> some View {
         let steps = FinishedLotStatusCode.steps(from: lot.status, canManage: canManage, canRelease: canRelease)
         let canAdjust = canManage && lot.status != "destroyed"
-        if !steps.isEmpty || canAdjust {
+        // The server takes a correction of the data only for these two states.
+        let canEdit = canManage && (lot.status == "quarantine" || lot.status == "blocked")
+        if !steps.isEmpty || canAdjust || canEdit {
             Section {
+                if canEdit {
+                    Button(FinishedStockText.edit) {
+                        store.clearNotice()
+                        sheet = .edit
+                    }
+                    .accessibilityIdentifier("e68.edit")
+                }
                 ForEach(steps, id: \.self) { status in
                     Button(FinishedStockText.step(status), role: status == "destroyed" ? .destructive : nil) {
                         store.clearNotice()

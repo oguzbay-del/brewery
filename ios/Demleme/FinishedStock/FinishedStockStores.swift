@@ -13,6 +13,14 @@ final class FinishedStockStore {
     private(set) var phase: PurchasingPhase<FinishedStockOverview> = .loading
     /// Status filter of the lot list. Empty: every status.
     var status = ""
+    /// Product filter of the lot list, set by a barcode. `nil`: every product.
+    private(set) var productFilter: FinishedProduct?
+    /// The product cards of the create form. `nil` until the first read.
+    private(set) var products: [FinishedProduct]?
+    private(set) var warehouses: [String: String] = [:]
+    private(set) var isSaving = false
+    /// Why the last scan or create failed.
+    private(set) var notice: String?
 
     let service: any FinishedStockService
 
@@ -23,13 +31,72 @@ final class FinishedStockStore {
     func load() async {
         do {
             let stock = try await service.stock()
-            let lots = try await service.lots(status: status.nonEmpty)
+            let lots = try await service.lots(status: status.nonEmpty, productID: productFilter?.id)
             let warehouses = await service.warehouseNames()
             try Task.checkCancellation()
             phase = .loaded(FinishedStockOverview(stock: stock, lots: lots, warehouses: warehouses))
         } catch {
             if !Task.isCancelled { phase = .failed(PurchasingFailure(error)) }
         }
+    }
+
+    func clearNotice() {
+        notice = nil
+    }
+
+    func clearProductFilter() {
+        productFilter = nil
+    }
+
+    /// Shows the lots of the product with this barcode. It writes nothing.
+    func showLots(barcode: String) async {
+        notice = nil
+        do {
+            let all = try await service.products()
+            guard let product = FinishedBarcode.product(for: barcode, in: all) else {
+                notice = FinishedStockText.barcodeNoProduct
+                return
+            }
+            productFilter = product
+        } catch {
+            notice = PurchasingFailure(error).message
+        }
+    }
+
+    /// The choices of the create form. An inactive card takes no new lot.
+    func loadChoices() async {
+        do {
+            let all = try await service.products()
+            products = all.filter(\.active)
+            warehouses = await service.warehouseNames()
+        } catch {
+            if !Task.isCancelled { notice = PurchasingFailure(error).message }
+        }
+    }
+
+    func create(_ draft: FinishedLotCreateDraft) async -> Bool {
+        guard draft.isComplete, !isSaving else { return false }
+        isSaving = true
+        defer { isSaving = false }
+        notice = nil
+        do {
+            try await service.createLot(draft)
+        } catch {
+            notice = Self.createNotice(error)
+            await load()
+            return false
+        }
+        await load()
+        return true
+    }
+
+    private static func createNotice(_ error: any Error) -> String {
+        let apiError = APIError.unwrap(error)
+        if apiError?.code == "idempotency_in_progress" { return ReceivingText.stillRunning }
+        if let status = apiError?.status, status == 409 || status == 422 {
+            return FinishedStockText.createRefused
+        }
+        return PurchasingFailure(error).message
     }
 }
 
@@ -95,6 +162,14 @@ final class FinishedLotStore {
         }
         return await write(refused: FinishedStockText.adjustRefused) { [service, lotID] in
             try await service.adjust(id: lotID, quantity: packages, reason: reason)
+        }
+    }
+
+    /// Sends the changed fields with the version that the editor knows.
+    func update(_ editor: FinishedLotEditor) async -> Bool {
+        guard editor.hasChanges else { return false }
+        return await write(refused: FinishedStockText.editRefused) { [service, lotID] in
+            try await service.updateLot(id: lotID, editor: editor)
         }
     }
 
