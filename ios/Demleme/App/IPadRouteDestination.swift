@@ -142,24 +142,6 @@ struct IPadRouteDestination: View {
         }
     }
 
-    /// The checklist screens (E88, E89).
-    @ViewBuilder
-    private func checklistScreen(_ live: AppLive) -> some View {
-        let workspace = live.workspace
-        let permissions: @Sendable () async -> Set<String> = {
-            (try? await workspace.context())?.permissions ?? []
-        }
-        if route == .checklistFill {
-            ChecklistFillView(
-                service: LiveChecklistFillService(api: live.api, workspace: workspace), permissions: permissions
-            )
-        } else {
-            ChecklistTemplatesView(
-                service: LiveChecklistTemplateService(api: live.api, workspace: workspace), permissions: permissions
-            )
-        }
-    }
-
     /// The remaining production screens (E25–E26, E31–E32, E39, E45, E56).
     @ViewBuilder
     private func otherProductionScreen(_ live: AppLive) -> some View {
@@ -274,6 +256,26 @@ struct IPadRouteDestination: View {
             deliveryScreen(live)
         default:
             IPadE62Route(api: api)
+        }
+    }
+}
+
+extension IPadRouteDestination {
+    /// The checklist screens (E88, E89).
+    @ViewBuilder
+    fileprivate func checklistScreen(_ live: AppLive) -> some View {
+        let workspace = live.workspace
+        let permissions: @Sendable () async -> Set<String> = {
+            (try? await workspace.context())?.permissions ?? []
+        }
+        if route == .checklistFill {
+            ChecklistFillView(
+                service: LiveChecklistFillService(api: live.api, workspace: workspace), permissions: permissions
+            )
+        } else {
+            ChecklistTemplatesView(
+                service: LiveChecklistTemplateService(api: live.api, workspace: workspace), permissions: permissions
+            )
         }
     }
 }
