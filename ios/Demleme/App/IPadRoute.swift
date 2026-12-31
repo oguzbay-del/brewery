@@ -68,6 +68,8 @@ enum IPadRoute: String, CaseIterable, Identifiable, Sendable {
     case suppliers // E73
     case purchaseOrders // E75
     case tradeCards // E08, trade master data (#2283)
+    case finishedStock // E68
+    case expectedDeliveries // E76
 
     var id: String { rawValue }
 
@@ -92,6 +94,7 @@ enum IPadRoute: String, CaseIterable, Identifiable, Sendable {
     var isInHomeMode: Bool {
         switch self {
         case .suppliers, .purchaseOrders, .tradeCards: false
+        case .finishedStock, .expectedDeliveries: false
         default: true
         }
     }
@@ -133,6 +136,14 @@ struct IPadRouteInfo: Sendable {
             screenKeys: "E75", section: .production, systemImage: "cart", moduleID: "production",
             titleKey: "purchasing.title_orders",
             english: "Purchase orders", turkish: "Satın alma siparişleri"
+        ),
+        .finishedStock: IPadRouteInfo(
+            screenKeys: "E68", section: .production, systemImage: "shippingbox.circle", moduleID: "production",
+            titleKey: "finished_stock.title", english: "Finished stock", turkish: "Mamul stok"
+        ),
+        .expectedDeliveries: IPadRouteInfo(
+            screenKeys: "E76", section: .production, systemImage: "truck.box.badge.clock", moduleID: "production",
+            titleKey: "receiving.title", english: "Expected deliveries", turkish: "Beklenen teslimatlar"
         ),
         .tradeCards: IPadRouteInfo(
             screenKeys: "E08-trade", section: .workspace, systemImage: "building.2", moduleID: nil,

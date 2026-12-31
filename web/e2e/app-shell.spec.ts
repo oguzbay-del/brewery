@@ -181,15 +181,24 @@ for (const locale of ['en', 'tr'] as const) {
         order.push(
           await page.evaluate(() => {
             const element = document.activeElement!;
-            const parts = ['skip-link', 'sidebar-toggle', 'brand', 'primary', 'profile', 'actions'];
+            const parts = [
+              'skip-link',
+              'sidebar-toggle',
+              'brand',
+              'primary',
+              'tools',
+              'profile',
+              'actions',
+            ];
             return parts.find((part) => element.closest(`.app-shell__${part}`)) ?? 'other';
           }),
         );
       }
-      expect(order.slice(0, 5)).toEqual(
+      // `tools` is the notification bell.
+      expect(order).toEqual(
         width < 740
-          ? ['skip-link', 'brand', 'profile', 'actions', 'primary']
-          : ['skip-link', 'sidebar-toggle', 'brand', 'primary', 'profile'],
+          ? ['skip-link', 'brand', 'tools', 'profile', 'actions', 'primary']
+          : ['skip-link', 'sidebar-toggle', 'brand', 'primary', 'tools', 'profile'],
       );
 
       await action.click();

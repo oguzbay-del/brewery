@@ -7,6 +7,7 @@ import {
   PAGE_LINKS,
   SCREEN_ROUTES,
   SETTINGS_ENTRIES,
+  TRADE_GATES,
   hasPathParam,
   navGateAllows,
   parentRouteOf,
@@ -25,6 +26,7 @@ const OPENED_FROM_ANOTHER_SCREEN: Partial<Record<ScreenRouteId, string>> = {
   E01: 'A create action: the Recipes list has the "New recipe" button.',
   E33: 'A create action: the Recipes list has the "New alternative drink" button.',
   E38: 'A recipe tool: the Recipes list has the style guide comparison link.',
+  E75N: 'A create action: the purchase order list has the "New order" link.',
   E18: 'Needs two version ids in the query: the recipe reader (E02) links to it.',
 };
 
@@ -40,6 +42,8 @@ const PARENT_LINKS: Partial<Record<ScreenRouteId, string>> = {
   E47: 'Recipe reader (RecipeDetailLinks).',
   E51: 'Recipe reader (RecipeDetailLinks).',
   E49: 'Vessel name on the production board (E09Route).',
+  E73D: 'Supplier name in the supplier list (SuppliersScreen).',
+  E75D: 'Order number in the order list (OrdersScreen).',
 };
 
 const allEntries: readonly NavEntry[] = [
@@ -154,6 +158,18 @@ describe('navGateAllows', () => {
     expect(navGateAllows({ permission: 'recipe.approve' }, business)).toBe(true);
     expect(navGateAllows({ permission: 'reports.export' }, business)).toBe(false);
     expect(navGateAllows({ permission: 'reports.export' }, unknown)).toBe(true);
+  });
+
+  it('needs all permissions of `allOf` and one permission of `anyOf`', () => {
+    const buyer = { mode: 'business' as const, permissions: ['purchasing.view'] };
+    const costs = { mode: 'business' as const, permissions: ['purchasing.view', 'cost.view'] };
+    expect(navGateAllows(TRADE_GATES.E73, buyer)).toBe(true);
+    expect(navGateAllows(TRADE_GATES.E75, buyer)).toBe(false);
+    expect(navGateAllows(TRADE_GATES.E75, costs)).toBe(true);
+    expect(navGateAllows(TRADE_GATES.E08W, buyer)).toBe(true);
+    expect(navGateAllows(TRADE_GATES.E08F, buyer)).toBe(false);
+    expect(navGateAllows(TRADE_GATES.E75, unknown)).toBe(true);
+    expect(navGateAllows(TRADE_GATES.E73, home)).toBe(false);
   });
 
   it('allows an entry without limits', () => {

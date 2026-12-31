@@ -24,6 +24,12 @@ struct PhonePurchasingSection: View {
             }
             .accessibilityIdentifier("phone.more.e75")
             NavigationLink {
+                ExpectedDeliveriesView(service: LiveGoodsReceiptService(api: live.api, workspace: live.workspace))
+            } label: {
+                Label(ReceivingText.title, systemImage: "truck.box.badge.clock")
+            }
+            .accessibilityIdentifier("phone.more.e76")
+            NavigationLink {
                 PurchaseOrdersView(service: service, canEdit: false, isApprovalBox: true)
             } label: {
                 Label(PurchasingText.text("approvals"), systemImage: "checkmark.seal")

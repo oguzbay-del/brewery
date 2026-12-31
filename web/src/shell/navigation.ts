@@ -66,7 +66,15 @@ export type ScreenRouteId =
   | 'E59'
   | 'E61'
   | 'E62'
-  | 'E63';
+  | 'E63'
+  | TradeScreenKey;
+
+/**
+ * The purchasing screens. A letter after the key marks a part of the screen with its own route:
+ * `D` detail, `N` new. The purchasing settings are parts of E08 (screen matrix).
+ */
+export type TradeScreenKey =
+  'E73' | 'E73D' | 'E75' | 'E75N' | 'E75D' | 'E76' | 'E08I' | 'E08W' | 'E08F' | 'E08L';
 
 export interface ScreenRoute {
   key: ScreenRouteId;
@@ -138,6 +146,16 @@ export const SCREEN_ROUTES: readonly ScreenRoute[] = [
   { key: 'E61', pattern: '/notifications', moduleId: null },
   { key: 'E62', pattern: '/settings/security', moduleId: null },
   { key: 'E63', pattern: '/help', moduleId: 'core' },
+  { key: 'E73', pattern: '/purchasing/suppliers', moduleId: 'production' },
+  { key: 'E73D', pattern: '/purchasing/suppliers/:supplierId', moduleId: 'production' },
+  { key: 'E75', pattern: '/purchasing/orders', moduleId: 'production' },
+  { key: 'E75N', pattern: '/purchasing/orders/new', moduleId: 'production' },
+  { key: 'E75D', pattern: '/purchasing/orders/:orderId', moduleId: 'production' },
+  { key: 'E76', pattern: '/purchasing/receiving', moduleId: 'production' },
+  { key: 'E08I', pattern: '/settings/purchase-items', moduleId: 'production' },
+  { key: 'E08W', pattern: '/settings/warehouses', moduleId: 'production' },
+  { key: 'E08F', pattern: '/settings/finished-products', moduleId: 'production' },
+  { key: 'E08L', pattern: '/settings/purchase-approval', moduleId: 'production' },
 ];
 
 /** `home` or `business`: the mode of a workspace (`WorkspaceSummary.mode`). */
@@ -150,14 +168,40 @@ export type WorkspaceMode = 'home' | 'business';
 export interface NavGate {
   mode?: WorkspaceMode;
   permission?: string;
+  /** All of these permissions. */
+  allOf?: readonly string[];
+  /** At least one of these permissions. */
+  anyOf?: readonly string[];
 }
+
+const SUPPLIER_GATE: NavGate = { mode: 'business', permission: 'purchasing.view' };
+// An order shows purchase prices, so the server asks for `cost.view` too.
+const ORDER_GATE: NavGate = { mode: 'business', allOf: ['purchasing.view', 'cost.view'] };
+
+/** The read limits of the purchasing screens, for the navigation and for the screens. */
+export const TRADE_GATES: Record<TradeScreenKey, NavGate> = {
+  E73: SUPPLIER_GATE,
+  E73D: SUPPLIER_GATE,
+  E75: ORDER_GATE,
+  E75N: ORDER_GATE,
+  E75D: ORDER_GATE,
+  // The expected deliveries have no prices, so the warehouse needs no `cost.view`.
+  E76: SUPPLIER_GATE,
+  E08I: SUPPLIER_GATE,
+  E08W: {
+    mode: 'business',
+    anyOf: ['purchasing.view', 'sales.view', 'packaging.view', 'warehouse.manage'],
+  },
+  E08F: { mode: 'business', anyOf: ['sales.view', 'packaging.view'] },
+  E08L: { mode: 'business', allOf: ['workspace.manage', 'purchasing.view', 'cost.view'] },
+};
 
 export type NavEntry =
   | { kind: 'route'; route: AppRoute }
   | ({ kind: 'screen'; key: ScreenRouteId; label: TextKey } & NavGate);
 
 export interface NavGroup {
-  id: 'main' | 'recipe' | 'brewing' | 'production' | 'system';
+  id: 'main' | 'recipe' | 'brewing' | 'production' | 'purchasing' | 'system';
   /** The group heading. `null`: the group has no heading. */
   label: TextKey | null;
   entries: readonly NavEntry[];
@@ -173,7 +217,7 @@ const screen = (key: ScreenRouteId, label: TextKey, gate: NavGate = {}): NavEntr
 
 /**
  * The sidebar of the concept (iPad and web): the six root routes and the root screens, in the
- * groups of the concept screen map (Recipe, Brewing, Production, System). Business-only
+ * groups of the concept screen map (Recipe, Brewing, Production, Purchasing, System). Business-only
  * screens of the `core` module carry `mode: 'business'`. Screens of the `production` and
  * `team` modules need no mode gate, because the server turns those modules off in Home mode.
  */
@@ -223,6 +267,15 @@ export const NAV_GROUPS: readonly NavGroup[] = [
     ],
   },
   {
+    id: 'purchasing',
+    label: 'ui.purchasing.section',
+    entries: [
+      screen('E75', 'ui.purchasing.title_orders', TRADE_GATES.E75),
+      screen('E76', 'ui.purchasing.title_receiving', TRADE_GATES.E76),
+      screen('E73', 'ui.purchasing.title_suppliers', TRADE_GATES.E73),
+    ],
+  },
+  {
     id: 'system',
     label: 'ui.nav.group_system',
     entries: [route('/stock'), screen('E54', 'ui.nav.calibration'), route('/settings')],
@@ -234,6 +287,10 @@ export const SETTINGS_ENTRIES: readonly NavEntry[] = [
   screen('E58', 'ui.nav.settings_mode', { permission: 'workspace.manage' }),
   screen('E29', 'ui.nav.settings_equipment'),
   screen('E59', 'ui.nav.settings_package_types'),
+  screen('E08F', 'ui.purchasing.title_products', TRADE_GATES.E08F),
+  screen('E08I', 'ui.purchasing.title_items', TRADE_GATES.E08I),
+  screen('E08W', 'ui.purchasing.title_warehouses', TRADE_GATES.E08W),
+  screen('E08L', 'ui.purchasing.title_approval_settings', TRADE_GATES.E08L),
   screen('E41', 'ui.nav.settings_users', { permission: 'users.manage' }),
   screen('E62', 'ui.nav.settings_security'),
   screen('E35', 'ui.nav.subscription'),
@@ -300,8 +357,9 @@ export function navGateAllows(
   profile: { mode: WorkspaceMode | null; permissions: readonly string[] | null },
 ): boolean {
   if (gate.mode && profile.mode !== null && profile.mode !== gate.mode) return false;
-  if (gate.permission && profile.permissions !== null) {
-    return profile.permissions.includes(gate.permission);
-  }
-  return true;
+  const { permissions } = profile;
+  if (permissions === null) return true;
+  if (gate.permission && !permissions.includes(gate.permission)) return false;
+  if (gate.allOf && !gate.allOf.every((code) => permissions.includes(code))) return false;
+  return !gate.anyOf || gate.anyOf.some((code) => permissions.includes(code));
 }

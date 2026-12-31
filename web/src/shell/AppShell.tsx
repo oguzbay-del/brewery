@@ -7,6 +7,7 @@ import { Icon } from '../kit/Icon/Icon';
 import { Popover } from '../kit/Popover/Popover';
 import { SelectField } from '../kit/SelectField/SelectField';
 import { Toolbar, type ToolbarAction } from '../kit/Toolbar/Toolbar';
+import { AccountMenu } from './AccountMenu';
 import { BrandSymbol } from './BrandSymbol';
 import { PrimaryActionProvider } from './PrimaryAction';
 import { useWorkspaceName } from '../workspace/WorkspaceProvider';
@@ -43,6 +44,8 @@ interface AppShellProps {
   children: ReactNode;
   /** E60: the "back to brew day" strip: above the sidebar, or under the content when the sidebar does not show. */
   returnStrip?: ReactNode;
+  /** Controls in the header before the profile button (the notification bell). */
+  headerTools?: ReactNode;
 }
 
 function entryHash(entry: NavEntry): string {
@@ -130,7 +133,7 @@ function NavLink({
   );
 }
 
-export function AppShell({ labels, children, returnStrip }: AppShellProps) {
+export function AppShell({ labels, children, returnStrip, headerTools }: AppShellProps) {
   const { theme, setTheme } = useTheme();
   const layout = useShellLayout();
   const target = currentNavTarget(useHashLocation());
@@ -304,6 +307,7 @@ export function AppShell({ labels, children, returnStrip }: AppShellProps) {
           </p>
         )}
         {!compact && primaryAction}
+        <div className="app-shell__tools">{headerTools}</div>
         <div className="app-shell__profile">
           <Popover trigger={<Icon name="profile" label={profileLabel} />} label={profileLabel}>
             <div className="app-shell__preference">
@@ -329,6 +333,7 @@ export function AppShell({ labels, children, returnStrip }: AppShellProps) {
                 ]}
               />
             </div>
+            <AccountMenu />
           </Popover>
         </div>
         {actions.length > 0 && (
