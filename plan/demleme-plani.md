@@ -1107,6 +1107,8 @@ Ayarlar Apple'ın Ayarlar uygulaması düzenini izler: iPad ve web'de solda renk
 
 Konseptte 64 ekranın hepsi taslaklandı (Ev MVP aşamasında 42, İşletme aşamalarında 21, Apple Watch ekranı ileride opsiyonel; bu 21 ekran yalnız İşletme modunda; ekranların hangi modda açık olduğu "Mod ayrımı" tablosunda); konseptte sekmeler Tarif, Demleme, Üretim ve Sistem gruplarında; destek paneli ayrıca İç kullanım grubunda (sayıya girmez). Stok ekranı işletme modunda lot bazında çalışır (rezerve, kullanılabilir, FIFO, COA, lota göre tarif düzeltmesi); ev modunda basit miktar ve minimum seviye.
 
+Kapsam v2'nin 26 yeni ekranı (ekran matrisinde E65–E90) aşağıdaki tablonun sonundadır. Bu ekranlar henüz yazılmadı ve konsept panelleri yok; yukarıdaki 64 ekran sayısına dahil değildir.
+
 | Ekran | Durum | Segment | Gerektiği aşama |
 | --- | --- | --- | --- |
 | Tarif sihirbazı | Tasarlandı | İkisi | Ev MVP |
@@ -1173,6 +1175,32 @@ Konseptte 64 ekranın hepsi taslaklandı (Ev MVP aşamasında 42, İşletme aşa
 | Giriş ve hesap bağlama (e-posta bağlantısı, giriş yöntemleri, passkey, aynı e-posta başka hesapta) | Tasarlandı | İkisi | Ev MVP |
 | Yardım ve destek (yardım arama, talep açma, süreli erişim izni, talep yanıtı) | Tasarlandı | İkisi | Ev MVP |
 | Davet kabulü (davet edilen taraf, ortak cihaz PIN'i, süresi dolmuş davet) | Tasarlandı | İşletme | İşletme çekirdek |
+| Müşteri listesi ve kartı (E65) | Ekranı yazılmadı | İşletme | Kapsam v2: müşteri, fiyat ve sipariş |
+| Fiyat listeleri (E66) | Ekranı yazılmadı | İşletme | Kapsam v2: müşteri, fiyat ve sipariş |
+| Satış siparişi (E67) | Ekranı yazılmadı | İşletme | Kapsam v2: müşteri, fiyat ve sipariş |
+| Mamul stok (E68) | Ekranı yazılmadı | İşletme | Kapsam v2: paketleme ve mamul lot |
+| Toplama ve yükleme (E69) | Ekranı yazılmadı | İşletme | Kapsam v2: sevkiyat ve teslimat |
+| Sevkiyat planı (E70) | Ekranı yazılmadı | İşletme | Kapsam v2: sevkiyat ve teslimat |
+| Teslimat (E71) | Ekranı yazılmadı | İşletme | Kapsam v2: sevkiyat ve teslimat |
+| Sefer sonu (E72) | Ekranı yazılmadı | İşletme | Kapsam v2: sevkiyat ve teslimat |
+| Tedarikçiler (E73) | Ekranı yazılmadı | İşletme | Kapsam v2: tedarikçi ve satın alma siparişi |
+| Satın alma talepleri ve öneriler (E74) | Ekranı yazılmadı | İşletme | Kapsam v2: tedarikçi ve satın alma siparişi |
+| Satın alma siparişi (E75) | Ekranı yazılmadı | İşletme | Kapsam v2: tedarikçi ve satın alma siparişi |
+| Beklenen teslimatlar (E76) | Ekranı yazılmadı | İşletme | Kapsam v2: mal kabul bağlantısı |
+| Paketleme iş emri listesi (E77) | Ekranı yazılmadı | İşletme | Kapsam v2: paketleme ve mamul lot |
+| Mamul lot detayı (E78) | Ekranı yazılmadı | İşletme | Kapsam v2: paketleme ve mamul lot |
+| Haftalık plan panosu (E79) | Ekranı yazılmadı | İşletme | Kapsam v2: talep ve üretim planlama |
+| Ürün bazında arz ve talep (E80) | Ekranı yazılmadı | İşletme | Kapsam v2: talep ve üretim planlama |
+| Etkilenen siparişler (E81) | Ekranı yazılmadı | İşletme | Kapsam v2: talep ve üretim planlama |
+| Müşteri ekipmanı envanteri (E82) | Ekranı yazılmadı | İşletme | Kapsam v2: müşteri ekipmanı ve servis |
+| Servis takvimi (E83) | Ekranı yazılmadı | İşletme | Kapsam v2: müşteri ekipmanı ve servis |
+| Servis ziyaret kaydı (E84) | Ekranı yazılmadı | İşletme | Kapsam v2: müşteri ekipmanı ve servis |
+| Şikayet listesi ve detayı (E85) | Ekranı yazılmadı | İşletme | Kapsam v2: şikayet ve iade |
+| Hızlı şikayet (E86) | Ekranı yazılmadı | İşletme | Kapsam v2: şikayet ve iade |
+| İade girişi (E87) | Ekranı yazılmadı | İşletme | Kapsam v2: şikayet ve iade |
+| Kontrol listesi şablon editörü (E88) | Ekranı yazılmadı | İşletme | Kapsam v2: talimat ve kontrol listeleri |
+| Kontrol listesi doldurma (E89) | Ekranı yazılmadı | İşletme | Kapsam v2: talimat ve kontrol listeleri |
+| Kontrol listesi geçmişi (E90) | Ekranı yazılmadı | İşletme | Kapsam v2: talimat ve kontrol listeleri |
 
 ## Ekran akışı
 
