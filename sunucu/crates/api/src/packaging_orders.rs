@@ -226,6 +226,18 @@ fn check_order(body: &NewPackagingOrder) -> ApiResult<()> {
     done(issues)
 }
 
+/// The stock unit and the divisor of an item base unit. Stock lots are in kg, l or count.
+fn stock_unit(base_unit: &str) -> Option<(&'static str, f64)> {
+    match base_unit {
+        "g" => Some(("kg", 1000.0)),
+        "ml" => Some(("l", 1000.0)),
+        "kg" => Some(("kg", 1.0)),
+        "l" => Some(("l", 1.0)),
+        "count" => Some(("count", 1.0)),
+        _ => None,
+    }
+}
+
 /// Base units of one `unit` of an item; `None` for a unit that the item does not have.
 async fn factor(tx: &mut PgConnection, item: Uuid, unit: &str) -> ApiResult<Option<f64>> {
     Ok(sqlx::query_scalar(
@@ -346,6 +358,20 @@ pub async fn packagingorder_create(
         {
             return Err(issue(&format!("/materials/{i}/unit"), "invalid_value"));
         }
+        // A stock item must have a unit that stock can be taken in.
+        let base: Option<String> = sqlx::query_scalar(
+            "SELECT lower(base_unit) FROM purchase_items \
+             WHERE id = $1 AND ingredient_id IS NOT NULL",
+        )
+        .bind(m.purchase_item_id)
+        .fetch_optional(&mut *tx)
+        .await?;
+        if base.is_some_and(|b| stock_unit(&b).is_none()) {
+            return Err(issue(
+                &format!("/materials/{i}/purchase_item_id"),
+                "unit_mismatch",
+            ));
+        }
         sqlx::query(
             "INSERT INTO packaging_work_order_materials (id, workspace_id, work_order_id, \
                  purchase_item_id, quantity, unit, created_by, updated_by) \
@@ -417,7 +443,15 @@ fn check_step(body: &PackagingOrderStep, before: &PackagingOrder) -> ApiResult<(
             issues.push(FieldIssue::new(field, "out_of_range"));
         }
     }
+    let mut seen = Vec::new();
     for (i, u) in body.used.iter().enumerate() {
+        if seen.contains(&u.purchase_item_id) {
+            issues.push(FieldIssue::new(
+                format!("/used/{i}/purchase_item_id"),
+                "duplicate",
+            ));
+        }
+        seen.push(u.purchase_item_id);
         let known = before
             .materials
             .iter()
@@ -452,12 +486,9 @@ async fn consume(
     base_unit: &str,
     quantity: f64,
 ) -> ApiResult<()> {
-    // Stock lots are in kg, l or count.
-    let (unit, mut left) = match base_unit {
-        "g" => ("kg", quantity / 1000.0),
-        "ml" => ("l", quantity / 1000.0),
-        unit => (unit, quantity),
-    };
+    let (unit, divisor) =
+        stock_unit(base_unit).ok_or_else(|| conflict("/used", "unit_mismatch"))?;
+    let mut left = quantity / divisor;
     let lots: Vec<(Uuid, f64)> = sqlx::query_as(
         "SELECT id, quantity FROM stock_lots \
          WHERE ingredient_id = $1 AND unit = $2 AND deleted_at IS NULL AND quantity > 0 \

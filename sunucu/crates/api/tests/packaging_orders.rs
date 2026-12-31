@@ -229,3 +229,39 @@ async fn bad_units_permissions_and_other_workspaces_are_refused(pool: PgPool) {
         .await;
     assert_eq!(r.status, StatusCode::FORBIDDEN, "{}", r.body);
 }
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn grams_are_taken_as_kilograms_and_an_expired_lot_stays(pool: PgPool) {
+    let s = setup(&pool).await;
+    for sql in [
+        "UPDATE purchase_items SET base_unit = 'g' WHERE workspace_id = $1",
+        "UPDATE packaging_work_order_materials SET unit = 'g', quantity = 4000 \
+         WHERE workspace_id = $1",
+        "UPDATE stock_lots SET unit = 'kg' WHERE workspace_id = $1",
+        "UPDATE stock_lots SET expires_on = '2000-01-01' \
+         WHERE workspace_id = $1 AND lot_code = 'early'",
+    ] {
+        sqlx::query(sql).bind(s.w.ws).execute(&pool).await.unwrap();
+    }
+    let twice = json!([{"purchase_item_id": s.item, "quantity": 1.0},
+                       {"purchase_item_id": s.item, "quantity": 1.0}]);
+    let r = s
+        .step(
+            &s.order["version"],
+            json!({"action": "complete", "actual_quantity": 4, "used": twice}),
+        )
+        .await;
+    assert_eq!(r.status, StatusCode::UNPROCESSABLE_ENTITY, "{}", r.body);
+    let r = s
+        .step(
+            &s.order["version"],
+            json!({"action": "complete", "actual_quantity": 4}),
+        )
+        .await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    // 4000 g are 4 kg, all from the lot that has not expired.
+    assert_eq!(
+        s.stock(&pool).await,
+        [pair("early", "5"), pair("late", "1")]
+    );
+}

@@ -344,11 +344,15 @@ pub async fn finishedlot_create(
     });
     check_expiry(expires_on, packaged_at)?;
     if let Some(order) = body.work_order_id {
+        // Same product, and the batch of the order if it names one.
         let product: Option<Uuid> = sqlx::query_scalar(
-            "SELECT finished_product_id FROM packaging_work_orders \
-             WHERE id = $1 AND deleted_at IS NULL AND status <> 'cancelled'",
+            "SELECT o.finished_product_id FROM packaging_work_orders o \
+             WHERE o.id = $1 AND o.deleted_at IS NULL AND o.status <> 'cancelled' \
+               AND (o.batch_id IS NULL OR o.batch_id = (SELECT batch_id \
+                    FROM packaging_run_lines WHERE id = $2))",
         )
         .bind(order)
+        .bind(body.packaging_run_line_id)
         .fetch_optional(&mut *tx)
         .await?;
         if product != Some(body.finished_product_id) {
