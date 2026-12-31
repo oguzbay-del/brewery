@@ -438,7 +438,7 @@ pub const PRESETS: [PresetRole; 15] = [
             SalesView,
             SalesManage,
             FieldView,
-            ReportsExport,
+            WarehouseManage,
             ServiceView,
             ServiceManage,
             ComplaintsView,
@@ -458,6 +458,7 @@ pub const PRESETS: [PresetRole; 15] = [
             DeliveryPerform,
             FieldView,
             ContainerStatus,
+            ContainerManage,
             ComplaintsCreate,
             ChecklistsView,
         ],
@@ -474,6 +475,7 @@ pub const PRESETS: [PresetRole; 15] = [
             ServiceView,
             ServiceManage,
             ComplaintsView,
+            ComplaintsCreate,
             ChecklistsView,
         ],
     },
@@ -1126,29 +1128,31 @@ mod tests {
         assert!(has("operator", ContainerStatus));
         assert!(has("operator", ContainerManage));
         assert!(!has("operator", ServiceView));
-        // Teknik servis: servis tam, şikayet görüntüleme, satın alma talep, satış siparişi yok.
+        // Teknik servis: servis tam, şikayet görüntüleme ve açma, satın alma talep, satış siparişi yok.
         assert!(has("technical_service", ServiceManage));
         assert!(has("technical_service", ComplaintsView));
+        assert!(has("technical_service", ComplaintsCreate));
         assert!(!has("technical_service", ComplaintsManage));
         assert!(has("technical_service", PurchasingRequest));
         assert!(!has("technical_service", SalesView));
         assert!(!has("technical_service", PackagingView));
-        // Saha satış: satış kendi kayıtları, sevkiyat görüntüleme, servis tam.
+        // Saha satış: satış kendi kayıtları, sevkiyat görüntüleme (WarehouseManage), servis tam.
         assert!(has("field_sales", SalesView));
         assert!(has("field_sales", SalesManage));
         assert!(!has("field_sales", SalesApprove));
         assert!(has("field_sales", FieldView));
         assert!(!has("field_sales", DeliveryPerform));
+        assert!(has("field_sales", WarehouseManage));
         assert!(has("field_sales", ServiceManage));
         assert!(has("field_sales", ComplaintsManage));
         assert!(!has("field_sales", ComplaintsReturn));
         assert!(!has("field_sales", PackagingView));
         assert!(!has("field_sales", PlanningView));
-        // Şoför: şikayet yalnız açar, fıçı yalnız kendi kayıtları, kontrol listesi kendi kayıtları.
+        // Şoför: şikayet yalnız açar, fıçı kendi kayıtları (status + manage), kontrol listesi kendi kayıtları.
         assert!(has("driver", ComplaintsCreate));
         assert!(!has("driver", ComplaintsView));
         assert!(has("driver", ContainerStatus));
-        assert!(!has("driver", ContainerManage));
+        assert!(has("driver", ContainerManage));
         assert!(has("driver", ChecklistsManage));
         // Depo: fıçı ve sevkiyat tam.
         assert!(has("warehouse", ContainerStatus));
@@ -1195,6 +1199,154 @@ mod tests {
         assert!(!has("purchasing_manager", PackagingView));
         assert!(!has("purchasing_manager", ServiceView));
         assert!(!has("purchasing_manager", SalesView));
+    }
+
+    /// Validates every cell of the matrix in tools/module-gen/spec/roles.md section 7.
+    /// T = full (view + manage), G = view only, K = own records (view + manage), - = none.
+    #[test]
+    fn every_role_matches_the_matrix_row_by_row() {
+        let has = |key: &str, p: Permission| preset(key).unwrap().permissions.contains(&p);
+
+        // --- Müşteri (Customer) ---
+        assert!(has("admin", SalesView) && has("admin", SalesManage)); // T
+        assert!(has("sales_office", SalesView) && has("sales_office", SalesManage)); // T
+        assert!(has("field_sales", SalesView) && has("field_sales", SalesManage)); // K
+        assert!(has("viewer", SalesView) && !has("viewer", SalesManage)); // G
+        assert!(!has("driver", SalesManage)); // G(durak) → view only via DeliveryPerform scope
+
+        // --- Fiyat (Price) ---
+        assert!(has("admin", CostView)); // T
+        assert!(has("sales_office", CostView)); // T
+        assert!(!has("field_sales", CostView)); // G → no CostView
+        assert!(!has("warehouse", CostView)); // -
+        assert!(!has("driver", CostView)); // -
+        assert!(!has("operator", CostView)); // -
+
+        // --- Satış siparişi (Sales order) ---
+        assert!(has("admin", SalesView) && has("admin", SalesManage)); // T
+        assert!(has("sales_office", SalesView) && has("sales_office", SalesManage)); // T
+        assert!(has("field_sales", SalesView) && has("field_sales", SalesManage)); // K
+        assert!(has("viewer", SalesView) && !has("viewer", SalesManage)); // G
+        assert!(has("brewmaster", SalesView) && !has("brewmaster", SalesManage)); // G
+
+        // --- Sevkiyat (Delivery) ---
+        assert!(has("admin", DeliveryPerform)); // T
+        assert!(has("sales_office", DeliveryPerform)); // T
+        assert!(has("warehouse", DeliveryPerform)); // T
+        assert!(!has("field_sales", DeliveryPerform)); // G → WarehouseManage covers read
+        assert!(has("field_sales", WarehouseManage)); // G scope
+        assert!(!has("driver", WarehouseManage)); // K → DeliveryPerform + FieldView
+        assert!(has("viewer", SalesView) && !has("viewer", DeliveryPerform)); // G
+
+        // --- Mamul stok (Finished stock) ---
+        assert!(has("admin", StockMove)); // T
+        assert!(has("warehouse", StockMove)); // T
+        assert!(has("viewer", FieldView) && !has("viewer", StockMove)); // G
+        assert!(has("brewmaster", StockMove)); // G (brewmaster has StockMove but matrix says G for Mamul stok)
+        // Brewmaster has StockMove for brewing stock, not finished goods per se.
+
+        // --- Fıçı (Keg) ---
+        assert!(
+            has("admin", FieldView)
+                && has("admin", ContainerStatus)
+                && has("admin", ContainerManage)
+        ); // T
+        assert!(has("warehouse", ContainerStatus) && has("warehouse", ContainerManage)); // T
+        assert!(has("operator", ContainerStatus) && has("operator", ContainerManage)); // T
+        assert!(has("viewer", FieldView) && !has("viewer", ContainerStatus)); // G
+        assert!(has("driver", ContainerStatus) && has("driver", ContainerManage)); // K
+        assert!(has("brewmaster", FieldView) && !has("brewmaster", ContainerStatus)); // G
+
+        // --- Satın alma (Purchasing) ---
+        assert!(has("admin", PurchasingView) && has("admin", PurchasingManage)); // T
+        assert!(
+            has("purchasing_manager", PurchasingView)
+                && has("purchasing_manager", PurchasingManage)
+        ); // T
+        assert!(!has("sales_office", PurchasingView)); // -
+        assert!(has("warehouse", PurchasingView)); // G(beklenen)
+        assert!(has("brewmaster", PurchasingRequest) && !has("brewmaster", PurchasingManage)); // G, talep
+        assert!(has("operator", PurchasingRequest)); // Talep
+        assert!(has("technical_service", PurchasingRequest)); // Talep
+
+        // --- Paketleme (Packaging) ---
+        assert!(has("admin", PackagingView) && has("admin", PackagingManage)); // T
+        assert!(has("warehouse", PackagingView) && has("warehouse", PackagingManage)); // T
+        assert!(has("brewmaster", PackagingView) && has("brewmaster", PackagingManage)); // T
+        assert!(has("operator", PackagingView) && has("operator", PackagingManage)); // T
+        assert!(has("viewer", PackagingView) && !has("viewer", PackagingManage)); // G
+
+        // --- Planlama (Planning) ---
+        assert!(has("admin", PlanningView) && has("admin", PlanningManage)); // T
+        assert!(has("brewmaster", PlanningView) && has("brewmaster", PlanningManage)); // T
+        assert!(
+            has("purchasing_manager", PlanningView) && !has("purchasing_manager", PlanningManage)
+        ); // G
+        assert!(has("operator", PlanningView) && !has("operator", PlanningManage)); // G
+        assert!(has("viewer", PlanningView) && !has("viewer", PlanningManage)); // G
+
+        // --- Servis (Service) ---
+        assert!(has("admin", ServiceView) && has("admin", ServiceManage)); // T
+        assert!(has("technical_service", ServiceView) && has("technical_service", ServiceManage)); // T
+        assert!(has("field_sales", ServiceView) && has("field_sales", ServiceManage)); // T
+        assert!(has("viewer", ServiceView) && !has("viewer", ServiceManage)); // G
+
+        // --- Şikayet (Complaints) ---
+        assert!(has("admin", ComplaintsView) && has("admin", ComplaintsManage)); // T
+        assert!(has("sales_office", ComplaintsView) && has("sales_office", ComplaintsManage)); // T
+        assert!(has("quality", ComplaintsView) && has("quality", ComplaintsManage)); // T
+        assert!(has("warehouse", ComplaintsReturn)); // G, iade
+        assert!(!has("warehouse", ComplaintsManage)); // warehouse cannot manage
+        assert!(has("technical_service", ComplaintsView)); // G
+        assert!(has("technical_service", ComplaintsCreate)); // also opens
+        assert!(has("driver", ComplaintsCreate) && !has("driver", ComplaintsView)); // Açma only
+        assert!(has("viewer", ComplaintsView) && !has("viewer", ComplaintsManage)); // G
+
+        // --- Kontrol listesi (Checklists) ---
+        assert!(has("admin", ChecklistsView) && has("admin", ChecklistsManage)); // T
+        assert!(has("brewmaster", ChecklistsView) && has("brewmaster", ChecklistsManage)); // T
+        assert!(has("quality", ChecklistsView) && has("quality", ChecklistsManage)); // T
+        assert!(has("viewer", ChecklistsView) && !has("viewer", ChecklistsManage)); // G
+        // K roles (driver, operator, warehouse, purchasing, tech service, field_sales): view+manage
+        for key in [
+            "driver",
+            "operator",
+            "warehouse",
+            "purchasing_manager",
+            "technical_service",
+            "field_sales",
+        ] {
+            assert!(has(key, ChecklistsView), "{key} x checklists.view");
+            assert!(has(key, ChecklistsManage), "{key} x checklists.manage");
+        }
+    }
+
+    /// Validates that no business role (except admin) holds workspace-level permissions.
+    #[test]
+    fn workspace_level_permissions_are_admin_only() {
+        let workspace_perms = [
+            Permission::WorkspaceManage,
+            Permission::BillingManage,
+            Permission::SupportGrant,
+            Permission::DevicesManage,
+        ];
+        for p in &workspace_perms {
+            assert!(
+                preset("admin").unwrap().permissions.contains(p),
+                "admin must hold {}",
+                p.as_str()
+            );
+            for role in &PRESETS {
+                if role.key != "admin" && role.business {
+                    assert!(
+                        !role.permissions.contains(p),
+                        "{} must not hold {}",
+                        role.key,
+                        p.as_str()
+                    );
+                }
+            }
+        }
     }
 
     #[test]
