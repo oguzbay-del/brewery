@@ -93,6 +93,7 @@ struct IPadRouteDestination: View {
             StockShoppingView(live: live)
         case .productionBoard:
             IPadE55Route(api: api, workspace: workspace, copy: .productionBoard)
+                .toolbar { tankPlanLink(live) }
         case .today:
             IPadE19TodayView(service: LiveIPadE19TodayService(api: api, workspace: workspace))
         case .`operator`:
@@ -155,6 +156,7 @@ struct IPadRouteDestination: View {
             )
         case .reports:
             IPadE26ReportsView(service: LiveIPadE26ReportsService(api: api, workspace: workspace))
+                .toolbar { batchCostLink(live) }
         case .receiving:
             IPadE31ReceivingView(service: LiveIPadE31ReceivingService(api: api, workspace: workspace))
         case .vesselMove:
@@ -163,6 +165,26 @@ struct IPadRouteDestination: View {
             recordScreen(live)
         default:
             IPadE32CalendarView(service: LiveIPadE32CalendarService(api: api, workspace: workspace))
+        }
+    }
+
+    /// The tank plan of the production board. The server checks the permission.
+    private func tankPlanLink(_ live: AppLive) -> some ToolbarContent {
+        ToolbarItem(placement: .primaryAction) {
+            NavigationLink(RecordText.text("tank_plan.title")) {
+                TankPlanView(service: LiveTankPlanService(api: live.api, workspace: live.workspace))
+            }
+            .accessibilityIdentifier("e09.plan.open")
+        }
+    }
+
+    /// The batch cost report (`cost.view`).
+    private func batchCostLink(_ live: AppLive) -> some ToolbarContent {
+        ToolbarItem(placement: .primaryAction) {
+            NavigationLink(RecordText.text("batch_cost.title")) {
+                BatchCostView(service: LiveBatchCostService(api: live.api, workspace: live.workspace))
+            }
+            .accessibilityIdentifier("e26.cost.open")
         }
     }
 

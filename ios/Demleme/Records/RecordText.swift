@@ -25,9 +25,13 @@ enum RecordText {
         labels,
         yeast,
         calculation,
+        tankPlan,
+        batchCost,
     ]
+}
 
-    private static let correction: Table = [
+private extension RecordText {
+    static let correction: Table = [
         "stock_correction.title": ("Stok düzelt", "Correct stock"),
         "stock_correction.hint": (
             "Kayıp, hasarlı lot veya yanlış kayıt için kullanın. Neden, stok geçmişinde kalır.",
@@ -45,8 +49,10 @@ enum RecordText {
             "Enter an amount other than zero, for example −0.5. A correct amount in stock can be zero, not negative."
         ),
     ]
+}
 
-    private static let record: Table = [
+private extension RecordText {
+    static let record: Table = [
         "record.edit": ("Düzenle", "Edit"),
         "record.save": ("Kaydet", "Save"),
         "record.cancel": ("Vazgeç", "Cancel"),
@@ -82,8 +88,10 @@ enum RecordText {
             "The record changed. Close this form and open it again."
         ),
     ]
+}
 
-    private static let recordFields: Table = [
+private extension RecordText {
+    static let recordFields: Table = [
         "tank_edit.capacity": ("Kapasite (L)", "Capacity (L)"),
         "tank_edit.pressure": ("En yüksek basınç (bar)", "Maximum pressure (bar)"),
         "equipment_edit.name": ("Ad", "Name"),
@@ -97,8 +105,10 @@ enum RecordText {
         "equipment_edit.is_default": ("Varsayılan profil", "Default profile"),
         "equipment_edit.notes": ("Notlar", "Notes"),
     ]
+}
 
-    private static let devices: Table = [
+private extension RecordText {
+    static let devices: Table = [
         "device_pairing.none": ("Eşleştirilmedi", "Not paired"),
         "device_pairing.batch": ("Parti: {name}", "Batch: {name}"),
         "device_pairing.tank": ("Tank: {name}", "Tank: {name}"),
@@ -131,8 +141,10 @@ enum RecordText {
             "The data address of the device stops at once."
         ),
     ]
+}
 
-    private static let files: Table = [
+private extension RecordText {
+    static let files: Table = [
         "batch_files.photos_title": ("Fotoğraflar ve dosyalar", "Photos and files"),
         "batch_files.scans_title": ("Taranmış demleme kâğıtları", "Scanned brew sheets"),
         "batch_files.photos_item": ("Parti dosyası", "Batch file"),
@@ -145,8 +157,10 @@ enum RecordText {
         "batch_files.opening": ("Dosya açılıyor…", "Opening the file…"),
         "batch_files.open_error": ("Dosya açılamadı.", "The file could not be opened."),
     ]
+}
 
-    private static let labels: Table = [
+private extension RecordText {
+    static let labels: Table = [
         "label_sheet.title": ("Tank ve lot etiketleri", "Tank and lot labels"),
         "label_sheet.kind": ("Etiket türü", "Label for"),
         "label_sheet.vessel": ("Tanklar", "Tanks"),
@@ -162,13 +176,17 @@ enum RecordText {
         "label_sheet.printing": ("Yazdırılıyor…", "Printing…"),
         "label_sheet.print_error": ("Etiket dosyası oluşturulamadı.", "The label file could not be created."),
     ]
+}
 
-    private static let yeast: Table = [
+private extension RecordText {
+    static let yeast: Table = [
         "yeast.batch": ("Kaynak parti", "Source batch"),
         "yeast.batch_placeholder": ("Parti seçin", "Select a batch"),
     ]
+}
 
-    private static let calculation: Table = [
+private extension RecordText {
+    static let calculation: Table = [
         "calculation.title": ("Hesaplama", "Calculation"),
         "calculation.description": (
             """
@@ -213,5 +231,90 @@ enum RecordText {
         "calculation.mash_fg_adj_temp_c": ("Referans mash sıcaklığı", "Reference mash temperature"),
         "calculation.mash_fg_adj_slope_pct_per_c": ("Derece başına değişim", "Change for each degree"),
         "calculation.steep_efficiency_pct": ("Steep verimi", "Steep efficiency"),
+    ]
+}
+
+private extension RecordText {
+    static let tankPlan: Table = [
+        "tank_plan.title": ("Tank planı", "Tank plan"),
+        "tank_plan.add": ("Tank planla", "Plan a tank"),
+        "tank_plan.empty": ("Tank yok.", "There are no tanks."),
+        "tank_plan.occupied": ("Dolu tank", "Tanks in use"),
+        "tank_plan.fill": ("Hacim doluluğu", "Volume in tanks"),
+        "tank_plan.free_soon": ("7 günde boşalacak", "Free within 7 days"),
+        "tank_plan.none": ("Yok", "None"),
+        "tank_plan.conflicts": ("Çakışma", "Conflicts"),
+        "tank_plan.conflict": ("Çakışma", "Conflict"),
+        "tank_plan.range": ("Aralık", "Range"),
+        "tank_plan.weeks": ("{count} hafta", "{count} weeks"),
+        "tank_plan.earlier": ("Önceki", "Earlier"),
+        "tank_plan.later": ("Sonraki", "Later"),
+        "tank_plan.today": ("Bugün", "Today"),
+        "tank_plan.planned": ("Planlanan", "Planned"),
+        "tank_plan.unknown_end": ("Bitiş belli değil", "End not known"),
+        "tank_plan.remove": ("Planı kaldır", "Remove plan"),
+        "tank_plan.remove_error": ("Plan kaldırılamadı.", "The plan was not removed."),
+        "tank_plan.batch": ("Parti", "Batch"),
+        "tank_plan.choose_batch": ("Parti seçin", "Choose a batch"),
+        "tank_plan.vessel": ("Tank", "Tank"),
+        "tank_plan.choose_vessel": ("Tank seçin", "Choose a tank"),
+        "tank_plan.starts_on": ("Tanka giriş", "Into the tank"),
+        "tank_plan.ends_on": ("Tankın boşalacağı gün", "Tank free again"),
+        "tank_plan.ends_on_hint": (
+            "Sıradaki parti, tankın boşalacağı gün girebilir.",
+            "The next batch can start on the day when the tank is free."
+        ),
+        "tank_plan.volume": ("Hacim (L), isteğe bağlı", "Volume (L), optional"),
+        "tank_plan.save": ("Planı kaydet", "Save plan"),
+        "tank_plan.no_batch": ("Planlanacak açık parti yok.", "There is no open batch to plan."),
+        "tank_plan.save_error": ("Plan kaydedilemedi.", "The plan was not saved."),
+        "tank_plan.error_before_start": (
+            "Boşalma günü giriş gününden sonra olmalı.",
+            "The free day must be after the first day."
+        ),
+        "tank_plan.error_in_past": ("Plan geçmişte kalıyor.", "The plan is in the past."),
+        "tank_plan.error_out_of_range": ("Bir değer aralık dışında.", "A value is out of range."),
+        "tank_plan.error_batch_closed": ("Parti kapalı.", "The batch is closed."),
+        "tank_plan.error_target_capacity_exceeded": (
+            "Hacim tankın kapasitesinden fazla.",
+            "The volume is more than the tank holds."
+        ),
+    ]
+}
+
+private extension RecordText {
+    static let batchCost: Table = [
+        "batch_cost.title": ("Parti maliyeti", "Batch cost"),
+        "batch_cost.empty": ("Bu dönemde tamamlanan parti yok.", "There are no completed batches in this period."),
+        "batch_cost.note": (
+            "Yalnız malzeme, stok düşümlerinden. Su, enerji ve ambalaj malzemesi dahil değil.",
+            "Ingredients only, from the stock deductions. Water, energy and packaging material are not included."
+        ),
+        "batch_cost.truncated": ("Yalnız en yeni 200 parti gösteriliyor.", "Only the newest 200 batches are shown."),
+        "batch_cost.recipe": ("Tarif", "Recipe"),
+        "batch_cost.all_recipes": ("Tüm tarifler", "All recipes"),
+        "batch_cost.range": ("Dönem", "Period"),
+        "batch_cost.range_quarter": ("3 ay", "3 months"),
+        "batch_cost.range_year": ("12 ay", "12 months"),
+        "batch_cost.range_all": ("Tümü", "All"),
+        "batch_cost.average": ("Ortalama litre maliyeti", "Average cost per litre"),
+        "batch_cost.total": ("Malzeme maliyeti", "Ingredient cost"),
+        "batch_cost.outliers": ("Sapan parti", "Outlier batches"),
+        "batch_cost.outlier_hint": (
+            "Tarif medyanından %{threshold} veya daha fazla",
+            "{threshold}% or more from the recipe median"
+        ),
+        "batch_cost.excluded": ("Hesaba girmeyen", "Not counted"),
+        "batch_cost.excluded_hint": (
+            "Fiyat, stok düşümü ya da hacim eksik",
+            "Missing price, stock deduction or volume"
+        ),
+        "batch_cost.estimated": ("tahmini", "estimated"),
+        "batch_cost.not_packaged": ("parti hacmi", "batch volume"),
+        "batch_cost.no_baseline": ("3 partiden az", "Under 3 batches"),
+        "batch_cost.status_incomplete": ("Eksik fiyat", "Missing price"),
+        "batch_cost.status_no_price": ("Fiyat yok", "No price"),
+        "batch_cost.status_no_consumption": ("Stok düşümü yok", "No stock deduction"),
+        "batch_cost.status_no_volume": ("Hacim yok", "No volume"),
     ]
 }
