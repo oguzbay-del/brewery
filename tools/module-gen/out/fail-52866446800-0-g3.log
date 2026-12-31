@@ -1,0 +1,129 @@
+--- r-review kaptan turn 2
+['sunucu/crates/api/src/authz.rs: SEARCH found 0 times:     #[test]\n    fn every_role_matches_the_matrix_row_by_row() {\n        let has = |key: &str, p: Permission| {\n            preset(key).unwrap().permissions.contains(&p)\n        };\n\n        // --- Müşt']
+error[E0428]: the name `every_role_matches_the_matrix_row_by_row` is defined multiple times
+    --> crates/api/src/authz.rs:1355:5
+     |
+1207 |     fn every_role_matches_the_matrix_row_by_row() {
+     |     --------------------------------------------- previous definition of the value `every_role_matches_the_matrix_row_by_row` here
+...
+1355 |     fn every_role_matches_the_matrix_row_by_row() {
+     |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `every_role_matches_the_matrix_row_by_row` redefined here
+     |
+     = note: `every_role_matches_the_matrix_row_by_row` must be defined only once in the value namespace of this module
+
+error[E0428]: the name `workspace_level_permissions_are_admin_only` is defined multiple times
+    --> crates/api/src/authz.rs:1475:5
+     |
+1326 |     fn workspace_level_permissions_are_admin_only() {
+     |     ----------------------------------------------- previous definition of the value `workspace_level_permissions_are_admin_only` here
+...
+1475 |     fn workspace_level_permissions_are_admin_only() {
+     |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `workspace_level_permissions_are_admin_only` redefined here
+     |
+     = note: `workspace_level_permissions_are_admin_only` must be defined only once in the value namespace of this module
+
+For more information about this error, try `rustc --explain E0428`.
+error: could not compile `api` (lib test) due to 2 previous errors
+
+--- r-review kaptan turn 3
+['sunucu/crates/api/src/authz.rs: SEARCH found 0 times:     /// Validates every cell of the matrix in tools/module-gen/spec/roles.md section 7.\n    /// T = full (view + manage), G = view only, K = own records (view + manage), - = none.\n    #[test]\n    fn e']
+error[E0428]: the name `every_role_matches_the_matrix_row_by_row` is defined multiple times
+    --> crates/api/src/authz.rs:1355:5
+     |
+1207 |     fn every_role_matches_the_matrix_row_by_row() {
+     |     --------------------------------------------- previous definition of the value `every_role_matches_the_matrix_row_by_row` here
+...
+1355 |     fn every_role_matches_the_matrix_row_by_row() {
+     |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `every_role_matches_the_matrix_row_by_row` redefined here
+     |
+     = note: `every_role_matches_the_matrix_row_by_row` must be defined only once in the value namespace of this module
+
+error[E0428]: the name `workspace_level_permissions_are_admin_only` is defined multiple times
+    --> crates/api/src/authz.rs:1475:5
+     |
+1326 |     fn workspace_level_permissions_are_admin_only() {
+     |     ----------------------------------------------- previous definition of the value `workspace_level_permissions_are_admin_only` here
+...
+1475 |     fn workspace_level_permissions_are_admin_only() {
+     |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `workspace_level_permissions_are_admin_only` redefined here
+     |
+     = note: `workspace_level_permissions_are_admin_only` must be defined only once in the value namespace of this module
+
+For more information about this error, try `rustc --explain E0428`.
+error: could not compile `api` (lib test) due to 2 previous errors
+
+--- r-review kaptan turn 4
+['sunucu/crates/api/src/authz.rs: SEARCH found 0 times:     /// Validates every cell of the matrix in tools/module-gen/spec/roles.md section 7.\n    /// T = full (view + manage), G = view only, K = own records (view + manage), - = none.\n    #[test]\n    fn e']
+error[E0428]: the name `every_role_matches_the_matrix_row_by_row` is defined multiple times
+    --> crates/api/src/authz.rs:1355:5
+     |
+1207 |     fn every_role_matches_the_matrix_row_by_row() {
+     |     --------------------------------------------- previous definition of the value `every_role_matches_the_matrix_row_by_row` here
+...
+1355 |     fn every_role_matches_the_matrix_row_by_row() {
+     |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `every_role_matches_the_matrix_row_by_row` redefined here
+     |
+     = note: `every_role_matches_the_matrix_row_by_row` must be defined only once in the value namespace of this module
+
+error[E0428]: the name `workspace_level_permissions_are_admin_only` is defined multiple times
+    --> crates/api/src/authz.rs:1475:5
+     |
+1326 |     fn workspace_level_permissions_are_admin_only() {
+     |     ----------------------------------------------- previous definition of the value `workspace_level_permissions_are_admin_only` here
+...
+1475 |     fn workspace_level_permissions_are_admin_only() {
+     |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `workspace_level_permissions_are_admin_only` redefined here
+     |
+     = note: `workspace_level_permissions_are_admin_only` must be defined only once in the value namespace of this module
+
+For more information about this error, try `rustc --explain E0428`.
+error: could not compile `api` (lib test) due to 2 previous errors
+
+--- r-review kaptan turn 5
+['sunucu/crates/api/src/authz.rs: SEARCH found 0 times:     fn every_role_matches_the_matrix_row_by_row() {\n        let has = |key: &str, p: Permission| {\n            preset(key).unwrap().permissions.contains(&p)\n        };', 'sunucu/crates/api/src/authz.rs: SEARCH found 0 times:     fn every_role_matches_the_matrix_row_by_row() {\n        let has = |key: &str, p: Permission| {\n            preset(key).unwrap().permissions.contains(&p)\n        };\n\n        // --- Müşteri (Custome']
+error[E0428]: the name `workspace_level_permissions_are_admin_only` is defined multiple times
+    --> crates/api/src/authz.rs:1476:5
+     |
+1326 |     fn workspace_level_permissions_are_admin_only() {
+     |     ----------------------------------------------- previous definition of the value `workspace_level_permissions_are_admin_only` here
+...
+1476 |     fn workspace_level_permissions_are_admin_only() {
+     |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `workspace_level_permissions_are_admin_only` redefined here
+     |
+     = note: `workspace_level_permissions_are_admin_only` must be defined only once in the value namespace of this module
+
+For more information about this error, try `rustc --explain E0428`.
+error: could not compile `api` (lib test) due to 1 previous error
+
+--- r-review kaptan turn 6
+['sunucu/crates/api/src/authz.rs: SEARCH found 0 times:     fn workspace_level_permissions_are_admin_only() {\n        let workspace_perms = [\n            Permission::WorkspaceManage,\n            Permission::BillingManage,\n            Permission::SupportGra']
+error[E0428]: the name `workspace_level_permissions_are_admin_only` is defined multiple times
+    --> crates/api/src/authz.rs:1476:5
+     |
+1326 |     fn workspace_level_permissions_are_admin_only() {
+     |     ----------------------------------------------- previous definition of the value `workspace_level_permissions_are_admin_only` here
+...
+1476 |     fn workspace_level_permissions_are_admin_only() {
+     |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `workspace_level_permissions_are_admin_only` redefined here
+     |
+     = note: `workspace_level_permissions_are_admin_only` must be defined only once in the value namespace of this module
+
+For more information about this error, try `rustc --explain E0428`.
+error: could not compile `api` (lib test) due to 1 previous error
+
+--- r-review kaptan turn 7
+['sunucu/crates/api/src/authz.rs: SEARCH found 0 times:     fn cost_fields_leave_the_body_without_cost_view() {\n        let body = json!({"name": "IPA", "unit_cost": 1.2, "cost_currency": "USD",\n            "items": [{"price": 3, "kg": 2, "price_currency":']
+error[E0428]: the name `workspace_level_permissions_are_admin_only` is defined multiple times
+    --> crates/api/src/authz.rs:1476:5
+     |
+1326 |     fn workspace_level_permissions_are_admin_only() {
+     |     ----------------------------------------------- previous definition of the value `workspace_level_permissions_are_admin_only` here
+...
+1476 |     fn workspace_level_permissions_are_admin_only() {
+     |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `workspace_level_permissions_are_admin_only` redefined here
+     |
+     = note: `workspace_level_permissions_are_admin_only` must be defined only once in the value namespace of this module
+
+For more information about this error, try `rustc --explain E0428`.
+error: could not compile `api` (lib test) due to 1 previous error
+
