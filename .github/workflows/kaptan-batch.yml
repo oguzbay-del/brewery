@@ -22,7 +22,7 @@ jobs:
       fail-fast: false
       max-parallel: 1
       matrix:
-        shard: [1, 2, 3, 4, 5, 6]
+        shard: [1]
     runs-on: ubuntu-latest
     timeout-minutes: 355
     steps:
@@ -41,12 +41,11 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
-      - name: Run the uplift (model code is built only in a container with no network and no env)
+      - name: Review the v2 module code (read only; outputs encrypted)
         env:
           KAPTAN_API_KEY: ${{ secrets.KAPTAN_API_KEY }}
-          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
           SHARD: ${{ matrix.shard }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          python3 -I tools/kaptan-batch/uplift.py
+          python3 -B tools/kaptan-batch/review.py
