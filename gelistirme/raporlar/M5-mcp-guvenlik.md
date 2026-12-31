@@ -154,3 +154,10 @@ Kabul edilmiş karar kaydı bu işte değiştirilmedi. Üç madde artık koddan 
 - `gen-openapi` sözleşmede fark üretmedi.
 
 Çalıştırılmadı: `api` crate'inin öteki uçtan uca testleri, öteki crate'ler, web ve iOS testleri, kind duman testi. Testler PostgreSQL 17 ister; göçler 16'da çalışmaz.
+
+İkinci tur (M5-8, M5-10, M5-11, M5-13 ve E42), `origin/main` yeniden birleştirildikten sonra:
+
+- `cargo fmt --all -- --check` ve `cargo clippy -p api --all-targets -- -D warnings`: temiz.
+- `api` birim testleri (185) ve `mcp` (13), `oauth` (21), `authz` (20), `audit_read` (8): 247 test geçti.
+- Yeni testlerin düzeltmeden önce düştüğü ayrıca denenmedi.
+- `gen-openapi` sözleşmede fark üretmedi. Öteki testler, web, iOS ve kind bu turda çalıştırılmadı.
