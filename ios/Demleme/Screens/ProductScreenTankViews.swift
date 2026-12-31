@@ -101,7 +101,7 @@ struct TankDetailView: View {
                     RecordEditSheet(
                         target: target,
                         editor: editor,
-                        onSaved: { Task { await load() } },
+                        onChanged: { Task { await load() } },
                         onDeleted: { isDeleted = true }
                     )
                 }
@@ -227,7 +227,8 @@ enum TankDisplay {
     }
 
     static func name(_ tank: TankSummary) -> String {
-        tank.name ?? tank.code ?? tank.id
+        // The server sends an empty text for a vessel without a name.
+        tank.name?.nonEmpty ?? tank.code?.nonEmpty ?? tank.id
     }
 
     static func rows(_ tank: TankSummary, locale: KatalogLocale = .device) -> [Row] {

@@ -138,6 +138,15 @@ private extension RecordText {
             "Bu tank veya parti artık yok. Başka birini seçin.",
             "This tank or batch no longer exists. Select another one."
         ),
+        "device_key.title": ("Cihaz anahtarı", "Device key"),
+        "device_key.warning": (
+            "Bu anahtar bir kez gösterilir. Gizli tutun; tekrar gösterilemez.",
+            "This key is shown once. Keep it secret; it cannot be shown again."
+        ),
+        "device_key.key": ("Anahtar", "Key"),
+        "device_key.address": ("Veri adresi", "Data address"),
+        "device_key.copy": ("Kopyala", "Copy"),
+        "device_key.copied": ("Kopyalandı", "Copied"),
         "device_edit.remove_message": (
             "Cihazın veri adresi hemen durur.",
             "The data address of the device stops at once."

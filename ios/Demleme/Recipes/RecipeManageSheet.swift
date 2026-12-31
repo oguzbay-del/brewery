@@ -113,7 +113,7 @@ struct RecipeManageSheet: View {
 
     private func folderPicker(_ content: Content) -> some View {
         let recipe = content.recipe
-        let selection = Binding(
+        let selection = Binding<String>(
             get: { recipe.folderId ?? "" },
             set: { id in update(recipe, ["folder_id": id.isEmpty ? .null : .text(id)]) }
         )

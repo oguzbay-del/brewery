@@ -31,6 +31,9 @@ struct IPadE30DevicesView: View {
     @State private var canManage = false
     @State private var editing: DeviceSummary?
     @State private var removing: DeviceSummary?
+    /// The key of the device that the user added now. Only the open sheet has it.
+    @State private var newAccess: DeviceAccess?
+    @State private var isSubmitting = false
     @State private var store = IPadE30DevicesStore()
     @State private var isAdding = false
     @State private var newKind = E30DeviceKind.ispindel
@@ -58,6 +61,7 @@ struct IPadE30DevicesView: View {
                 }
             }
         }
+        .sheet(item: $newAccess) { IPadE30DeviceKeySheet(access: $0) }
         .alert(
             RecordText.text("record.delete_title", ["name": removing?.name ?? ""]),
             isPresented: isRemoving,
@@ -157,12 +161,14 @@ struct IPadE30DevicesView: View {
                     .buttonStyle(.bordered)
                     .accessibilityIdentifier("screen.e30.edit.\(device.id)")
             }
-            Button(role: .destructive) {
-                removing = device
-            } label: {
-                Text(text("e30.remove", "Remove"))
+            if canManage || pairing == nil {
+                Button(role: .destructive) {
+                    removing = device
+                } label: {
+                    Text(text("e30.remove", "Remove"))
+                }
+                .buttonStyle(.bordered)
             }
-            .buttonStyle(.bordered)
         }
         .padding(.vertical, DemlemeMetric.space1)
         .accessibilityElement(children: .contain)
@@ -240,7 +246,7 @@ struct IPadE30DevicesView: View {
                 } label: {
                     Text(text("e30.add.submit", "Add"))
                 }
-                .disabled(newName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                .disabled(isSubmitting || newName.nonEmpty == nil)
 
                 Button(role: .cancel) {
                     newName = ""
@@ -255,14 +261,17 @@ struct IPadE30DevicesView: View {
     }
 
     private func submitAdd() {
+        // A second tap must not add a second device.
+        guard !isSubmitting else { return }
+        isSubmitting = true
         let request = DevicePairingRequest(kind: newKind.rawValue, name: newName)
         Task {
-            await store.add(request, create: createService, list: listService)
-            if store.phase.readyDevices != nil {
-                newName = ""
-                newKind = .ispindel
-                isAdding = false
-            }
+            defer { isSubmitting = false }
+            guard let access = await store.add(request, create: createService, list: listService) else { return }
+            newName = ""
+            newKind = .ispindel
+            isAdding = false
+            newAccess = access
         }
     }
 

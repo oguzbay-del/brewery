@@ -117,7 +117,7 @@ struct EquipmentProfilesView: View {
                 RecordEditSheet(
                     target: target,
                     editor: editor,
-                    onSaved: { Task { await load() } },
+                    onChanged: { Task { await load() } },
                     onDeleted: { Task { await load() } }
                 )
             }

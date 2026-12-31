@@ -14,12 +14,13 @@ struct RecordDraftTests {
     @Test("Only the changed fields go to the server")
     func changedFields() {
         var draft = RecordDraft(fields)
-        #expect(draft.changes == [:])
+        #expect(draft.changes?.isEmpty == true)
         #expect(!draft.canSave)
         draft.fields[1].text = "22,5"
         draft.fields[2].text = " "
         draft.fields[3].isOn = true
-        #expect(draft.changes == ["volume_l": .number(22.5), "notes": .null, "is_default": .flag(true)])
+        let changed: [String: RecordValue] = ["volume_l": .number(22.5), "notes": .null, "is_default": .flag(true)]
+        #expect(draft.changes == changed)
         #expect(draft.canSave)
     }
 
@@ -127,14 +128,14 @@ struct DeviceEditTests {
     func changedLink() {
         let device = makeDevice(batchID: "b-1")
         var draft = DeviceDraft(device)
-        #expect(draft.changes(from: device) == [:])
+        #expect(draft.changes(from: device)?.isEmpty == true)
         draft.link = .vessel("v-1")
-        #expect(draft.changes(from: device) == ["batch_id": .null, "vessel_id": .text("v-1")])
+        let moved: [String: RecordValue] = ["batch_id": .null, "vessel_id": .text("v-1")]
+        #expect(draft.changes(from: device) == moved)
         draft.link = .unpaired
         draft.name = " Tilt red "
-        #expect(
-            draft.changes(from: device) == ["name": .text("Tilt red"), "batch_id": .null, "vessel_id": .null]
-        )
+        let cleared: [String: RecordValue] = ["name": .text("Tilt red"), "batch_id": .null, "vessel_id": .null]
+        #expect(draft.changes(from: device) == cleared)
         draft.name = " "
         #expect(draft.changes(from: device) == nil)
     }

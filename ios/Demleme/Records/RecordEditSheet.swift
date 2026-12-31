@@ -14,8 +14,9 @@ struct RecordEditTarget: Identifiable, Equatable, Sendable {
 struct RecordEditSheet: View {
     let target: RecordEditTarget
     let editor: RecordEditor
-    /// Runs after a saved change.
-    var onSaved: () -> Void = {}
+    /// Runs after a saved change, and after a version conflict: the caller reads the record again,
+    /// so that the next form has the new version.
+    var onChanged: () -> Void = {}
     /// Runs after a deletion.
     var onDeleted: () -> Void = {}
 
@@ -27,12 +28,12 @@ struct RecordEditSheet: View {
     init(
         target: RecordEditTarget,
         editor: RecordEditor,
-        onSaved: @escaping () -> Void = {},
+        onChanged: @escaping () -> Void = {},
         onDeleted: @escaping () -> Void = {}
     ) {
         self.target = target
         self.editor = editor
-        self.onSaved = onSaved
+        self.onChanged = onChanged
         self.onDeleted = onDeleted
         _draft = State(initialValue: RecordDraft(target.fields))
     }
@@ -83,9 +84,10 @@ struct RecordEditSheet: View {
         failureMessage = nil
         guard await writer.run({ try await editor.update(target.id, target.version, changes) }) else {
             failureMessage = writer.failure.map { RecordFailureText.saving($0) }
+            if writer.failure?.status == 412 { onChanged() }
             return
         }
-        onSaved()
+        onChanged()
         dismiss()
     }
 
@@ -95,6 +97,7 @@ struct RecordEditSheet: View {
         failureMessage = nil
         guard await writer.run({ try await editor.delete(target.id, target.version) }) else {
             failureMessage = writer.failure.map { RecordFailureText.deleting($0) }
+            if writer.failure?.status == 412 { onChanged() }
             return
         }
         dismiss()

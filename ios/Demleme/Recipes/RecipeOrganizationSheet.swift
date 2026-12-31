@@ -110,7 +110,7 @@ struct RecipeOrganizationSheet: View {
     }
 
     private func addRow(_ kind: RecipeOrganizationKind) -> some View {
-        let text = Binding(
+        let text = Binding<String>(
             get: { newNames[kind] ?? "" },
             set: { newNames[kind] = $0 }
         )

@@ -41,11 +41,6 @@ extension DeviceScreenPhase {
         if case .content(.failed(let requestID)) = self { return requestID }
         return nil
     }
-
-    var readyDevices: [DeviceSummary]? {
-        if case .content(.ready(let devices)) = self { return devices }
-        return nil
-    }
 }
 
 @MainActor
@@ -63,16 +58,20 @@ final class IPadE30DevicesStore {
         }
     }
 
+    /// Returns the key and the address of the new device, also when the list does not load after
+    /// it. `nil`: the device was not added.
     func add(
         _ request: DevicePairingRequest,
         create: DeviceCreateService,
         list: DeviceListService
-    ) async {
+    ) async -> DeviceAccess? {
         do {
-            _ = try await create.create(request)
+            let created = try await create.create(request)
             await load(using: list)
+            return created.access
         } catch {
             phase = Self.resolvePhase(for: error)
+            return nil
         }
     }
 

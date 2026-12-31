@@ -19,10 +19,10 @@ struct IPadE08CalculationTests {
         let settings = try await service(transport).settings()
 
         #expect(settings.version == 4)
-        #expect(
-            settings.values
-                == ["ibu_equation": .text("rager"), "hop_type_adj": .flag(false), "hop_leaf_adj_pct": .number(0)]
-        )
+        let expected: [String: RecordValue] = [
+            "ibu_equation": .text("rager"), "hop_type_adj": .flag(false), "hop_leaf_adj_pct": .number(0),
+        ]
+        #expect(settings.values == expected)
         #expect(await transport.requests.last?.path == "/v1/workspaces/ws-1/settings")
         let fields = settings.fields(CalculationSettings.bitternessKeys + CalculationSettings.mashKeys)
         #expect(fields.count == 11)

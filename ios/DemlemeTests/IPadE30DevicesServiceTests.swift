@@ -153,12 +153,15 @@ struct IPadE30DevicesServiceTests {
         let transport = DeviceTransport()
         let service = LiveDeviceCreateService(api: makeClient(transport))
 
-        let device = try await service.create(
+        let created = try await service.create(
             DevicePairingRequest(kind: "ispindel", name: "Bar A iSpindel")
         )
 
-        #expect(device.name == "Bar A iSpindel")
-        #expect(device.kind == "ispindel")
+        #expect(created.device.name == "Bar A iSpindel")
+        #expect(created.device.kind == "ispindel")
+        #expect(created.access.key == "test-key")
+        // The server does not know its public address here, so the path is shown.
+        #expect(created.access.address == "/v1/ingest/test")
         let records = await transport.records
         let create = try #require(records.last { $0.method == "POST" })
         #expect(create.path.hasSuffix("/devices"))
@@ -193,6 +196,17 @@ struct IPadE30DevicesServiceTests {
         let delete = try #require(records.last { $0.method == "DELETE" })
         #expect(delete.path.hasSuffix("/devices/\(DeviceFixtures.deviceID)"))
         #expect(delete.path.contains(DeviceFixtures.workspaceID))
+    }
+
+    @Test @MainActor func addReturnsTheKeyAlsoWhenTheListFails() async {
+        let store = IPadE30DevicesStore()
+        let access = await store.add(
+            DevicePairingRequest(kind: "ispindel", name: "Bar A iSpindel"),
+            create: LiveDeviceCreateService(api: makeClient(DeviceTransport())),
+            list: FailingDeviceListService()
+        )
+        #expect(access?.key == "test-key")
+        #expect(store.phase.isFailed)
     }
 
     @Test func listThrowsNoWorkspaceWithoutWorkspace() async throws {
