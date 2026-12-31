@@ -120,7 +120,9 @@ struct IPadRouteDestination: View {
         case .purchaseOrders:
             PurchaseOrdersView(service: LivePurchasingService(api: api, workspace: workspace), canEdit: true)
         case .finishedStock:
-            FinishedStockView(service: LiveFinishedStockService(api: api, workspace: workspace)) {
+            FinishedStockView(
+                service: LiveFinishedStockService(api: api, workspace: workspace), allowsScan: true
+            ) {
                 (try? await workspace.context())?.permissions ?? []
             }
         default:
