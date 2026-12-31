@@ -1,4 +1,6 @@
 # GRISTORA — Kalıcı proje talimatları v4.4
+
+**ChatGPT ve Codex kapalı (sahip kararı, 30 Aralık 2026).** İşlerini Claude yapar (`gelistirme/dongu/README.md`, başlangıç). Bu dosya yeniden açılana kadar uygulanmaz.
 29 Kasım 2026; 20 Aralık 2026 güncellemesi
 
 ChatGPT'nin kalıcı proje talimatı kısadır ve yalnız bu dosyayı gösterir (metin: aşağıda › ChatGPT kalıcı talimatı). Ayrıntılı kurallar bu dosyada ve bağlantı verdiği dosyalardadır.

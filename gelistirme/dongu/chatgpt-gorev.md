@@ -1,5 +1,7 @@
 # ChatGPT and Codex loop prompts
 
+**Not in use since 2026-12-30 (owner decision): ChatGPT and Codex are off.** Do not paste these prompts until the owner starts ChatGPT again.
+
 The owner pastes these prompts into ChatGPT once (README › 9). The rules are in `gelistirme/dongu/README.md` and `marketing-site/CHATGPT-SCOPE.md`. A rule change needs no prompt change.
 
 ## Scheduled task (every hour)
