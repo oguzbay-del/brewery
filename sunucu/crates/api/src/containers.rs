@@ -2524,6 +2524,7 @@ pub async fn cip_log_create(
             )
             .await?;
         }
+        crate::checklists::fire_event(&mut tx, ws, user, crate::checklists::KEG_WASH, None).await?;
     } else {
         sqlx::query(
             "UPDATE vessels SET cleaning_status = CASE WHEN $2 THEN 'clean' ELSE 'dirty' END, \

@@ -12,6 +12,7 @@ pub mod batches;
 pub mod billing_api;
 pub mod brew_day;
 pub mod calibration;
+pub mod checklists;
 pub mod concurrency;
 pub mod config;
 pub mod containers;
