@@ -273,3 +273,47 @@ async fn a_reversal_does_not_open_a_closed_order(pool: PgPool) {
     let r = post(&s.w, "/trade/receipts", s.receipt("c-2", 1.0)).await;
     assert_eq!(r.status, StatusCode::CONFLICT, "{}", r.body);
 }
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn a_repeat_with_other_goods_is_refused_and_a_reversal_ends_the_over_flag(pool: PgPool) {
+    let s = setup(&pool).await;
+    // 12 of 10 is above the tolerance.
+    let first = created(&s.w, "/trade/receipts", s.receipt("c-1", 12.0)).await;
+    assert_eq!(first["lines"][0]["over_tolerance"], true, "{first}");
+    let r = post(&s.w, "/trade/receipts", s.receipt("c-1", 4.0)).await;
+    assert_eq!(r.status, StatusCode::CONFLICT, "{}", r.body);
+
+    let r = post(
+        &s.w,
+        &format!(
+            "/trade/receipts/{}/reversals",
+            first["id"].as_str().unwrap()
+        ),
+        json!({"receipt_line_id": first["lines"][0]["id"], "quantity": 2.000_01, "reason": "back"}),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    assert_eq!(r.body["lines"][0]["over_tolerance"], false, "{}", r.body);
+    assert_eq!(lot(&pool, s.w.ws).await.0, "250.0000");
+
+    let list = get(&s.w, &format!("/trade/receipts?order_id={}", s.order))
+        .await
+        .body;
+    assert_eq!(list.as_array().map(Vec::len), Some(1), "{list}");
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn an_item_in_grams_books_kilograms(pool: PgPool) {
+    let s = setup(&pool).await;
+    for sql in [
+        "UPDATE purchase_items SET base_unit = 'g' WHERE workspace_id = $1",
+        "UPDATE purchase_item_units SET factor = 25000 WHERE workspace_id = $1",
+    ] {
+        sqlx::query(sql).bind(s.w.ws).execute(&pool).await.unwrap();
+    }
+    created(&s.w, "/trade/receipts", s.receipt("c-1", 2.0)).await;
+    assert_eq!(
+        lot(&pool, s.w.ws).await,
+        ("50.0000".to_owned(), "1.2000".to_owned())
+    );
+}

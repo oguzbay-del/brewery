@@ -6,7 +6,7 @@
 
 use axum::{
     Json, Router,
-    extract::{Path, State},
+    extract::{Path, Query, State},
     http::StatusCode,
     response::{IntoResponse, Response},
     routing::{get, post},
@@ -15,7 +15,7 @@ use chrono::{DateTime, NaiveDate, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sqlx::{FromRow, PgConnection};
-use utoipa::ToSchema;
+use utoipa::{IntoParams, ToSchema};
 use uuid::Uuid;
 
 use crate::{
@@ -182,6 +182,15 @@ async fn update_order(tx: &mut PgConnection, user: Uuid, order_id: Uuid) -> ApiR
     .bind(user)
     .execute(&mut *tx)
     .await?;
+    // The trigger computes `over_tolerance` again: a reversal can end it.
+    sqlx::query(
+        "UPDATE purchase_receipt_lines SET updated_by = $2 WHERE deleted_at IS NULL \
+           AND order_line_id IN (SELECT id FROM purchase_order_lines WHERE order_id = $1)",
+    )
+    .bind(order_id)
+    .bind(user)
+    .execute(&mut *tx)
+    .await?;
     sqlx::query(
         "UPDATE purchase_orders o SET status = CASE \
              WHEN o.status = 'closed' THEN 'closed' \
@@ -301,7 +310,7 @@ fn check_receipt(body: &NewReceipt) -> ApiResult<()> {
     }
     let mut seen = Vec::new();
     for (i, l) in body.lines.iter().take(200).enumerate() {
-        if !(l.quantity > 0.0 && l.quantity <= 1e9) {
+        if !(rounded(l.quantity) > 0.0 && l.quantity <= 1e9) {
             issues.push(FieldIssue::new(
                 format!("/lines/{i}/quantity"),
                 "out_of_range",
@@ -337,13 +346,44 @@ struct Target<'a> {
     supplier_name: &'a str,
 }
 
+/// Quantities are stored with 4 decimals; stock moves by the stored number.
+fn rounded(quantity: f64) -> f64 {
+    (quantity * 10_000.0).round() / 10_000.0
+}
+
+/// One goods receipt or reversal at a time in a workspace: two receipts with the same stock
+/// lots in another order would otherwise deadlock.
+async fn lock_receiving(tx: &mut PgConnection, ws: Uuid) -> ApiResult<()> {
+    sqlx::query("SELECT pg_advisory_xact_lock(hashtextextended($1::text || ':receiving', 0))")
+        .bind(ws)
+        .execute(tx)
+        .await?;
+    Ok(())
+}
+
+/// The same `client_receipt_id` must mean the same goods.
+fn same_goods(stored: &Receipt, body: &NewReceipt) -> bool {
+    stored.lines.len() == body.lines.len()
+        && body.lines.iter().all(|new| {
+            stored.lines.iter().any(|old| {
+                old.order_line_id == new.order_line_id
+                    && (old.quantity - rounded(new.quantity)).abs() < 1e-6
+            })
+        })
+}
+
 /// Books one line: the stock of a stock item, then the receipt line.
 async fn book_line(tx: &mut PgConnection, t: &Target<'_>, l: &NewReceiptLine) -> ApiResult<()> {
     let source = line_source(&mut *tx, t.order_id, l.order_line_id).await?;
     let mut stock = None;
     if let Some(ingredient) = source.ingredient_id {
-        let unit = source.base_unit.as_deref().unwrap_or_default();
-        if !STOCK_UNITS.contains(&unit) || source.factor <= 0.0 {
+        // Stock lots are in kg, l or count.
+        let (unit, factor) = match source.base_unit.as_deref().unwrap_or_default() {
+            "g" => ("kg", source.factor / 1000.0),
+            "ml" => ("l", source.factor / 1000.0),
+            unit => (unit, source.factor),
+        };
+        if !STOCK_UNITS.contains(&unit) || factor <= 0.0 {
             return Err(conflict("/lines", "unit_mismatch"));
         }
         let code = l.lot_code.as_ref().map_or_else(
@@ -357,8 +397,8 @@ async fn book_line(tx: &mut PgConnection, t: &Target<'_>, l: &NewReceiptLine) ->
                 t.user,
                 ingredient,
                 unit,
-                l.quantity * source.factor,
-                source.factor,
+                rounded(l.quantity) * factor,
+                factor,
                 l,
                 &code,
                 t.supplier_name,
@@ -375,7 +415,7 @@ async fn book_line(tx: &mut PgConnection, t: &Target<'_>, l: &NewReceiptLine) ->
     .bind(t.ws)
     .bind(t.receipt_id)
     .bind(l.order_line_id)
-    .bind(l.quantity)
+    .bind(rounded(l.quantity))
     .bind(&source.unit)
     .bind(stock.map(|s| s.0))
     .bind(stock.map(|s| s.1))
@@ -459,6 +499,45 @@ pub async fn openorder_list(
     Ok(Json(orders))
 }
 
+/// Filter of the receipt list.
+#[derive(Debug, Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
+pub struct ReceiptFilter {
+    /// Only the receipts of this order.
+    pub order_id: Option<Uuid>,
+}
+
+#[utoipa::path(
+    get,
+    path = "/v1/workspaces/{workspace_id}/trade/receipts",
+    tag = "trade",
+    operation_id = "goodsreceipt_list",
+    params(("workspace_id" = Uuid, Path, description = "Workspace"), ReceiptFilter),
+    responses((status = 200, description = "Up to 100 receipts, newest first",
+        body = [Receipt], example = json!([receipt_example()])))
+)]
+pub async fn goodsreceipt_list(
+    State(state): State<AppState>,
+    ctx: RequestContext,
+    Query(filter): Query<ReceiptFilter>,
+) -> ApiResult<Json<Vec<Receipt>>> {
+    ctx.require(READ_PERMISSION)?;
+    let mut tx = ctx.begin(&state.db).await?;
+    let ids: Vec<Uuid> = sqlx::query_scalar(
+        "SELECT id FROM purchase_receipts WHERE deleted_at IS NULL \
+           AND ($1::uuid IS NULL OR purchase_order_id = $1) \
+         ORDER BY received_at DESC, id DESC LIMIT 100",
+    )
+    .bind(filter.order_id)
+    .fetch_all(&mut *tx)
+    .await?;
+    let mut rows = Vec::with_capacity(ids.len());
+    for id in ids {
+        rows.push(receipt(&mut tx, id).await?);
+    }
+    Ok(Json(rows))
+}
+
 #[utoipa::path(
     post,
     path = "/v1/workspaces/{workspace_id}/trade/receipts",
@@ -485,6 +564,7 @@ pub async fn goodsreceipt_create(
     let user = ctx.identity.user_id;
     let client_id = body.client_receipt_id.trim();
     let mut tx = ctx.begin(&state.db).await?;
+    lock_receiving(&mut tx, ws).await?;
     // The order row serialises receipts of one order, so the check of the client id holds.
     let found: Option<(String, Uuid, Option<Uuid>, String, String)> = sqlx::query_as(
         "SELECT o.status, o.supplier_id, o.warehouse_id, o.order_number, s.legal_name \
@@ -507,6 +587,9 @@ pub async fn goodsreceipt_create(
             return Err(conflict("/client_receipt_id", "duplicate"));
         }
         let row = receipt(&mut tx, id).await?;
+        if !same_goods(&row, &body) {
+            return Err(conflict("/client_receipt_id", "different_content"));
+        }
         return Ok((StatusCode::OK, Json(row)).into_response());
     }
     if !matches!(
@@ -598,7 +681,8 @@ pub async fn goodsreceipt_reverse(
     ctx.require(READ_PERMISSION)?;
     let ws = workspace(&ctx)?;
     let mut issues = Vec::new();
-    if !(body.quantity > 0.0 && body.quantity <= 1e9) {
+    let quantity_back = rounded(body.quantity);
+    if !(quantity_back > 0.0 && quantity_back <= 1e9) {
         issues.push(FieldIssue::new("/quantity", "out_of_range"));
     }
     let reason = body.reason.trim();
@@ -608,6 +692,7 @@ pub async fn goodsreceipt_reverse(
     done(issues)?;
     let user = ctx.identity.user_id;
     let mut tx = ctx.begin(&state.db).await?;
+    lock_receiving(&mut tx, ws).await?;
     let before = receipt(&mut tx, id).await?;
     // Same lock order as a receipt: the order first.
     sqlx::query("SELECT id FROM purchase_orders WHERE id = $1 FOR UPDATE")
@@ -627,7 +712,7 @@ pub async fn goodsreceipt_reverse(
     let mut movement = None;
     if let Some(lot) = lot_id {
         // `factor`: stock units of one order unit, as booked by the receipt.
-        let quantity = body.quantity * factor;
+        let quantity = quantity_back * factor;
         let on_hand: f64 =
             sqlx::query_scalar("SELECT quantity FROM stock_lots WHERE id = $1 FOR UPDATE")
                 .bind(lot)
@@ -661,7 +746,7 @@ pub async fn goodsreceipt_reverse(
     .bind(ws)
     .bind(id)
     .bind(body.receipt_line_id)
-    .bind(body.quantity)
+    .bind(quantity_back)
     .bind(movement)
     .bind(reason)
     .bind(user)
@@ -686,7 +771,10 @@ pub fn routes(state: &AppState) -> Router<AppState> {
     let creates = crate::idempotent(
         state,
         Router::new()
-            .route(&format!("{WS}/receipts"), post(goodsreceipt_create))
+            .route(
+                &format!("{WS}/receipts"),
+                get(goodsreceipt_list).post(goodsreceipt_create),
+            )
             .route(
                 &format!("{WS}/receipts/{{id}}/reversals"),
                 post(goodsreceipt_reverse),
@@ -704,6 +792,7 @@ mod spec {
 
     pub(super) const OPERATIONS: &[OperationSpec] = &[
         file_op("openorder_list", Some("purchasing.view"), None, READ),
+        file_op("goodsreceipt_list", Some("purchasing.view"), None, READ),
         file_op("goodsreceipt_create", Some("stock.move"), None, CREATE),
         file_op("goodsreceipt_get", Some("purchasing.view"), None, READ),
         file_op("goodsreceipt_reverse", Some("stock.move"), None, CREATE),
@@ -714,6 +803,7 @@ mod spec {
 #[openapi(
     paths(
         openorder_list,
+        goodsreceipt_list,
         goodsreceipt_create,
         goodsreceipt_get,
         goodsreceipt_reverse
