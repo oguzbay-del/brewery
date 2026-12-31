@@ -1,9 +1,10 @@
-import { useId, useMemo, useRef, useState, type FormEvent } from 'react';
+import { lazy, Suspense, useId, useMemo, useRef, useState, type FormEvent } from 'react';
 import { newUuid } from '../api/client';
 import { ApiError } from '../api/errors';
 import { equipmentText } from '../equipment/text';
 import EquipmentWizard from '../equipment/EquipmentWizard';
 import { useLocale } from '../i18n/locale';
+import { useTranslate } from '../i18n/useText';
 import { Callout } from '../kit';
 import { RECIPES_HASH } from '../shell/screenLinks';
 import { createWorkspace, type WorkspaceCreateRequest, type WorkspaceResponse } from './api';
@@ -21,6 +22,11 @@ import {
   SelectBox,
 } from '../kit/Elements/Elements';
 import { Button } from '../kit/Button/Button';
+
+// The unit form is in the settings chunk; the browser loads it for this step only.
+const UnitForm = lazy(() =>
+  import('../settings/UnitSettings').then((m) => ({ default: m.UnitForm })),
+);
 
 type Mode = 'home' | 'business';
 type DataRegion = 'us' | 'uk';
@@ -154,6 +160,7 @@ export interface WorkspaceSetupProps {
 export function WorkspaceSetup({ onDone }: WorkspaceSetupProps) {
   const locale = useLocale();
   const text = workspaceSetupText(locale);
+  const translate = useTranslate();
   const { reload } = useWorkspaceActions();
   const ids = useId();
   const initialCountry = useMemo(() => defaultCountry(browserLanguage(), locale), [locale]);
@@ -240,6 +247,14 @@ export function WorkspaceSetup({ onDone }: WorkspaceSetupProps) {
           </Heading>
           <p>{text.equipmentHint}</p>
         </header>
+        <section aria-labelledby={`${ids}-units`}>
+          <Heading level={2} id={`${ids}-units`}>
+            {translate('ui.unit_settings.title')}
+          </Heading>
+          <Suspense fallback={<p role="status">{translate('ui.unit_settings.loading')}</p>}>
+            <UnitForm workspaceId={created.id} />
+          </Suspense>
+        </section>
         <EquipmentWizard
           workspaceId={created.id}
           strings={equipmentText()}

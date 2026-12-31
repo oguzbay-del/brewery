@@ -13,11 +13,12 @@ import {
   type LoginResponse,
   type PasskeySummary,
 } from './api';
-import { continueAfterSignIn } from '../shell/signInLink';
+import { continueAfterSignIn, peekReturnHash } from '../shell/signInLink';
 import { useWorkspaceActions } from '../workspace/WorkspaceProvider';
+import { providerSignInUrl } from './providers';
 import { signInText, type SignInText } from './text';
 import './signin.css';
-import { Form, Heading, Input, Label, List, ListItem } from '../kit/Elements/Elements';
+import { Form, Heading, Input, Label, List, ListItem, TextLink } from '../kit/Elements/Elements';
 import { Button } from '../kit/Button/Button';
 
 export interface SignInScreenProps {
@@ -278,6 +279,14 @@ export default function SignInScreen({ token = null, providerError = null }: Sig
       {providerError && state.kind === 'idle' && (
         <Callout tone="error" title={strings.providerError} />
       )}
+      <div className="signin-screen__providers">
+        <TextLink look="button" href={providerSignInUrl('apple', peekReturnHash())}>
+          {strings.apple}
+        </TextLink>
+        <TextLink look="button" href={providerSignInUrl('google', peekReturnHash())}>
+          {strings.google}
+        </TextLink>
+      </div>
       <Form className="signin-screen__form" onSubmit={(event) => void submit(event)}>
         <Label htmlFor="signin-email">{strings.email}</Label>
         <Input

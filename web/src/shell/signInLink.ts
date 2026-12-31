@@ -110,6 +110,27 @@ export function rememberReturnHash(
   }
 }
 
+/** The remembered page, or the home route. It stays, so a failed sign-in can try again. */
+export function peekReturnHash(storage?: Pick<Storage, 'getItem'>): string {
+  try {
+    const hash = (storage ?? sessionStorage).getItem(RETURN_KEY);
+    if (hash && isReturnHash(hash)) return hash;
+  } catch {
+    // Storage can be unavailable in private browsing.
+  }
+  return '#/';
+}
+
+/** Removes every remembered page, so the next user does not get it. */
+export function forgetReturnHash(): void {
+  try {
+    sessionStorage.removeItem(RETURN_KEY);
+    sharedStorage()?.removeItem(CONSENT_RETURN_KEY);
+  } catch {
+    // Storage can be unavailable in private browsing.
+  }
+}
+
 /** Returns the remembered page once, or the home route. */
 export function takeReturnHash(
   storage: Pick<Storage, 'getItem' | 'removeItem'> = sessionStorage,

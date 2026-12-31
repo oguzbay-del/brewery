@@ -7,6 +7,7 @@ import { Icon } from '../kit/Icon/Icon';
 import { Popover } from '../kit/Popover/Popover';
 import { SelectField } from '../kit/SelectField/SelectField';
 import { Toolbar, type ToolbarAction } from '../kit/Toolbar/Toolbar';
+import { AccountMenu } from './AccountMenu';
 import { BrandSymbol } from './BrandSymbol';
 import { PrimaryActionProvider } from './PrimaryAction';
 import { useWorkspaceName } from '../workspace/WorkspaceProvider';
@@ -329,6 +330,7 @@ export function AppShell({ labels, children, returnStrip }: AppShellProps) {
                 ]}
               />
             </div>
+            <AccountMenu />
           </Popover>
         </div>
         {actions.length > 0 && (
