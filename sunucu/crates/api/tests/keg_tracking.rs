@@ -738,6 +738,24 @@ async fn an_order_over_the_keg_limit_needs_an_approval(pool: PgPool) {
 }
 
 #[sqlx::test(migrator = "db::MIGRATOR")]
+async fn two_orders_at_one_time_do_not_pass_the_keg_limit(pool: PgPool) {
+    let s = shop(&pool).await;
+    let bar = s.customer("C-2", json!({"keg_limit": 1})).await;
+    let mut drafts = Vec::new();
+    for _ in 0..4 {
+        let body = json!({"customer_id": bar, "on_shortage": "backorder",
+            "lines": [{"product_id": s.product, "quantity": 1, "tax_rate": 20}]});
+        let row = s.ok("POST", "/trade/sales-orders", body).await;
+        drafts.push(format!("/trade/sales-orders/{}/status", id(&row)));
+    }
+    let submit = |i: usize| s.ok("POST", &drafts[i], json!({"action": "submit"}));
+    let (a, b, c, d) = tokio::join!(submit(0), submit(1), submit(2), submit(3));
+    let rows = [a, b, c, d];
+    let passed = rows.iter().filter(|r| r["status"] == "approved").count();
+    assert_eq!(passed, 1, "{rows:?}");
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
 async fn each_role_sees_only_its_kegs(pool: PgPool) {
     let s = shop(&pool).await;
     let own = s.customer("C-2", json!({"sales_rep_id": s.w.other})).await;

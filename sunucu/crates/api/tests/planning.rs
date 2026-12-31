@@ -290,6 +290,24 @@ async fn an_order_gives_a_suggestion_and_the_accepted_batch_does_not_start(pool:
 }
 
 #[sqlx::test(migrations = "../../migrations")]
+async fn a_brew_that_comes_some_days_late_is_not_suggested_again(pool: PgPool) {
+    let b = brewery(&pool).await;
+    // Missing today; a brew of today is ready on day 10.
+    b.order(6, 0).await;
+    assert_eq!(b.suggestions().await[0]["quantity"], 6);
+    // The planner takes the next day.
+    let body = json!({"product_id": b.keg, "quantity": 6, "brew_on": b.day(1)});
+    b.ok(ACCEPT, body.clone()).await;
+    assert_eq!(b.suggestions().await, json!([]));
+    let r = post(&b.w, ACCEPT, body).await;
+    assert_eq!(r.status, StatusCode::CONFLICT, "{}", r.body);
+    assert_eq!(r.body["errors"][0]["code"], "no_suggestion");
+    // More demand is a new gap, without the packages that come.
+    b.order(4, 3).await;
+    assert_eq!(b.suggestions().await[0]["quantity"], 4);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
 async fn a_date_that_the_data_does_not_give_is_not_calculated(pool: PgPool) {
     let b = brewery(&pool).await;
     b.lot(5, "sellable").await;

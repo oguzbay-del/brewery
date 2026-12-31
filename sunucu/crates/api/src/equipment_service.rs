@@ -8,7 +8,8 @@
 //! `visited`. The signature of the customer closes the visit: it and its files stay as they are.
 //!
 //! Who sees what (section 7): field sales works with the records of its own customers. It sees
-//! every equipment card, but not at which other customer it is. The names of people and the free
+//! every equipment card, but not at which other customer it is. A role that only reads gets no
+//! address, signer, free text about the place, or file. The names of people and the free
 //! text go into the audit chain only as "changed" (ADR-0007 rule 5.5).
 
 use axum::{
@@ -29,7 +30,7 @@ use crate::{
     AppState,
     concurrency::{Concurrency, check_if_match, record_response},
     context::RequestContext,
-    customers::{audit_masked, check_person, one_of, own_only, require_customer},
+    customers::{self, audit_masked, check_person, one_of, own_only, require_customer},
     error::{ApiError, ApiJson, ApiQuery, ApiResult, ErrorCode, FieldIssue, MergePatch},
     library::{created_response, id_cursor, issue, not_found, paging, sqlstate, workspace},
     pagination::{ListParams, Page},
@@ -677,9 +678,57 @@ fn past(field: &str, at: Option<DateTime<Utc>>) -> ApiResult<DateTime<Utc>> {
 
 // --- files -------------------------------------------------------------------------------
 
+/// Whether the caller works with the customers. A role that only reads gets no address, name of a
+/// signer, free text about the place, or file, as in the customers and the shipments.
+fn sees_personal(ctx: &RequestContext) -> bool {
+    ctx.has_permission(MANAGE_PERMISSION)
+        || ctx.has_permission(customers::MANAGE_PERMISSION)
+        || ctx.has_permission(customers::OFFICE_PERMISSION)
+}
+
+impl ServiceTicket {
+    fn hide_personal(&mut self) {
+        self.address = None;
+        self.description = None;
+    }
+}
+
+impl ServiceVisit {
+    fn hide_personal(&mut self) {
+        self.signer_name = None;
+        self.signature_file_id = None;
+    }
+}
+
+impl TicketDetail {
+    fn hide_personal(&mut self) {
+        self.ticket.hide_personal();
+        for event in &mut self.events {
+            event.note = None;
+        }
+        for visit in &mut self.visits {
+            visit.hide_personal();
+        }
+    }
+}
+
+impl EquipmentDetail {
+    fn hide_personal(&mut self) {
+        for record in &mut self.handovers {
+            record.signer_name = None;
+            record.signature_file_id = None;
+            record.unsigned_reason = None;
+            record.photo_file_id = None;
+        }
+    }
+}
+
 /// Which service files the caller lists: any at all, and only those of the customers of this user.
 pub(crate) fn file_access(ctx: &RequestContext) -> (bool, Option<Uuid>) {
-    (ctx.has_permission(VIEW_PERMISSION), own_only(ctx))
+    (
+        ctx.has_permission(VIEW_PERMISSION) && sees_personal(ctx),
+        own_only(ctx),
+    )
 }
 
 /// Who may read a file of a card or a visit.
@@ -691,6 +740,9 @@ pub(crate) async fn check_file_read(
     file: Uuid,
 ) -> ApiResult<()> {
     ctx.require(VIEW_PERMISSION)?;
+    if !sees_personal(ctx) {
+        return Err(ApiError::new(ErrorCode::Forbidden));
+    }
     if kind == VISIT_FILES {
         return visit(tx, record, own_only(ctx), false).await.map(|_| ());
     }
@@ -1571,7 +1623,10 @@ pub async fn customerequipment_get(
 ) -> ApiResult<Response> {
     ctx.require(VIEW_PERMISSION)?;
     let mut tx = ctx.begin(&state.db).await?;
-    let row = equipment_detail(&mut tx, &ctx, id).await?;
+    let mut row = equipment_detail(&mut tx, &ctx, id).await?;
+    if !sees_personal(&ctx) {
+        row.hide_personal();
+    }
     Ok(record_response(StatusCode::OK, row.equipment.version, &row))
 }
 
@@ -1825,7 +1880,7 @@ pub async fn cleaningplan_list(
     ));
     let mut tx = ctx.begin(&state.db).await?;
     let today = today(&mut tx, workspace(&ctx)?).await?;
-    let rows: Vec<CleaningPlan> = sqlx::query_as(sql)
+    let mut rows: Vec<CleaningPlan> = sqlx::query_as(sql)
         .bind(own_only(&ctx))
         .bind(today)
         .bind(filter.customer_id)
@@ -1835,6 +1890,11 @@ pub async fn cleaningplan_list(
         .bind(i64::from(paging.limit) + 1)
         .fetch_all(&mut *tx)
         .await?;
+    if !sees_personal(&ctx) {
+        for row in &mut rows {
+            row.notes = None;
+        }
+    }
     Ok(Json(Page::from_rows(
         rows,
         paging.limit,
@@ -2032,7 +2092,7 @@ pub async fn serviceticket_list(
            AND ($7::uuid IS NULL OR t.id {cmp} $7) ORDER BY t.id {dir} LIMIT $8"
     ));
     let mut tx = ctx.begin(&state.db).await?;
-    let rows: Vec<ServiceTicket> = sqlx::query_as(sql)
+    let mut rows: Vec<ServiceTicket> = sqlx::query_as(sql)
         .bind(own_only(&ctx))
         .bind(filter.q.as_deref())
         .bind(filter.status.as_deref())
@@ -2043,6 +2103,9 @@ pub async fn serviceticket_list(
         .bind(i64::from(paging.limit) + 1)
         .fetch_all(&mut *tx)
         .await?;
+    if !sees_personal(&ctx) {
+        rows.iter_mut().for_each(ServiceTicket::hide_personal);
+    }
     Ok(Json(Page::from_rows(
         rows,
         paging.limit,
@@ -2124,7 +2187,10 @@ pub async fn serviceticket_get(
     ctx.require(VIEW_PERMISSION)?;
     let mut tx = ctx.begin(&state.db).await?;
     let row = ticket(&mut tx, id, own_only(&ctx), false).await?;
-    let row = ticket_detail(&mut tx, row).await?;
+    let mut row = ticket_detail(&mut tx, row).await?;
+    if !sees_personal(&ctx) {
+        row.hide_personal();
+    }
     Ok(record_response(StatusCode::OK, row.ticket.version, &row))
 }
 
@@ -2284,6 +2350,9 @@ pub async fn servicevisit_list(
         .fetch_all(&mut *tx)
         .await?;
     parts_of(&mut tx, &mut rows).await?;
+    if !sees_personal(&ctx) {
+        rows.iter_mut().for_each(ServiceVisit::hide_personal);
+    }
     Ok(Json(Page::from_rows(
         rows,
         paging.limit,
@@ -2409,7 +2478,10 @@ pub async fn servicevisit_get(
 ) -> ApiResult<Response> {
     ctx.require(VIEW_PERMISSION)?;
     let mut tx = ctx.begin(&state.db).await?;
-    let row = visit(&mut tx, id, own_only(&ctx), false).await?;
+    let mut row = visit(&mut tx, id, own_only(&ctx), false).await?;
+    if !sees_personal(&ctx) {
+        row.hide_personal();
+    }
     Ok(record_response(StatusCode::OK, row.version, &row))
 }
 
