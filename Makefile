@@ -12,10 +12,10 @@ DATABASE_URL ?= postgres://$(or $(POSTGRES_USER),demleme):$(or $(POSTGRES_PASSWO
 export DATABASE_URL
 
 .DEFAULT_GOAL := help
-.PHONY: help up down logs ps smoke test e2e lint migrate seed sqlx-prepare kind-up kind-test kind-down vektor
+.PHONY: help up down logs ps smoke test e2e e2e-web lint migrate seed sqlx-prepare kind-up kind-test kind-down vektor
 
 help: ## Hedefleri listeler
-	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-12s %s\\n", $$1, $$2}'
+	@grep -E '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-12s %s\\n", $$1, $$2}'
 
 up: ## Derler, tüm servisleri başlatır, sağlık denetimini bekler
 	@if [ -n "$(BUILD_CA_FILE)" ]; then cp "$(BUILD_CA_FILE)" $(BUILD_CA); else : > $(BUILD_CA); fi
@@ -64,6 +64,25 @@ e2e: ## Compose uçtan uca testleri (önce make up)
 		exit 1; \
 	fi; \
 	cd sunucu && E2E_BASE_URL="$(E2E_BASE_URL)" E2E_NO_KEY_BASE_URL="$(E2E_NO_KEY_BASE_URL)" E2E_FAKE_OIDC_URL="$(E2E_FAKE_OIDC_URL)" E2E_MAILPIT_URL="$(E2E_MAILPIT_URL)" E2E_DATABASE_URL="$(E2E_DATABASE_URL)" cargo test -p e2e -- --test-threads=1
+
+E2E_WEB_PORT ?= 3001
+
+# web servisinin ana makine portu yoktur; test için geçici bir web kabı yayımlanır. Aynı kökeni
+# http://localhost:3000 (WEB_BASE_URL) web/e2e-real/gateway.mjs verir: /v1 API'ye, kalanı web'e.
+e2e-web: ## Tarayıcı uçtan uca testi, gerçek API (önce make up ve web/ içinde npm ci)
+	@set -eu; \
+	web_id=$$($(COMPOSE) run --no-deps -d -p 127.0.0.1:$(E2E_WEB_PORT):8080 web); \
+	cleanup() { docker rm -f "$$web_id" >/dev/null 2>&1 || true; }; \
+	trap cleanup EXIT; \
+	for attempt in $$(seq 1 60); do \
+		if curl -fsS "http://127.0.0.1:$(E2E_WEB_PORT)/" >/dev/null 2>&1; then break; fi; \
+		sleep 1; \
+	done; \
+	if ! curl -fsS "http://127.0.0.1:$(E2E_WEB_PORT)/" >/dev/null; then \
+		docker logs "$$web_id" >&2 || true; \
+		exit 1; \
+	fi; \
+	cd web && E2E_WEB_UPSTREAM="http://127.0.0.1:$(E2E_WEB_PORT)" E2E_MAILPIT_URL="$(E2E_MAILPIT_URL)" npx playwright test -c playwright.e2e-real.config.ts
 
 vektor: ## Parite vektörlerini Python referansından üretir (ADR-0003)
 	python3 -I formuller/testler/parite/uret.py

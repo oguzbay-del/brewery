@@ -56,7 +56,14 @@ export default tseslint.config(
     rules: { ...reactHooks.configs.recommended.rules },
   },
   {
-    files: ['scripts/**/*.mjs', 'vite.config.ts', 'playwright.config.ts', 'e2e/**/*.ts'],
+    files: [
+      'scripts/**/*.mjs',
+      'vite.config.ts',
+      'playwright.config.ts',
+      'playwright.e2e-real.config.ts',
+      'e2e/**/*.ts',
+      'e2e-real/**/*.{ts,mjs}',
+    ],
     languageOptions: { globals: globals.node },
   },
 
