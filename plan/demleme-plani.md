@@ -1174,6 +1174,39 @@ Konseptte 64 ekranın hepsi taslaklandı (Ev MVP aşamasında 42, İşletme aşa
 | Yardım ve destek (yardım arama, talep açma, süreli erişim izni, talep yanıtı) | Tasarlandı | İkisi | Ev MVP |
 | Davet kabulü (davet edilen taraf, ortak cihaz PIN'i, süresi dolmuş davet) | Tasarlandı | İşletme | İşletme çekirdek |
 
+## Kapsam v2 ekranları (E65–E90)
+
+Bu 26 ekran henüz yazılmadı ve konsept panelleri yok. Yukarıdaki 64 ekran sayısına dahil değildir. Platform kapsamı depoda belgeler/URUN-EKRAN-MATRISI.md dosyasındadır.
+
+| Ekran | Durum | Segment | Modül |
+| --- | --- | --- | --- |
+| Müşteri listesi ve kartı (E65) | Ekranı yazılmadı | İşletme | Müşteri, fiyat ve sipariş |
+| Fiyat listeleri (E66) | Ekranı yazılmadı | İşletme | Müşteri, fiyat ve sipariş |
+| Satış siparişi (E67) | Ekranı yazılmadı | İşletme | Müşteri, fiyat ve sipariş |
+| Mamul stok (E68) | Ekranı yazılmadı | İşletme | Paketleme ve mamul lot |
+| Toplama ve yükleme (E69) | Ekranı yazılmadı | İşletme | Sevkiyat ve teslimat |
+| Sevkiyat planı (E70) | Ekranı yazılmadı | İşletme | Sevkiyat ve teslimat |
+| Teslimat (E71) | Ekranı yazılmadı | İşletme | Sevkiyat ve teslimat |
+| Sefer sonu (E72) | Ekranı yazılmadı | İşletme | Sevkiyat ve teslimat |
+| Tedarikçiler (E73) | Ekranı yazılmadı | İşletme | Tedarikçi ve satın alma siparişi |
+| Satın alma talepleri ve öneriler (E74) | Ekranı yazılmadı | İşletme | Tedarikçi ve satın alma siparişi |
+| Satın alma siparişi (E75) | Ekranı yazılmadı | İşletme | Tedarikçi ve satın alma siparişi |
+| Beklenen teslimatlar (E76) | Ekranı yazılmadı | İşletme | Mal kabul bağlantısı |
+| Paketleme iş emri listesi (E77) | Ekranı yazılmadı | İşletme | Paketleme ve mamul lot |
+| Mamul lot detayı (E78) | Ekranı yazılmadı | İşletme | Paketleme ve mamul lot |
+| Haftalık plan panosu (E79) | Ekranı yazılmadı | İşletme | Talep ve üretim planlama |
+| Ürün bazında arz ve talep (E80) | Ekranı yazılmadı | İşletme | Talep ve üretim planlama |
+| Etkilenen siparişler (E81) | Ekranı yazılmadı | İşletme | Talep ve üretim planlama |
+| Müşteri ekipmanı envanteri (E82) | Ekranı yazılmadı | İşletme | Müşteri ekipmanı ve servis |
+| Servis takvimi (E83) | Ekranı yazılmadı | İşletme | Müşteri ekipmanı ve servis |
+| Servis ziyaret kaydı (E84) | Ekranı yazılmadı | İşletme | Müşteri ekipmanı ve servis |
+| Şikayet listesi ve detayı (E85) | Ekranı yazılmadı | İşletme | Şikayet ve iade |
+| Hızlı şikayet (E86) | Ekranı yazılmadı | İşletme | Şikayet ve iade |
+| İade girişi (E87) | Ekranı yazılmadı | İşletme | Şikayet ve iade |
+| Kontrol listesi şablon editörü (E88) | Ekranı yazılmadı | İşletme | Talimat ve kontrol listeleri |
+| Kontrol listesi doldurma (E89) | Ekranı yazılmadı | İşletme | Talimat ve kontrol listeleri |
+| Kontrol listesi geçmişi (E90) | Ekranı yazılmadı | İşletme | Talimat ve kontrol listeleri |
+
 ## Ekran akışı
 
 Ekranlar arası geçişin şeması [Demleme Arayüz Konsepti](https://claude.ai/artifact/BCEHj3wb6xj7eShvjTxKn6)'nde "Ekranlar arası geçiş" bölümünde; kutulara tıklayınca ilgili ekran açılır.
