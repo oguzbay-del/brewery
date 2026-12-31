@@ -33,6 +33,7 @@ pub mod oauth;
 pub mod openapi;
 pub mod pagination;
 pub mod purchase_orders;
+pub mod quality_specs;
 pub mod ratelimit;
 pub mod receiving;
 pub mod recipe_cost;

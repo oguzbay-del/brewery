@@ -149,7 +149,13 @@ export function ScreenRouteContent({ match }: { match: ScreenRouteMatch }) {
       return <E06Route workspaceId={workspaceId} batchId={params.batchId} />;
     case 'E21':
       if (!params.batchId) return null;
-      return <E21Route workspaceId={workspaceId} batchId={params.batchId} />;
+      return (
+        <E21Route
+          workspaceId={workspaceId}
+          batchId={params.batchId}
+          canManageSpecs={workspace.permissions?.includes('release.approve') === true}
+        />
+      );
     case 'E07':
       return (
         <InventoryRoute

@@ -33,6 +33,18 @@ const step = {
 const steps = { [`GET ${WS}/batches/${BATCH_ID}/steps`]: page([step]) };
 const noSteps = { [`GET ${WS}/batches/${BATCH_ID}/steps`]: page([]) };
 
+const qualitySpec = {
+  id: uid(225),
+  recipe_id: RECIPE_ID,
+  parameter: 'ph',
+  min: 4,
+  max: 4.6,
+  unit: 'pH',
+  notes: null,
+  updated_at: AT,
+  version: 1,
+};
+
 const measurement = {
   id: uid(220),
   batch_id: BATCH_ID,
@@ -260,6 +272,7 @@ export const BATCH_SCREENS: Screen[] = [
         release_state: 'pending',
       },
       [`GET ${WS}/batches/${BATCH_ID}`]: batch,
+      [`GET ${WS}/recipes/${RECIPE_ID}/quality-specs`]: page([qualitySpec]),
     },
     heading: { en: 'Quality and release', tr: 'Kalite ve serbest bırakma' },
     see: ['B-2026-014'],
@@ -271,6 +284,7 @@ export const BATCH_SCREENS: Screen[] = [
           results: [],
           release_state: 'pending',
         },
+        [`GET ${WS}/recipes/${RECIPE_ID}/quality-specs`]: page([]),
       },
       see: [],
     },

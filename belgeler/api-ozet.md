@@ -2,7 +2,7 @@
 
 Bu dosya sozlesme/openapi/openapi.json kaynağından belgeler/uret-api-ozet.py ile üretilir. Kaynak sözleşmeyi değiştirin; bu dosyayı elle düzenlemeyin.
 
-Toplam **389** operasyon. Yetki ve adım bilgisi yalnız OpenAPI operasyon alanlarından alınır. Boş hücre, sözleşmede ilgili bilgi bulunmadığını gösterir.
+Toplam **393** operasyon. Yetki ve adım bilgisi yalnız OpenAPI operasyon alanlarından alınır. Boş hücre, sözleşmede ilgili bilgi bulunmadığını gösterir.
 
 ## access
 
@@ -98,6 +98,10 @@ Batches, steps, actual amounts, measurements, the brew day package and the calen
 | GET | `/v1/workspaces/{workspace_id}/equipment/{id}/calibration-suggestion` | Reads the calibration suggestion of an equipment profile, from its last 3 completed batches. Less data gives `can_suggest` false with a reason, not an error. | recipe.view |  |  |
 | GET | `/v1/workspaces/{workspace_id}/production/board` | Returns all active batches grouped by stage, with vessel, day count and next step. | recipe.view |  |  |
 | GET | `/v1/workspaces/{workspace_id}/production/today` | Lists open steps for batches planned on the selected production date. | recipe.view |  |  |
+| GET | `/v1/workspaces/{workspace_id}/recipes/{recipe_id}/quality-specs` | Lists the target ranges of a recipe, by parameter. All ranges are on one page. | recipe.view |  |  |
+| POST | `/v1/workspaces/{workspace_id}/recipes/{recipe_id}/quality-specs` | Adds the target range of a parameter to a recipe. A second range for the same parameter is `409`. The range applies at once to all batches of the recipe. | release.approve | required |  |
+| DELETE | `/v1/workspaces/{workspace_id}/recipes/{recipe_id}/quality-specs/{id}` | Deletes a target range (soft delete). Results of the parameter then have the outcome `unknown` and do not block a release. | release.approve |  | required |
+| PATCH | `/v1/workspaces/{workspace_id}/recipes/{recipe_id}/quality-specs/{id}` | Changes the limits or the notes of a target range. The parameter does not change. The new range applies at once to all batches of the recipe; recorded release decisions stay. | release.approve |  | required |
 | GET | `/v1/workspaces/{workspace_id}/tank-tour` | Reads the daily tank tour: for each vessel, the batch in it, its latest measurement, days in vessel and alerts. | recipe.view |  |  |
 | GET | `/v1/workspaces/{workspace_id}/today` | Reads the operator Today view: brew days, active batches, due tasks and unread notifications. | recipe.view |  |  |
 | GET | `/v1/workspaces/{workspace_id}/yeast-harvests` | Lists yeast harvests with their lineage. | recipe.view |  |  |
