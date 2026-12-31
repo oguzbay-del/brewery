@@ -51,6 +51,15 @@ const mashProfile = {
   ...STAMPS,
 };
 
+const editSession = {
+  id: uid(901),
+  recipe_id: RECIPE_ID,
+  user_id: uid(902),
+  started_at: '2026-12-30T10:00:00Z',
+  last_seen_at: '2026-12-30T10:00:00Z',
+  expires_at: '2026-12-30T10:01:30Z',
+};
+
 export const RECIPE_SCREENS: Screen[] = [
   {
     key: 'E01',
@@ -88,6 +97,10 @@ export const RECIPE_SCREENS: Screen[] = [
       },
       [`GET ${WS}/tags`]: page([]),
       [`GET ${WS}/folders`]: page([]),
+      // The editor takes the soft lock when it opens and releases it when it closes.
+      [`POST ${WS}/recipes/${RECIPE_ID}/edit-session`]: editSession,
+      [`PUT ${WS}/recipes/${RECIPE_ID}/edit-session`]: editSession,
+      [`DELETE ${WS}/recipes/${RECIPE_ID}/edit-session`]: undefined,
     },
     heading: RECIPE_NAME,
     see: [RECIPE_NAME],
