@@ -126,9 +126,10 @@ impl Setup {
     }
 }
 
-async fn lot(pool: &PgPool, ws: Uuid) -> (f64, f64) {
+/// Quantity and unit cost of the lot, as text: an exact comparison.
+async fn lot(pool: &PgPool, ws: Uuid) -> (String, String) {
     sqlx::query_as(
-        "SELECT quantity, unit_cost::float8 FROM stock_lots WHERE workspace_id = $1 AND lot_code LIKE 'SA-%'",
+        "SELECT quantity::numeric(19,4)::text, unit_cost::text FROM stock_lots WHERE workspace_id = $1 AND lot_code LIKE 'SA-%'",
     )
     .bind(ws)
     .fetch_one(pool)
@@ -144,7 +145,10 @@ async fn sixty_of_a_hundred_leaves_forty_and_a_repeat_books_once(pool: PgPool) {
     assert_eq!(first["lines"][0]["over_tolerance"], false);
     assert_eq!(s.status().await, "partially_received");
     // 6 bags are 150 kg at 30 / 25 a kg.
-    assert_eq!(lot(&pool, s.w.ws).await, (150.0, 1.2));
+    assert_eq!(
+        lot(&pool, s.w.ws).await,
+        ("150.0000".to_owned(), "1.2000".to_owned())
+    );
     let r = get(&s.w, "/trade/receiving/open-orders").await;
     assert_eq!(
         r.body[0]["lines"][0]["received_quantity"], 6.0,
@@ -157,7 +161,7 @@ async fn sixty_of_a_hundred_leaves_forty_and_a_repeat_books_once(pool: PgPool) {
     let r = post(&s.w, "/trade/receipts", s.receipt("c-1", 6.0)).await;
     assert_eq!(r.status, StatusCode::OK, "{}", r.body);
     assert_eq!(r.body["id"], first["id"]);
-    assert_eq!(lot(&pool, s.w.ws).await.0, 150.0);
+    assert_eq!(lot(&pool, s.w.ws).await.0, "150.0000");
 
     created(&s.w, "/trade/receipts", s.receipt("c-2", 4.0)).await;
     assert_eq!(s.status().await, "received");
@@ -192,7 +196,7 @@ async fn a_reversal_takes_the_stock_back_once(pool: PgPool) {
     .await;
     assert_eq!(r.status, StatusCode::OK, "{}", r.body);
     assert_eq!(r.body["lines"][0]["reversed_quantity"], 6.0);
-    assert_eq!(lot(&pool, s.w.ws).await.0, 0.0);
+    assert_eq!(lot(&pool, s.w.ws).await.0, "0.0000");
     assert_eq!(s.status().await, "sent");
     let r = post(
         &s.w,
