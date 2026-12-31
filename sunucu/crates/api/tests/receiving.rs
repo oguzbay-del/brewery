@@ -238,3 +238,34 @@ async fn permissions_and_other_workspaces_are_refused(pool: PgPool) {
     let r = post(&second.w, "/trade/receipts", s.receipt("c-9", 1.0)).await;
     assert_eq!(r.status, StatusCode::UNPROCESSABLE_ENTITY, "{}", r.body);
 }
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn a_reversal_does_not_open_a_closed_order(pool: PgPool) {
+    let s = setup(&pool).await;
+    let first = created(&s.w, "/trade/receipts", s.receipt("c-1", 6.0)).await;
+    let path = format!("/trade/purchase-orders/{}", s.order);
+    let etag = get(&s.w, &path).await.header("etag").to_owned();
+    let r = call_as(
+        &s.w,
+        s.w.admin,
+        "POST",
+        &format!("{path}/status"),
+        Some(json!({"action": "close"})),
+        &[("if-match", &etag)],
+    )
+    .await;
+    assert_eq!(r.body["status"], "closed", "{}", r.body);
+    let r = post(
+        &s.w,
+        &format!(
+            "/trade/receipts/{}/reversals",
+            first["id"].as_str().unwrap()
+        ),
+        json!({"receipt_line_id": first["lines"][0]["id"], "quantity": 1.0, "reason": "broken"}),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    assert_eq!(s.status().await, "closed");
+    let r = post(&s.w, "/trade/receipts", s.receipt("c-2", 1.0)).await;
+    assert_eq!(r.status, StatusCode::CONFLICT, "{}", r.body);
+}

@@ -184,6 +184,7 @@ async fn update_order(tx: &mut PgConnection, user: Uuid, order_id: Uuid) -> ApiR
     .await?;
     sqlx::query(
         "UPDATE purchase_orders o SET status = CASE \
+             WHEN o.status = 'closed' THEN 'closed' \
              WHEN NOT EXISTS (SELECT 1 FROM purchase_order_lines l WHERE l.order_id = o.id \
                      AND l.deleted_at IS NULL AND l.received_quantity < l.quantity) \
                  THEN 'received' \
