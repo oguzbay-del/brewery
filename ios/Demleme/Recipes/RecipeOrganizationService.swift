@@ -160,7 +160,7 @@ extension LiveRecipeOrganizationService {
         )
         let api = api
         try await retryKeys.send(signature) { idempotencyKey in
-            try await APIClient.withHeaders(idempotencyKey: idempotencyKey) {
+            try await APIClient.withHeaders(idempotencyKey: idempotencyKey) { () async throws in
                 switch kind {
                 case .folder:
                     let output = try await api.client.folder_create(
@@ -189,7 +189,7 @@ extension LiveRecipeOrganizationService {
         let workspaceID = try await PhoneLiveRead.workspaceID(workspace)
         let body = try RecordPatch.data(["name": .text(name)])
         let api = api
-        try await APIClient.withBody(body, ifMatch: RecordPatch.etag(item.version)) {
+        try await APIClient.withBody(body, ifMatch: RecordPatch.etag(item.version)) { () async throws in
             switch kind {
             case .folder:
                 let output = try await api.client.folder_update(
@@ -214,7 +214,7 @@ extension LiveRecipeOrganizationService {
     func delete(_ kind: RecipeOrganizationKind, item: RecipeOrganizationItem) async throws {
         let workspaceID = try await PhoneLiveRead.workspaceID(workspace)
         let api = api
-        try await APIClient.withHeaders(ifMatch: RecordPatch.etag(item.version)) {
+        try await APIClient.withHeaders(ifMatch: RecordPatch.etag(item.version)) { () async throws in
             switch kind {
             case .folder:
                 let output = try await api.client.folder_delete(
