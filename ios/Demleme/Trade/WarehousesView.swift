@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Warehouses on the iPad.
 struct WarehousesView: View {
-    let service: any TradeMasterService
+    let service: any TradeCardsService
     let canEdit: Bool
     @State private var store: TradeListStore<Warehouse>
     @State private var target: Target?
@@ -20,7 +20,7 @@ struct WarehousesView: View {
     }
 
     @MainActor
-    init(service: any TradeMasterService, canEdit: Bool) {
+    init(service: any TradeCardsService, canEdit: Bool) {
         self.service = service
         self.canEdit = canEdit
         _store = State(initialValue: TradeListStore { try await service.warehouses($0) })
@@ -60,12 +60,12 @@ struct WarehousesView: View {
 }
 
 private struct WarehouseForm: View {
-    let service: any TradeMasterService
+    let service: any TradeCardsService
     let store: TradeListStore<Warehouse>
     let record: Warehouse?
     @State private var draft: WarehouseDraft
 
-    init(service: any TradeMasterService, store: TradeListStore<Warehouse>, record: Warehouse?) {
+    init(service: any TradeCardsService, store: TradeListStore<Warehouse>, record: Warehouse?) {
         self.service = service
         self.store = store
         self.record = record

@@ -1163,7 +1163,10 @@
           "name": "pH",
           "symbol": "pH"
         },
-        "billion_cells": {"name": "milyar hücre", "symbol": "milyar"}
+        "billion_cells": {
+          "name": "milyar hücre",
+          "symbol": "milyar"
+        }
       },
       "fields": {
         "recipe.batch_volume_l": {
@@ -1229,7 +1232,9 @@
         "yeast.viability_pct": {
           "label": "Canlılık"
         },
-        "yeast.cells_per_pack_billion": {"label": "Paketteki hücre"},
+        "yeast.cells_per_pack_billion": {
+          "label": "Paketteki hücre"
+        },
         "mash.grain_weight_kg": {
           "label": "Tahıl ağırlığı"
         },
@@ -2998,6 +3003,21 @@
         "connected_apps.agent_step_paste": "Bu adresi yapıştır.",
         "connected_apps.agent_step_sign_in": "Giriş yap ve neler yapabileceğini seç.",
         "connected_apps.agent_cost": "Asistanın ücretini kendi sağlayıcına ödersin. GRISTORA yapay zekâ modeli çalıştırmaz.",
+        "mcp_switch.title": "Yapay zekâ asistanı erişimi",
+        "mcp_switch.toggle": "Asistan erişimine izin ver",
+        "mcp_switch.intro": "Açıkken üyeler kendi yapay zekâ asistanlarını {workspace} çalışma alanına bağlayabilir.",
+        "mcp_switch.intro_unnamed": "Açıkken üyeler kendi yapay zekâ asistanlarını bu çalışma alanına bağlayabilir.",
+        "mcp_switch.loading": "Ayar yükleniyor",
+        "mcp_switch.load_error": "Ayar yüklenemedi.",
+        "mcp_switch.retry": "Yeniden dene",
+        "mcp_switch.saving": "Kaydediliyor",
+        "mcp_switch.save_error": "Ayar kaydedilemedi.",
+        "mcp_switch.confirm_title": "Asistan erişimi kapatılsın mı?",
+        "mcp_switch.confirm_body": "Bütün üyelerin yapay zekâ asistanı bağlantıları kaldırılır. Erişimi yeniden açmak bu bağlantıları geri getirmez.",
+        "mcp_switch.confirm": "Kapat",
+        "mcp_switch.cancel": "Vazgeç",
+        "mcp_switch.turned_on": "Asistan erişimi açıldı.",
+        "mcp_switch.turned_off": "Asistan erişimi kapatıldı. Kaldırılan bağlantı sayısı: {count}.",
         "workspace_setup.title": "Çalışma alanını kur",
         "workspace_setup.subtitle": "Tariflerin ve partilerin bir çalışma alanında saklanır.",
         "workspace_setup.name": "Çalışma alanı adı",
@@ -4201,7 +4221,10 @@
           "name": "pH",
           "symbol": "pH"
         },
-        "billion_cells": {"name": "billion cells", "symbol": "billion"}
+        "billion_cells": {
+          "name": "billion cells",
+          "symbol": "billion"
+        }
       },
       "fields": {
         "recipe.batch_volume_l": {
@@ -4267,7 +4290,9 @@
         "yeast.viability_pct": {
           "label": "Viability"
         },
-        "yeast.cells_per_pack_billion": {"label": "Cells per pack"},
+        "yeast.cells_per_pack_billion": {
+          "label": "Cells per pack"
+        },
         "mash.grain_weight_kg": {
           "label": "Grain weight"
         },
@@ -6036,6 +6061,21 @@
         "connected_apps.agent_step_paste": "Paste this address.",
         "connected_apps.agent_step_sign_in": "Sign in and choose what it can do.",
         "connected_apps.agent_cost": "You pay your own AI provider. GRISTORA does not run an AI model.",
+        "mcp_switch.title": "AI assistant access",
+        "mcp_switch.toggle": "Allow assistant access",
+        "mcp_switch.intro": "When on, members can connect their own AI assistant to the {workspace} workspace.",
+        "mcp_switch.intro_unnamed": "When on, members can connect their own AI assistant to this workspace.",
+        "mcp_switch.loading": "Loading the setting",
+        "mcp_switch.load_error": "Could not load the setting.",
+        "mcp_switch.retry": "Retry",
+        "mcp_switch.saving": "Saving",
+        "mcp_switch.save_error": "Could not save the setting.",
+        "mcp_switch.confirm_title": "Turn off assistant access?",
+        "mcp_switch.confirm_body": "This removes the AI assistant connections of all members. Turning access on again does not restore them.",
+        "mcp_switch.confirm": "Turn off",
+        "mcp_switch.cancel": "Cancel",
+        "mcp_switch.turned_on": "Assistant access is on.",
+        "mcp_switch.turned_off": "Assistant access is off. Connections removed: {count}.",
         "workspace_setup.title": "Set up your workspace",
         "workspace_setup.subtitle": "Your recipes and batches are kept in a workspace.",
         "workspace_setup.name": "Workspace name",

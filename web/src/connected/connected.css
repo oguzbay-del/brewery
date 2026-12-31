@@ -178,3 +178,13 @@
 .connected-apps__copy-status:empty {
   display: none;
 }
+
+.connected-apps-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.connected-apps__agent [role='status']:empty {
+  display: none;
+}

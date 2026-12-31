@@ -2,7 +2,7 @@ import Foundation
 
 /// The stage 1 operations of the server that the trade screens use. Nothing is deleted: a card
 /// that is not used gets `active: false`.
-protocol TradeMasterService: Sendable {
+protocol TradeCardsService: Sendable {
     func purchaseItems(_ query: TradeQuery) async throws -> TradePage<PurchaseItem>
     func createPurchaseItem(_ item: NewPurchaseItem) async throws
     func updatePurchaseItem(_ item: PurchaseItem, patch: PurchaseItemPatch) async throws
@@ -24,7 +24,7 @@ protocol TradeMasterService: Sendable {
 private let pageSize: Int32 = 50
 
 /// The live service. It uses the workspace, decoding and retry helpers of Purchasing.
-struct LiveTradeMasterService: TradeMasterService {
+struct LiveTradeCardsService: TradeCardsService {
     fileprivate let base: LivePurchasingService
 
     init(api: APIClient, workspace: WorkspaceResolver, retryKeys: RetryKeys = .shared) {
@@ -63,7 +63,7 @@ struct LiveTradeMasterService: TradeMasterService {
 
 // MARK: - Purchase items
 
-extension LiveTradeMasterService {
+extension LiveTradeCardsService {
 
     func purchaseItems(_ query: TradeQuery) async throws -> TradePage<PurchaseItem> {
         let id = try await base.workspaceID()
@@ -126,7 +126,7 @@ extension LiveTradeMasterService {
 
 // MARK: - Warehouses
 
-extension LiveTradeMasterService {
+extension LiveTradeCardsService {
 
     func warehouses(_ query: TradeQuery) async throws -> TradePage<Warehouse> {
         let id = try await base.workspaceID()
@@ -189,7 +189,7 @@ extension LiveTradeMasterService {
 
 // MARK: - Finished products
 
-extension LiveTradeMasterService {
+extension LiveTradeCardsService {
 
     func finishedProducts(_ query: TradeQuery) async throws -> TradePage<FinishedProduct> {
         let id = try await base.workspaceID()

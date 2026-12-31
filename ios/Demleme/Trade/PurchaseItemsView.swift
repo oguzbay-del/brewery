@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Purchase item cards on the iPad.
 struct PurchaseItemsView: View {
-    let service: any TradeMasterService
+    let service: any TradeCardsService
     let canEdit: Bool
     @State private var store: TradeListStore<PurchaseItem>
     @State private var target: Target?
@@ -20,7 +20,7 @@ struct PurchaseItemsView: View {
     }
 
     @MainActor
-    init(service: any TradeMasterService, canEdit: Bool) {
+    init(service: any TradeCardsService, canEdit: Bool) {
         self.service = service
         self.canEdit = canEdit
         _store = State(initialValue: TradeListStore { try await service.purchaseItems($0) })
@@ -60,12 +60,12 @@ struct PurchaseItemsView: View {
 }
 
 private struct PurchaseItemForm: View {
-    let service: any TradeMasterService
+    let service: any TradeCardsService
     let store: TradeListStore<PurchaseItem>
     let record: PurchaseItem?
     @State private var draft: PurchaseItemDraft
 
-    init(service: any TradeMasterService, store: TradeListStore<PurchaseItem>, record: PurchaseItem?) {
+    init(service: any TradeCardsService, store: TradeListStore<PurchaseItem>, record: PurchaseItem?) {
         self.service = service
         self.store = store
         self.record = record

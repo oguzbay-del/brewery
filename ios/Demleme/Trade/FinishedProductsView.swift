@@ -2,14 +2,14 @@ import SwiftUI
 
 /// Finished product cards. The iPad edits them; the iPhone passes `canEdit: false` (#2283).
 struct FinishedProductsView: View {
-    let service: any TradeMasterService
+    let service: any TradeCardsService
     let canEdit: Bool
     @State private var store: TradeListStore<FinishedProduct>
     @State private var target: FinishedProduct?
     @State private var showsNew = false
 
     @MainActor
-    init(service: any TradeMasterService, canEdit: Bool) {
+    init(service: any TradeCardsService, canEdit: Bool) {
         self.service = service
         self.canEdit = canEdit
         _store = State(initialValue: TradeListStore { try await service.finishedProducts($0) })
@@ -77,12 +77,12 @@ private struct FinishedProductDetail: View {
 }
 
 private struct FinishedProductForm: View {
-    let service: any TradeMasterService
+    let service: any TradeCardsService
     let store: TradeListStore<FinishedProduct>
     let record: FinishedProduct
     @State private var draft: FinishedProductDraft
 
-    init(service: any TradeMasterService, store: TradeListStore<FinishedProduct>, record: FinishedProduct) {
+    init(service: any TradeCardsService, store: TradeListStore<FinishedProduct>, record: FinishedProduct) {
         self.service = service
         self.store = store
         self.record = record
@@ -133,7 +133,7 @@ private struct FinishedProductFields: View {
 }
 
 private struct NewFinishedProductForm: View {
-    let service: any TradeMasterService
+    let service: any TradeCardsService
     let store: TradeListStore<FinishedProduct>
     @State private var draft = FinishedProductDraft()
     @State private var code = ""
@@ -141,7 +141,7 @@ private struct NewFinishedProductForm: View {
     @State private var packageTypes: [TradePackageType] = []
     @State private var loadFailure: PurchasingFailure?
 
-    init(service: any TradeMasterService, store: TradeListStore<FinishedProduct>) {
+    init(service: any TradeCardsService, store: TradeListStore<FinishedProduct>) {
         self.service = service
         self.store = store
     }

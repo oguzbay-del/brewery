@@ -20,6 +20,11 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('../../workspace/useWorkspace', () => ({ useWorkspace: () => mocks.workspace }));
 vi.mock('../../modules/ModulesProvider', () => ({ useModuleAccess: () => mocks.access }));
+vi.mock('../../recipes/draft/editSessionApi', () => ({
+  startEditSession: vi.fn(() => Promise.resolve({})),
+  extendEditSession: vi.fn(() => Promise.resolve({})),
+  releaseEditSession: vi.fn(() => Promise.resolve()),
+}));
 vi.mock('../../recipes/editor/api', () => ({ getRecipe: vi.fn() }));
 vi.mock('../../shell/RecipeDetailLinks', () => ({ RecipeDetailLinks: () => null }));
 vi.mock('../../recipes/list/RecipeActions', async () => {

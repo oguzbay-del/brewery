@@ -1,4 +1,5 @@
 import {
+  Fragment,
   useCallback,
   useLayoutEffect,
   useRef,
@@ -13,6 +14,8 @@ import type { ModuleAccess } from '../../modules/ModulesProvider';
 import { calculateRecipeDraft } from './api';
 import type { NewRecipe, Recipe, RecipeLineSections, VersionInput } from './api';
 import { useRecipeSave, type RecipeCreateIntent } from './useRecipeSave';
+import { ConflictDifferences, conflictRows, type ConflictRow } from './ConflictDifferences';
+import { versionInputOf } from './versionInput';
 import './recipeDraftEditor.css';
 import {
   FieldSet,
@@ -173,6 +176,8 @@ export type RecipeDraftEditorProps =
         disabled: boolean,
       ) => ReactNode;
       renderCalculation?: (result: unknown) => ReactNode;
+      /** Another user holds the edit session: the form is read-only. */
+      lockedByOther?: boolean;
       onSaved?: (draft: unknown, etag: string) => void;
       onCalculation?: (result: unknown) => void;
       onConflict?: (error: StaleVersionError) => void;
@@ -329,6 +334,9 @@ function RecipeDraftEditorStateful({ props }: { props: RecipeDraftEditorProps })
   } | null>(null);
   const [revisionConflict, setRevisionConflict] = useState(false);
   const [pendingRevision, setPendingRevision] = useState<PendingRevision | null>(null);
+  const [differences, setDifferences] = useState<ConflictRow[]>([]);
+  /** A new number resets the state of the line sections after "discard". */
+  const [linesRevision, setLinesRevision] = useState(0);
   const [receivedEtag, setReceivedEtag] = useState(props.mode === 'edit' ? props.etag : null);
   const accessKey = JSON.stringify([moduleAccess, permission]);
   const [receivedAccessKey, setReceivedAccessKey] = useState(accessKey);
@@ -346,7 +354,8 @@ function RecipeDraftEditorStateful({ props }: { props: RecipeDraftEditorProps })
   const pending = pendingState?.contextKey === contextKey ? pendingState.operation : null;
   const serverPermissionDenied =
     deniedAccess?.moduleAccess === moduleAccess && deniedAccess.permission === permission;
-  const writable = isWritable(moduleAccess, permission) && !serverPermissionDenied;
+  const locked = props.mode === 'edit' && props.lockedByOther === true;
+  const writable = isWritable(moduleAccess, permission) && !serverPermissionDenied && !locked;
   const readAvailable = moduleAccess === 'on' || moduleAccess === 'read_only';
   const blocked = serverPermissionDenied
     ? labels.permissionDenied
@@ -366,6 +375,8 @@ function RecipeDraftEditorStateful({ props }: { props: RecipeDraftEditorProps })
     setPendingRevision(null);
     setRevisionConflict(false);
     setCalculation(null);
+    setDifferences([]);
+    setLinesRevision((value) => value + 1);
   }, []);
 
   useLayoutEffect(
@@ -433,6 +444,7 @@ function RecipeDraftEditorStateful({ props }: { props: RecipeDraftEditorProps })
     setSavedDraft(pendingRevision.draft);
     setPendingRevision(null);
     setRevisionConflict(false);
+    setDifferences([]);
     setFeedback(null);
   }
 
@@ -537,6 +549,14 @@ function RecipeDraftEditorStateful({ props }: { props: RecipeDraftEditorProps })
         if (isForbidden(error)) setDeniedAccess({ moduleAccess, permission });
         if (error instanceof StaleVersionError && mode === 'edit') {
           setRevisionConflict(true);
+          // The 412 body holds the current draft. It gives the differences and the new ETag.
+          if (typeof error.current['version'] === 'number') {
+            setPendingRevision({
+              etag: `"${error.current['version']}"`,
+              draft: versionInputOf(error.current),
+            });
+            setDifferences(conflictRows(error.current, buildVersionChanges() ?? {}));
+          }
           props.onConflict?.(error);
         }
         setFeedback({ tone: 'error', text: errorMessage(error, labels) });
@@ -612,6 +632,12 @@ function RecipeDraftEditorStateful({ props }: { props: RecipeDraftEditorProps })
     );
   }
 
+  function labelOf(key: string): string | null {
+    return versionFieldKeys.includes(key as VersionFieldKey)
+      ? fieldLabel(key as VersionFieldKey, labels)
+      : null;
+  }
+
   const title = mode === 'create' ? labels.createTitle : labels.editTitle;
   const fieldsDisabled =
     !writable || pending !== null || created || (mode === 'create' && createIntent !== null);
@@ -666,7 +692,11 @@ function RecipeDraftEditorStateful({ props }: { props: RecipeDraftEditorProps })
               </Button>
             </div>
           }
-        />
+        >
+          {differences.length > 0 && (
+            <ConflictDifferences rows={differences} fieldLabel={(key) => labelOf(key)} />
+          )}
+        </Callout>
       )}
 
       <Form className="recipe-draft-editor__form" onSubmit={(event) => void submit(event)}>
@@ -755,21 +785,23 @@ function RecipeDraftEditorStateful({ props }: { props: RecipeDraftEditorProps })
               </Label>
             ))}
           </div>
-          {renderLineSections?.(
-            {
-              ...(mode === 'edit' ? savedDraft : props.initialDraft),
-              ...dirtySections,
-            },
-            (sections) => {
-              const definedSections = Object.fromEntries(
-                Object.entries(sections).filter(([, value]) => value !== undefined),
-              ) as RecipeLineSections;
-              setDirtySections((current) => ({ ...current, ...definedSections }));
-              setFeedback(null);
-              setCalculation(null);
-            },
-            fieldsDisabled,
-          )}
+          <Fragment key={linesRevision}>
+            {renderLineSections?.(
+              {
+                ...(mode === 'edit' ? savedDraft : props.initialDraft),
+                ...dirtySections,
+              },
+              (sections) => {
+                const definedSections = Object.fromEntries(
+                  Object.entries(sections).filter(([, value]) => value !== undefined),
+                ) as RecipeLineSections;
+                setDirtySections((current) => ({ ...current, ...definedSections }));
+                setFeedback(null);
+                setCalculation(null);
+              },
+              fieldsDisabled,
+            )}
+          </Fragment>
         </FieldSet>
 
         <div className="recipe-draft-editor__actions">

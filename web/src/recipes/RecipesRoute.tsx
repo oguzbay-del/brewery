@@ -11,6 +11,7 @@ import {
 import { PrimaryAction } from '../shell/PrimaryAction';
 import { WorkspaceGate } from '../workspace/WorkspaceGate';
 import { useWorkspace } from '../workspace/useWorkspace';
+import { ActiveBatchCard } from './active/ActiveBatchCard';
 import RecipeList, { type RecipeListLabels } from './list/RecipeList';
 import { listFolders, listTags } from './list/api';
 import { OrganizationManager } from './list/OrganizationManager';
@@ -126,7 +127,12 @@ function RecipeListForWorkspace({ workspaceId }: { workspaceId: string }) {
           )}
         </>
       }
-      banner={<ResumeCard key={userId ?? ''} workspaceId={workspaceId} userId={userId} />}
+      banner={
+        <>
+          <ActiveBatchCard workspaceId={workspaceId} />
+          <ResumeCard key={userId ?? ''} workspaceId={workspaceId} userId={userId} />
+        </>
+      }
       onSelect={(recipe) => {
         window.location.hash = recipeHash(recipe.id);
       }}

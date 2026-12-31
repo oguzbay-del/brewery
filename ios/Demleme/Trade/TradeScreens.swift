@@ -4,12 +4,12 @@ import SwiftUI
 /// business settings). The permission codes only show or hide the edit controls; the server
 /// checks each request.
 struct IPadTradeScreen: View {
-    let service: any TradeMasterService
+    let service: any TradeCardsService
     let permissions: @Sendable () async -> Set<String>
     @State private var granted: Set<String> = []
 
     /// Explicit, because the private state makes the memberwise initializer private.
-    init(service: any TradeMasterService, permissions: @escaping @Sendable () async -> Set<String>) {
+    init(service: any TradeCardsService, permissions: @escaping @Sendable () async -> Set<String>) {
         self.service = service
         self.permissions = permissions
     }
@@ -42,7 +42,7 @@ struct PhoneTradeSection: View {
         Section(TradeText.title) {
             NavigationLink {
                 FinishedProductsView(
-                    service: LiveTradeMasterService(api: live.api, workspace: live.workspace),
+                    service: LiveTradeCardsService(api: live.api, workspace: live.workspace),
                     canEdit: false
                 )
             } label: {
