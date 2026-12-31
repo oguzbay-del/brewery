@@ -1113,6 +1113,7 @@ fn suggestion(
     };
     let gap = calc::gap(
         &shown,
+        &plan.goods.supply,
         i64::from(plan.row.min_quantity),
         plan.undated,
         first_ready,

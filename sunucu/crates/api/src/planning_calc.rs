@@ -138,6 +138,10 @@ pub(crate) fn earliest(
         .find(|day| fits(today, goods, before, (*day, quantity)))
 }
 
+/// Goods that arrive this many days after a gap close it: the order waits for them, and a second
+/// brew for the same gap would only be too much beer.
+const SOON_DAYS: i64 = 7;
+
 /// A gap that a new brew can close.
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) struct Gap {
@@ -151,11 +155,22 @@ pub(crate) struct Gap {
 /// minimum stock. `undated` packages are on their way and close a part of the gap.
 pub(crate) fn gap(
     outcome: &Outcome,
+    supply: &[Flow],
     minimum: i64,
     undated: i64,
     from: Option<NaiveDate>,
 ) -> Option<Gap> {
-    let lack = |b: &Balance| minimum + b.missing - b.free - undated;
+    // A balance holds until the next one; before `from` a new brew cannot help.
+    let soon = |day: NaiveDate| -> i64 {
+        supply
+            .iter()
+            .filter(|f| f.0 > day && (f.0 - day).num_days() <= SOON_DAYS)
+            .map(|f| f.1)
+            .sum()
+    };
+    let lack = |b: &Balance| {
+        minimum + b.missing - b.free - undated - soon(from.map_or(b.day, |f| b.day.max(f)))
+    };
     let start = from.map_or(0, |from| {
         outcome
             .days
@@ -237,23 +252,23 @@ mod tests {
         let g = goods(&[(None, 10)], &[], &[(d(7), 8), (d(14), 6)]);
         let o = run(d(0), &g);
         assert_eq!(
-            gap(&o, 0, 0, None),
+            gap(&o, &[], 0, 0, None),
             Some(Gap {
                 since: d(14),
                 quantity: 4
             })
         );
         assert_eq!(
-            gap(&o, 5, 0, None),
+            gap(&o, &[], 5, 0, None),
             Some(Gap {
                 since: d(7),
                 quantity: 9
             })
         );
-        assert_eq!(gap(&o, 5, 9, None), None);
+        assert_eq!(gap(&o, &[], 5, 9, None), None);
         // A brew that is ready on day 20 is late for the gap of day 7.
         assert_eq!(
-            gap(&o, 5, 0, Some(d(20))),
+            gap(&o, &[], 5, 0, Some(d(20))),
             Some(Gap {
                 since: d(7),
                 quantity: 9
@@ -261,6 +276,6 @@ mod tests {
         );
         // Goods that arrive before the brew can be ready close the gap without it.
         let g = goods(&[], &[(d(9), 5)], &[(d(1), 5)]);
-        assert_eq!(gap(&run(d(0), &g), 0, 0, Some(d(20))), None);
+        assert_eq!(gap(&run(d(0), &g), &g.supply, 0, 0, Some(d(20))), None);
     }
 }

@@ -503,8 +503,9 @@ async fn field_sales_works_with_the_own_customers_only(pool: PgPool) {
             assert_eq!(n, count * factor, "{rights:?} {path} {}", r.body);
         }
         // The signature of a foreign handover and the files of a foreign visit.
-        let all = count == 2;
-        for (file, seen) in files.iter().zip([all, all, true]) {
+        // A reader gets no file.
+        let all = rights == TECHNICIAN;
+        for (file, seen) in files.iter().zip([all, all, rights != VIEWER]) {
             let r = s
                 .call(me, "GET", &format!("/attachments/{file}"), None)
                 .await;
@@ -516,7 +517,9 @@ async fn field_sales_works_with_the_own_customers_only(pool: PgPool) {
             let r = s.call(me, "GET", &path, None).await;
             listed += r.body["items"].as_array().unwrap().len();
         }
-        assert_eq!(listed, if all { 3 } else { 1 }, "{rights:?}");
+        let expected = [(TECHNICIAN, 3), (VIEWER, 0), (FIELD, 1)];
+        let expected = expected.iter().find(|e| e.0 == rights).unwrap().1;
+        assert_eq!(listed, expected, "{rights:?}");
     }
 
     // Every card is there, but not at which foreign customer it is.
@@ -563,5 +566,57 @@ async fn field_sales_works_with_the_own_customers_only(pool: PgPool) {
     for path in [card.as_str(), path.as_str()] {
         let r = s.call(me, "GET", path, None).await;
         assert_eq!(r.status, StatusCode::FORBIDDEN, "{path} {}", r.body);
+    }
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn a_reader_sees_the_service_without_personal_data(pool: PgPool) {
+    let s = shop(&pool).await;
+    let path = format!("/trade/customers/{}", s.bar);
+    s.ok("PATCH", &path, json!({"address": "1 Private Street"}))
+        .await;
+    let card = s.cooler("CL-1").await;
+    let signature = s.file("customer_equipment", &card).await;
+    let body = json!({"customer_id": s.bar, "signer_name": "Ann Private",
+                      "signature_file_id": signature});
+    s.ok("POST", &format!("{card}/assign"), body).await;
+    let body = json!({"name": "Lines", "customer_id": s.bar, "interval_days": 7,
+                      "starts_on": s.today, "notes": "Private: the key is at the door"});
+    s.ok("POST", &format!("{SERVICE}/cleaning-plans"), body)
+        .await;
+    let body = json!({"customer_id": s.bar, "subject": "Leak", "description": "Private: ask Ann"});
+    let row = s.ok("POST", &format!("{SERVICE}/tickets"), body).await;
+    let ticket = format!("{SERVICE}/tickets/{}", id(&row));
+    let body = json!({"status": "assigned", "assigned_to": s.w.other, "note": "Private: call"});
+    s.ok("POST", &format!("{ticket}/status"), body).await;
+    let body = json!({"ticket_id": id(&row), "work_done": "Fixed"});
+    let row = s.ok("POST", &format!("{SERVICE}/visits"), body).await;
+    let visit = format!("{SERVICE}/visits/{}", id(&row));
+    let file = s.file("service_visit", &visit).await;
+    let body = json!({"signer_name": "Ann Private", "signature_file_id": file});
+    s.ok("POST", &format!("{visit}/signature"), body).await;
+
+    let paths = [
+        card,
+        ticket,
+        visit,
+        format!("{SERVICE}/tickets"),
+        format!("{SERVICE}/visits"),
+        format!("{SERVICE}/cleaning-plans"),
+    ];
+    for (rights, personal) in [(TECHNICIAN, true), (VIEWER, false)] {
+        s.w.auth.add(s.w.other, s.w.ws, rights);
+        for path in &paths {
+            let r = s.call(s.w.other, "GET", path, None).await;
+            assert_eq!(r.status, StatusCode::OK, "{path} {}", r.body);
+            let text = r.body.to_string();
+            assert!(text.contains("Bar C-1"), "{path} {text}");
+            assert_eq!(text.contains("Private"), personal, "{path} {text}");
+            let named = [signature.to_string(), file.to_string()];
+            assert!(
+                personal || !named.iter().any(|f| text.contains(f)),
+                "{text}"
+            );
+        }
     }
 }

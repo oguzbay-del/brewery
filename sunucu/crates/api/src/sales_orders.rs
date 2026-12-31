@@ -1377,6 +1377,11 @@ pub async fn salesorder_status(
     }
     let update = match body.action.as_str() {
         "submit" => {
+            // The keg limit counts the other orders: one submit of a customer at a time.
+            sqlx::query("SELECT id FROM customers WHERE id = $1 FOR NO KEY UPDATE")
+                .bind(before.customer_id)
+                .execute(&mut *tx)
+                .await?;
             let blocked = check_customer(&mut tx, &before).await?;
             let reasons = approval_reasons(&mut tx, &before, blocked).await?;
             if reasons.is_empty() {
