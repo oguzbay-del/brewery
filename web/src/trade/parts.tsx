@@ -6,7 +6,7 @@ import { Button, Callout, I18nProvider, StateView, StatusBadge, TextField } from
 import { Form, Heading } from '../kit/Elements/Elements';
 import { PageHeader } from '../kit/PageHeader/PageHeader';
 import type { Pages, Submit } from './hooks';
-import { errorKey, ORDER_TONES, SUPPLIER_TONES } from './support';
+import { errorKey, isUnknownResult, ORDER_TONES, SUPPLIER_TONES } from './support';
 import './trade.css';
 
 /** The frame of a trade screen: the heading, and the locale of the number fields. */
@@ -58,10 +58,39 @@ export function LoadState({
 }
 
 /** The message of a failed write. */
-export function WriteError({ error }: { error: unknown }) {
+export function WriteError({
+  error,
+  unknownText,
+}: {
+  error: unknown;
+  /** The text for a write that got no answer. */
+  unknownText?: string;
+}) {
   const t = useTranslate();
   if (!error) return null;
+  if (unknownText && isUnknownResult(error)) {
+    return <Callout tone="warning" role="alert" title={unknownText} />;
+  }
   return <Callout tone="error" role="alert" title={t(errorKey(error))} />;
+}
+
+/** A form met a newer version (412): the form keeps its values until the user loads the record. */
+export function StaleDraft({ onLoad }: { onLoad: () => void }) {
+  const t = useTranslate();
+  return (
+    <Callout
+      tone="warning"
+      role="alert"
+      title={t('ui.purchasing.stale_draft')}
+      action={
+        <Button variant="secondary" onPress={onLoad}>
+          {t('ui.purchasing.load_current')}
+        </Button>
+      }
+    >
+      {t('ui.purchasing.stale_draft_hint')}
+    </Callout>
+  );
 }
 
 export function MoreButton({ pages }: { pages: Pages<unknown> }) {
@@ -104,6 +133,7 @@ export function FormFrame({
   onSubmit,
   onCancel,
   saveLabel,
+  unknownText,
   children,
 }: {
   title: string;
@@ -112,6 +142,8 @@ export function FormFrame({
   onCancel?: () => void;
   /** Default: Save. */
   saveLabel?: string;
+  /** The text for a write that got no answer. */
+  unknownText?: string;
   children?: ReactNode;
 }) {
   const t = useTranslate();
@@ -126,7 +158,7 @@ export function FormFrame({
     >
       <Heading level={2}>{title}</Heading>
       {children}
-      <WriteError error={submit.error} />
+      <WriteError error={submit.error} unknownText={unknownText} />
       <div className="trade-actions">
         <Button type="submit" isDisabled={submit.busy}>
           {saveLabel ?? t('ui.purchasing.save')}

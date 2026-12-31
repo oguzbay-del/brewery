@@ -39,6 +39,11 @@ export function errorKey(error: unknown): string {
   return 'ui.purchasing.error_other';
 }
 
+/** True when a write has no clear answer: the server can have saved it. */
+export function isUnknownResult(error: unknown): boolean {
+  return Boolean(error) && (!(error instanceof ApiError) || error.status >= 500);
+}
+
 /** The props of a field that the server refused (`field` is a JSON pointer). */
 export function invalid(
   error: unknown,

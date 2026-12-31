@@ -9,7 +9,7 @@ import { getOrder, listItems, listReceipts, readAll, type PurchaseOrder } from '
 import { useLoad } from './hooks';
 import { OrderActions } from './OrderActions';
 import { OrderForm } from './OrderForm';
-import { LoadState, OrderStatus, TradePage } from './parts';
+import { LoadState, OrderStatus, StaleDraft, TradePage } from './parts';
 import { ReceiptList } from './ReceiptList';
 import { amount, money, type TradeAccess } from './support';
 
@@ -135,7 +135,7 @@ export function OrderDetailScreen({
 }) {
   const t = useTranslate();
   const [editing, setEditing] = useState(false);
-  const [notice, setNotice] = useState<'saved' | 'stale' | null>(null);
+  const [notice, setNotice] = useState<'saved' | 'stale' | 'draft' | null>(null);
   const order = useLoad(
     useCallback(
       (signal: AbortSignal) => getOrder(workspaceId, orderId, signal),
@@ -157,10 +157,10 @@ export function OrderDetailScreen({
       </TradePage>
     );
   }
-  const close = (next: 'saved' | 'stale' | null) => {
+  const close = (next: 'saved' | 'stale' | null, reload = next !== null) => {
     setEditing(false);
     setNotice(next);
-    if (next) order.reload();
+    if (reload) order.reload();
   };
   const { data } = order;
   const canEdit =
@@ -196,6 +196,7 @@ export function OrderDetailScreen({
       {notice === 'stale' && (
         <Callout tone="warning" role="alert" title={t('ui.purchasing.stale')} />
       )}
+      {notice === 'draft' && <StaleDraft onLoad={() => close(null, true)} />}
       {data.status === 'rejected' && data.rejection_reason && (
         <Callout tone="error" title={t('ui.purchasing.rejection_reason')}>
           {data.rejection_reason}
@@ -206,8 +207,8 @@ export function OrderDetailScreen({
           workspaceId={workspaceId}
           order={data}
           onSaved={() => close('saved')}
-          onCancel={() => close(null)}
-          onStale={() => close('stale')}
+          onCancel={() => close(null, notice === 'draft')}
+          onStale={() => setNotice('draft')}
         />
       ) : (
         <>
@@ -218,7 +219,7 @@ export function OrderDetailScreen({
             order={data}
             access={access}
             onDone={() => close('saved')}
-            onStale={() => close('stale')}
+            onStale={(draft) => (draft ? setNotice('draft') : close('stale'))}
           />
           <OrderSummary order={data} />
           <section className="trade-section">

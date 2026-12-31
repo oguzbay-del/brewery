@@ -180,7 +180,7 @@ function answers(
     const answer = known[path.split('?')[0] ?? ''];
     return answer === undefined
       ? Promise.reject(new Error(`No answer for ${path}`))
-      : Promise.resolve(answer);
+      : Promise.resolve(structuredClone(answer));
   });
 }
 
@@ -328,7 +328,7 @@ describe('suppliers (E73)', () => {
     ]);
   });
 
-  it('loads the supplier again after a version conflict', async () => {
+  it('keeps the draft after a version conflict and offers the current version', async () => {
     answers(() => {
       throw problem(412, '/', 'stale');
     });
@@ -338,6 +338,9 @@ describe('suppliers (E73)', () => {
     type('City', 'York');
     press('Save');
     expect(await screen.findByText(/The record changed in the meantime/)).toBeInTheDocument();
+    expect(screen.getByLabelText('City')).toHaveValue('York');
+    press('Load current version');
+    expect(screen.queryByLabelText('City')).toBeNull();
     await waitFor(() =>
       expect(reads().filter((path) => path === `${T}/suppliers/s1`)).toHaveLength(2),
     );
@@ -419,6 +422,40 @@ describe('purchase orders (E75)', () => {
     });
   });
 
+  it('clears the rate with the currency and asks for one in a foreign currency', async () => {
+    answers(() => ({ ...order, id: 'o2' }), {
+      [`${T}/purchase-approval-settings`]: { base_currency: 'GBP', auto_approve_limit: 0 },
+    });
+    const go = show({ screen: 'E75N', params: { supplier: 's1' } });
+    const line = await screen.findByRole('group', { name: 'Line 1' });
+    await choose(/Item/, 'I-1 · Pale malt', line);
+    type('Quantity', '10', line);
+    type('Unit price', '25.5', line);
+    const rate = () => screen.getByRole('textbox', { name: /^Exchange rate/ });
+    expect(rate()).toHaveValue('1');
+    type('Currency', 'EUR');
+    expect(rate()).toHaveValue('');
+    press('Save');
+    await waitFor(() => expect(rate()).toBeInvalid());
+    expect(writes()).toHaveLength(0);
+    type(/^Exchange rate/, '0.85');
+    press('Save');
+    await waitFor(() => expect(go).toHaveBeenCalledWith('#/purchasing/orders/o2'));
+    expect(writes()[0]?.[1].body).toMatchObject({ currency: 'EUR', exchange_rate: 0.85 });
+  });
+
+  it('keeps the reason of a step after a version conflict', async () => {
+    answers(() => {
+      throw problem(412, '/', 'stale');
+    });
+    show({ screen: 'E75D', params: { orderId: 'o1' } });
+    fireEvent.click(await screen.findByRole('button', { name: 'Reject' }));
+    type('Reason', 'Too expensive');
+    press('Reject');
+    expect(await screen.findByText(/Your entries are still here/)).toBeInTheDocument();
+    expect(screen.getByLabelText('Reason')).toHaveValue('Too expensive');
+  });
+
   it('approves with the version of the order', async () => {
     answers(() => ({ ...order, status: 'approved', version: 4 }));
     show({ screen: 'E75D', params: { orderId: 'o1' } });
@@ -495,10 +532,12 @@ describe('receiving (E76)', () => {
     type(/^Received quantity/, '6', form);
     type('Supplier lot code', 'L-9', form);
     send();
-    expect(await screen.findByText('Try again.')).toBeInTheDocument();
-    type(/^Received quantity/, '7', form);
+    expect(await screen.findByText(/No answer came/)).toBeInTheDocument();
+    type('Supplier lot code', 'L-10', form);
     send();
-    expect(await screen.findByText(/more than 5% over the order/)).toBeInTheDocument();
+    // The server does not compare the lot code, so the receipt can be the one of the first try.
+    expect(await screen.findByText(/can hold the values of your first try/)).toBeInTheDocument();
+    expect(screen.queryByText(/goods receipt is booked/)).toBeNull();
 
     const [first, second] = writes().map(([, call]) => call);
     expect(first?.body).toMatchObject({
@@ -509,6 +548,72 @@ describe('receiving (E76)', () => {
     // The same receipt: a lost first answer must not book the goods two times.
     expect(second?.body?.client_receipt_id).toBe(first?.body?.client_receipt_id);
     expect(second?.idempotencyKey).not.toBe(first?.idempotencyKey);
+  });
+
+  it('keeps the receipt id when the form closes after a lost answer', async () => {
+    let tries = 0;
+    answers(() => {
+      tries += 1;
+      if (tries === 1) throw new Error('network');
+      return receipt;
+    });
+    show({ screen: 'E76', params: { order: 'o1' } });
+    const name = 'Receive goods: SA-2027-00001';
+    const send = async () => {
+      const form = await screen.findByRole('form', { name });
+      type(/^Received quantity/, '6', form);
+      fireEvent.click(within(form).getByRole('button', { name: 'Receive goods' }));
+    };
+    const loads = () => reads().filter((path) => path === `${T}/receipts`).length;
+    await send();
+    await screen.findByText(/No answer came/);
+    await waitFor(() => expect(loads()).toBe(2));
+    press('Cancel');
+    await waitFor(() => expect(loads()).toBe(3));
+    press(name);
+    await send();
+    expect(await screen.findByText('The goods receipt is booked.')).toBeInTheDocument();
+    const [first, second] = writes().map(([, call]) => call.body?.client_receipt_id);
+    expect(first).toBeTruthy();
+    expect(second).toBe(first);
+  });
+
+  it('shows a receipt that was booked although its answer got lost', async () => {
+    const booked: GoodsReceipt[] = [];
+    answers(
+      (_path, call) => {
+        booked.push({ ...receipt, client_receipt_id: String(call.body?.client_receipt_id) });
+        throw new Error('network');
+      },
+      { [`${T}/receipts`]: booked },
+    );
+    show({ screen: 'E76', params: { order: 'o1' } });
+    const form = await screen.findByRole('form', { name: /Receive goods/ });
+    type(/^Received quantity/, '6', form);
+    fireEvent.click(within(form).getByRole('button', { name: 'Receive goods' }));
+    expect(await screen.findByText(/earlier receipt of this order is booked/)).toBeInTheDocument();
+    expect(screen.queryByRole('form')).toBeNull();
+    press('Enter another receipt');
+    expect(await screen.findByRole('form', { name: /Receive goods/ })).toBeInTheDocument();
+  });
+
+  it('loads the receipts again after a reversal without an answer', async () => {
+    answers(() => {
+      throw new Error('network');
+    });
+    show({ screen: 'E76' });
+    fireEvent.click(await screen.findByRole('button', { name: 'Reverse: Pale malt' }));
+    const form = screen.getByRole('form', { name: 'Reverse: Pale malt' });
+    type(/^Quantity to reverse/, '2', form);
+    type('Reason', 'Wrong count', form);
+    const before = reads().length;
+    fireEvent.click(within(form).getByRole('button', { name: 'Reverse' }));
+    expect(await screen.findByText(/the reversal can be booked already/)).toBeInTheDocument();
+    expect(screen.queryByRole('form')).toBeNull();
+    expect(reads().slice(before)).toContain(`${T}/receipts`);
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Reverse: Pale malt' })).toBeEnabled(),
+    );
   });
 
   it('reverses a line with a reason and shows the limit of the server', async () => {
@@ -560,6 +665,24 @@ describe('settings', () => {
       `${T}/warehouses/w-1`,
       expect.objectContaining({ body: { name: 'Cold store' }, ifMatch: '"7"' }),
     ]);
+  });
+
+  it('keeps the draft of a card and opens the current version on request', async () => {
+    const current = { ...warehouse, name: 'Dry store', version: 8 };
+    answers(() => {
+      throw new StaleVersionError(412, { code: 'conflict', status: 412, current } as never);
+    });
+    show({ screen: 'E08W' });
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit: Main store' }));
+    type('Name', 'Cold store');
+    press('Save');
+    expect(await screen.findByText(/Your entries are still here/)).toBeInTheDocument();
+    expect(screen.getByLabelText('Name')).toHaveValue('Cold store');
+    press('Load current version');
+    expect(screen.getByLabelText('Name')).toHaveValue('Dry store');
+    press('Save');
+    await waitFor(() => expect(writes()).toHaveLength(2));
+    expect(writes()[1]?.[1].ifMatch).toBe('"8"');
   });
 
   it('creates an item with a purchase unit', async () => {

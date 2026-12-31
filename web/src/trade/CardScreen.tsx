@@ -12,13 +12,14 @@ import {
 } from '../kit';
 import type { CardQuery, Page } from './api';
 import { usePages } from './hooks';
-import { LoadState, MoreButton, TradePage } from './parts';
+import { LoadState, MoreButton, StaleDraft, TradePage } from './parts';
 
 export interface Card {
   id: string;
   code: string;
   name: string;
   active: boolean;
+  version: number;
 }
 
 export interface CardFormProps<T> {
@@ -26,8 +27,8 @@ export interface CardFormProps<T> {
   card: T | null;
   onSaved: () => void;
   onCancel: () => void;
-  /** The card has a newer version: the list loads again. */
-  onStale: () => void;
+  /** The card has a newer version, `current`. The form stays open. */
+  onStale: (current: unknown) => void;
 }
 
 export interface CardScreenProps<T extends Card> {
@@ -61,7 +62,7 @@ export function CardScreen<T extends Card>({
   const [q, setQ] = useState('');
   const [active, setActive] = useState('all');
   const [editing, setEditing] = useState<{ card: T | null } | null>(null);
-  const [notice, setNotice] = useState<'saved' | 'stale' | null>(null);
+  const [notice, setNotice] = useState<'saved' | { current: unknown } | null>(null);
   const pages = usePages<T>(
     useCallback(
       (cursor: string | undefined, signal?: AbortSignal) =>
@@ -74,10 +75,18 @@ export function CardScreen<T extends Card>({
     setNotice(null);
     setEditing({ card });
   };
-  const close = (next: 'saved' | 'stale' | null) => {
+  const close = (next: 'saved' | null, reload = next !== null) => {
     setEditing(null);
     setNotice(next);
-    if (next) pages.reload();
+    if (reload) pages.reload();
+  };
+
+  const loadCurrent = (current: unknown) => {
+    // The 412 answer holds the whole card; without it the form closes.
+    const card = current as T;
+    setEditing(card.id === editing?.card?.id && card.version ? { card } : null);
+    setNotice(null);
+    pages.reload();
   };
 
   const allColumns: DataTableColumn<T>[] = [
@@ -129,17 +138,17 @@ export function CardScreen<T extends Card>({
       actions={canEdit && !editing && <Button onPress={() => open(null)}>{newLabel}</Button>}
     >
       {notice === 'saved' && <Callout tone="success" title={t('ui.purchasing.saved')} />}
-      {notice === 'stale' && (
-        <Callout tone="warning" role="alert" title={t('ui.purchasing.stale')} />
+      {notice !== null && notice !== 'saved' && (
+        <StaleDraft onLoad={() => loadCurrent(notice.current)} />
       )}
       {editing && (
-        // The key gives the form of each card its own state.
-        <div key={editing.card?.id ?? 'new'}>
+        // The key gives the form of each card, and of each version, its own state.
+        <div key={editing.card ? `${editing.card.id}:${editing.card.version}` : 'new'}>
           {form({
             card: editing.card,
             onSaved: () => close('saved'),
-            onCancel: () => close(null),
-            onStale: () => close('stale'),
+            onCancel: () => close(null, notice !== null),
+            onStale: (current) => setNotice({ current }),
           })}
         </div>
       )}

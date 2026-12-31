@@ -74,7 +74,8 @@ export function OrderActions({
   order: PurchaseOrder;
   access: TradeAccess;
   onDone: () => void;
-  onStale: () => void;
+  /** `draft`: an open step keeps its values until the user loads the current version. */
+  onStale: (draft: boolean) => void;
 }) {
   const t = useTranslate();
   const submit = useSubmit();
@@ -99,10 +100,7 @@ export function OrderActions({
         setOpen(null);
         onDone();
       },
-      () => {
-        setOpen(null);
-        onStale();
-      },
+      () => onStale(open !== null),
     );
   };
 

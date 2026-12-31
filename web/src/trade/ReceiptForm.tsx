@@ -12,7 +12,7 @@ import {
 } from './api';
 import { useLoad, useSubmit } from './hooks';
 import { DayField, FormFrame, LoadState } from './parts';
-import { amount, optional, unitName } from './support';
+import { amount, isUnknownResult, optional, unitName } from './support';
 
 /** Select value of "the warehouse of the order". */
 const ORDER = 'order';
@@ -24,23 +24,38 @@ interface LineDraft {
 }
 const EMPTY: LineDraft = { quantity: Number.NaN, lot: '', expires: '' };
 
+/** The tries of one receipt. The parent keeps it, also while the form is closed. */
+export interface ReceiptAttempt {
+  /** The `client_receipt_id`: the server books it one time only. */
+  id: string;
+  /** The contents that were sent and got no clear answer. */
+  unknown: string[];
+}
+
 /** E76: books the goods of one open order. */
 export function ReceiptForm({
   workspaceId,
   order,
+  attempt,
+  onAttempt,
   onSaved,
+  onFailed,
   onCancel,
 }: {
   workspaceId: string;
   order: ExpectedOrder;
-  onSaved: (receipt: GoodsReceipt) => void;
+  attempt?: ReceiptAttempt;
+  onAttempt: (attempt: ReceiptAttempt) => void;
+  /** `sure` is false when the receipt can hold the values of an earlier try. */
+  onSaved: (receipt: GoodsReceipt, sure: boolean) => void;
+  onFailed: () => void;
   onCancel: () => void;
 }) {
   const t = useTranslate();
   const submit = useSubmit();
-  // One id for the life of the form, also after an edit: when an answer got lost, the server
-  // then finds the first receipt and does not book the goods a second time.
-  const [clientId] = useState(newUuid);
+  // One id until a send succeeds, also after an edit or in a new form: when an answer got lost,
+  // the server then finds the first receipt and does not book the goods a second time.
+  const [clientId] = useState(() => attempt?.id ?? newUuid());
   const [lines, setLines] = useState<Record<string, LineDraft>>({});
   const [warehouse, setWarehouse] = useState(ORDER);
   const [notes, setNotes] = useState('');
@@ -82,8 +97,26 @@ export function ReceiptForm({
       notes: optional(notes),
       lines: received,
     };
-    const done = await submit.run(() => createReceipt(workspaceId, body, submit.keyFor(body)));
-    if (done) onSaved(done.value);
+    const content = JSON.stringify(body);
+    const earlier = attempt?.unknown ?? [];
+    const done = await submit.run(async () => {
+      onAttempt({ id: clientId, unknown: [...earlier, content] });
+      try {
+        return await createReceipt(workspaceId, body, submit.keyFor(body));
+      } catch (error) {
+        // A clear refusal booked nothing.
+        if (!isUnknownResult(error)) onAttempt({ id: clientId, unknown: earlier });
+        onFailed();
+        throw error;
+      }
+    });
+    // The server compares only the lines and the quantities with an earlier try.
+    if (done) {
+      onSaved(
+        done.value,
+        earlier.every((sent) => sent === content),
+      );
+    }
   };
 
   return (
@@ -91,6 +124,7 @@ export function ReceiptForm({
       title={t('ui.purchasing.receive_named', { number: order.order_number })}
       saveLabel={t('ui.purchasing.receive')}
       submit={submit}
+      unknownText={t('ui.purchasing.receive_unknown')}
       onSubmit={() => void send()}
       onCancel={onCancel}
     >

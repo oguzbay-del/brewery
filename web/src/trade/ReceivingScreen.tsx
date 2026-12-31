@@ -8,7 +8,7 @@ import { purchaseOrderHash } from '../shell/screenLinks';
 import { listOpenOrders, listOrders, listReceipts, type ExpectedOrder } from './api';
 import { useLoad } from './hooks';
 import { LoadState, OrderStatus, TradePage } from './parts';
-import { ReceiptForm } from './ReceiptForm';
+import { ReceiptForm, type ReceiptAttempt } from './ReceiptForm';
 import { ReceiptList, type ReceiptOrder } from './ReceiptList';
 import { amount, type TradeAccess } from './support';
 
@@ -84,7 +84,13 @@ export function ReceivingScreen({
 }) {
   const t = useTranslate();
   const [selected, setSelected] = useState<string | null>(orderId ?? null);
-  const [booked, setBooked] = useState<{ over: boolean } | null>(null);
+  const [booked, setBooked] = useState<'received_done' | 'received_over' | 'receive_check' | null>(
+    null,
+  );
+  // The tries of each order that did not succeed yet, by the order id.
+  const [attempts, setAttempts] = useState<Record<string, ReceiptAttempt | undefined>>({});
+  // The order of a failed send: the form stays when the open orders do not load again.
+  const [held, setHeld] = useState<ExpectedOrder | null>(null);
   const canMove = access.canWrite && access.can('stock.move');
   const canSeeOrders = access.can('cost.view');
   const open = useLoad(
@@ -110,7 +116,14 @@ export function ReceivingScreen({
     ),
   );
   const order =
-    open.status === 'ready' ? open.data.find((item) => item.order_id === selected) : undefined;
+    (open.status === 'ready' ? open.data.find((item) => item.order_id === selected) : undefined) ??
+    (held?.order_id === selected ? held : undefined);
+  const attempt = selected ? attempts[selected] : undefined;
+  // The answer got lost, but the list shows that the goods are booked.
+  const landed =
+    attempt !== undefined &&
+    receipts.status === 'ready' &&
+    receipts.data.rows.some((row) => row.client_receipt_id === attempt.id);
 
   const names = new Map<string, ReceiptOrder>();
   if (receipts.status === 'ready') {
@@ -134,6 +147,11 @@ export function ReceivingScreen({
     receipts.reload();
   };
 
+  const forget = (id: string) => {
+    setAttempts((now) => ({ ...now, [id]: undefined }));
+    setHeld(null);
+  };
+
   return (
     <TradePage
       title={t('ui.purchasing.title_receiving')}
@@ -141,21 +159,50 @@ export function ReceivingScreen({
     >
       {booked && (
         <Callout
-          tone={booked.over ? 'warning' : 'success'}
-          title={t(booked.over ? 'ui.purchasing.received_over' : 'ui.purchasing.received_done')}
+          tone={booked === 'received_done' ? 'success' : 'warning'}
+          title={t(`ui.purchasing.${booked}`)}
         />
       )}
-      {canMove && order && (
+      {landed && selected && (
+        <Callout
+          tone="warning"
+          role="alert"
+          title={t('ui.purchasing.receive_earlier')}
+          action={
+            <Button variant="secondary" onPress={() => forget(selected)}>
+              {t('ui.purchasing.receive_another')}
+            </Button>
+          }
+        />
+      )}
+      {canMove && order && !landed && (
         <ReceiptForm
           key={order.order_id}
           workspaceId={workspaceId}
           order={order}
-          onSaved={(receipt) => {
-            setSelected(null);
-            setBooked({ over: receipt.lines.some((line) => line.over_tolerance) });
+          attempt={attempt}
+          onAttempt={(next) => setAttempts((now) => ({ ...now, [order.order_id]: next }))}
+          onSaved={(receipt, sure) => {
+            forget(order.order_id);
+            setSelected((now) => (now === order.order_id ? null : now));
+            setBooked(
+              !sure
+                ? 'receive_check'
+                : receipt.lines.some((line) => line.over_tolerance)
+                  ? 'received_over'
+                  : 'received_done',
+            );
             reload();
           }}
-          onCancel={() => setSelected(null)}
+          onFailed={() => {
+            setHeld(order);
+            reload();
+          }}
+          onCancel={() => {
+            setSelected(null);
+            setHeld(null);
+            reload();
+          }}
         />
       )}
       {open.status !== 'ready' ? (

@@ -99,11 +99,14 @@ export interface Submit {
   keyFor: (content: unknown) => string;
   /** Runs one write. Gives the answer, or `undefined` after a failure (then `error` is set). */
   run: <T>(write: () => Promise<T>) => Promise<{ value: T } | undefined>;
-  /** `run` for a record with a version: `onStale` when another user changed it before (412). */
+  /**
+   * `run` for a record with a version: `onStale` when another user changed it before (412), with
+   * the current record of the answer.
+   */
   save: <T>(
     write: () => Promise<T>,
     onSaved: (value: T) => void,
-    onStale: () => void,
+    onStale: (current: unknown) => void,
   ) => Promise<void>;
 }
 
@@ -138,15 +141,15 @@ export function useSubmit(): Submit {
   const save: Submit['save'] = async (write, onSaved, onStale) => {
     const done = await run(async () => {
       try {
-        return { saved: await write() };
+        return { saved: await write(), stale: null };
       } catch (caught) {
-        if (caught instanceof StaleVersionError) return null;
+        if (caught instanceof StaleVersionError) return { stale: caught.current };
         throw caught;
       }
     });
     if (!done) return;
-    if (done.value) onSaved(done.value.saved);
-    else onStale();
+    if (done.value.stale) onStale(done.value.stale);
+    else onSaved(done.value.saved);
   };
   return { busy, error, keyFor, run, save };
 }

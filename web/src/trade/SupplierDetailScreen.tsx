@@ -13,7 +13,7 @@ import {
 import { purchaseOrdersHash, SUPPLIERS_HASH } from '../shell/screenLinks';
 import { getSupplier, type Supplier } from './api';
 import { useLoad } from './hooks';
-import { LoadState, SupplierStatus, TradePage } from './parts';
+import { LoadState, StaleDraft, SupplierStatus, TradePage } from './parts';
 import { SupplierDocuments } from './SupplierDocuments';
 import { SupplierForm } from './SupplierForm';
 import { SupplierPrices } from './SupplierPrices';
@@ -105,10 +105,10 @@ export function SupplierDetailScreen({
       </TradePage>
     );
   }
-  const close = (next: 'saved' | 'stale' | null) => {
+  const close = (next: 'saved' | null, reload = next !== null) => {
     setEditing(false);
     setNotice(next);
-    if (next) supplier.reload();
+    if (reload) supplier.reload();
   };
   return (
     <TradePage
@@ -136,16 +136,14 @@ export function SupplierDetailScreen({
       }
     >
       {notice === 'saved' && <Callout tone="success" title={t('ui.purchasing.saved')} />}
-      {notice === 'stale' && (
-        <Callout tone="warning" role="alert" title={t('ui.purchasing.stale')} />
-      )}
+      {notice === 'stale' && <StaleDraft onLoad={() => close(null, true)} />}
       {editing ? (
         <SupplierForm
           workspaceId={workspaceId}
           supplier={supplier.data}
           onSaved={() => close('saved')}
-          onCancel={() => close(null)}
-          onStale={() => close('stale')}
+          onCancel={() => close(null, notice === 'stale')}
+          onStale={() => setNotice('stale')}
         />
       ) : (
         <SupplierSummary supplier={supplier.data} />

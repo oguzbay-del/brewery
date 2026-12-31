@@ -7,7 +7,7 @@ import { Heading, List, ListItem } from '../kit/Elements/Elements';
 import { reverseReceipt, type GoodsReceipt, type ReceiptLine } from './api';
 import { useSubmit } from './hooks';
 import { FormFrame } from './parts';
-import { amount, invalid, unitName } from './support';
+import { amount, invalid, isUnknownResult, unitName } from './support';
 
 /** What the screen knows of the order of a receipt. A receipt itself carries no names. */
 export interface ReceiptOrder {
@@ -22,6 +22,7 @@ function ReversalForm({
   line,
   name,
   onDone,
+  onUnknown,
   onCancel,
 }: {
   workspaceId: string;
@@ -29,6 +30,8 @@ function ReversalForm({
   line: ReceiptLine;
   name: string;
   onDone: () => void;
+  /** No answer came: the reversal can be booked. */
+  onUnknown: () => void;
   onCancel: () => void;
 }) {
   const t = useTranslate();
@@ -38,7 +41,10 @@ function ReversalForm({
   const send = async () => {
     const body = { receipt_line_id: line.id, quantity, reason: reason.trim() };
     const done = await submit.run(() =>
-      reverseReceipt(workspaceId, receiptId, body, submit.keyFor(body)),
+      reverseReceipt(workspaceId, receiptId, body, submit.keyFor(body)).catch((error: unknown) => {
+        if (isUnknownResult(error)) onUnknown();
+        throw error;
+      }),
     );
     if (done) onDone();
   };
@@ -84,18 +90,24 @@ export function ReceiptList({
   receipts: GoodsReceipt[];
   canReverse: boolean;
   orderOf: (receipt: GoodsReceipt) => ReceiptOrder | undefined;
+  /** Loads the receipts again, also after a reversal that got no answer. */
   onReversed: () => void;
 }) {
   const t = useTranslate();
   const locale = useLocale();
   const [reversing, setReversing] = useState<string | null>(null);
-  const [reversed, setReversed] = useState(false);
+  const [reversed, setReversed] = useState<'done' | 'unknown' | null>(null);
+  // The list that was on screen when an answer got lost: no other try before a newer list.
+  const [outdated, setOutdated] = useState<GoodsReceipt[] | null>(null);
   if (receipts.length === 0) {
     return <StateView kind="empty" title={t('ui.purchasing.empty_receipts')} />;
   }
   return (
     <>
-      {reversed && <Callout tone="success" title={t('ui.purchasing.reversed_done')} />}
+      {reversed === 'done' && <Callout tone="success" title={t('ui.purchasing.reversed_done')} />}
+      {reversed === 'unknown' && (
+        <Callout tone="warning" role="alert" title={t('ui.purchasing.reverse_unknown')} />
+      )}
       <List className="trade-cards">
         {receipts.map((receipt) => {
           const order = orderOf(receipt);
@@ -131,9 +143,10 @@ export function ReceiptList({
                             <Button
                               variant="secondary"
                               size="sm"
+                              isDisabled={outdated === receipts}
                               aria-label={t('ui.purchasing.reverse_named', { name })}
                               onPress={() => {
-                                setReversed(false);
+                                setReversed(null);
                                 setReversing(line.id);
                               }}
                             >
@@ -149,7 +162,13 @@ export function ReceiptList({
                           name={name}
                           onDone={() => {
                             setReversing(null);
-                            setReversed(true);
+                            setReversed('done');
+                            onReversed();
+                          }}
+                          onUnknown={() => {
+                            setReversing(null);
+                            setReversed('unknown');
+                            setOutdated(receipts);
                             onReversed();
                           }}
                           onCancel={() => setReversing(null)}

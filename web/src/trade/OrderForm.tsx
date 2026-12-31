@@ -3,6 +3,7 @@ import { useTranslate } from '../i18n/useText';
 import { Button, FieldGroup, NumberField, SelectField, TextField } from '../kit';
 import {
   createOrder,
+  getApprovalSettings,
   listItems,
   listSuppliers,
   listWarehouses,
@@ -36,6 +37,8 @@ interface References {
   suppliers: Supplier[];
   items: PurchaseItem[];
   warehouses: Warehouse[];
+  /** `null` without approval settings: the server then takes the currency of the order. */
+  baseCurrency: string | null;
 }
 
 function bodyOf(order: PurchaseOrder): NewPurchaseOrder {
@@ -230,7 +233,7 @@ function OrderFields({
   const t = useTranslate();
   const submit = useSubmit();
   const { error } = submit;
-  const { suppliers, items, warehouses } = references;
+  const { suppliers, items, warehouses, baseCurrency } = references;
   // The server refuses an order for a suspended or a passive supplier.
   const open = suppliers.filter((item) => item.status !== 'suspended' && item.status !== 'passive');
   const first = order ? undefined : open.find((item) => item.id === supplierId);
@@ -243,7 +246,19 @@ function OrderFields({
   const [orderDate, setOrderDate] = useState(order?.order_date ?? today());
   const [expected, setExpected] = useState(order?.expected_date ?? '');
   const [currency, setCurrency] = useState(order?.currency ?? first?.currency ?? '');
-  const [rate, setRate] = useState(order?.exchange_rate ?? 1);
+  const isForeign = (code: string) => baseCurrency !== null && code.trim() !== baseCurrency;
+  const startRate = (code: string) => (isForeign(code) ? Number.NaN : 1);
+  // A saved rate counts only for the base currency that it was entered for.
+  const [rate, setRate] = useState(
+    order && (baseCurrency ?? order.currency) === order.base_currency
+      ? order.exchange_rate
+      : startRate(currency),
+  );
+  const changeCurrency = (next: string) => {
+    if (next === currency) return;
+    setCurrency(next);
+    setRate(startRate(next));
+  };
   const [paymentTerms, setPaymentTerms] = useState(order?.payment_terms ?? '');
   const [deliveryTerms, setDeliveryTerms] = useState(order?.delivery_terms ?? '');
   const [notes, setNotes] = useState(order?.notes ?? '');
@@ -311,7 +326,7 @@ function OrderFields({
         onChange={(id) => {
           setSupplier(id);
           const chosen = open.find((item) => item.id === id);
-          if (chosen) setCurrency(chosen.currency);
+          if (chosen) changeCurrency(chosen.currency);
         }}
         options={withCurrent(
           open.map((item) => ({ value: item.id, label: item.legal_name })),
@@ -350,7 +365,7 @@ function OrderFields({
       />
       <CurrencyField
         value={currency}
-        onChange={setCurrency}
+        onChange={changeCurrency}
         isRequired
         {...invalid(error, '/currency', t)}
       />
@@ -358,6 +373,7 @@ function OrderFields({
         label={t('ui.purchasing.exchange_rate')}
         description={t('ui.purchasing.exchange_rate_hint')}
         minValue={0}
+        isRequired={isForeign(currency)}
         value={rate}
         onChange={setRate}
         formatOptions={{ maximumFractionDigits: 6 }}
@@ -421,12 +437,13 @@ export function OrderForm(props: OrderFormProps) {
   const references = useLoad(
     useCallback(
       async (signal: AbortSignal): Promise<References> => {
-        const [suppliers, items, warehouses] = await Promise.all([
+        const [suppliers, items, warehouses, settings] = await Promise.all([
           readAll((cursor) => listSuppliers(workspaceId, { limit: 200, cursor }, signal)),
           readAll((cursor) => listItems(workspaceId, { limit: 200, cursor }, signal)),
           readAll((cursor) => listWarehouses(workspaceId, { limit: 200, cursor }, signal)),
+          getApprovalSettings(workspaceId, signal),
         ]);
-        return { suppliers, items, warehouses };
+        return { suppliers, items, warehouses, baseCurrency: settings?.base_currency ?? null };
       },
       [workspaceId],
     ),
