@@ -5,6 +5,7 @@ enum BatchDailyLink: String, Identifiable, CaseIterable, Sendable {
     case paper
     case fermentation
     case tasting
+    case files
 
     var id: String { rawValue }
 
@@ -13,6 +14,7 @@ enum BatchDailyLink: String, Identifiable, CaseIterable, Sendable {
         case .paper: UiText.text("paper_transfer.title")
         case .fermentation: UiText.text("fermentation.title")
         case .tasting: UiText.text("daily.tasting_title")
+        case .files: RecordText.text("batch_files.photos_title")
         }
     }
 
@@ -21,6 +23,7 @@ enum BatchDailyLink: String, Identifiable, CaseIterable, Sendable {
         case .paper: "doc.text.viewfinder"
         case .fermentation: "chart.xyaxis.line"
         case .tasting: "text.bubble"
+        case .files: "photo.on.rectangle"
         }
     }
 }
@@ -41,7 +44,7 @@ struct BatchDailyLinks: ViewModifier {
 
     /// The iPad summary (E15) has the tasting note on its own screen.
     static func links(isPad: Bool) -> [BatchDailyLink] {
-        isPad ? [.paper, .fermentation] : [.paper, .fermentation, .tasting]
+        isPad ? [.paper, .fermentation, .files] : [.paper, .fermentation, .tasting, .files]
     }
 
     func body(content: Content) -> some View {
@@ -83,6 +86,11 @@ struct BatchDailyLinks: ViewModifier {
             FermentationReadingsView(live: live, batchID: batchID, allowsEntry: isPad)
         case .tasting:
             TastingNoteView(live: live, batchID: batchID)
+        case .files:
+            BatchFilesView(
+                service: LiveBatchFilesService(api: live.api, workspace: live.workspace),
+                batchID: batchID
+            )
         }
     }
 }

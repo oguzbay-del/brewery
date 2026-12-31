@@ -69,7 +69,10 @@ final class RecordLoader<Value: Equatable & Sendable> {
     /// Keeps the old value on screen while it reads again.
     func run(_ read: @Sendable () async throws -> Value) async {
         do {
-            load = .ready(try await read())
+            let value = try await read()
+            // A cancelled read must not replace the values of a newer one.
+            guard !Task.isCancelled else { return }
+            load = .ready(value)
         } catch {
             if Task.isCancelled || error is CancellationError { return }
             load = .failure(error)

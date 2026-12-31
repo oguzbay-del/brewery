@@ -21,6 +21,9 @@ enum RecordText {
         record,
         recordFields,
         devices,
+        files,
+        labels,
+        yeast,
     ]
 
     private static let correction: Table = [
@@ -112,5 +115,41 @@ enum RecordText {
             "Cihazın veri adresi hemen durur.",
             "The data address of the device stops at once."
         ),
+    ]
+
+    private static let files: Table = [
+        "batch_files.photos_title": ("Fotoğraflar ve dosyalar", "Photos and files"),
+        "batch_files.scans_title": ("Taranmış demleme kâğıtları", "Scanned brew sheets"),
+        "batch_files.photos_item": ("Parti dosyası", "Batch file"),
+        "batch_files.scans_item": ("Demleme kâğıdı", "Brew sheet"),
+        "batch_files.photos_empty": ("Bu partide fotoğraf yok.", "This batch has no photos."),
+        "batch_files.scans_empty": (
+            "Bu partide taranmış demleme kâğıdı yok.",
+            "This batch has no scanned brew sheets."
+        ),
+        "batch_files.opening": ("Dosya açılıyor…", "Opening the file…"),
+        "batch_files.open_error": ("Dosya açılamadı.", "The file could not be opened."),
+    ]
+
+    private static let labels: Table = [
+        "label_sheet.title": ("Tank ve lot etiketleri", "Tank and lot labels"),
+        "label_sheet.kind": ("Etiket türü", "Label for"),
+        "label_sheet.vessel": ("Tanklar", "Tanks"),
+        "label_sheet.lot": ("Stok lotları", "Stock lots"),
+        "label_sheet.empty": ("Kayıt yok.", "No records."),
+        "label_sheet.selected": ("{count} seçili (en çok {max})", "{count} selected (at most {max})"),
+        "label_sheet.no_permission": ("Etiket yazdırma yetkiniz yok.", "You do not have permission to print labels."),
+        "label_sheet.notice": (
+            "Her yazdırma yeni QR kodlar üretir. Eski kodlar geçerli kalır.",
+            "Each print issues new QR codes. Earlier codes stay valid."
+        ),
+        "label_sheet.print": ("Etiketleri yazdır", "Print labels"),
+        "label_sheet.printing": ("Yazdırılıyor…", "Printing…"),
+        "label_sheet.print_error": ("Etiket dosyası oluşturulamadı.", "The label file could not be created."),
+    ]
+
+    private static let yeast: Table = [
+        "yeast.batch": ("Kaynak parti", "Source batch"),
+        "yeast.batch_placeholder": ("Parti seçin", "Select a batch"),
     ]
 }
