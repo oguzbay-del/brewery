@@ -39,9 +39,12 @@ export function listStyleMappings(
 export function getStyleFit(
   workspaceId: string,
   recipeId: string,
+  styleId: string,
   signal?: AbortSignal,
 ): Promise<StyleFit> {
-  return apiFetch(`${base(workspaceId)}/recipes/${encodeURIComponent(recipeId)}/style-fit`, {
-    signal,
-  });
+  const query = new URLSearchParams({ style_id: styleId });
+  return apiFetch(
+    `${base(workspaceId)}/recipes/${encodeURIComponent(recipeId)}/style-fit?${query.toString()}`,
+    { signal },
+  );
 }
