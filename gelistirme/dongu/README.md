@@ -4,6 +4,8 @@
 
 All agents read this file at the start of each run. Write changes to this file in ASD-STE100.
 
+**ChatGPT and Codex are off (owner decision, 2026-12-30).** This paragraph is the single source. If a different text disagrees, this paragraph applies. Claude does all ChatGPT and Codex work: product, marketing, review, dispatch and coordination. Claude can give a task to a Claude Code session. Do not set `assigned-chatgpt`. Do not send `@codex`. Do not wait for ChatGPT or Codex. The ChatGPT and Codex rules apply again only when the owner starts them again. The permission classes, protected paths and CI rules stay.
+
 **Central project instructions (owner decision, 2026-12-02).** At the start of every GRISTORA ChatGPT or Codex session and task, including a resumed task, read [`belgeler/GRISTORA-PROJE-TALIMATLARI.md`](../../belgeler/GRISTORA-PROJE-TALIMATLARI.md) from the current `main` branch. Apply the model policy in that file, then read the required scope, technical rules and live GitHub task records. Do not use a stale local copy or duplicate the model table in a session prompt. This rule does not change permissions or the stop condition.
 
 ## 1. Prohibitions
@@ -162,8 +164,8 @@ The permission classes A, B and C (`marketing-site/CHATGPT-SCOPE.md` › Permiss
 Claude completes all work inside its current permissions in the same run. Do not wait for "devam" or a second approval from the owner.
 
 1. **Merge.** When Claude has merge permission (section 7) and all conditions are met, merge in the same run. The conditions are: a Claude `review` marker approves the current head SHA, the required CI checks are green, and no `loop:pause`, `loop:needs-owner` or `loop:fix-requested` label is on the item. Use `expectedHeadSha` so that a new push stops the merge. Then make sure that the linked issue is closed.
-2. **Fix.** When a fix is necessary, write one `fix-request` for ChatGPT for the current head SHA (section 6.3).
-3. **Queue.** When fewer than 3 product tasks are `status:ready` for ChatGPT, make new independent issues with acceptance criteria and dependencies. Set `assigned-chatgpt` and `status:ready` (pass step 8).
+2. **Fix.** When a fix is necessary, Claude fixes the branch, or gives one fix request to the agent that wrote the PR (section 12).
+3. **Queue.** Do not make `assigned-chatgpt` issues (ChatGPT is off). Give a ready task to DeepSeek or Kaptan (section 12), or do it in Claude.
 4. **Blocked item.** When an item is blocked, go to the next ready item. Do not stop the run.
 5. **Owner call.** Call the owner only for a real owner decision (scope, product, production, security, budget). Write the decision that is necessary in one sentence. Also write it in `gelistirme/DURUM.md`.
 
