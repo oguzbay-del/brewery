@@ -11,6 +11,8 @@ import {
   type E47ScreenState,
 } from './E47Screen';
 import { listEquipment, type Equipment } from '../../equipment/api';
+import { WATER_AGENTS } from '../../batches/paper/sheetModel';
+import { useTranslate } from '../../i18n/useText';
 import {
   getRecipeVersion,
   saveScaled,
@@ -37,26 +39,50 @@ type Load =
 const sections = ['fermentables', 'hops', 'yeasts', 'miscs', 'water_additions'] as const;
 const amountKeys = ['amount_kg', 'amount', 'packs'] as const;
 
-function amount(line: RecipeLine | undefined, kgUnit: string): string {
+type Translate = ReturnType<typeof useTranslate>;
+
+function amount(line: RecipeLine | undefined, kgUnit: string, litreUnit: string): string {
   if (!line) return '';
   for (const key of amountKeys) {
     const value = line[key];
     if (typeof value === 'number') {
-      return withUnit(formatNumber(value), key === 'amount_kg' ? kgUnit : undefined);
+      // A misc amount is in L for a liquid, else in kg. Packs have no unit.
+      const unit =
+        key === 'amount_kg'
+          ? kgUnit
+          : key === 'amount'
+            ? line.is_liquid === true
+              ? litreUnit
+              : kgUnit
+            : undefined;
+      return withUnit(formatNumber(value), unit);
     }
   }
   return '';
 }
 
-function buildLines(text: E47Text, original: LineSections, scaled: LineSections | null): E47Line[] {
+/** A water addition has no name, only an agent. An agent without a text shows its server name. */
+function lineName(line: RecipeLine, translate: Translate): string {
+  if (typeof line.name === 'string') return line.name;
+  if (typeof line.agent !== 'string') return '';
+  const key = WATER_AGENTS[line.agent];
+  return key ? translate(key) : line.agent;
+}
+
+function buildLines(
+  text: E47Text,
+  translate: Translate,
+  original: LineSections,
+  scaled: LineSections | null,
+): E47Line[] {
   const lines: E47Line[] = [];
   for (const section of sections) {
     (original[section] ?? []).forEach((line, index) => {
       lines.push({
         id: `${section}-${index}`,
-        name: typeof line.name === 'string' ? line.name : '',
-        original: amount(line, text.unitKg),
-        scaled: scaled ? amount(scaled[section]?.[index], text.unitKg) : '',
+        name: lineName(line, translate),
+        original: amount(line, text.unitKg, text.volumeUnit),
+        scaled: scaled ? amount(scaled[section]?.[index], text.unitKg, text.volumeUnit) : '',
       });
     });
   }
@@ -69,6 +95,7 @@ export function E47Route(props: E47RouteProps) {
 
 function E47RouteContent({ workspaceId, versionId }: E47RouteProps) {
   const text = e47Text();
+  const translate = useTranslate();
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
   const [attempt, setAttempt] = useState(0);
   const [mode, setMode] = useState<E47Mode>('factor');
@@ -156,8 +183,8 @@ function E47RouteContent({ workspaceId, versionId }: E47RouteProps) {
   }, [invalidatePreview]);
 
   const lines = useMemo(
-    () => (load.kind === 'ready' ? buildLines(text, load.version, scaled) : []),
-    [load, scaled, text],
+    () => (load.kind === 'ready' ? buildLines(text, translate, load.version, scaled) : []),
+    [load, scaled, text, translate],
   );
 
   const onModeChange = useCallback(
