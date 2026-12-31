@@ -2,7 +2,7 @@
 
 Bu dosya sozlesme/openapi/openapi.json kaynağından belgeler/uret-api-ozet.py ile üretilir. Kaynak sözleşmeyi değiştirin; bu dosyayı elle düzenlemeyin.
 
-Toplam **328** operasyon. Yetki ve adım bilgisi yalnız OpenAPI operasyon alanlarından alınır. Boş hücre, sözleşmede ilgili bilgi bulunmadığını gösterir.
+Toplam **384** operasyon. Yetki ve adım bilgisi yalnız OpenAPI operasyon alanlarından alınır. Boş hücre, sözleşmede ilgili bilgi bulunmadığını gösterir.
 
 ## access
 
@@ -509,19 +509,82 @@ Calculators and water tools on the engine (no recipe needed)
 |---|---|---|---|---|---|
 | POST | `/v1/workspaces/{workspace_id}/tools/acid-adjust` | Acid amount for a mash and a sparge target pH. |  |  |  |
 | POST | `/v1/workspaces/{workspace_id}/tools/alcohol` | Alcohol by volume and by weight from OG and FG. |  |  |  |
+| POST | `/v1/workspaces/{workspace_id}/tools/backsweeten` | Backsweetening tool: the agent volume and its weight. |  |  |  |
+| POST | `/v1/workspaces/{workspace_id}/tools/blend` | `Blend` — a blend of tanks or batches: volume-weighted ABV, IBU, SRM, CO2 and extract. |  |  |  |
+| POST | `/v1/workspaces/{workspace_id}/tools/blend-to-target` | Volume of a second component that brings the blend to a target value. |  |  |  |
 | POST | `/v1/workspaces/{workspace_id}/tools/carbonation` | Priming sugar by agent, keg pressure and the residual CO2. |  |  |  |
+| POST | `/v1/workspaces/{workspace_id}/tools/cask-conditioning` | `CaskConditioning`: priming sugar from remaining extract, finings dose and days. |  |  |  |
+| POST | `/v1/workspaces/{workspace_id}/tools/decoction-volume` | Mash volume to pull and boil for a decoction step. |  |  |  |
+| POST | `/v1/workspaces/{workspace_id}/tools/diastatic-check` | The grain bill weight-average diastatic power and the self-conversion check. |  |  |  |
 | POST | `/v1/workspaces/{workspace_id}/tools/dilution` | Dilutes a batch with water or with wort of another gravity. |  |  |  |
+| POST | `/v1/workspaces/{workspace_id}/tools/fermentation-schedule` | `FermentationSchedule`: ramp durations, lagering suggestion and the default trigger offset. |  |  |  |
+| POST | `/v1/workspaces/{workspace_id}/tools/fermentation-track` | `TrackFermentation`: forecast, trigger, progress and FG stability from one batch's readings. |  |  |  |
 | POST | `/v1/workspaces/{workspace_id}/tools/gravity-convert` | Converts a gravity reading between SG, degrees Plato and degrees Brix. |  |  |  |
 | POST | `/v1/workspaces/{workspace_id}/tools/hydrometer-correct` | Corrects a hydrometer reading for the sample temperature. |  |  |  |
 | POST | `/v1/workspaces/{workspace_id}/tools/infusion-amount` | Amount of infusion water for a step. |  |  |  |
 | POST | `/v1/workspaces/{workspace_id}/tools/infusion-temp` | Temperature of the infusion water for a step. |  |  |  |
+| POST | `/v1/workspaces/{workspace_id}/tools/ispindel-calibrate` | Fits the iSpindel angle -> SG polynomial (`SG = Σ c_i·angle^i`). |  |  |  |
+| POST | `/v1/workspaces/{workspace_id}/tools/ispindel-convert` | Converts iSpindel angles to SG with a stored calibration. |  |  |  |
 | POST | `/v1/workspaces/{workspace_id}/tools/keg-priming` | Sugar for natural carbonation of a keg, with pressures and warnings. |  |  |  |
+| POST | `/v1/workspaces/{workspace_id}/tools/label-energy` | EU 1169/2011 label energy and nutrition per 100 mL, and the declaration that applies. |  |  |  |
+| POST | `/v1/workspaces/{workspace_id}/tools/landed-price` | Lot unit price including the shipping share, at stock acceptance. |  |  |  |
+| POST | `/v1/workspaces/{workspace_id}/tools/malt-analysis` | Malt lab sheet to recipe potential and colour. |  |  |  |
+| POST | `/v1/workspaces/{workspace_id}/tools/mash-schedule` | The whole mash schedule: per-step water, temperatures and decoction volumes. |  |  |  |
+| POST | `/v1/workspaces/{workspace_id}/tools/mead-nutrients` | Mead tool: yeast amount, rehydration, the TOSNA/TiOSNA nutrient programme and YAN. |  |  |  |
+| POST | `/v1/workspaces/{workspace_id}/tools/no-chill-ibu` | `NoChillIbu`: the base IBU and the IBU with the no-chill extra standing time. |  |  |  |
+| POST | `/v1/workspaces/{workspace_id}/tools/profile-describe` | `DescribeProfile`: the derived figures of one ion profile (alkalinity, hardness, RA, the sulfate/chloride ratio and balance, the suggested colour range). |  |  |  |
 | POST | `/v1/workspaces/{workspace_id}/tools/profile-match` | Best salt additions for a target water profile. |  |  |  |
+| POST | `/v1/workspaces/{workspace_id}/tools/profile-tool` | `ProfileTool`: mix the base and dilution water, then the best salt additions for the target. |  |  |  |
 | POST | `/v1/workspaces/{workspace_id}/tools/refractometer-fermenting` | Refractometer reading of fermenting wort (with a known OG) to the current gravity. |  |  |  |
 | POST | `/v1/workspaces/{workspace_id}/tools/refractometer-unfermented` | Refractometer reading of unfermented wort to original gravity. |  |  |  |
+| POST | `/v1/workspaces/{workspace_id}/tools/sparge-plan` | A batch sparge plan: the drain and add steps in order. |  |  |  |
+| POST | `/v1/workspaces/{workspace_id}/tools/spunding` | Spunding: closing gravity, valve setting and warnings for a tank. |  |  |  |
 | POST | `/v1/workspaces/{workspace_id}/tools/strike-temp` | Strike water temperature for a mash step. |  |  |  |
+| POST | `/v1/workspaces/{workspace_id}/tools/tax-report` | Regulatory tax report for one period: taxable volume per line, tax per line and the total. |  |  |  |
+| POST | `/v1/workspaces/{workspace_id}/tools/tilt-calibrate` | Fits the Tilt bias correction (`SG_flat = slope·SG_tilt + offset_sg`). |  |  |  |
+| POST | `/v1/workspaces/{workspace_id}/tools/tilt-convert` | Applies a Tilt bias correction to raw readings. |  |  |  |
+| POST | `/v1/workspaces/{workspace_id}/tools/total-water` | Total brewing water for a recipe kind. |  |  |  |
 | POST | `/v1/workspaces/{workspace_id}/tools/water-calculate` | Water screen: ion profiles, mash figures and the mash pH, for one set of source waters and salts. It needs no recipe. |  |  |  |
+| POST | `/v1/workspaces/{workspace_id}/tools/wine-stabilizers` | Wine tool: recommended free SO2, potassium metabisulfite and sorbate. |  |  |  |
+| POST | `/v1/workspaces/{workspace_id}/tools/yeast-reuse` | Harvested-yeast reuse: cells needed, slurry density, viability and the slurry volume. |  |  |  |
 | POST | `/v1/workspaces/{workspace_id}/yeast-starters/calculate` | Yeast starter plan: viability, cells needed and the step plan with DME mass. The engine (`YeastService.PitchPlan`) does the maths; the API loads the yeast and the recipe version values and maps the answer. | recipe.view |  |  |
+
+## trade
+
+Trade master data: items, warehouses, finished products
+
+| Yöntem | Yol | Açıklama | Yetki / ek adım | Idempotency-Key | If-Match |
+|---|---|---|---|---|---|
+| GET | `/v1/workspaces/{workspace_id}/trade/finished-products` |  | sales.view |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/finished-products` |  | packaging.manage |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/finished-products/{id}` |  | sales.view |  |  |
+| PATCH | `/v1/workspaces/{workspace_id}/trade/finished-products/{id}` |  | packaging.manage |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/purchase-approval-settings` |  | purchasing.view |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/purchase-approval-settings` |  | workspace.manage |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/purchase-items` |  | purchasing.view |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/purchase-items` |  | purchasing.manage |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/purchase-items/{id}` |  | purchasing.view |  |  |
+| PATCH | `/v1/workspaces/{workspace_id}/trade/purchase-items/{id}` |  | purchasing.manage |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/purchase-items/{id}/prices` |  | cost.view |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/purchase-orders` |  | purchasing.view |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/purchase-orders` |  | purchasing.manage |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/purchase-orders/{id}` |  | purchasing.view |  |  |
+| PATCH | `/v1/workspaces/{workspace_id}/trade/purchase-orders/{id}` |  | purchasing.manage |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/purchase-orders/{id}/decision` |  | purchasing.approve |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/purchase-orders/{id}/status` |  | purchasing.manage |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/supplier-documents` |  | purchasing.view |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/suppliers` |  | purchasing.view |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/suppliers` |  | purchasing.manage |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/suppliers/{id}` |  | purchasing.view |  |  |
+| PATCH | `/v1/workspaces/{workspace_id}/trade/suppliers/{id}` |  | purchasing.manage |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/suppliers/{id}/documents` |  | purchasing.view |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/suppliers/{id}/documents` |  | purchasing.manage |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/suppliers/{id}/prices` |  | cost.view |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/suppliers/{id}/prices` |  | purchasing.manage |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/warehouses` |  | purchasing.view |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/warehouses` |  | warehouse.manage |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/warehouses/{id}` |  | purchasing.view |  |  |
+| PATCH | `/v1/workspaces/{workspace_id}/trade/warehouses/{id}` |  | warehouse.manage |  |  |
 
 ## trash
 
