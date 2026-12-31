@@ -64,6 +64,8 @@ pub const MODULES: &[Module] = &[
     crate::api_gaps::MODULE,
     crate::tank_plan::MODULE,
     crate::mcp::MODULE,
+    crate::shipments::MODULE,
+    crate::keg_tracking::MODULE,
 ];
 
 /// The routes of all modules, with the auth services as a request extension.
@@ -200,6 +202,8 @@ pub const MODULE_KEY_MAP: &[(&str, &str)] = &[
     ("api_gaps", "core"),
     ("tank_plan", "production"),
     ("mcp", "core"),
+    ("shipments", "production"),
+    ("keg_tracking", "production"),
 ];
 
 /// Returns the product module for an API module name.
