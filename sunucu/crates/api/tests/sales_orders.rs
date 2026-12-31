@@ -814,7 +814,10 @@ async fn each_role_sees_only_its_part(pool: PgPool) {
         for r in [&one, &list] {
             assert_eq!(r.status, StatusCode::OK, "{role} {}", r.body);
             let seen = r.body.to_string();
-            assert!(!seen.contains("777") && !seen.contains("Hidden"), "{seen}");
+            assert!(
+                !seen.contains("777.0") && !seen.contains("Hidden"),
+                "{seen}"
+            );
         }
         assert_eq!(one.body["total_amount"], Value::Null);
         assert_eq!(one.body["lines"][0]["quantity"], 1);

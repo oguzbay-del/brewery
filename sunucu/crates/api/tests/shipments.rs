@@ -795,6 +795,14 @@ async fn each_role_sees_only_its_part(pool: PgPool) {
                 .await;
             assert_eq!(r.status, status, "{rights:?} {}", r.body);
         }
+        // The list of files follows the same rule.
+        let list = "/attachments?record_kind=shipment_stop";
+        let r = s.call(s.w.other, "GET", list, None).await;
+        assert_eq!(
+            r.body["items"].as_array().unwrap().len(),
+            photos.iter().filter(|x| **x == ok).count(),
+            "{rights:?}"
+        );
         let r = s.call(s.w.other, "GET", "/trade/shipments", None).await;
         assert_eq!(r.status, statuses[0], "{rights:?}");
         if statuses[0] == ok {
