@@ -20,7 +20,7 @@ struct PurchaseOrdersView: View {
             list(orders)
         }
         .navigationTitle(PurchasingText.text(isApprovalBox ? "approvals" : "title_orders"))
-        .toolbar { toolbar }
+        .toolbar { listToolbar }
         .task(id: store.status) { await store.load() }
         .sheet(isPresented: $showsForm, onDismiss: reload) {
             PurchaseOrderFormView(service: store.service, order: nil)
@@ -60,7 +60,7 @@ struct PurchaseOrdersView: View {
     }
 
     @ToolbarContentBuilder
-    private var toolbar: some ToolbarContent {
+    private var listToolbar: some ToolbarContent {
         if !isApprovalBox {
             ToolbarItem(placement: .topBarTrailing) {
                 Picker(PurchasingText.text("status"), selection: $store.status) {

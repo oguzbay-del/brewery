@@ -19,7 +19,7 @@ struct SuppliersView: View {
         }
         .navigationTitle(PurchasingText.text("title_suppliers"))
         .searchable(text: $store.search, prompt: PurchasingText.text("search"))
-        .toolbar { toolbar }
+        .toolbar { listToolbar }
         .task(id: "\(store.status)|\(store.search)") { await store.load() }
         .sheet(isPresented: $showsForm, onDismiss: reload) {
             SupplierFormView(service: store.service, supplier: nil)
@@ -49,7 +49,7 @@ struct SuppliersView: View {
     }
 
     @ToolbarContentBuilder
-    private var toolbar: some ToolbarContent {
+    private var listToolbar: some ToolbarContent {
         ToolbarItem(placement: .topBarTrailing) {
             Picker(PurchasingText.text("status"), selection: $store.status) {
                 Text(PurchasingText.text("all")).tag("")
