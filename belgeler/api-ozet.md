@@ -2,7 +2,7 @@
 
 Bu dosya sozlesme/openapi/openapi.json kaynağından belgeler/uret-api-ozet.py ile üretilir. Kaynak sözleşmeyi değiştirin; bu dosyayı elle düzenlemeyin.
 
-Toplam **400** operasyon. Yetki ve adım bilgisi yalnız OpenAPI operasyon alanlarından alınır. Boş hücre, sözleşmede ilgili bilgi bulunmadığını gösterir.
+Toplam **416** operasyon. Yetki ve adım bilgisi yalnız OpenAPI operasyon alanlarından alınır. Boş hücre, sözleşmede ilgili bilgi bulunmadığını gösterir.
 
 ## access
 
@@ -555,6 +555,18 @@ Trade master data: items, warehouses, finished products
 
 | Yöntem | Yol | Açıklama | Yetki / ek adım | Idempotency-Key | If-Match |
 |---|---|---|---|---|---|
+| GET | `/v1/workspaces/{workspace_id}/trade/customer-visits` |  | sales.view |  |  |
+| PATCH | `/v1/workspaces/{workspace_id}/trade/customer-visits/{id}` |  | sales.manage |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/customers` |  | sales.view |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/customers` |  | sales.manage |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/customers/import` |  | sales.manage |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/customers/{id}` |  | sales.view |  |  |
+| PATCH | `/v1/workspaces/{workspace_id}/trade/customers/{id}` |  | sales.manage |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/customers/{id}/delivery-points` |  | sales.view |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/customers/{id}/delivery-points` |  | sales.manage |  |  |
+| PATCH | `/v1/workspaces/{workspace_id}/trade/customers/{id}/delivery-points/{point_id}` |  | sales.manage |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/customers/{id}/prices` |  | sales.manage |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/customers/{id}/visits` |  | sales.manage |  |  |
 | GET | `/v1/workspaces/{workspace_id}/trade/finished-lots` |  | packaging.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/trade/finished-lots` |  | packaging.manage |  |  |
 | GET | `/v1/workspaces/{workspace_id}/trade/finished-lots/{id}` |  | packaging.view |  |  |
@@ -570,6 +582,10 @@ Trade master data: items, warehouses, finished products
 | POST | `/v1/workspaces/{workspace_id}/trade/packaging-orders` |  | packaging.manage |  |  |
 | GET | `/v1/workspaces/{workspace_id}/trade/packaging-orders/{id}` |  | packaging.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/trade/packaging-orders/{id}/status` |  | packaging.manage |  | required |
+| GET | `/v1/workspaces/{workspace_id}/trade/price-lists` |  | sales.manage |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/price-lists` |  | sales.approve |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/price-lists/{id}` |  | sales.manage |  |  |
+| PATCH | `/v1/workspaces/{workspace_id}/trade/price-lists/{id}` |  | sales.approve |  |  |
 | GET | `/v1/workspaces/{workspace_id}/trade/purchase-approval-settings` |  | purchasing.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/trade/purchase-approval-settings` |  | workspace.manage |  |  |
 | GET | `/v1/workspaces/{workspace_id}/trade/purchase-items` |  | purchasing.view |  |  |
