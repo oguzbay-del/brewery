@@ -1325,6 +1325,8 @@ Sunucuda 12 aşamadan yalnız mal kabul tamam; kapsam v2’nin yeni web ekranlar
 | Görsel kalite kapısı | #804 | Ekranları bekliyor | Sahipsiz |
 | Sahip adımları ve kararları | #2262, #2285, #2287, #2308, #2320 | Bekliyor | Oğuz |
 
+Aynı gün eklenen dört sahipsiz kayıt: #2322 yeni hesap araçlarının ekranları, #2323 iPad ve iPhone kalite hedefi formu, #2324 iOS ticaret kalemlerinde birim, malzeme ve tarif bağlantısı, #2325 mamul lot bloke kuralı.
+
 Sıra:
 
 1. Açık PR’ları inceleyip birleştirmek (#2313-#2317).

@@ -24,6 +24,10 @@ Kod dağıtımını (Kaptan, DeepSeek, alt modeller) ana-uygulama kanalı yapar.
 - #2299, #2300, #2318: iPad ve iPhone v2 ekranları. Sunucuyu bekler.
 - #2319: fıçı takibi, müşteri ziyareti, muhasebe aktarımı. Sunucuyu bekler.
 - #804: görsel kalite kapısı. Ekranların bitmesini bekler.
+- #2322: yeni hesap araçlarının ekranları. Şimdi yapılabilir.
+- #2323: iPad ve iPhone kalite hedefi formu. PR #2315'i bekler.
+- #2324: iOS ticaret kalemlerinde birim, malzeme ve tarif bağlantısı. Şimdi yapılabilir.
+- #2325: mamul lot bloke kuralı (önce kural kararı).
 
 ## Eskimiş claim
 
