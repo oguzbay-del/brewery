@@ -32,6 +32,7 @@ Eski kayıtlar: `OTURUM-arsiv.md`
 
 ## Current task handoff
 
+- **31 Aralık 2026, kalan iş ve sahipleri:** `gelistirme/DEVIR.md`. Ürün işine devam eden oturum önce onu okur.
 - Güncel ürün durumu: `gelistirme/DURUM.md`. Eski görev notları: `OTURUM-arsiv.md`.
 
 ## Open work
