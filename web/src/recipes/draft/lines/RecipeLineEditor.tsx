@@ -37,6 +37,8 @@ interface SectionSpec {
   lineKeys: readonly string[];
   /** The required amount of a new line. */
   amountKey: 'amount_kg' | 'amount' | null;
+  /** Visible start values of a line that the user adds by hand. */
+  defaults?: Line;
   fields: readonly FieldSpec[];
 }
 
@@ -65,8 +67,28 @@ export const SECTIONS: readonly SectionSpec[] = [
       'yield_pct',
     ],
     amountKey: 'amount_kg',
+    // The server needs a grain type for a line that has no library ingredient.
+    defaults: { grain_type: 'grain' },
     fields: [
       nameField,
+      {
+        key: 'grain_type',
+        kind: 'select',
+        label: (text) => text.grainType,
+        required: true,
+        options: [
+          'grain',
+          'extract',
+          'sugar',
+          'adjunct',
+          'dry_extract',
+          'fruit',
+          'juice',
+          'honey',
+          'acid',
+        ],
+        optionLabel: (text, value) => text.grainTypes[value] ?? value,
+      },
       { key: 'amount_kg', kind: 'number', label: (text) => text.amountKg, required: true },
       { key: 'yield_pct', kind: 'number', label: (text) => text.yieldPct },
       { key: 'color_srm', kind: 'number', label: (text) => text.colorSrm },
@@ -472,7 +494,15 @@ export function RecipeLineEditor({
                           disabled={disabled}
                           onChange={(event) => update(index, field.key, event.target.value)}
                         >
-                          <Option value="">{text.defaultOption}</Option>
+                          {field.required !== true ? (
+                            <Option value="">{text.defaultOption}</Option>
+                          ) : (
+                            !value && (
+                              <Option value="" disabled>
+                                {text.chooseOption}
+                              </Option>
+                            )
+                          )}
                           {field.options?.map((option) => (
                             <Option key={option} value={option}>
                               {field.optionLabel?.(text, option) ?? option}
@@ -513,7 +543,7 @@ export function RecipeLineEditor({
                 type="button"
                 isDisabled={disabled}
                 aria-label={`${text.addLine}: ${title}`}
-                onClick={() => emit([...lines, blankLine(spec)])}
+                onClick={() => emit([...lines, { ...blankLine(spec), ...spec.defaults }])}
               >
                 {text.addLine}
               </Button>

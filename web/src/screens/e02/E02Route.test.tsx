@@ -27,6 +27,8 @@ vi.mock('../../recipes/draft/editSessionApi', () => ({
 }));
 vi.mock('../../recipes/editor/api', () => ({ getRecipe: vi.fn() }));
 vi.mock('../../shell/RecipeDetailLinks', () => ({ RecipeDetailLinks: () => null }));
+// The style panel reads the recipe itself; `StyleRanges.test.tsx` tests it.
+vi.mock('./StyleRanges', () => ({ StyleRanges: () => null }));
 vi.mock('../../recipes/list/RecipeActions', async () => {
   const React = await import('react');
   return {
@@ -216,7 +218,7 @@ describe('E02Route', () => {
     expect(vi.mocked(updateRecipeDraft).mock.calls[0]?.slice(0, 4)).toEqual([
       'ws-1',
       'version-1',
-      { fermentables: [{ amount_kg: 4.5, name: 'Pale malt' }] },
+      { fermentables: [{ amount_kg: 4.5, grain_type: 'grain', name: 'Pale malt' }] },
       '"3"',
     ]);
     // The reader loads the saved version again.
