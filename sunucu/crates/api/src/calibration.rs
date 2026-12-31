@@ -30,7 +30,7 @@ use crate::{
     engine::{CalcScope, proto},
     error::{ApiError, ApiResult, ErrorCode},
     library::workspace,
-    recipes::{build_request, version_json},
+    recipes::{build_request, version_json, with_workspace_options},
 };
 
 /// Batches of one suggestion (owner decision K41).
@@ -119,6 +119,7 @@ const BATCH_SQL: &str = "SELECT b.id, b.recipe_version_id, og.value AS og_sg, \
 /// The recipe of a batch for the engine: the version with the actual fermentable amounts.
 async fn batch_recipe(
     tx: &mut PgConnection,
+    ws: Uuid,
     batch: &BatchRow,
 ) -> ApiResult<proto::CalculateRecipeRequest> {
     let mut version = version_json(tx, batch.recipe_version_id).await?;
@@ -128,7 +129,7 @@ async fn batch_recipe(
            AND deleted_at IS NULL",
     )
     .bind(batch.id)
-    .fetch_all(tx)
+    .fetch_all(&mut *tx)
     .await?;
     let lines = version
         .get_mut("fermentables")
@@ -142,6 +143,7 @@ async fn batch_recipe(
             line["amount_kg"] = json!(kg);
         }
     }
+    let (version, _) = with_workspace_options(tx, ws, &version).await?;
     Ok(build_request(&version))
 }
 
@@ -262,7 +264,7 @@ async fn suggest(
     let mut batches = Vec::new();
     for row in &rows {
         batches.push(proto::MeasuredBatch {
-            recipe: Some(batch_recipe(&mut tx, row).await?),
+            recipe: Some(batch_recipe(&mut tx, ws, row).await?),
             og_sg: row.og_sg,
             volume_l: row.volume_l,
         });
