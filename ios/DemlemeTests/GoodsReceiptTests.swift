@@ -78,6 +78,26 @@ struct ReceiptFormStoreTests {
         #expect(sent[0].idempotencyKey == sent[1].idempotencyKey)
     }
 
+    @Test func aReopenedReversalKeepsItsKeyUntilASuccess() async throws {
+        let done = QueuedTransport.Reply(body: receipt)
+        let transport = QueuedTransport([QueuedTransport.session(mode: "business"), lost, done, done])
+        let service = LiveGoodsReceiptService(
+            api: transport.api, workspace: WorkspaceResolver(api: transport.api), retryKeys: RetryKeys()
+        )
+        // Each call is a new form. The third one follows a success, so it is a new reversal.
+        for _ in 0..<3 {
+            let store = ReversalFormStore(service: service, receiptID: "r-1", lineID: "rl-1", locale: english)
+            store.draft = ReversalDraft(quantity: "1", reason: "damaged")
+            _ = await store.submit()
+        }
+
+        let sent = await writes(transport)
+        try #require(sent.count == 3)
+        #expect(sent[0].idempotencyKey != nil)
+        #expect(sent[0].idempotencyKey == sent[1].idempotencyKey)
+        #expect(sent[1].idempotencyKey != sent[2].idempotencyKey)
+    }
+
     @Test func aRequestThatStillRunsIsNotARefusal() async {
         let running = QueuedTransport.Reply(
             status: 409,

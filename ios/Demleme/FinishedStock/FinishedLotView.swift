@@ -163,6 +163,8 @@ private struct FinishedLotStepForm: View {
     }
 }
 
+/// No `newRetryDraft`: an equal correction keeps its key until a success or a final refusal,
+/// also from a form that is opened again.
 private struct FinishedAdjustForm: View {
     @Environment(\.dismiss) private var dismiss
     @State private var draft = FinishedAdjustmentDraft()
@@ -195,7 +197,6 @@ private struct FinishedAdjustForm: View {
                 )
             }
         }
-        .newRetryDraft("finishedlot_adjust")
     }
 
     private func save() {

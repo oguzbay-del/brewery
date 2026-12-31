@@ -75,7 +75,8 @@ struct ReceiptFormView: View {
     }
 }
 
-/// Takes back a part of a receipt line, with a reason.
+/// Takes back a part of a receipt line, with a reason. No `newRetryDraft`: an equal reversal
+/// keeps its key until a success or a final refusal, also from a form that is opened again.
 struct ReversalFormView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var store: ReversalFormStore
@@ -116,7 +117,6 @@ struct ReversalFormView: View {
                 )
             }
         }
-        .newRetryDraft("goodsreceipt_reverse")
     }
 
     private func save() {

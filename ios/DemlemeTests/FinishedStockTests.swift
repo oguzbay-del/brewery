@@ -48,8 +48,37 @@ private actor FakeFinishedStock: FinishedStockService {
     }
 }
 
+private let adjusted = """
+{"id":"lot-1","packaging_run_line_id":"l-1","lot_code":"B-1","packaged_at":"2026-12-01T10:00:00Z",\
+"quantity":2,"status":"quarantine","version":2,"movements":[],"containers":[]}
+"""
+
 @MainActor
 struct FinishedLotStoreTests {
+    @Test func aReopenedAdjustmentKeepsItsKeyUntilASuccess() async throws {
+        let lost = QueuedTransport.Reply(
+            status: 500,
+            body: #"{"code":"internal","status":500,"title":"Error","request_id":"req-1"}"#
+        )
+        let done = QueuedTransport.Reply(body: adjusted)
+        let transport = QueuedTransport([QueuedTransport.session(mode: "business"), lost, done, done])
+        let service = LiveFinishedStockService(
+            api: transport.api, workspace: WorkspaceResolver(api: transport.api), retryKeys: RetryKeys()
+        )
+        // The third correction follows a success, so it is a new one.
+        await #expect(throws: (any Error).self) {
+            try await service.adjust(id: "lot-1", quantity: -2, reason: "count")
+        }
+        try await service.adjust(id: "lot-1", quantity: -2, reason: "count")
+        try await service.adjust(id: "lot-1", quantity: -2, reason: "count")
+
+        let sent = await transport.requests.filter { $0.method == "POST" }
+        try #require(sent.count == 3)
+        #expect(sent[0].idempotencyKey != nil)
+        #expect(sent[0].idempotencyKey == sent[1].idempotencyKey)
+        #expect(sent[1].idempotencyKey != sent[2].idempotencyKey)
+    }
+
     @Test func afterAStaleVersionTheLotIsReadAgainAndTheNextTryUsesTheNewOne() async {
         let service = FakeFinishedStock()
         let store = FinishedLotStore(service: service, lotID: "lot-1")
