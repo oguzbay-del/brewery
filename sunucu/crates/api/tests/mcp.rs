@@ -904,8 +904,27 @@ async fn cost_fields_need_the_scope_and_the_permission(pool: PgPool) {
     // A second server without the permission cache of Redis.
     let fresh = world_with(&pool, Redis::disabled(), &[]).await;
     let (error, content) = tool(&fresh, &with, "list_stock", args).await;
-    assert!(!content.to_string().contains("3.5"), "{error} {content}");
+    assert!(!shows_the_cost(&content), "{error} {content}");
     assert!(!content.to_string().contains("unit_cost"), "{content}");
+}
+
+/// Looks for the unit cost 3.5 in every value, also in JSON that travels as text. Identifiers
+/// and times are random text that can hold the same digits, so they are not values to search.
+fn shows_the_cost(value: &Value) -> bool {
+    match value {
+        Value::Number(n) => n.to_string().contains("3.5"),
+        Value::String(s) => match serde_json::from_str::<Value>(s) {
+            Ok(inner @ (Value::Object(_) | Value::Array(_))) => shows_the_cost(&inner),
+            _ => {
+                s.parse::<Uuid>().is_err()
+                    && chrono::DateTime::parse_from_rfc3339(s).is_err()
+                    && s.contains("3.5")
+            }
+        },
+        Value::Array(items) => items.iter().any(shows_the_cost),
+        Value::Object(map) => map.values().any(shows_the_cost),
+        Value::Null | Value::Bool(_) => false,
+    }
 }
 
 #[sqlx::test(migrations = "../../migrations")]
