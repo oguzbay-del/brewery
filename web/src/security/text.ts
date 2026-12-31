@@ -13,6 +13,13 @@ export interface SecurityText {
   current: string;
   stepUp: string;
   retry: string;
+  addPasskey: string;
+  passkeyName: string;
+  passkeyAdded: string;
+  passkeyFailed: string;
+  passkeyUnsupported: string;
+  verify: string;
+  verifyFailed: string;
 }
 
 const en: SecurityText = {
@@ -28,6 +35,13 @@ const en: SecurityText = {
   current: 'Current session',
   stepUp: 'Recent sign-in is needed.',
   retry: 'Retry',
+  addPasskey: 'Add passkey',
+  passkeyName: 'Passkey name (optional)',
+  passkeyAdded: 'The passkey is added.',
+  passkeyFailed: 'The passkey could not be added.',
+  passkeyUnsupported: 'This browser cannot create a passkey.',
+  verify: 'Verify with passkey',
+  verifyFailed: 'Verification did not succeed.',
 };
 
 const tr: SecurityText = {
@@ -43,6 +57,13 @@ const tr: SecurityText = {
   current: 'Geçerli oturum',
   stepUp: 'Yakın zamanda giriş yapmanız gerekiyor.',
   retry: 'Tekrar dene',
+  addPasskey: 'Geçiş anahtarı ekle',
+  passkeyName: 'Geçiş anahtarı adı (isteğe bağlı)',
+  passkeyAdded: 'Geçiş anahtarı eklendi.',
+  passkeyFailed: 'Geçiş anahtarı eklenemedi.',
+  passkeyUnsupported: 'Bu tarayıcı geçiş anahtarı oluşturamıyor.',
+  verify: 'Geçiş anahtarıyla doğrula',
+  verifyFailed: 'Doğrulama başarısız oldu.',
 };
 
 export function securityText(): SecurityText {

@@ -102,25 +102,37 @@ struct IPadRouteDestination: View {
         case .approvals:
             IPadE20ApprovalView(service: LiveIPadE20ApprovalService(api: api, workspace: workspace))
                 .purchaseApprovalsLink(api: api, workspace: workspace)
-        case .suppliers, .purchaseOrders, .finishedStock, .expectedDeliveries:
+        case .suppliers, .purchaseOrders, .finishedStock, .expectedDeliveries, .customers, .packagingOrders:
             tradeScreen(live)
+        case .checklistTemplates, .checklistFill:
+            checklistScreen(live)
         default:
             otherProductionScreen(live)
         }
     }
 
-    /// Purchasing, finished stock and expected deliveries (E68, E73, E75, E76).
+    /// Customers, purchasing, finished stock, deliveries and packaging orders (E65, E68, E73, E75–E77).
     @ViewBuilder
     private func tradeScreen(_ live: AppLive) -> some View {
         let api = live.api
         let workspace = live.workspace
         switch route {
+        case .customers:
+            CustomersView(service: LiveCustomerService(api: api, workspace: workspace)) {
+                (try? await workspace.context())?.permissions ?? []
+            }
         case .suppliers:
             SuppliersView(service: LivePurchasingService(api: api, workspace: workspace), canEdit: true)
         case .purchaseOrders:
             PurchaseOrdersView(service: LivePurchasingService(api: api, workspace: workspace), canEdit: true)
+        case .packagingOrders:
+            PackagingOrdersView(service: LivePackagingService(api: api, workspace: workspace)) {
+                (try? await workspace.context())?.permissions ?? []
+            }
         case .finishedStock:
-            FinishedStockView(service: LiveFinishedStockService(api: api, workspace: workspace)) {
+            FinishedStockView(
+                service: LiveFinishedStockService(api: api, workspace: workspace), allowsScan: true
+            ) {
                 (try? await workspace.context())?.permissions ?? []
             }
         default:
@@ -244,6 +256,26 @@ struct IPadRouteDestination: View {
             deliveryScreen(live)
         default:
             IPadE62Route(api: api)
+        }
+    }
+}
+
+extension IPadRouteDestination {
+    /// The checklist screens (E88, E89).
+    @ViewBuilder
+    fileprivate func checklistScreen(_ live: AppLive) -> some View {
+        let workspace = live.workspace
+        let permissions: @Sendable () async -> Set<String> = {
+            (try? await workspace.context())?.permissions ?? []
+        }
+        if route == .checklistFill {
+            ChecklistFillView(
+                service: LiveChecklistFillService(api: live.api, workspace: workspace), permissions: permissions
+            )
+        } else {
+            ChecklistTemplatesView(
+                service: LiveChecklistTemplateService(api: live.api, workspace: workspace), permissions: permissions
+            )
         }
     }
 }

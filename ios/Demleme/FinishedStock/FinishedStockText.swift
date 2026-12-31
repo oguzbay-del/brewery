@@ -29,6 +29,18 @@ enum FinishedStockText {
     static var releaseRefused: String { UiText.text("finished_stock.release_refused") }
     static var adjustRefused: String { UiText.text("finished_stock.adjust_refused") }
 
+    static var create: String { UiText.text("finished_stock.create") }
+    static var edit: String { UiText.text("finished_stock.edit") }
+    static var packagingLine: String { UiText.text("finished_stock.packaging_line") }
+    static var createHint: String { UiText.text("finished_stock.create_hint") }
+    static var hasExpiry: String { UiText.text("finished_stock.has_expiry") }
+    static var createRefused: String { UiText.text("finished_stock.create_refused") }
+    static var editRefused: String { UiText.text("finished_stock.edit_refused") }
+    static var scanBarcode: String { UiText.text("finished_stock.scan_barcode") }
+    static var barcodeNoProduct: String { UiText.text("finished_stock.barcode_no_product") }
+    static var showAllProducts: String { UiText.text("finished_stock.show_all_products") }
+    static var choose: String { UiText.text("trade.choose") }
+
     static func status(_ code: String) -> String {
         switch code {
         case "quarantine": UiText.text("finished_stock.status_quarantine")

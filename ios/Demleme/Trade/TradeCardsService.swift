@@ -13,6 +13,10 @@ protocol TradeCardsService: Sendable {
     func updateWarehouse(_ warehouse: Warehouse, patch: WarehousePatch) async throws
     func deactivateWarehouse(_ warehouse: Warehouse) async throws
 
+    /// The first page of the cards that match `search`.
+    func linkOptions(_ kind: TradeLinkKind, search: String?) async throws -> TradePage<TradeLinkOption>
+    func linkOption(_ kind: TradeLinkKind, id: String) async throws -> TradeLinkOption
+
     func finishedProducts(_ query: TradeQuery) async throws -> TradePage<FinishedProduct>
     func packageTypes() async throws -> [TradePackageType]
     func createFinishedProduct(_ product: NewFinishedProduct) async throws
@@ -85,9 +89,13 @@ extension LiveTradeCardsService {
             base_unit: item.baseUnit,
             category: item.category,
             code: item.code,
+            ingredient_id: item.ingredientID,
             min_stock: item.minStock,
             name: item.name,
-            notes: item.notes
+            notes: item.notes,
+            units: item.units.map {
+                .init(factor: $0.factor, is_purchase_default: $0.isPurchaseDefault, unit: $0.unit)
+            }
         )
         let signature = try RetryKeys.Signature(operation: "purchaseitem_create", workspaceID: id, body: body)
         let api = api
@@ -121,6 +129,55 @@ extension LiveTradeCardsService {
             )
             guard case .ok = output else { throw APIError.unexpected(status: 0) }
         }
+    }
+}
+
+// MARK: - Links
+
+extension LiveTradeCardsService {
+
+    func linkOptions(_ kind: TradeLinkKind, search: String?) async throws -> TradePage<TradeLinkOption> {
+        let id = try await base.workspaceID()
+        let api = api
+        return try await page(TradeLinkOption.self) {
+            switch kind {
+            case .ingredient:
+                var query = Operations.ingredient_list.Input.Query()
+                query.q = search
+                query.limit = pageSize
+                let output = try await api.client.ingredient_list(
+                    .init(path: .init(workspace_id: id), query: query)
+                )
+                guard case .ok = output else { throw APIError.unexpected(status: 0) }
+            case .recipe:
+                var query = Operations.recipe_list.Input.Query()
+                query.q = search
+                query.limit = pageSize
+                let output = try await api.client.recipe_list(
+                    .init(path: .init(workspace_id: id), query: query)
+                )
+                guard case .ok = output else { throw APIError.unexpected(status: 0) }
+            }
+        }
+    }
+
+    func linkOption(_ kind: TradeLinkKind, id optionID: String) async throws -> TradeLinkOption {
+        let id = try await base.workspaceID()
+        let api = api
+        let capture = APIResponseCapture()
+        try await APIClient.capturing(capture) {
+            switch kind {
+            case .ingredient:
+                let output = try await api.client.ingredient_get(
+                    .init(path: .init(workspace_id: id, id: optionID))
+                )
+                guard case .ok = output else { throw APIError.unexpected(status: 0) }
+            case .recipe:
+                let output = try await api.client.recipe_get(.init(path: .init(workspace_id: id, id: optionID)))
+                guard case .ok = output else { throw APIError.unexpected(status: 0) }
+            }
+        }
+        return try base.decode(TradeLinkOption.self, from: capture)
     }
 }
 
@@ -222,6 +279,7 @@ extension LiveTradeCardsService {
             name: product.name,
             notes: product.notes,
             package_type_id: product.packageTypeID,
+            recipe_id: product.recipeID,
             shelf_life_days: product.shelfLifeDays.map { Int32($0) }
         )
         let signature = try RetryKeys.Signature(operation: "finishedproduct_create", workspaceID: id, body: body)

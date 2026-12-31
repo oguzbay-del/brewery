@@ -73,6 +73,8 @@ export interface E47ScreenProps {
   scaledHeader: string;
   lines: E47Line[];
   summary?: { label: string; value: string; unit?: string };
+  /** The values of the recipe before and after the scaling, after a preview. */
+  totals?: { label: string; nameHeader: string; rows: E47Line[] };
   emptyTitle: string;
 }
 
@@ -157,6 +159,17 @@ export function E47Screen(props: E47ScreenProps) {
             </div>
           </Form>
           {props.summary && <SummaryCard {...props.summary} />}
+          {props.totals && (
+            <DataTable
+              aria-label={props.totals.label}
+              columns={[
+                { ...columns[0]!, header: props.totals.nameHeader },
+                columns[1]!,
+                columns[2]!,
+              ]}
+              rows={props.totals.rows}
+            />
+          )}
           <DataTable
             aria-label={props.tableLabel}
             columns={columns}

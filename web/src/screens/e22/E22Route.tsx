@@ -4,6 +4,7 @@ import { ApiError } from '../../api/errors';
 import { useLocale } from '../../i18n/locale';
 import { useTranslate } from '../../i18n/useText';
 import { listCipRuns, type CipRun, type PackagingRun } from './api';
+import { listMembers } from '../web-06/api';
 import { E22Screen, type E22CipRecord, type E22PackageRecord } from './E22Screen';
 import { PackagingForm } from './PackagingForm';
 import { e22Text } from './text';
@@ -59,6 +60,24 @@ function E22Content({ workspaceId, vesselId, canWrite }: E22RouteProps) {
     packageType: string;
   } | null>(null);
 
+  // The names of the operators. A role without the member list sees no name.
+  const [names, setNames] = useState<Record<string, string>>({});
+  useEffect(() => {
+    const controller = new AbortController();
+    listMembers(workspaceId, controller.signal).then(
+      (members) => {
+        if (controller.signal.aborted || !members) return;
+        setNames(
+          Object.fromEntries(
+            members.flatMap((m) => (m.display_name ? [[m.user_id, m.display_name]] : [])),
+          ),
+        );
+      },
+      () => undefined,
+    );
+    return () => controller.abort();
+  }, [workspaceId]);
+
   useEffect(() => {
     const controller = new AbortController();
     newestRun(workspaceId, vesselId, controller.signal).then(
@@ -81,6 +100,13 @@ function E22Content({ workspaceId, vesselId, canWrite }: E22RouteProps) {
     value === null || value === undefined ? '—' : value.toLocaleString(locale);
   // A run that was recorded step by step shows its steps. Else the run is the only row.
   const steps = run?.steps ?? [];
+  const unit = (value: number | null | undefined, code: string) =>
+    value === null || value === undefined
+      ? '—'
+      : withUnit(number(value), translate(`units.${code}.symbol`));
+  // The time between the two time stamps of the server, in whole minutes.
+  const duration = (from: string, to: string) =>
+    unit(Math.round((Date.parse(to) - Date.parse(from)) / 60000), 'min');
   const stepName = (kind: string) => {
     const key = `ui.cip.step_${kind}`;
     const name = translate(key);
@@ -89,24 +115,25 @@ function E22Content({ workspaceId, vesselId, canWrite }: E22RouteProps) {
   const cip: E22CipRecord | null = run
     ? {
         subtitle: date(run.started_at),
-        steps: (steps.length > 0
-          ? steps.map((step, index) => ({
-              id: `${run.id}-${index}`,
-              name: stepName(step.kind),
-              concentration: number(step.concentration),
-              temperature: number(step.temperature),
-            }))
-          : [
-              {
-                id: run.id,
-                name: run.program,
-                concentration: number(run.concentration),
-                temperature: number(run.temperature),
-              },
-            ]
-        )
-          // The server sends no duration, and the client calculates none.
-          .map((row) => ({ ...row, duration: '—' })),
+        // The contract gives no unit for a concentration, so it shows as a number.
+        steps:
+          steps.length > 0
+            ? steps.map((step, index) => ({
+                id: `${run.id}-${index}`,
+                name: stepName(step.kind),
+                concentration: number(step.concentration),
+                temperature: unit(step.temperature, 'c'),
+                duration: duration(step.started_at, step.ended_at),
+              }))
+            : [
+                {
+                  id: run.id,
+                  name: run.program,
+                  concentration: number(run.concentration),
+                  temperature: unit(run.temperature, 'c'),
+                  duration: duration(run.started_at, run.ended_at),
+                },
+              ],
         facts: [
           ...(steps.length > 0
             ? [{ id: 'program', label: text.cipProgramLabel, value: run.program }]
@@ -119,6 +146,9 @@ function E22Content({ workspaceId, vesselId, canWrite }: E22RouteProps) {
           },
           { id: 'started', label: text.cipStartedAtLabel, value: date(run.started_at) },
           { id: 'ended', label: text.cipEndedAtLabel, value: date(run.ended_at) },
+          ...(names[run.created_by]
+            ? [{ id: 'done_by', label: translate('ui.cip.done_by'), value: names[run.created_by]! }]
+            : []),
         ],
       }
     : null;

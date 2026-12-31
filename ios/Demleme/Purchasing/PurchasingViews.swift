@@ -36,6 +36,34 @@ struct PurchasingRow: View {
     }
 }
 
+/// Tells that a list does not show all records.
+struct PurchasingMoreNotice: View {
+    let hasMore: Bool
+
+    var body: some View {
+        if hasMore {
+            Label(PurchasingText.text("more_records"), systemImage: "ellipsis.circle")
+                .foregroundStyle(DemlemeColor.label2)
+                .accessibilityIdentifier("purchasing.more_records")
+        }
+    }
+}
+
+/// The error of a part of a card that did not load.
+struct PurchasingLoadFailureRows: View {
+    let failure: PurchasingFailure?
+    let retry: () -> Void
+
+    var body: some View {
+        if let failure {
+            Label(failure.message, systemImage: "exclamationmark.triangle")
+                .foregroundStyle(DemlemeColor.label)
+                .accessibilityIdentifier("purchasing.load_error")
+            Button(PurchasingText.text("retry"), action: retry)
+        }
+    }
+}
+
 /// The error of a failed write, in the form that sent it.
 struct PurchasingFailureSection: View {
     let failure: PurchasingFailure?

@@ -34,7 +34,8 @@ struct IPadTradeScreen: View {
     }
 }
 
-/// Stage 1 on the iPhone: the finished product cards and the finished stock (E68), read only.
+/// Stage 1 on the iPhone: the finished product cards and the finished stock (E68), read only, and
+/// the customers (E65), where the user can add a visit note.
 struct PhoneTradeSection: View {
     let live: AppLive
 
@@ -55,6 +56,17 @@ struct PhoneTradeSection: View {
                 Label(FinishedStockText.title, systemImage: "shippingbox")
             }
             .accessibilityIdentifier("phone.more.e68")
+            NavigationLink {
+                CustomersView(
+                    service: LiveCustomerService(api: live.api, workspace: live.workspace),
+                    isPhone: true
+                ) { [workspace = live.workspace] in
+                    (try? await workspace.context())?.permissions ?? []
+                }
+            } label: {
+                Label(CustomerText.text("title"), systemImage: "person.2")
+            }
+            .accessibilityIdentifier("phone.more.e65")
         }
     }
 }

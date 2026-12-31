@@ -16,8 +16,18 @@ export interface LineSections {
   water_additions?: RecipeLine[];
 }
 
+/** The figures of a calculation that the screen compares. */
+export interface ScaleSummary {
+  og_sg?: number | null;
+  ibu?: number | null;
+  color_srm?: number | null;
+  water?: { total_water_l?: number | null } | null;
+}
+
 export interface RecipeVersionLines extends LineSections {
   batch_volume_l?: number;
+  /** The stored calculation of the version. */
+  calc_summary?: ScaleSummary | null;
 }
 
 export interface ScaledRecipe extends LineSections {
@@ -29,6 +39,8 @@ export interface ScaledRecipe extends LineSections {
   /** `false` when the engine cannot reach the target of the source recipe. */
   og_reached?: boolean | null;
   ibu_reached?: boolean | null;
+  /** The calculation of the scaled recipe. */
+  summary?: ScaleSummary | null;
 }
 
 function versionPath(workspaceId: string, versionId: string): string {

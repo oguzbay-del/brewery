@@ -904,8 +904,27 @@ async fn cost_fields_need_the_scope_and_the_permission(pool: PgPool) {
     // A second server without the permission cache of Redis.
     let fresh = world_with(&pool, Redis::disabled(), &[]).await;
     let (error, content) = tool(&fresh, &with, "list_stock", args).await;
-    assert!(!content.to_string().contains("3.5"), "{error} {content}");
+    assert!(!shows_the_cost(&content), "{error} {content}");
     assert!(!content.to_string().contains("unit_cost"), "{content}");
+}
+
+/// Looks for the unit cost 3.5 in every value, also in JSON that travels as text. Identifiers
+/// and times are random text that can hold the same digits, so they are not values to search.
+fn shows_the_cost(value: &Value) -> bool {
+    match value {
+        Value::Number(n) => n.to_string().contains("3.5"),
+        Value::String(s) => match serde_json::from_str::<Value>(s) {
+            Ok(inner @ (Value::Object(_) | Value::Array(_))) => shows_the_cost(&inner),
+            _ => {
+                s.parse::<Uuid>().is_err()
+                    && chrono::DateTime::parse_from_rfc3339(s).is_err()
+                    && s.contains("3.5")
+            }
+        },
+        Value::Array(items) => items.iter().any(shows_the_cost),
+        Value::Object(map) => map.values().any(shows_the_cost),
+        Value::Null | Value::Bool(_) => false,
+    }
 }
 
 #[sqlx::test(migrations = "../../migrations")]
@@ -1236,6 +1255,114 @@ async fn no_id_argument_reaches_another_workspace(pool: PgPool) {
     }
     assert_eq!(count(&pool, "recipe_versions").await, versions);
     assert_eq!(count(&pool, "recipes").await, recipes);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn a_write_scope_alone_returns_no_stored_data(pool: PgPool) {
+    let w = world(&pool).await;
+    let b = brewery(&w, "kim", ALL_SCOPES).await;
+    let d = data(&w, &b, "Secret IPA", "Secret note").await;
+    let token = connect(
+        &w,
+        &b.session,
+        b.ws,
+        "recipes:draft shopping:write",
+        MCP_RESOURCE,
+    )
+    .await
+    .access;
+    let keys = |v: &Value| -> Vec<String> { v.as_object().unwrap().keys().cloned().collect() };
+
+    // A draft version: what the next change needs, not the content.
+    let made = ok(
+        &w,
+        &token,
+        "create_draft_recipe",
+        json!({"recipe_id": d.recipe, "from_version_id": d.version}),
+    )
+    .await;
+    let version_keys = ["id", "number", "recipe_id", "status"];
+    assert_eq!(keys(&made["version"]), version_keys, "{made}");
+    let changed = ok(
+        &w,
+        &token,
+        "update_draft_version",
+        json!({"version_id": made["version"]["id"], "revision": made["revision"],
+               "changes": {"boil_time_min": 70.0}}),
+    )
+    .await;
+    assert_eq!(keys(&changed["version"]), version_keys, "{changed}");
+    assert!(changed["revision"].as_i64() > made["revision"].as_i64());
+
+    // The stock (25 kg) covers the malt: no amount and no name.
+    let covered = ok(
+        &w,
+        &token,
+        "add_to_shopping_list",
+        json!({"recipe_version_id": d.version}),
+    )
+    .await;
+    assert_eq!(covered["covered_count"], 1, "{covered}");
+    assert_eq!(
+        keys(&covered),
+        ["covered_count", "items", "unlinked_count"],
+        "{covered}"
+    );
+    let listed = ok(
+        &w,
+        &token,
+        "add_to_shopping_list",
+        json!({"recipe_version_id": d.version, "subtract_stock": false}),
+    )
+    .await;
+    let item = &listed["items"][0];
+    assert_eq!(keys(item), ["id", "version"], "{listed}");
+    let ticked = ok(
+        &w,
+        &token,
+        "add_to_shopping_list",
+        json!({"item_id": item["id"], "revision": item["version"], "checked": true}),
+    )
+    .await;
+    assert_eq!(keys(&ticked["item"]), ["id", "version"], "{ticked}");
+
+    // With the read scope the answer stays complete.
+    let full = ok(
+        &w,
+        &b.token,
+        "add_to_shopping_list",
+        json!({"recipe_version_id": d.version}),
+    )
+    .await;
+    assert_eq!(full["covered"][0]["on_hand"], 25.0, "{full}");
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn the_audit_channel_does_not_depend_on_the_address(pool: PgPool) {
+    let resource = "https://agents.example.com/";
+    let w = world_with(
+        &pool,
+        Redis::connect_lazy(&redis_url()).unwrap(),
+        &[("OAUTH_MCP_RESOURCE", resource)],
+    )
+    .await;
+    let session = sign_in(&w, "lou").await;
+    let ws = new_workspace(&w, &session, "business").await;
+    let token = connect(&w, &session, ws, "recipes:draft", resource)
+        .await
+        .access;
+    ok(
+        &w,
+        &token,
+        "create_draft_recipe",
+        json!({"name": "Agent", "version": {"batch_volume_l": 19.0}}),
+    )
+    .await;
+    let via: String = sqlx::query_scalar("SELECT via FROM audit_log WHERE action = 'oauth.write'")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(via, "mcp");
 }
 
 #[sqlx::test(migrations = "../../migrations")]

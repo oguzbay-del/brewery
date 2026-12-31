@@ -833,6 +833,30 @@ fn keep_listed(totals: &mut Value, lots: &Value) {
     }
 }
 
+/// What a shopping list answer keeps of an item without the scope `stock:read`.
+const ITEM_IDS: &[&str] = &["id", "version"];
+
+/// The members `keys` of a record.
+fn pick(record: &Value, keys: &[&str]) -> Value {
+    keys.iter()
+        .filter_map(|k| Some(((*k).to_owned(), record.get(k)?.clone())))
+        .collect::<Map<String, Value>>()
+        .into()
+}
+
+/// The answer of `shopping_from_recipe` without stock amounts and names.
+fn shopping_ids(result: &Value) -> Value {
+    let count = |key: &str| result[key].as_array().map_or(0, Vec::len);
+    let items: Vec<Value> = result["items"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .map(|item| pick(item, ITEM_IDS))
+        .collect();
+    json!({"items": items, "covered_count": count("covered"),
+           "unlinked_count": count("unlinked")})
+}
+
 // --- calls -------------------------------------------------------------------------------
 
 /// One tool call.
@@ -892,6 +916,23 @@ impl Call<'_> {
     /// A version with the `revision` that a later change needs.
     fn version(answer: &Answer) -> Value {
         json!({"revision": answer.etag, "version": answer.body})
+    }
+
+    fn has_scope(&self, scope: &str) -> bool {
+        self.identity
+            .oauth
+            .as_ref()
+            .is_some_and(|b| b.scopes.contains(scope))
+    }
+
+    /// The answer of a write to a version. A write scope does not include the read scope
+    /// (ADR-0015 rule 4): without it, the answer has only what a next change needs.
+    fn written_version(&self, answer: &Answer) -> Value {
+        if self.has_scope("recipes:read") {
+            return Self::version(answer);
+        }
+        let version = pick(&answer.body, &["id", "recipe_id", "number", "status"]);
+        json!({"revision": answer.etag, "version": version})
     }
 
     /// Runs the tool.
@@ -1050,12 +1091,7 @@ impl Call<'_> {
                 let a: UpdateArgs = parse(args)?;
                 // `/v1` refuses a version that is not a draft. A token that can read the
                 // version gets the refusal before the write as well.
-                let reads = self
-                    .identity
-                    .oauth
-                    .as_ref()
-                    .is_some_and(|b| b.scopes.contains("recipes:read"));
-                if reads {
+                if self.has_scope("recipes:read") {
                     let current = self
                         .body(read("recipe_version_get", &[a.version_id]))
                         .await?;
@@ -1071,7 +1107,7 @@ impl Call<'_> {
                         ..read("recipe_version_update", &[a.version_id])
                     })
                     .await?;
-                Ok(Self::version(&answer))
+                Ok(self.written_version(&answer))
             }
             "add_measurement" => {
                 let a: MeasurementArgs = parse(args)?;
@@ -1109,7 +1145,7 @@ impl Call<'_> {
                     ..read("recipe_version_create", &[recipe_id])
                 })
                 .await?;
-            return Ok(Self::version(&answer));
+            return Ok(self.written_version(&answer));
         }
         let Some(name) = a.name else {
             return Err(ToolError::invalid("/name", "required"));
@@ -1141,12 +1177,18 @@ impl Call<'_> {
             (Some(version), None) if !change => {
                 let body = compact(&json!({"recipe_version_id": version,
                     "batch_volume_l": a.batch_volume_l, "subtract_stock": a.subtract_stock}));
-                self.body(Operation {
-                    body: Some(body),
-                    idempotency_key: Some(hex(&self.digest("shopping"))),
-                    ..read("shopping_from_recipe", &[])
+                let result = self
+                    .body(Operation {
+                        body: Some(body),
+                        idempotency_key: Some(hex(&self.digest("shopping"))),
+                        ..read("shopping_from_recipe", &[])
+                    })
+                    .await?;
+                Ok(if self.has_scope("stock:read") {
+                    result
+                } else {
+                    shopping_ids(&result)
                 })
-                .await
             }
             (None, Some(item)) if a.batch_volume_l.is_none() && a.subtract_stock.is_none() => {
                 let Some(revision) = a.revision else {
@@ -1160,7 +1202,11 @@ impl Call<'_> {
                         ..read("shopping_update", &[item])
                     })
                     .await?;
-                Ok(json!({"item": item}))
+                Ok(if self.has_scope("stock:read") {
+                    json!({"item": item})
+                } else {
+                    json!({"item": pick(&item, ITEM_IDS)})
+                })
             }
             _ => Err(ToolError::invalid(
                 "/",
