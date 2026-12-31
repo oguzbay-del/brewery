@@ -23,7 +23,7 @@ final class ExpectedDeliveriesStore {
 
 struct ReceiptHistory: Equatable, Sendable {
     let receipts: [GoodsReceipt]
-    let orderNumbers: [String: String]
+    let orderNumbers: OrderNumbers
 }
 
 @MainActor
@@ -54,7 +54,7 @@ struct DeliveryRecord: Equatable, Sendable {
     /// `nil` when the order cannot be read; the line names are then missing.
     let order: PurchasingOrder?
     let receipts: [GoodsReceipt]
-    let warehouses: [PurchasingWarehouse]
+    let warehouses: PurchasingList<PurchasingWarehouse>
 
     func lineName(_ orderLineID: String) -> String {
         order?.lines.first { $0.id == orderLineID }?.description

@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../../api/errors';
 
@@ -29,6 +29,10 @@ function run(id: string, program: string, startedAt: string) {
   };
 }
 
+function cipCalls(): string[] {
+  return apiFetch.mock.calls.map((call) => call[0] as string).filter((p) => p.includes('cip-runs'));
+}
+
 afterEach(() => {
   cleanup();
   apiFetch.mockReset();
@@ -46,7 +50,7 @@ describe('E22Route', () => {
     render(<E22Route workspaceId="w1" canWrite />);
     expect(await screen.findByText('new-program')).toBeTruthy();
     expect(screen.queryByText('old-program')).toBeNull();
-    expect(apiFetch.mock.calls[0]?.[0]).toBe('/v1/workspaces/w1/cip-runs');
+    expect(cipCalls()[0]).toBe('/v1/workspaces/w1/cip-runs');
     // No vessel in the link: no create form.
     expect(screen.queryByRole('button', { name: 'Record CIP run' })).toBeNull();
   });
@@ -73,28 +77,83 @@ describe('E22Route', () => {
     expect(screen.getByText('full-program')).toBeTruthy();
   });
 
-  it('reads on with `from` when the list has more pages', async () => {
-    apiFetch
-      .mockResolvedValueOnce({
-        items: [run('1', 'old-program', '2026-12-01T08:00:00Z')],
-        next_cursor: 'more',
-      })
-      .mockResolvedValueOnce({
-        items: [run('2', 'new-program', '2026-12-05T08:00:00Z')],
-        next_cursor: null,
-      });
-    render(<E22Route workspaceId="w1" canWrite />);
-    expect(await screen.findByText('new-program')).toBeTruthy();
-    expect(apiFetch.mock.calls[1]?.[0]).toBe(
-      '/v1/workspaces/w1/cip-runs?from=2026-12-01T08%3A00%3A00Z',
+  it('shows the duration, the units and the name of the operator', async () => {
+    apiFetch.mockImplementation((path: string) =>
+      Promise.resolve(
+        path.endsWith('/members')
+          ? { items: [{ user_id: 'u1', display_name: 'Elif S.' }] }
+          : {
+              items: [
+                {
+                  ...run('1', 'program-1', '2026-12-05T08:00:00Z'),
+                  ended_at: '2026-12-05T08:20:00Z',
+                },
+              ],
+              next_cursor: null,
+            },
+      ),
     );
+    render(<E22Route workspaceId="w1" canWrite />);
+    expect(await screen.findByText('Elif S.')).toBeTruthy();
+    expect(screen.getByText('20\u00a0min', { normalizer: (value) => value })).toBeTruthy();
+    expect(screen.getByText('70\u00a0°C', { normalizer: (value) => value })).toBeTruthy();
+  });
+
+  it('records the steps of a new run', async () => {
+    apiFetch.mockImplementation((_path: string, options?: { method?: string }) =>
+      Promise.resolve(
+        options?.method === 'POST'
+          ? run('9', 'full', '2026-12-05T08:00:00Z')
+          : { items: [], next_cursor: null },
+      ),
+    );
+    render(<E22Route workspaceId="w1" vesselId="v1" canWrite />);
+    fireEvent.change(await screen.findByLabelText('Program'), { target: { value: 'full' } });
+    fireEvent.click(screen.getByRole('radio', { name: 'Pass' }));
+    fireEvent.change(screen.getByLabelText('Started at'), {
+      target: { value: '2026-12-05T08:00' },
+    });
+    fireEvent.change(screen.getByLabelText('Ended at'), { target: { value: '2026-12-05T09:00' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add a step' }));
+    const step = within(screen.getByRole('group', { name: 'Step 1' }));
+    // A step without a name and an end stops the record.
+    fireEvent.click(screen.getByRole('button', { name: 'Record CIP run' }));
+    expect(step.getByRole('alert')).toBeTruthy();
+    fireEvent.click(step.getByRole('button', { name: /Step$/ }));
+    fireEvent.click(screen.getByRole('option', { name: 'Caustic' }));
+    fireEvent.change(step.getByLabelText('Ended at'), { target: { value: '2026-12-05T08:20' } });
+    fireEvent.change(step.getByLabelText('Temp.'), { target: { value: '71' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Record CIP run' }));
+    const post = apiFetch.mock.calls.find((call) => call[1]?.method === 'POST');
+    expect(post?.[1].body.steps).toEqual([
+      {
+        kind: 'caustic',
+        started_at: new Date('2026-12-05T08:00').toISOString(),
+        ended_at: new Date('2026-12-05T08:20').toISOString(),
+        temperature: 71,
+        concentration: null,
+      },
+    ]);
+  });
+
+  it('reads on with `from` when the list has more pages', async () => {
+    apiFetch.mockImplementation((path: string) =>
+      Promise.resolve(
+        path.includes('from=')
+          ? { items: [run('2', 'new-program', '2026-12-05T08:00:00Z')], next_cursor: null }
+          : { items: [run('1', 'old-program', '2026-12-01T08:00:00Z')], next_cursor: 'more' },
+      ),
+    );
+    render(<E22Route workspaceId="w1" canWrite={false} />);
+    expect(await screen.findByText('new-program')).toBeTruthy();
+    expect(cipCalls()[1]).toBe('/v1/workspaces/w1/cip-runs?from=2026-12-01T08%3A00%3A00Z');
   });
 
   it('filters by the vessel of the link and shows the form', async () => {
     apiFetch.mockResolvedValue({ items: [], next_cursor: null });
     render(<E22Route workspaceId="w1" vesselId="v1" canWrite />);
     expect(await screen.findByRole('button', { name: 'Record CIP run' })).toBeTruthy();
-    expect(apiFetch.mock.calls[0]?.[0]).toBe('/v1/workspaces/w1/cip-runs?target_id=v1');
+    expect(cipCalls()[0]).toBe('/v1/workspaces/w1/cip-runs?target_id=v1');
   });
 
   it('shows no form without the write permission', async () => {

@@ -99,7 +99,7 @@ private struct FinishedProductForm: View {
         ) {
             Section {
                 LabeledContent(TradeText.code, value: record.code)
-                FinishedProductFields(draft: $draft)
+                FinishedProductFields(service: service, draft: $draft)
                 if !record.active {
                     Toggle(TradeText.active, isOn: $draft.active)
                 }
@@ -120,6 +120,7 @@ private struct FinishedProductForm: View {
 
 /// The fields that a new and a stored finished product card share.
 private struct FinishedProductFields: View {
+    let service: any TradeCardsService
     @Binding var draft: FinishedProductDraft
 
     var body: some View {
@@ -129,6 +130,7 @@ private struct FinishedProductFields: View {
         TradeTextField(label: TradeText.deposit, text: $draft.deposit, keyboard: .decimalPad)
         TradeTextField(label: TradeText.currency, text: $draft.currency)
         TradeTextField(label: TradeText.notes, text: $draft.notes)
+        TradeLinkField(title: TradeText.recipe, kind: .recipe, service: service, selection: $draft.recipeID)
     }
 }
 
@@ -161,7 +163,7 @@ private struct NewFinishedProductForm: View {
                         Text(type.name).tag(type.id)
                     }
                 }
-                FinishedProductFields(draft: $draft)
+                FinishedProductFields(service: service, draft: $draft)
             }
         }
         .task {

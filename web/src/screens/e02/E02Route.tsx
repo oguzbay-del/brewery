@@ -17,6 +17,7 @@ import { versionInputOf } from '../../recipes/draft/versionInput';
 import { useEditSession } from '../../recipes/draft/useEditSession';
 import { editSessionText } from '../../recipes/draft/editSessionText';
 import { RecipeLineEditor } from '../../recipes/draft/lines/RecipeLineEditor';
+import { ProfileSnapshots } from '../../recipes/draft/ProfileSnapshots';
 import { lineEditorText } from '../../recipes/draft/lines/text';
 import {
   RecipeDraftEditor,
@@ -341,13 +342,22 @@ function DraftTabs({ workspaceId, recipeId, text, details, onChanged }: DraftTab
               noReferenceLabel={translate('ui.recipe_wizard.review_empty_value')}
               kindOptions={kindOptions}
               renderLineSections={(draft, onChange, disabled) => (
-                <RecipeLineEditor
-                  workspaceId={workspaceId}
-                  draft={draft}
-                  disabled={disabled}
-                  text={lineEditorText(locale)}
-                  onChange={onChange}
-                />
+                <>
+                  <RecipeLineEditor
+                    workspaceId={workspaceId}
+                    draft={draft}
+                    disabled={disabled}
+                    text={lineEditorText(locale)}
+                    onChange={onChange}
+                  />
+                  <ProfileSnapshots
+                    workspaceId={workspaceId}
+                    draft={draft}
+                    disabled={disabled}
+                    locale={locale}
+                    onChange={onChange}
+                  />
+                </>
               )}
               renderCalculation={(result) => (
                 <CalculationResult result={result} text={text} labels={readerText} />

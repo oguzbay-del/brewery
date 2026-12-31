@@ -11,16 +11,23 @@ struct FinishedStockView: View {
     @State private var store: FinishedStockStore
     @State private var pane = StockPane.stock
     @State private var granted: Set<String> = []
+    @State private var creates = false
+    @State private var scans = false
+    @State private var scannedCode: String?
     private let permissions: @Sendable () async -> Set<String>
+    private let allowsScan: Bool
 
-    /// `permissions` gives nothing on the iPhone: the screen is then read only.
+    /// `permissions` gives nothing on the iPhone: the screen is then read only. The barcode
+    /// filter is an iPad control.
     @MainActor
     init(
         service: any FinishedStockService,
+        allowsScan: Bool = false,
         permissions: @escaping @Sendable () async -> Set<String> = { [] }
     ) {
         _store = State(initialValue: FinishedStockStore(service: service))
         self.permissions = permissions
+        self.allowsScan = allowsScan
     }
 
     var body: some View {
@@ -39,7 +46,20 @@ struct FinishedStockView: View {
             .refreshable { await store.load() }
         }
         .navigationTitle(FinishedStockText.title)
-        .task(id: store.status) { await store.load() }
+        .toolbar {
+            if granted.contains("packaging.manage") {
+                Button(FinishedStockText.create, systemImage: "plus") {
+                    store.clearNotice()
+                    creates = true
+                }
+                .accessibilityIdentifier("e68.create")
+            }
+        }
+        .sheet(isPresented: $creates) { FinishedLotCreateForm(store: store) }
+        .sheet(isPresented: $scans, onDismiss: showScanned) {
+            BarcodeCaptureView { scannedCode = $0 }
+        }
+        .task(id: [store.status, store.productFilter?.id ?? ""]) { await store.load() }
         .task { granted = await permissions() }
         .accessibilityIdentifier("e68.stock")
     }
@@ -71,6 +91,20 @@ struct FinishedStockView: View {
                 Text(FinishedStockText.status(code)).tag(code)
             }
         }
+        if allowsScan {
+            Button(FinishedStockText.scanBarcode, systemImage: "barcode.viewfinder") {
+                store.clearNotice()
+                scans = true
+            }
+            .accessibilityIdentifier("e68.scan")
+            if let notice = store.notice, !creates {
+                Callout(tone: .warning, title: notice)
+            }
+            if let product = store.productFilter {
+                LabeledContent(FinishedStockText.product, value: product.name)
+                Button(FinishedStockText.showAllProducts) { store.clearProductFilter() }
+            }
+        }
         if overview.lots.isEmpty {
             Text(FinishedStockText.emptyLots)
         }
@@ -95,6 +129,13 @@ struct FinishedStockView: View {
 
     private func warehouseName(_ id: String?, _ overview: FinishedStockOverview) -> String {
         id.flatMap { overview.warehouses[$0] } ?? FinishedStockText.noWarehouse
+    }
+
+    /// Runs after the scanner closed.
+    private func showScanned() {
+        guard let code = scannedCode else { return }
+        scannedCode = nil
+        Task { await store.showLots(barcode: code) }
     }
 
     private func reload() {

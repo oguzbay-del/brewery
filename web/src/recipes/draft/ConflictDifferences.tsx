@@ -44,6 +44,10 @@ function show(value: unknown, empty: string): string {
       )
       .join('; ');
   }
+  if (typeof value === 'object') {
+    const name = (value as Record<string, unknown>)['name'];
+    return typeof name === 'string' && name ? name : empty;
+  }
   return String(value);
 }
 

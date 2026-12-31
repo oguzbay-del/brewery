@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { formatNumber } from '../../i18n/numbers';
 import { newUuid } from '../../api/client';
+import { useTranslate } from '../../i18n/useText';
+import { useModuleAccess } from '../../modules/ModulesProvider';
+import { INVENTORY_HASH } from '../../shell/screenLinks';
 import { ApiError } from '../../api/errors';
 import { StateView, TextField } from '../../kit';
 import {
@@ -146,6 +149,34 @@ function downloadUrl(run?: ReportRun): string | undefined {
   } catch {
     return undefined;
   }
+}
+
+/**
+ * The other reports of the panel (`pane-rp`). Lot traceability starts from a lot of the stock
+ * list, and the cost report belongs to the module of the costs.
+ */
+function RelatedReports() {
+  const translate = useTranslate();
+  const production = useModuleAccess('production');
+  const costs = useModuleAccess('cost_reports');
+  const shown = (access: typeof production) => access !== 'off' && access !== 'loading';
+  const links = [
+    ...(shown(production)
+      ? [{ href: INVENTORY_HASH, label: translate('ui.reports.lot_traceability_report') }]
+      : []),
+    ...(shown(costs)
+      ? [{ href: '#/production/costs', label: translate('ui.reports.cost_report') }]
+      : []),
+  ];
+  return (
+    <List>
+      {links.map((link) => (
+        <ListItem key={link.href}>
+          <TextLink href={link.href}>{link.label}</TextLink>
+        </ListItem>
+      ))}
+    </List>
+  );
 }
 
 export function E26Route({ workspaceId }: { workspaceId: string }) {
@@ -388,6 +419,7 @@ function E26RouteContent({ workspaceId }: { workspaceId: string }) {
           setAttempt((value) => value + 1);
         }}
       />
+      {load.kind === 'ready' && <RelatedReports />}
       {(status || notice || download) && (
         <section aria-label={text.details} ref={details} tabIndex={-1}>
           {status && <p role="status">{status}</p>}
