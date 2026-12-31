@@ -8,6 +8,9 @@ import { useModuleAccess } from '../../modules/ModulesProvider';
 import { DATA_HASH } from '../../shell/screenLinks';
 import './record.css';
 
+/** 409 codes that a second try cannot solve; each has its own text. */
+const BLOCKERS = ['vessel_occupied', 'has_finished_lots'] as const;
+
 export interface RecordDeleteProps {
   /** The module of the record. A module that the user cannot write hides the action. */
   moduleId: string;
@@ -33,7 +36,9 @@ export function RecordDelete({
   const access = useModuleAccess(moduleId);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [failure, setFailure] = useState<'denied' | 'stale' | 'failed' | null>(null);
+  const [failure, setFailure] = useState<
+    'denied' | 'stale' | 'failed' | 'vessel_occupied' | 'has_finished_lots' | null
+  >(null);
 
   if (access !== 'on' && access !== 'unknown') return null;
 
@@ -44,7 +49,12 @@ export function RecordDelete({
     remove()
       .then(onDeleted, (error: unknown) => {
         const status = error instanceof ApiError ? error.status : null;
-        if (status === 409 || status === 412) {
+        const blocked = BLOCKERS.find(
+          (code) => error instanceof ApiError && error.errors.some((issue) => issue.code === code),
+        );
+        if (blocked) {
+          setFailure(blocked);
+        } else if (status === 409 || status === 412) {
           setFailure('stale');
           onStale();
         } else {

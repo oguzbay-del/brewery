@@ -610,3 +610,18 @@ async fn restore_refuses_a_vessel_set_that_changed(pool: PgPool) {
     assert_eq!(reply.body["errors"][0]["code"], "vessels_changed");
     assert_eq!(open_occupancies(&pool).await, []);
 }
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn a_tank_with_a_batch_cannot_be_deleted(pool: PgPool) {
+    let (w, _, batch_id, fv1) = placement_world(&pool).await;
+    let placements = format!("/vessels/{fv1}/placements");
+    let at = Utc::now() - Duration::hours(1);
+    let placed = post(&w, &placements, body(batch_id, 20.0, at)).await;
+    assert_eq!(placed.status, StatusCode::CREATED, "{}", placed.body);
+    let path = format!("/vessels/{fv1}");
+    let etag = get(&w, &path).await.header("etag").to_owned();
+    let headers = [("if-match", etag.as_str())];
+    let refused = call_as(&w, w.admin, "DELETE", &path, None, &headers).await;
+    assert_eq!(refused.status, StatusCode::CONFLICT, "{}", refused.body);
+    assert_eq!(refused.body["errors"][0]["code"], "vessel_occupied");
+}
