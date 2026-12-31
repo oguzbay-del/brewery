@@ -26,6 +26,10 @@ export interface ImportText {
   noRecipes: string;
   unnamedRecipe: string;
   batchSize: string;
+  equipment: string;
+  equipmentFromFile: string;
+  equipmentHint: string;
+  sourceFigures: string;
   unmatchedCount: string;
   unmatchedEmpty: string;
   unknownReason: string;
@@ -77,6 +81,10 @@ export const text: Record<Locale, ImportText> = {
     noRecipes: 'Dosyada tarif bulunamadı.',
     unnamedRecipe: 'Adsız tarif',
     batchSize: '{liters}\u00a0L',
+    equipment: 'Hedef ekipman',
+    equipmentFromFile: 'Dosyadaki ekipman',
+    equipmentHint: 'Miktarlar dosyadaki gibi kalır; seçilen ekipmana göre ölçeklenmez.',
+    sourceFigures: 'Kaynak dosya',
     unmatchedCount: 'İçe aktarma uyarıları ({count})',
     unmatchedEmpty: 'İçe aktarma uyarısı yok.',
     unknownReason: 'Neden belirtilmedi',
@@ -138,6 +146,10 @@ export const text: Record<Locale, ImportText> = {
     noRecipes: 'No recipes found in the file.',
     unnamedRecipe: 'Unnamed recipe',
     batchSize: '{liters}\u00a0L',
+    equipment: 'Target equipment',
+    equipmentFromFile: 'The equipment of the file',
+    equipmentHint: 'The amounts stay as in the file. They are not scaled to the equipment.',
+    sourceFigures: 'Source file',
     unmatchedCount: 'Import warnings ({count})',
     unmatchedEmpty: 'No import warnings.',
     unknownReason: 'No reason given',
