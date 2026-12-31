@@ -65,6 +65,8 @@ enum IPadRoute: String, CaseIterable, Identifiable, Sendable {
     case cipPackaging // E22
     case tankRound // E45
     case waterReport // E53
+    case suppliers // E73
+    case purchaseOrders // E75
 
     var id: String { rawValue }
 
@@ -83,6 +85,14 @@ enum IPadRoute: String, CaseIterable, Identifiable, Sendable {
     func title(locale: KatalogLocale = .device) -> String {
         let fallback = locale == .tr ? info.turkish : info.english
         return UiText.text(info.titleKey ?? "", locale: locale, fallback: fallback)
+    }
+
+    /// False for the screens of a Business module (scope v2). A Home workspace does not show them.
+    var isInHomeMode: Bool {
+        switch self {
+        case .suppliers, .purchaseOrders: false
+        default: true
+        }
     }
 
     /// False for the screens of the member's own account. A PIN opens a shared iPad (E40), and the
@@ -114,6 +124,15 @@ struct IPadRouteInfo: Sendable {
 
     // A table, not a switch: one switch with 20 cases is over the SwiftLint complexity limit.
     private static let table: [IPadRoute: IPadRouteInfo] = [
+        .suppliers: IPadRouteInfo(
+            screenKeys: "E73", section: .production, systemImage: "truck.box", moduleID: "production",
+            titleKey: "purchasing.title_suppliers", english: "Suppliers", turkish: "Tedarikçiler"
+        ),
+        .purchaseOrders: IPadRouteInfo(
+            screenKeys: "E75", section: .production, systemImage: "cart", moduleID: "production",
+            titleKey: "purchasing.title_orders",
+            english: "Purchase orders", turkish: "Satın alma siparişleri"
+        ),
         .stock: IPadRouteInfo(
             screenKeys: "E07", section: .production, systemImage: "shippingbox", moduleID: "stock",
             titleKey: "daily.stock_title", english: "Stock and shopping", turkish: "Stok ve alışveriş"
