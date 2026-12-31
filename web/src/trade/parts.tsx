@@ -3,10 +3,19 @@ import { isForbidden } from '../api/errors';
 import { useLocale } from '../i18n/locale';
 import { useTranslate } from '../i18n/useText';
 import { Button, Callout, I18nProvider, StateView, StatusBadge, TextField } from '../kit';
-import { Form, Heading } from '../kit/Elements/Elements';
+import { FieldSet, Form, Heading } from '../kit/Elements/Elements';
 import { PageHeader } from '../kit/PageHeader/PageHeader';
 import type { Pages, Submit } from './hooks';
-import { errorKey, isUnknownResult, ORDER_TONES, SUPPLIER_TONES } from './support';
+import {
+  CUSTOMER_TONES,
+  errorKey,
+  isUnknownResult,
+  LOT_TONES,
+  ORDER_TONES,
+  PACKAGING_TONES,
+  SUPPLIER_TONES,
+  VISIT_TONES,
+} from './support';
 import './trade.css';
 
 /** The frame of a trade screen: the heading, and the locale of the number fields. */
@@ -126,6 +135,21 @@ export function OrderStatus({ status }: { status: string }) {
   );
 }
 
+const TONES = {
+  customer: CUSTOMER_TONES,
+  visit: VISIT_TONES,
+  finished_stock: LOT_TONES,
+  packaging_order: PACKAGING_TONES,
+};
+
+/** The status of a customer, a visit, a finished lot or a packaging work order. */
+export function RecordStatus({ of, status }: { of: keyof typeof TONES; status: string }) {
+  const t = useTranslate();
+  return (
+    <StatusBadge tone={TONES[of][status] ?? 'neutral'} label={t(`ui.${of}.status_${status}`)} />
+  );
+}
+
 /** The frame of a form: the title, the message of a failed write, Save and Cancel. */
 export function FormFrame({
   title,
@@ -134,6 +158,7 @@ export function FormFrame({
   onCancel,
   saveLabel,
   unknownText,
+  once = false,
   children,
 }: {
   title: string;
@@ -144,9 +169,15 @@ export function FormFrame({
   saveLabel?: string;
   /** The text for a write that got no answer. */
   unknownText?: string;
+  /**
+   * For a write that must not happen twice: after a lost answer the values are locked and the
+   * form stays, so the next try sends the same content with the same key.
+   */
+  once?: boolean;
   children?: ReactNode;
 }) {
   const t = useTranslate();
+  const locked = once && submit.unknown;
   return (
     <Form
       className="trade-form"
@@ -157,13 +188,22 @@ export function FormFrame({
       }}
     >
       <Heading level={2}>{title}</Heading>
-      {children}
-      <WriteError error={submit.error} unknownText={unknownText} />
+      {once ? (
+        <FieldSet className="trade-fields" disabled={locked}>
+          {children}
+        </FieldSet>
+      ) : (
+        children
+      )}
+      <WriteError
+        error={submit.error}
+        unknownText={unknownText ?? (once ? t('ui.sales.unknown_once') : undefined)}
+      />
       <div className="trade-actions">
         <Button type="submit" isDisabled={submit.busy}>
-          {saveLabel ?? t('ui.purchasing.save')}
+          {locked ? t('ui.purchasing.retry') : (saveLabel ?? t('ui.purchasing.save'))}
         </Button>
-        {onCancel && (
+        {onCancel && !locked && (
           <Button variant="secondary" isDisabled={submit.busy} onPress={onCancel}>
             {t('ui.purchasing.close_form')}
           </Button>

@@ -244,6 +244,12 @@ export function ScreenRouteContent({ match }: { match: ScreenRouteMatch }) {
             (workspace.permissions === undefined ||
               workspace.permissions.includes('container.status'))
           }
+          canMakeLot={
+            workspace.mode !== 'home' &&
+            canWrite &&
+            (workspace.permissions === undefined ||
+              workspace.permissions.includes('packaging.manage'))
+          }
         />
       );
     case 'E26':
@@ -401,6 +407,12 @@ export function ScreenRouteContent({ match }: { match: ScreenRouteMatch }) {
       return <SecurityScreen workspaceId={workspaceId} />;
     case 'E63':
       return <E63Route workspaceId={workspaceId} locale={locale} />;
+    case 'E65':
+    case 'E65D':
+    case 'E68':
+    case 'E77':
+    case 'E77D':
+    case 'E78':
     case 'E73':
     case 'E73D':
     case 'E75':

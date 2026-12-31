@@ -24,6 +24,21 @@ export type NewReceipt = Schemas['NewReceipt'];
 export type NewReversal = Schemas['NewReversal'];
 export type ReceiptLine = Schemas['GoodsReceiptLine'];
 export type GoodsReceipt = Schemas['GoodsReceipt'];
+export type Customer = Schemas['Customer'];
+export type NewCustomer = Schemas['NewCustomer'];
+export type DeliveryPoint = Schemas['DeliveryPoint'];
+export type NewDeliveryPoint = Schemas['NewDeliveryPoint'];
+export type CustomerVisit = Schemas['CustomerVisit'];
+export type NewCustomerVisit = Schemas['NewCustomerVisit'];
+export type FinishedLot = Schemas['FinishedLot'];
+export type FinishedLotDetail = Schemas['FinishedLotDetail'];
+export type NewFinishedLot = Schemas['NewFinishedLot'];
+export type FinishedLotStatus = Schemas['FinishedLotStatus'];
+export type NewFinishedAdjustment = Schemas['NewFinishedAdjustment'];
+export type FinishedStock = Schemas['FinishedStock'];
+export type PackagingOrder = Schemas['PackagingOrder'];
+export type NewPackagingOrder = Schemas['NewPackagingOrder'];
+export type PackagingOrderStep = Schemas['PackagingOrderStep'];
 
 export interface Page<T> {
   items: T[];
@@ -36,6 +51,9 @@ type Query<Name extends keyof operations> = NonNullable<
 export type SupplierQuery = Query<'supplier_list'>;
 export type CardQuery = Query<'purchaseitem_list'>;
 export type OrderQuery = Query<'purchaseorder_list'>;
+export type CustomerQuery = Query<'customer_list'>;
+export type VisitQuery = Query<'customervisit_list'>;
+export type LotQuery = Query<'finishedlot_list'>;
 
 function path(workspaceId: string, ...parts: string[]): string {
   return ['/v1/workspaces', encodeURIComponent(workspaceId), 'trade']
@@ -253,4 +271,139 @@ export function createReceipt(ws: string, body: NewReceipt, key: string) {
 
 export function reverseReceipt(ws: string, receiptId: string, body: NewReversal, key: string) {
   return create<GoodsReceipt>(path(ws, 'receipts', receiptId, 'reversals'), body, key);
+}
+
+// --- customers -----------------------------------------------------------------------------
+
+export function listCustomers(ws: string, query: CustomerQuery, signal?: AbortSignal) {
+  return apiFetch<Page<Customer>>(withQuery(path(ws, 'customers'), query), { signal });
+}
+
+export function getCustomer(ws: string, id: string, signal?: AbortSignal) {
+  return apiFetch<Customer>(path(ws, 'customers', id), { signal });
+}
+
+export function createCustomer(ws: string, body: NewCustomer, key: string) {
+  return create<Customer>(path(ws, 'customers'), body, key);
+}
+
+export function updateCustomer(ws: string, before: Customer, body: Partial<NewCustomer>) {
+  return patch<Customer>(path(ws, 'customers', before.id), body, before.version);
+}
+
+export function listDeliveryPoints(ws: string, customerId: string, signal?: AbortSignal) {
+  return apiFetch<DeliveryPoint[]>(path(ws, 'customers', customerId, 'delivery-points'), {
+    signal,
+  });
+}
+
+export function createDeliveryPoint(
+  ws: string,
+  customerId: string,
+  body: NewDeliveryPoint,
+  key: string,
+) {
+  return create<DeliveryPoint>(path(ws, 'customers', customerId, 'delivery-points'), body, key);
+}
+
+export function updateDeliveryPoint(
+  ws: string,
+  before: DeliveryPoint,
+  body: Partial<NewDeliveryPoint>,
+) {
+  return patch<DeliveryPoint>(
+    path(ws, 'customers', before.customer_id, 'delivery-points', before.id),
+    body,
+    before.version,
+  );
+}
+
+export function listVisits(ws: string, query: VisitQuery, signal?: AbortSignal) {
+  return apiFetch<Page<CustomerVisit>>(withQuery(path(ws, 'customer-visits'), query), { signal });
+}
+
+export function createVisit(ws: string, customerId: string, body: NewCustomerVisit, key: string) {
+  return create<CustomerVisit>(path(ws, 'customers', customerId, 'visits'), body, key);
+}
+
+export function updateVisit(ws: string, before: CustomerVisit, body: Partial<NewCustomerVisit>) {
+  return patch<CustomerVisit>(path(ws, 'customer-visits', before.id), body, before.version);
+}
+
+// --- finished stock ------------------------------------------------------------------------
+
+/** The stock by product and warehouse. */
+export function listFinishedStock(ws: string, signal?: AbortSignal) {
+  return apiFetch<FinishedStock[]>(path(ws, 'finished-stock'), { signal });
+}
+
+/** The newest lots, at most 500. */
+export function listFinishedLots(ws: string, query: LotQuery, signal?: AbortSignal) {
+  return apiFetch<FinishedLot[]>(withQuery(path(ws, 'finished-lots'), query), { signal });
+}
+
+export function getFinishedLot(ws: string, id: string, signal?: AbortSignal) {
+  return apiFetch<FinishedLotDetail>(path(ws, 'finished-lots', id), { signal });
+}
+
+export function createFinishedLot(ws: string, body: NewFinishedLot, key: string) {
+  return create<FinishedLotDetail>(path(ws, 'finished-lots'), body, key);
+}
+
+export function updateFinishedLot(
+  ws: string,
+  before: FinishedLot,
+  body: Partial<Pick<NewFinishedLot, 'warehouse_id' | 'expires_on' | 'notes'>>,
+) {
+  return patch<FinishedLotDetail>(path(ws, 'finished-lots', before.id), body, before.version);
+}
+
+export function stepFinishedLot(ws: string, before: FinishedLot, body: FinishedLotStatus) {
+  return apiFetch<FinishedLotDetail>(path(ws, 'finished-lots', before.id, 'status'), {
+    method: 'POST',
+    body,
+    ifMatch: `"${before.version}"`,
+  });
+}
+
+export function adjustFinishedLot(
+  ws: string,
+  lotId: string,
+  body: NewFinishedAdjustment,
+  key: string,
+) {
+  return create<FinishedLotDetail>(path(ws, 'finished-lots', lotId, 'adjustments'), body, key);
+}
+
+// --- packaging work orders -----------------------------------------------------------------
+
+/** The newest packaging work orders, at most 500. */
+export function listPackagingOrders(ws: string, status?: string, signal?: AbortSignal) {
+  return apiFetch<PackagingOrder[]>(withQuery(path(ws, 'packaging-orders'), { status }), {
+    signal,
+  });
+}
+
+export function getPackagingOrder(ws: string, id: string, signal?: AbortSignal) {
+  return apiFetch<PackagingOrder>(path(ws, 'packaging-orders', id), { signal });
+}
+
+export function createPackagingOrder(ws: string, body: NewPackagingOrder, key: string) {
+  return create<PackagingOrder>(path(ws, 'packaging-orders'), body, key);
+}
+
+export function stepPackagingOrder(ws: string, before: PackagingOrder, body: PackagingOrderStep) {
+  return apiFetch<PackagingOrder>(path(ws, 'packaging-orders', before.id, 'status'), {
+    method: 'POST',
+    body,
+    ifMatch: `"${before.version}"`,
+  });
+}
+
+/** The tanks of the workspace, for a packaging work order. */
+export function listVessels(ws: string, cursor?: string, signal?: AbortSignal) {
+  return apiFetch<Page<{ id: string; code: string; name: string }>>(
+    withQuery(`/v1/workspaces/${encodeURIComponent(ws)}/vessels`, { limit: 200, cursor }),
+    { signal },
+  );
 }

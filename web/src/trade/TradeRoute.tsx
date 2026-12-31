@@ -1,13 +1,25 @@
 import { useTranslate } from '../i18n/useText';
 import { StateView } from '../kit';
 import { navGateAllows, TRADE_GATES, type TradeScreenKey } from '../shell/navigation';
-import { purchaseOrderHash, purchaseOrdersHash, supplierHash } from '../shell/screenLinks';
+import {
+  customerHash,
+  packagingOrderHash,
+  purchaseOrderHash,
+  purchaseOrdersHash,
+  supplierHash,
+} from '../shell/screenLinks';
 import type { WorkspaceMode } from '../workspace/useWorkspace';
 import { ApprovalSettingsScreen } from './ApprovalSettingsScreen';
+import { CustomerDetailScreen } from './CustomerDetailScreen';
+import { CustomersScreen } from './CustomersScreen';
+import { FinishedLotScreen } from './FinishedLotScreen';
+import { FinishedStockScreen } from './FinishedStockScreen';
 import { ItemsScreen } from './ItemsScreen';
 import { OrderDetailScreen } from './OrderDetailScreen';
 import { OrderForm } from './OrderForm';
 import { OrdersScreen } from './OrdersScreen';
+import { PackagingOrderScreen } from './PackagingOrderScreen';
+import { PackagingOrdersScreen } from './PackagingOrdersScreen';
 import { TradePage } from './parts';
 import { ProductsScreen } from './ProductsScreen';
 import { ReceivingScreen } from './ReceivingScreen';
@@ -29,7 +41,7 @@ export interface TradeRouteProps {
   go: (hash: string) => void;
 }
 
-/** The purchasing screens (E73, E75, E76) and their settings. Business mode only. */
+/** The sales, stock, packaging and purchasing screens (E65, E68, E73, E75-E78) and their settings. Business mode only. */
 export function TradeRoute({
   screen,
   params,
@@ -41,8 +53,14 @@ export function TradeRoute({
   go,
 }: TradeRouteProps) {
   const t = useTranslate();
+  const purchasing = !['E65', 'E65D', 'E68', 'E77', 'E77D', 'E78'].includes(screen);
   if (mode === 'home') {
-    return <StateView kind="empty" title={t('ui.purchasing.business_only')} />;
+    return (
+      <StateView
+        kind="empty"
+        title={t(purchasing ? 'ui.purchasing.business_only' : 'ui.sales.business_only')}
+      />
+    );
   }
   const profile = { mode: mode ?? null, permissions: permissions ?? null };
   const access: TradeAccess = {
@@ -58,7 +76,7 @@ export function TradeRoute({
     return (
       <StateView
         kind="error"
-        title={t('ui.purchasing.section')}
+        title={t(purchasing ? 'ui.purchasing.section' : 'ui.sales.nav_group')}
         description={t('ui.purchasing.error_permission')}
       />
     );
@@ -66,6 +84,24 @@ export function TradeRoute({
 
   const common = { workspaceId, access };
   switch (screen) {
+    case 'E65':
+      return <CustomersScreen {...common} onOpen={(id) => go(customerHash(id))} />;
+    case 'E65D':
+      return params.customerId ? (
+        <CustomerDetailScreen key={params.customerId} {...common} customerId={params.customerId} />
+      ) : null;
+    case 'E68':
+      return <FinishedStockScreen {...common} />;
+    case 'E77':
+      return <PackagingOrdersScreen {...common} onOpen={(id) => go(packagingOrderHash(id))} />;
+    case 'E77D':
+      return params.orderId ? (
+        <PackagingOrderScreen key={params.orderId} {...common} orderId={params.orderId} />
+      ) : null;
+    case 'E78':
+      return params.lotId ? (
+        <FinishedLotScreen key={params.lotId} {...common} lotId={params.lotId} />
+      ) : null;
     case 'E73':
       return <SuppliersScreen {...common} onOpen={(id) => go(supplierHash(id))} />;
     case 'E73D':

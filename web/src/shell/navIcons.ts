@@ -33,9 +33,12 @@ const SCREEN_ICONS: Partial<Record<ScreenRouteId, IconName>> = {
   E55: 'operator',
   E56: 'layout',
   E61: 'inbox',
+  E65: 'users',
+  E68: 'stock',
   E73: 'users',
   E75: 'subscription',
   E76: 'confirm',
+  E77: 'container',
 };
 
 export function navIcon(entry: NavEntry): IconName | undefined {

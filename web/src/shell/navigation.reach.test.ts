@@ -42,6 +42,9 @@ const PARENT_LINKS: Partial<Record<ScreenRouteId, string>> = {
   E47: 'Recipe reader (RecipeDetailLinks).',
   E51: 'Recipe reader (RecipeDetailLinks).',
   E49: 'Vessel name on the production board (E09Route).',
+  E65D: 'Customer name in the customer list (CustomersScreen).',
+  E77D: 'Order code in the packaging order list (PackagingOrdersScreen).',
+  E78: 'Lot code in the finished stock (FinishedStockScreen).',
   E73D: 'Supplier name in the supplier list (SuppliersScreen).',
   E75D: 'Order number in the order list (OrdersScreen).',
 };

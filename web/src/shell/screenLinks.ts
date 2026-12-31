@@ -141,3 +141,23 @@ export function purchaseOrderHash(orderId: string): string {
 export function receivingHash(orderId?: string): string {
   return `#/purchasing/receiving${orderId ? `?order=${encodeURIComponent(orderId)}` : ''}`;
 }
+
+export const CUSTOMERS_HASH = '#/sales/customers';
+export const FINISHED_STOCK_HASH = '#/sales/finished-stock';
+export const PACKAGING_ORDERS_HASH = '#/production/packaging-orders';
+export const PACKAGING_RECORD_HASH = '#/production/cip';
+
+/** The hash route of one customer (E65). */
+export function customerHash(customerId: string): string {
+  return `${CUSTOMERS_HASH}/${encodeURIComponent(customerId)}`;
+}
+
+/** The hash route of one finished-goods lot (E78). */
+export function finishedLotHash(lotId: string): string {
+  return `${FINISHED_STOCK_HASH}/${encodeURIComponent(lotId)}`;
+}
+
+/** The hash route of one packaging work order (E77). */
+export function packagingOrderHash(orderId: string): string {
+  return `${PACKAGING_ORDERS_HASH}/${encodeURIComponent(orderId)}`;
+}
