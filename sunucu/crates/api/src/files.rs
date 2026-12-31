@@ -27,7 +27,7 @@ use utoipa::ToSchema;
 use uuid::Uuid;
 
 use crate::{
-    AppState,
+    AppState, checklists,
     concurrency::{self, Concurrency},
     context::RequestContext,
     error::{ApiError, ApiJson, ApiQuery, ApiResult, ErrorCode, FieldIssue},
@@ -70,6 +70,9 @@ struct Spec {
     /// Text filter column (`$1` of the list query) and uuid filter column (`$2`).
     text_filter: &'static str,
     uuid_filter: &'static str,
+    /// Rows of the list that the caller may read. `$8`: reads checklist files, `$9`: those of
+    /// everybody, `$10`: the caller.
+    read_filter: &'static str,
 }
 
 const ATTACHMENTS: Spec = Spec {
@@ -80,6 +83,10 @@ const ATTACHMENTS: Spec = Spec {
     segment: "attachments",
     text_filter: "record_kind",
     uuid_filter: "record_id",
+    read_filter: "(record_kind NOT IN ('work_instruction_version', 'checklist_run') \
+              OR ($8 AND (record_kind <> 'checklist_run' OR $9 OR EXISTS ( \
+                  SELECT 1 FROM checklist_runs r WHERE r.id = record_id \
+                      AND r.deleted_at IS NULL AND r.created_by = $10))))",
 };
 
 const DOCUMENTS: Spec = Spec {
@@ -90,6 +97,7 @@ const DOCUMENTS: Spec = Spec {
     segment: "documents",
     text_filter: "form_type",
     uuid_filter: "batch_id",
+    read_filter: "true",
 };
 
 // --- representations ----------------------------------------------------------------------
@@ -101,7 +109,7 @@ pub struct Attachment {
     pub id: Uuid,
     /// `photo`, `note` or `file`.
     pub kind: String,
-    /// `batch`, `tasting_note` or `support_message`.
+    /// `batch`, `tasting_note`, `support_message`, `work_instruction_version` or `checklist_run`.
     pub record_kind: String,
     /// The record it belongs to.
     pub record_id: Uuid,
@@ -241,7 +249,7 @@ pub struct DownloadLink {
 pub struct NewAttachment {
     /// `photo`, `note` or `file`.
     pub kind: String,
-    /// `batch`, `tasting_note` or `support_message`.
+    /// `batch`, `tasting_note`, `support_message`, `work_instruction_version` or `checklist_run`.
     pub record_kind: String,
     /// The record it belongs to.
     pub record_id: Uuid,
@@ -277,7 +285,7 @@ pub struct NewScannedDocument {
 /// Filters of `GET .../attachments`.
 #[derive(Debug, Default, Deserialize)]
 pub struct AttachmentFilter {
-    /// `batch`, `tasting_note` or `support_message`.
+    /// `batch`, `tasting_note`, `support_message`, `work_instruction_version` or `checklist_run`.
     pub record_kind: Option<String>,
     /// The record.
     pub record_id: Option<Uuid>,
@@ -470,6 +478,7 @@ async fn get_one<T: FileRow>(
     headers: &HeaderMap,
 ) -> ApiResult<Response> {
     let mut tx = ctx.begin(&state.db).await?;
+    check_read(&mut tx, ctx, spec, id).await?;
     let row: T = fetch(&mut tx, spec, id).await?;
     Ok(concurrency::conditional_get(headers, row.version(), &row))
 }
@@ -509,13 +518,16 @@ async fn list_rows<T: FileRow>(
            AND ($2::uuid IS NULL OR {uf} = $2) \
            AND ($4::timestamptz IS NULL OR updated_at >= $4) \
            AND ($5::timestamptz IS NULL OR (created_at, id) {cmp} ($5, $6)) \
+           AND {rf} \
          ORDER BY created_at {dir}, id {dir} LIMIT $7",
         cols = spec.columns,
         table = spec.table,
         tf = spec.text_filter,
         uf = spec.uuid_filter,
+        rf = spec.read_filter,
     );
     let mut tx = ctx.begin(&state.db).await?;
+    let (checklist_files, all_runs) = checklists::file_access(ctx);
     let rows: Vec<T> = sqlx::query_as(sqlx::AssertSqlSafe(sql))
         .bind(text)
         .bind(id_filter)
@@ -524,6 +536,9 @@ async fn list_rows<T: FileRow>(
         .bind(cursor_at)
         .bind(cursor_id)
         .bind(i64::from(limit) + 1)
+        .bind(checklist_files)
+        .bind(all_runs)
+        .bind(ctx.identity.user_id)
         .fetch_all(&mut *tx)
         .await?;
     Ok(Json(Page::from_rows(rows, limit, &sort, |r| Cursor {
@@ -535,15 +550,67 @@ async fn list_rows<T: FileRow>(
     })))
 }
 
+/// Whether the files of this record follow the rules of the checklists.
+fn is_checklist_file(record_kind: &str) -> bool {
+    matches!(
+        record_kind,
+        checklists::VERSION_FILES | checklists::RUN_FILES
+    )
+}
+
+/// The checklist record of a file; `None` for every other file.
+async fn checklist_record(
+    tx: &mut Transaction<'static, Postgres>,
+    spec: &Spec,
+    id: Uuid,
+) -> ApiResult<Option<(String, Uuid)>> {
+    if spec.table != ATTACHMENTS.table {
+        return Ok(None);
+    }
+    let target: Option<(String, Uuid)> = sqlx::query_as(
+        "SELECT record_kind, record_id FROM attachments WHERE id = $1 AND deleted_at IS NULL",
+    )
+    .bind(id)
+    .fetch_optional(&mut **tx)
+    .await?;
+    Ok(target.filter(|(kind, _)| is_checklist_file(kind)))
+}
+
+/// Requires the right to read a file of a checklist record. Members read the other files.
+async fn check_read(
+    tx: &mut Transaction<'static, Postgres>,
+    ctx: &RequestContext,
+    spec: &Spec,
+    id: Uuid,
+) -> ApiResult<()> {
+    match checklist_record(tx, spec, id).await? {
+        Some((kind, record_id)) => checklists::check_file_read(tx, ctx, &kind, record_id).await,
+        None => Ok(()),
+    }
+}
+
+/// Requires the right to change a file. The photos of a checklist record follow its own rules.
+async fn check_write(
+    tx: &mut Transaction<'static, Postgres>,
+    ctx: &RequestContext,
+    spec: &Spec,
+    id: Uuid,
+) -> ApiResult<()> {
+    if let Some((kind, record_id)) = checklist_record(tx, spec, id).await? {
+        return checklists::check_file_change(tx, ctx, &kind, record_id).await;
+    }
+    ctx.require(WRITE_PERMISSION)
+}
+
 async fn complete_upload<T: FileRow>(
     state: &AppState,
     ctx: &RequestContext,
     spec: &Spec,
     id: Uuid,
 ) -> ApiResult<Response> {
-    ctx.require(WRITE_PERMISSION)?;
-    let store = store(state)?;
     let mut tx = ctx.begin(&state.db).await?;
+    check_write(&mut tx, ctx, spec, id).await?;
+    let store = store(state)?;
     let row = core(&mut tx, spec, id).await?;
     if row.uploaded_at.is_none() {
         verify_object(store.as_ref(), &row).await?;
@@ -611,6 +678,7 @@ async fn download_link(
 ) -> ApiResult<Response> {
     let store = store(state)?;
     let mut tx = ctx.begin(&state.db).await?;
+    check_read(&mut tx, ctx, spec, id).await?;
     let row = core(&mut tx, spec, id).await?;
     if row.uploaded_at.is_none() {
         return Err(ApiError::new(ErrorCode::Conflict)
@@ -639,8 +707,13 @@ async fn soft_delete(
     headers: &HeaderMap,
     check_hold: bool,
 ) -> ApiResult<Response> {
-    ctx.require(WRITE_PERMISSION)?;
     let mut tx = ctx.begin(&state.db).await?;
+    check_write(&mut tx, ctx, spec, id).await?;
+    if spec.table == ATTACHMENTS.table && checklists::is_answer(&mut tx, id).await? {
+        return Err(
+            ApiError::new(ErrorCode::Conflict).with_errors(vec![FieldIssue::new("/id", "in_use")])
+        );
+    }
     let (version, hold): (i64, bool) = sqlx::query_as(dyn_sql!(
         "SELECT version, {} FROM {} WHERE id = $1 AND deleted_at IS NULL",
         if check_hold {
@@ -723,7 +796,12 @@ pub async fn attachment_create(
     ctx: RequestContext,
     ApiJson(new): ApiJson<NewAttachment>,
 ) -> ApiResult<Response> {
-    ctx.require(WRITE_PERMISSION)?;
+    let checklist_file = is_checklist_file(&new.record_kind);
+    ctx.require(if checklist_file {
+        "checklists.view"
+    } else {
+        WRITE_PERMISSION
+    })?;
     let ws = workspace(&ctx)?;
     store(&state)?;
     let mut issues = Vec::new();
@@ -734,6 +812,8 @@ pub async fn attachment_create(
         "batch" => Some("batches"),
         "tasting_note" => Some("tasting_notes"),
         "support_message" => Some("support_messages"),
+        checklists::VERSION_FILES => Some("work_instruction_versions"),
+        checklists::RUN_FILES => Some("checklist_runs"),
         _ => None,
     };
     if record_table.is_none() {
@@ -766,6 +846,9 @@ pub async fn attachment_create(
     let id = Uuid::now_v7();
     let key = object_key(&ATTACHMENTS, ws, id);
     let mut tx = ctx.begin(&state.db).await?;
+    if checklist_file {
+        checklists::check_file_change(&mut tx, &ctx, &new.record_kind, new.record_id).await?;
+    }
     let target_exists: Option<i32> = sqlx::query_scalar(dyn_sql!(
         "SELECT 1 FROM {record_table} WHERE id = $1 AND deleted_at IS NULL"
     ))
@@ -854,7 +937,7 @@ pub async fn attachment_complete(
     operation_id = "attachment_list",
     params(
         ("workspace_id" = Uuid, Path, description = "Workspace"),
-        ("record_kind" = Option<String>, Query, description = "`batch`, `tasting_note` or `support_message`"),
+        ("record_kind" = Option<String>, Query, description = "`batch`, `tasting_note`, `support_message`, `work_instruction_version` or `checklist_run`"),
         ("record_id" = Option<Uuid>, Query, description = "Record the files belong to"),
         ("limit" = Option<u32>, Query, description = "Page size, 1..=200 (default 50)"),
         ("cursor" = Option<String>, Query, description = "`next_cursor` of the previous page"),
