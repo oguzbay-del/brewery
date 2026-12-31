@@ -279,7 +279,9 @@ pub struct PresetRole {
 /// the manage permission and the owning module limits the records to those the caller owns.
 /// `driver`, `warehouse` and `operator` never hold `cost.view`: they see no cost or purchase
 /// price (a response with such fields leaves them out, see [`RequestContext::redact`]).
-pub const PRESETS: [PresetRole; 15] = [
+/// The new sales, purchasing, driver and service roles do not hold `reports.export`: that
+/// permission also starts the full workspace export, with recipes and batches they cannot see.
+pub const PRESETS: [PresetRole; 14] = [
     PresetRole {
         key: "admin",
         name: "Administrator",
@@ -400,9 +402,7 @@ pub const PRESETS: [PresetRole; 15] = [
             PurchasingManage,
             PurchasingApprove,
             PurchasingRequest,
-            WarehouseManage,
             CostView,
-            ReportsExport,
             PlanningView,
             ChecklistsView,
             ChecklistsManage,
@@ -419,7 +419,6 @@ pub const PRESETS: [PresetRole; 15] = [
             SalesManage,
             SalesApprove,
             DeliveryPerform,
-            ReportsExport,
             CostView,
             FieldView,
             PackagingView,
@@ -443,7 +442,6 @@ pub const PRESETS: [PresetRole; 15] = [
             SalesView,
             SalesManage,
             FieldView,
-            ReportsExport,
             CostView,
             ServiceView,
             ServiceManage,
@@ -487,14 +485,6 @@ pub const PRESETS: [PresetRole; 15] = [
         ],
     },
     PresetRole {
-        key: "accounting",
-        name: "Accounting",
-        landing_screen: "reports",
-        business: true,
-        home: false,
-        permissions: &[PurchasingView, SalesView, CostView, ReportsExport],
-    },
-    PresetRole {
         key: "viewer",
         name: "Viewer",
         landing_screen: "recipes",
@@ -518,7 +508,7 @@ pub const PRESETS: [PresetRole; 15] = [
         landing_screen: "field",
         business: true,
         home: false,
-        permissions: &[FieldView, ContainerStatus, ChecklistsView, ChecklistsManage],
+        permissions: &[FieldView, ContainerStatus],
     },
     PresetRole {
         key: "share_editor",
@@ -1204,6 +1194,35 @@ mod tests {
         assert!(!has("purchasing_manager", PackagingView));
         assert!(!has("purchasing_manager", ServiceView));
         assert!(!has("purchasing_manager", SalesView));
+    }
+
+    #[test]
+    fn presets_hold_nothing_that_the_matrix_does_not_give() {
+        let has = |key: &str, p: Permission| preset(key).unwrap().permissions.contains(&p);
+        // Mamul stok: only the administrator and the warehouse manage warehouses.
+        for p in &PRESETS {
+            assert_eq!(
+                p.permissions.contains(&WarehouseManage),
+                ["admin", "warehouse"].contains(&p.key),
+                "{} x warehouse.manage",
+                p.key
+            );
+        }
+        // `reports.export` exports the full workspace: no new trade role holds it.
+        for key in [
+            "sales_office",
+            "field_sales",
+            "driver",
+            "purchasing_manager",
+            "technical_service",
+        ] {
+            assert!(!has(key, ReportsExport), "{key} x reports.export");
+        }
+        // Not in the matrix: `saha` keeps the permissions of ADR-0009.
+        assert_eq!(
+            preset("saha").unwrap().permissions,
+            [FieldView, ContainerStatus]
+        );
     }
 
     #[test]
