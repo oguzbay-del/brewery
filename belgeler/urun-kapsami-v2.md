@@ -629,7 +629,7 @@ Aşama 12 yetkileri, ilgili her modülde baştan dikkate alınır.
 
 | Konu | Varsayılan |
 |---|---|
-| Kalitede serbest bırakılmamış lot sevk edilebilir mi? | Engel yok, yalnız gösterilir. Gıda güvenliği için yeniden değerlendirilmeli |
+| Kalitede serbest bırakılmamış lot sevk edilebilir mi? | Engel yok, yalnız gösterilir. Gıda güvenliği için yeniden değerlendirilmeli. Sunucu kuralı: yalnız satılabilir mamul lotu sevk edilir; başarısız test sonucu partinin satılabilir lotlarını bloke eder (#2325) |
 | Geri çağırma raporu müşteriye kadar uzansın mı? | Mevcut rapor değişmez; lot bilgisi sevk kaydında tutulur |
 | Sevk hareketleri mevzuat raporuna girsin mi? | Girmez; vergi açısından doğrulanacak |
 | Paketleme maliyeti litre maliyetine eklensin mi? | Eklenmez |
