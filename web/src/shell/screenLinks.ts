@@ -45,6 +45,12 @@ export function containerLabelHash(containerId: string): string {
   return `#/containers/${encodeURIComponent(containerId)}/label`;
 }
 
+/** The hash route of the fermentation profile editor (E27); no id opens a new profile. */
+export function fermentationProfileHash(profileId?: string): string {
+  const path = '#/fermentation-profiles';
+  return profileId ? `${path}?${new URLSearchParams({ profileId }).toString()}` : path;
+}
+
 /** E04: the brew day of one batch. */
 export function brewDayHash(batchId: string): string {
   return `#/batches/${encodeURIComponent(batchId)}/brew-day`;

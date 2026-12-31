@@ -10,6 +10,26 @@ function base(workspaceId: string): string {
   return `/v1/workspaces/${encodeURIComponent(workspaceId)}/fermentation-profiles`;
 }
 
+/** All saved profiles of the workspace, by name. */
+export async function listFermentationProfiles(
+  workspaceId: string,
+  signal?: AbortSignal,
+): Promise<FermentationProfile[]> {
+  const items: FermentationProfile[] = [];
+  let cursor: string | null | undefined;
+  do {
+    const query = new URLSearchParams({ limit: '200', sort: 'name' });
+    if (cursor) query.set('cursor', cursor);
+    const page = await apiFetch<components['schemas']['FermentationProfileList']>(
+      `${base(workspaceId)}?${query.toString()}`,
+      { signal },
+    );
+    items.push(...page.items);
+    cursor = page.next_cursor;
+  } while (cursor);
+  return items;
+}
+
 export function getFermentationProfile(
   workspaceId: string,
   profileId: string,

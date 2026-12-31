@@ -1,4 +1,4 @@
-import { AT, WS, uid, type Screen } from './harness';
+import { AT, STAMPS, WS, uid, type Screen } from './harness';
 import {
   BATCH_ID,
   BATCH_NAME,
@@ -68,6 +68,14 @@ const harvest = {
   harvested_at: AT,
 };
 
+const scan = {
+  id: uid(250),
+  batch_id: BATCH_ID,
+  form_type: 'brew_log',
+  content_type: 'application/pdf',
+  ...STAMPS,
+};
+
 export const BATCH_SCREENS: Screen[] = [
   {
     key: 'E04',
@@ -80,6 +88,7 @@ export const BATCH_SCREENS: Screen[] = [
       [`GET ${WS}/batches/${BATCH_ID}/actuals`]: { items: [] },
       [`GET ${WS}/recipe-versions/${VERSION_ID}`]: version,
       [`GET ${WS}/tank-tour`]: { date: '2026-11-30', items: [] },
+      [`GET ${WS}/attachments`]: page([]),
       ...steps,
       [`GET ${WS}/batches/${BATCH_ID}/brew-day-package`]: {
         id: uid(240),
@@ -107,7 +116,7 @@ export const BATCH_SCREENS: Screen[] = [
     key: 'E05',
     hash: `/batches/${BATCH_ID}/paper`,
     modes: ['home'],
-    answers: steps,
+    answers: { ...steps, [`GET ${WS}/scanned-documents`]: page([scan]) },
     heading: { en: 'Paper transfer', tr: 'Kâğıttan aktarma' },
     see: [step.name],
     empty: { answers: noSteps, see: [] },

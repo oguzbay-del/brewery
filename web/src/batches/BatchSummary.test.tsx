@@ -8,6 +8,12 @@ import { TASTING_NOTE_MAX, updateTastingNote, type BatchSummaryData } from './ap
 import { batchSummaryLabels, type BatchSummaryBaseLabels } from './text';
 
 vi.mock('../api/client', () => ({ apiFetch: vi.fn() }));
+// The file list has its own test; its request must not take an answer of these tests.
+vi.mock('../files/StoredFiles', () => ({
+  StoredFiles: (props: { source: string; batchId: string }) => (
+    <p>{`files ${props.source} ${props.batchId}`}</p>
+  ),
+}));
 
 const mockedFetch = vi.mocked(apiFetch);
 

@@ -1,0 +1,37 @@
+.stored-files,
+.stored-files__item {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+
+.stored-files h2,
+.stored-files h3,
+.stored-files p {
+  margin: 0;
+}
+
+.stored-files__list {
+  display: grid;
+  gap: var(--space-3);
+  inline-size: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stored-files__name {
+  overflow-wrap: anywhere;
+}
+
+.stored-files__preview {
+  max-inline-size: 100%;
+  max-block-size: 32rem;
+}
+
+.stored-files__download {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--tap-min);
+}

@@ -259,6 +259,17 @@ export const PRODUCTION_SCREENS: Screen[] = [
     error: { request: `GET ${WS}/containers/${container.id}` },
   },
   {
+    key: 'E44',
+    variant: 'sheet',
+    hash: '/labels',
+    modes: ['business'],
+    answers: { [`GET ${WS}/vessels`]: page([vessel]) },
+    heading: { en: 'Tank and lot labels', tr: 'Tank ve lot etiketleri' },
+    see: [vessel.name],
+    empty: { answers: { [`GET ${WS}/vessels`]: page([]) }, see: [] },
+    error: { request: `GET ${WS}/vessels` },
+  },
+  {
     key: 'E45',
     hash: '/production/tank-tour',
     modes: ['business'],
