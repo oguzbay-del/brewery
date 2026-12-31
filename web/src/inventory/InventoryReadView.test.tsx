@@ -186,7 +186,10 @@ describe('InventoryReadView', () => {
     const lots = screen.getByRole('region', { name: 'Lots' });
     await within(lots).findByText('Cascade — L1: -2 kg');
     fireEvent.change(within(lots).getByLabelText('Search'), { target: { value: 'Cascade' } });
-    fireEvent.change(within(lots).getByLabelText('Ingredient ID'), {
+    // The filter shows the ingredient names, not identifiers.
+    fireEvent.focus(within(lots).getByLabelText('Ingredient of the lot'));
+    await within(lots).findByRole('option', { name: 'Cascade' });
+    fireEvent.change(within(lots).getByLabelText('Ingredient of the lot'), {
       target: { value: 'ingredient-1' },
     });
     fireEvent.click(within(lots).getByLabelText('Negative only'));

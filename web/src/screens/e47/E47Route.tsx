@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { formatNumber, withUnit } from '../../i18n/numbers';
+import { formatGravity, formatNumber, withUnit } from '../../i18n/numbers';
 import { Button } from '../../kit';
 import { ApiError } from '../../api/errors';
 import {
@@ -21,6 +21,7 @@ import {
   type RecipeLine,
   type RecipeVersionLines,
   type ScaledRecipe,
+  type ScaleSummary,
 } from './api';
 import { e47Text, type E47Text } from './text';
 import { TargetAdjustPanel } from '../../recipes/adjust/TargetAdjustPanel';
@@ -61,6 +62,41 @@ function amount(line: RecipeLine | undefined, kgUnit: string, litreUnit: string)
   return '';
 }
 
+/** A hop amount is in kg (L for an extract) and shows in g (mL). */
+function hopAmount(line: RecipeLine | undefined): string {
+  const value = line?.amount_kg;
+  if (typeof value !== 'number') return '';
+  const liquid = line?.form === 'co2_extract' || line?.form === 'isomerized_extract';
+  return withUnit(formatNumber(value * 1000, { maximumFractionDigits: 1 }), liquid ? 'mL' : 'g');
+}
+
+/** The values of the server for the recipe before and after the scaling. */
+function totalRows(text: E47Text, before: ScaleSummary, after: ScaleSummary): E47Line[] {
+  const rows: [
+    string,
+    string,
+    (s: ScaleSummary) => number | null | undefined,
+    (n: number) => string,
+  ][] = [
+    ['og', 'OG', (s) => s.og_sg, (n) => formatGravity(n)],
+    ['ibu', 'IBU', (s) => s.ibu, (n) => formatNumber(n, { maximumFractionDigits: 0 })],
+    ['color', text.color, (s) => s.color_srm, (n) => formatNumber(n, { maximumFractionDigits: 1 })],
+    [
+      'water',
+      text.totalWater,
+      (s) => s.water?.total_water_l,
+      (n) => withUnit(formatNumber(n, { maximumFractionDigits: 1 }), text.volumeUnit),
+    ],
+  ];
+  return rows.map(([id, name, read, format]) => {
+    const show = (summary: ScaleSummary) => {
+      const value = read(summary);
+      return typeof value === 'number' ? format(value) : '—';
+    };
+    return { id, name, original: show(before), scaled: show(after) };
+  });
+}
+
 /** A water addition has no name, only an agent. An agent without a text shows its server name. */
 function lineName(line: RecipeLine, translate: Translate): string {
   if (typeof line.name === 'string') return line.name;
@@ -78,11 +114,13 @@ function buildLines(
   const lines: E47Line[] = [];
   for (const section of sections) {
     (original[section] ?? []).forEach((line, index) => {
+      const show = (value: RecipeLine | undefined) =>
+        section === 'hops' ? hopAmount(value) : amount(value, text.unitKg, text.volumeUnit);
       lines.push({
         id: `${section}-${index}`,
         name: lineName(line, translate),
-        original: amount(line, text.unitKg, text.volumeUnit),
-        scaled: scaled ? amount(scaled[section]?.[index], text.unitKg, text.volumeUnit) : '',
+        original: show(line),
+        scaled: scaled ? show(scaled[section]?.[index]) : '',
       });
     });
   }
@@ -331,6 +369,15 @@ function E47RouteContent({ workspaceId, versionId }: E47RouteProps) {
                 label: text.summary,
                 value: formatNumber(scaled.batch_volume_l),
                 unit: text.volumeUnit,
+              }
+            : undefined
+        }
+        totals={
+          scaled?.summary && load.kind === 'ready'
+            ? {
+                label: text.totals,
+                nameHeader: text.value,
+                rows: totalRows(text, load.version.calc_summary ?? {}, scaled.summary),
               }
             : undefined
         }
