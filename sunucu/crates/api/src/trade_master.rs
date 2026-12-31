@@ -184,6 +184,8 @@ pub struct FinishedProduct {
     pub deposit_amount: Option<f64>,
     /// ISO currency of the deposit.
     pub deposit_currency: Option<String>,
+    /// Weight of one full package, for the load of a vehicle.
+    pub gross_weight_kg: Option<f64>,
     /// Inactive cards are not offered for new documents.
     pub active: bool,
     /// Notes.
@@ -211,6 +213,8 @@ pub struct NewFinishedProduct {
     pub deposit_amount: Option<f64>,
     /// Three capital letters. Needs `deposit_amount`.
     pub deposit_currency: Option<String>,
+    /// Weight of one full package in kg; more than 0, up to 10,000.
+    pub gross_weight_kg: Option<f64>,
     /// Default `true`.
     #[serde(default = "yes")]
     pub active: bool,
@@ -227,7 +231,7 @@ const ITEM_COLUMNS: &str = "id, code, name, category, ingredient_id, base_unit, 
 const WAREHOUSE_COLUMNS: &str = "id, code, name, address, is_default, active, notes, version";
 const PRODUCT_COLUMNS: &str = "id, code, name, recipe_id, package_type_id, shelf_life_days, \
      barcode, deposit_amount::float8 AS deposit_amount, deposit_currency::text AS deposit_currency, \
-     active, notes, version";
+     gross_weight_kg::float8 AS gross_weight_kg, active, notes, version";
 
 // --- validation --------------------------------------------------------------------------
 
@@ -312,6 +316,12 @@ fn check_product(body: &NewFinishedProduct) -> ApiResult<()> {
     }
     if let Some(a) = body.deposit_amount {
         amount(&mut issues, "/deposit_amount", a);
+    }
+    if body
+        .gross_weight_kg
+        .is_some_and(|w| !(0.001..=10_000.0).contains(&w))
+    {
+        issues.push(FieldIssue::new("/gross_weight_kg", "out_of_range"));
     }
     if body.deposit_amount.is_some() != body.deposit_currency.is_some()
         || body
@@ -552,7 +562,8 @@ async fn save_product(
     sqlx::query(
         "UPDATE finished_products SET code = $2, name = $3, recipe_id = $4, package_type_id = $5, \
              shelf_life_days = $6, barcode = $7, deposit_amount = $8::float8, \
-             deposit_currency = $9, active = $10, notes = $11, updated_by = $12 WHERE id = $1",
+             deposit_currency = $9, active = $10, notes = $11, updated_by = $12, \
+             gross_weight_kg = $13::float8 WHERE id = $1",
     )
     .bind(id)
     .bind(b.code.trim())
@@ -566,6 +577,7 @@ async fn save_product(
     .bind(b.active)
     .bind(&b.notes)
     .bind(user)
+    .bind(b.gross_weight_kg)
     .execute(tx)
     .await
     .map_err(constraint_error)?;
@@ -629,7 +641,7 @@ fn product_example() -> Value {
         "id": "0192f1c07a3b7000800000000000000c", "code": "IPA-K30", "name": "House IPA 30 l keg",
         "recipe_id": null, "package_type_id": "0192f1c07a3b7000800000000000000d",
         "shelf_life_days": 120, "barcode": null, "deposit_amount": 30.0,
-        "deposit_currency": "GBP", "active": true, "notes": null, "version": 1
+        "deposit_currency": "GBP", "gross_weight_kg": 40.0, "active": true, "notes": null, "version": 1
     })
 }
 
@@ -1027,8 +1039,9 @@ pub async fn finishedproduct_create(
     sqlx::query(
         "INSERT INTO finished_products (id, workspace_id, code, name, recipe_id, package_type_id, \
              shelf_life_days, barcode, deposit_amount, deposit_currency, active, notes, \
-             created_by, updated_by) \
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::float8, $10, $11, $12, $13, $13)",
+             created_by, updated_by, gross_weight_kg) \
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::float8, $10, $11, $12, $13, $13, \
+             $14::float8)",
     )
     .bind(id)
     .bind(ws)
@@ -1043,6 +1056,7 @@ pub async fn finishedproduct_create(
     .bind(body.active)
     .bind(&body.notes)
     .bind(user)
+    .bind(body.gross_weight_kg)
     .execute(&mut *tx)
     .await
     .map_err(constraint_error)?;
@@ -1124,6 +1138,7 @@ pub async fn finishedproduct_update(
             "barcode",
             "deposit_amount",
             "deposit_currency",
+            "gross_weight_kg",
             "active",
             "notes",
         ],

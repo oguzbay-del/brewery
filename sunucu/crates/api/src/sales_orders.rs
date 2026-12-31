@@ -1,6 +1,6 @@
 //! Sales orders (PS7, #2269, migration 0301): draft, submit, approval, stock reservation,
-//! revision, cancellation and repeat. Picking, shipping, delivery and closing come with the
-//! shipments; the keg limit comes with the kegs at the customer.
+//! revision, cancellation, closing and repeat. Picking, shipping and delivery are in
+//! `shipments.rs`; the keg limit comes with the kegs at the customer.
 //!
 //! Prices: the server takes the price from the price lists of the customer on the day of the
 //! draft. A person may type another price or a discount, but the order then needs an approval when
@@ -69,6 +69,7 @@ const PERSONAL: &[&str] = &[
     "notes",
     "rejection_reason",
     "cancel_reason",
+    "close_reason",
 ];
 
 // --- representations ---------------------------------------------------------------------
@@ -186,6 +187,8 @@ pub struct SalesOrder {
     pub rejection_reason: Option<String>,
     /// Why the order was cancelled.
     pub cancel_reason: Option<String>,
+    /// Why the order was closed before all packages were delivered.
+    pub close_reason: Option<String>,
     /// Number of the revision, from 1.
     pub revision: i32,
     /// Sum of the lines before tax.
@@ -256,10 +259,12 @@ pub struct SalesOrderCopy {
 /// A step of the order that the seller takes.
 #[derive(Debug, Deserialize, ToSchema)]
 pub struct SalesOrderStep {
-    /// `submit`, `reserve` (hold stock for the open packages of an approved order), `revise` (back
-    /// to a draft; the old version is kept and the stock is free again) or `cancel`.
+    /// `submit`, `reserve` (hold stock for the open packages of an approved or partially delivered
+    /// order), `revise` (back to a draft; the old version is kept and the stock is free again),
+    /// `cancel` or `close` (a delivered order, or a partially delivered one that gets no more).
     pub action: String,
-    /// Necessary for `cancel` and `revise`, 1 to 500 characters.
+    /// Necessary for `cancel`, for `revise` and to close an order with open packages, 1 to 500
+    /// characters.
     pub reason: Option<String>,
 }
 
@@ -296,7 +301,7 @@ const SELECT: &str = "SELECT o.id, o.order_number, o.customer_id, c.legal_name A
      o.currency::text AS currency, o.status, o.on_shortage, o.approval_reasons, \
      CASE WHEN c.alcohol_licence_no IS NULL THEN ARRAY['licence_missing'] \
          ELSE ARRAY[]::text[] END AS warnings, \
-     o.approved_by, o.approved_at, o.rejection_reason, o.cancel_reason, o.revision, \
+     o.approved_by, o.approved_at, o.rejection_reason, o.cancel_reason, o.close_reason, o.revision, \
      o.subtotal::float8 AS subtotal, o.discount_total::float8 AS discount_total, \
      o.tax_total::float8 AS tax_total, o.total_amount::float8 AS total_amount, \
      o.deposit_total::float8 AS deposit_total, o.notes, o.created_by, o.version \
@@ -345,7 +350,7 @@ async fn lines_of(tx: &mut PgConnection, orders: &mut [SalesOrder]) -> ApiResult
     Ok(())
 }
 
-async fn order(
+pub(crate) async fn order(
     tx: &mut PgConnection,
     own: Option<Uuid>,
     id: Uuid,
@@ -370,7 +375,7 @@ async fn answer(tx: &mut PgConnection, id: Uuid) -> ApiResult<SalesOrder> {
     let mut row = order(tx, None, id, false).await?;
     if matches!(
         row.status.as_str(),
-        "draft" | "pending_approval" | "approved" | "rejected"
+        "draft" | "pending_approval" | "approved" | "rejected" | "partially_delivered"
     ) {
         let products: Vec<Uuid> = row.lines.iter().map(|l| l.product_id).collect();
         let sql = sqlx::AssertSqlSafe(format!(
@@ -403,6 +408,7 @@ impl SalesOrder {
         self.warnings.clear();
         self.rejection_reason = None;
         self.cancel_reason = None;
+        self.close_reason = None;
         self.subtotal = None;
         self.discount_total = None;
         self.tax_total = None;
@@ -760,6 +766,51 @@ async fn check_customer(tx: &mut PgConnection, order: &SalesOrder) -> ApiResult<
     Ok(status == "blocked")
 }
 
+/// Checks that goods can still go to the customer: an order that was approved before the customer
+/// was blocked gets no more stock.
+pub(crate) async fn require_deliverable(
+    tx: &mut PgConnection,
+    order: &SalesOrder,
+) -> ApiResult<()> {
+    let approved = order
+        .approval_reasons
+        .iter()
+        .any(|r| r == "customer_blocked");
+    if check_customer(tx, order).await? && !approved {
+        return Err(conflict("/customer_id", "customer_blocked"));
+    }
+    Ok(())
+}
+
+/// Moves a locked order to the status that its shipment gives it.
+pub(crate) async fn set_shipment_status(
+    tx: &mut PgConnection,
+    ctx: &RequestContext,
+    before: &SalesOrder,
+    status: &str,
+) -> ApiResult<()> {
+    let ws = workspace(ctx)?;
+    sqlx::query("UPDATE sales_orders SET status = $2, updated_by = $3 WHERE id = $1")
+        .bind(before.id)
+        .bind(status)
+        .bind(ctx.identity.user_id)
+        .execute(&mut *tx)
+        .await
+        .map_err(constraint_error)?;
+    let after = order(tx, None, before.id, false).await?;
+    audit_order(tx, ctx, ws, Some(before), &after).await
+}
+
+/// Whether the order is on a shipment that is not closed. The caller has locked the order.
+pub(crate) async fn on_shipment(tx: &mut PgConnection, order: Uuid) -> ApiResult<bool> {
+    Ok(sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM shipment_stops WHERE order_id = $1 AND open)",
+    )
+    .bind(order)
+    .fetch_one(tx)
+    .await?)
+}
+
 /// Reads the price lists again and says why the order needs an approval.
 async fn approval_reasons(
     tx: &mut PgConnection,
@@ -938,7 +989,8 @@ fn check_step(action: &str, order: &SalesOrder) -> ApiResult<()> {
     let from = order.status.as_str();
     let allowed = match action {
         "submit" => matches!(from, "draft" | "rejected"),
-        "reserve" => from == "approved",
+        "reserve" => matches!(from, "approved" | "partially_delivered"),
+        "close" => matches!(from, "partially_delivered" | "delivered"),
         "revise" => matches!(from, "pending_approval" | "approved"),
         "cancel" => matches!(from, "draft" | "pending_approval" | "approved" | "rejected"),
         _ => return Err(issue("/action", "invalid_value")),
@@ -978,7 +1030,7 @@ pub(crate) fn order_example() -> Value {
         "order_date": "2027-01-05", "requested_date": "2027-01-12", "currency": "GBP",
         "status": "approved", "on_shortage": "backorder", "approval_reasons": [],
         "warnings": [], "approved_by": null, "approved_at": null, "rejection_reason": null,
-        "cancel_reason": null, "revision": 1, "subtotal": 902.5, "discount_total": 47.5,
+        "cancel_reason": null, "close_reason": null, "revision": 1, "subtotal": 902.5, "discount_total": 47.5,
         "tax_total": 180.5, "total_amount": 1083.0, "deposit_total": 300.0, "notes": null,
         "created_by": "0192f1c07a3b7000800000000000000d", "version": 3
     });
@@ -1291,6 +1343,11 @@ pub async fn salesorder_status(
         json!(before)
     })?;
     check_step(&body.action, &before)?;
+    if matches!(body.action.as_str(), "revise" | "cancel" | "close")
+        && on_shipment(&mut tx, id).await?
+    {
+        return Err(conflict("/action", "order_on_shipment"));
+    }
     let update = match body.action.as_str() {
         "submit" => {
             let blocked = check_customer(&mut tx, &before).await?;
@@ -1314,14 +1371,7 @@ pub async fn salesorder_status(
         }
         "reserve" => {
             // New stock goes only to a customer that can still get it.
-            if check_customer(&mut tx, &before).await?
-                && !before
-                    .approval_reasons
-                    .iter()
-                    .any(|r| r == "customer_blocked")
-            {
-                return Err(conflict("/customer_id", "customer_blocked"));
-            }
+            require_deliverable(&mut tx, &before).await?;
             reserve(&mut tx, (ws, user), &before).await?;
             sqlx::query("UPDATE sales_orders SET updated_by = $2 WHERE id = $1")
                 .bind(id)
@@ -1338,6 +1388,22 @@ pub async fn salesorder_status(
             )
             .bind(id)
             .bind(user)
+        }
+        "close" => {
+            let open = before.lines.iter().any(|l| l.remaining_quantity > 0);
+            let reason = if open {
+                Some(reason_of(body.reason.as_ref())?)
+            } else {
+                None
+            };
+            release(&mut tx, user, id, "closed").await?;
+            sqlx::query(
+                "UPDATE sales_orders SET status = 'closed', close_reason = $3, updated_by = $2 \
+                 WHERE id = $1",
+            )
+            .bind(id)
+            .bind(user)
+            .bind(reason)
         }
         _ => {
             let reason = reason_of(body.reason.as_ref())?;
@@ -1417,14 +1483,7 @@ pub async fn salesorder_decide(
             None
         };
         // The approver saw the order before the customer was blocked.
-        if check_customer(&mut tx, &before).await?
-            && !before
-                .approval_reasons
-                .iter()
-                .any(|r| r == "customer_blocked")
-        {
-            return Err(conflict("/customer_id", "customer_blocked"));
-        }
+        require_deliverable(&mut tx, &before).await?;
         reserve(&mut tx, (ws, user), &before).await?;
         sqlx::query(
             "UPDATE sales_orders SET status = 'approved', approved_by = $2, \

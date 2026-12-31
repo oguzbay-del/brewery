@@ -2,7 +2,7 @@
 
 Bu dosya sozlesme/openapi/openapi.json kaynağından belgeler/uret-api-ozet.py ile üretilir. Kaynak sözleşmeyi değiştirin; bu dosyayı elle düzenlemeyin.
 
-Toplam **469** operasyon. Yetki ve adım bilgisi yalnız OpenAPI operasyon alanlarından alınır. Boş hücre, sözleşmede ilgili bilgi bulunmadığını gösterir.
+Toplam **482** operasyon. Yetki ve adım bilgisi yalnız OpenAPI operasyon alanlarından alınır. Boş hücre, sözleşmede ilgili bilgi bulunmadığını gösterir.
 
 ## access
 
@@ -648,6 +648,16 @@ Trade master data: items, warehouses, finished products
 | POST | `/v1/workspaces/{workspace_id}/trade/sales-orders/{id}/decision` |  | sales.approve |  |  |
 | POST | `/v1/workspaces/{workspace_id}/trade/sales-orders/{id}/repeat` |  | sales.manage |  |  |
 | POST | `/v1/workspaces/{workspace_id}/trade/sales-orders/{id}/status` |  | sales.manage |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/shipments` |  | sales.view |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/shipments` |  | delivery.perform |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/shipments/{id}` |  | sales.view |  |  |
+| PATCH | `/v1/workspaces/{workspace_id}/trade/shipments/{id}` |  | delivery.perform |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/shipments/{id}/close` |  | delivery.perform |  |  |
+| DELETE | `/v1/workspaces/{workspace_id}/trade/shipments/{id}/loads/{load_id}` |  | delivery.perform |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/shipments/{id}/status` |  | delivery.perform |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/shipments/{id}/stops/{stop_id}/delivery` |  | delivery.perform |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/shipments/{id}/stops/{stop_id}/loads` |  | delivery.perform |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/shippable-orders` |  | delivery.perform |  |  |
 | GET | `/v1/workspaces/{workspace_id}/trade/supplier-documents` |  | purchasing.view |  |  |
 | GET | `/v1/workspaces/{workspace_id}/trade/suppliers` |  | purchasing.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/trade/suppliers` |  | purchasing.manage |  |  |
@@ -657,6 +667,9 @@ Trade master data: items, warehouses, finished products
 | POST | `/v1/workspaces/{workspace_id}/trade/suppliers/{id}/documents` |  | purchasing.manage |  |  |
 | GET | `/v1/workspaces/{workspace_id}/trade/suppliers/{id}/prices` |  | cost.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/trade/suppliers/{id}/prices` |  | purchasing.manage |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/vehicles` |  | sales.view |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/vehicles` |  | delivery.perform |  |  |
+| PATCH | `/v1/workspaces/{workspace_id}/trade/vehicles/{id}` |  | delivery.perform |  |  |
 | GET | `/v1/workspaces/{workspace_id}/trade/warehouses` |  | purchasing.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/trade/warehouses` |  | warehouse.manage |  |  |
 | GET | `/v1/workspaces/{workspace_id}/trade/warehouses/{id}` |  | purchasing.view |  |  |

@@ -52,6 +52,7 @@ pub mod sales_order_templates;
 pub mod sales_orders;
 pub mod search;
 pub mod settings;
+pub mod shipments;
 pub mod stock;
 pub mod subscription;
 pub mod suppliers;
