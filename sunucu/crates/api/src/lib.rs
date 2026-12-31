@@ -22,6 +22,7 @@ pub mod engine;
 pub mod error;
 pub mod events;
 pub mod files;
+pub mod finished_stock;
 pub mod idempotency;
 pub mod import_export;
 pub mod internal;
