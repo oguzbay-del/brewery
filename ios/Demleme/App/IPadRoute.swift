@@ -67,6 +67,7 @@ enum IPadRoute: String, CaseIterable, Identifiable, Sendable {
     case waterReport // E53
     case suppliers // E73
     case purchaseOrders // E75
+    case tradeCards // E08, trade master data (#2283)
 
     var id: String { rawValue }
 
@@ -90,7 +91,7 @@ enum IPadRoute: String, CaseIterable, Identifiable, Sendable {
     /// False for the screens of a Business module (scope v2). A Home workspace does not show them.
     var isInHomeMode: Bool {
         switch self {
-        case .suppliers, .purchaseOrders: false
+        case .suppliers, .purchaseOrders, .tradeCards: false
         default: true
         }
     }
@@ -132,6 +133,10 @@ struct IPadRouteInfo: Sendable {
             screenKeys: "E75", section: .production, systemImage: "cart", moduleID: "production",
             titleKey: "purchasing.title_orders",
             english: "Purchase orders", turkish: "Satın alma siparişleri"
+        ),
+        .tradeCards: IPadRouteInfo(
+            screenKeys: "E08-trade", section: .workspace, systemImage: "building.2", moduleID: nil,
+            titleKey: "trade.title", english: "Purchasing and sales cards", turkish: "Satın alma ve satış kartları"
         ),
         .stock: IPadRouteInfo(
             screenKeys: "E07", section: .production, systemImage: "shippingbox", moduleID: "stock",
