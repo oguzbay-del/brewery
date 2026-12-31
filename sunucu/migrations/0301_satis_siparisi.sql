@@ -6,9 +6,6 @@
 -- Kilit sırası her yerde aynıdır: sipariş, sipariş satırı, mamul lotu.
 SET LOCAL ROLE app_owner;
 
-ALTER TABLE customer_delivery_points
-    ADD CONSTRAINT customer_delivery_points_customer_key UNIQUE (workspace_id, customer_id, id);
-
 -- sales_orders ------------------------------------------------------------------------------
 CREATE TABLE sales_orders (
     id                      uuid PRIMARY KEY,
@@ -64,7 +61,7 @@ CREATE TABLE sales_orders (
     CHECK (NOT approval_required OR approved_at IS NOT NULL
            OR status NOT IN ('approved', 'partially_fulfilled', 'fulfilled')),
     FOREIGN KEY (workspace_id, customer_id) REFERENCES customers (workspace_id, id),
-    -- Teslimat noktası siparişin müşterisine ait olmalıdır.
+    -- Teslimat noktası siparişin müşterisine ait olmalıdır (anahtar: 0299).
     FOREIGN KEY (workspace_id, customer_id, delivery_point_id)
         REFERENCES customer_delivery_points (workspace_id, customer_id, id),
     FOREIGN KEY (workspace_id, warehouse_id) REFERENCES warehouses (workspace_id, id)
