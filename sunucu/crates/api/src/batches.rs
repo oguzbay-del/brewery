@@ -3568,6 +3568,23 @@ pub async fn batchquality_result_put(
     .bind(row_id)
     .fetch_one(&mut *tx)
     .await?;
+    let result = row.result().ok_or_else(not_found)?;
+    // A failed result takes the sellable lots of the batch off sale (#2325). A later result that
+    // passes does not put them back: a releaser does that with the lot status step.
+    if result.outcome == QualityOutcome::Fail {
+        let blocked: Vec<Uuid> = sqlx::query_scalar(
+            "UPDATE finished_goods_lots f SET status = 'blocked', updated_by = $2 \
+             FROM packaging_run_lines l \
+             WHERE l.id = f.packaging_run_line_id AND l.batch_id = $1 AND f.status = 'sellable' \
+             RETURNING f.id",
+        )
+        .bind(id)
+        .bind(ctx.identity.user_id)
+        .fetch_all(&mut *tx)
+        .await
+        .map_err(constraint_error)?;
+        audit_blocked_lots(&mut tx, &ctx, ws, blocked, Some("quality_result_failed")).await?;
+    }
     batch_event(
         &mut tx,
         ws,
@@ -3578,7 +3595,30 @@ pub async fn batchquality_result_put(
     )
     .await?;
     tx.commit().await?;
-    row.result().map(Json).ok_or_else(not_found)
+    Ok(Json(result))
+}
+
+/// One audit entry for each sellable lot that a quality step blocked.
+async fn audit_blocked_lots(
+    tx: &mut PgConnection,
+    ctx: &RequestContext,
+    ws: Uuid,
+    lots: Vec<Uuid>,
+    reason: Option<&str>,
+) -> ApiResult<()> {
+    for lot in lots {
+        audit(
+            tx,
+            ctx,
+            ws,
+            "finished_lot",
+            lot,
+            Some(&json!({"status": "sellable"})),
+            &json!({"status": "blocked", "reason": reason}),
+        )
+        .await?;
+    }
+    Ok(())
 }
 
 /// Records the release decision of a batch. `held` and `rejected` need a reason. A current
@@ -3672,18 +3712,7 @@ pub async fn batchquality_release(
         decided_by,
         decided_at,
     })?;
-    for lot in blocked {
-        audit(
-            &mut tx,
-            &ctx,
-            ws,
-            "finished_lot",
-            lot,
-            Some(&json!({"status": "sellable"})),
-            &json!({"status": "blocked", "reason": release.reason}),
-        )
-        .await?;
-    }
+    audit_blocked_lots(&mut tx, &ctx, ws, blocked, release.reason.as_deref()).await?;
     batch_event(
         &mut tx,
         ws,

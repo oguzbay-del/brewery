@@ -832,7 +832,9 @@ async fn batch(w: &World) -> String {
 #[sqlx::test(migrations = "../../migrations")]
 async fn checklist_photos_follow_the_rule_of_their_record(pool: PgPool) {
     let w = checklist_world(&pool).await;
-    let (_, version) = approved(&w, "CLN-01").await;
+    let (instruction, version) = approved(&w, "CLN-01").await;
+    let versions = format!("/trade/work-instructions/{instruction}/versions");
+    let draft = created(&w, &versions, json!({"body": "Rinse twice."})).await;
     let t = template(&w, "T", one_step(), None).await;
     let body = json!({"template_id": t});
     let theirs = created(&w, "/trade/checklist-runs", body.clone()).await;
@@ -842,18 +844,23 @@ async fn checklist_photos_follow_the_rule_of_their_record(pool: PgPool) {
     let theirs = photo(&w, id(&theirs), true).await;
     let own = photo(&w, id(&own.body), true).await;
     let guide = file(&w, "work_instruction_version", &version, true).await;
+    let draft = file(&w, "work_instruction_version", id(&draft), true).await;
     let plain = file(&w, "batch", &batch, true).await;
 
     let (ok, no, gone) = (StatusCode::OK, StatusCode::FORBIDDEN, StatusCode::NOT_FOUND);
     for (rights, expected) in [
-        (MANAGER, [ok, ok, ok, ok]),
-        (VIEWER, [ok, ok, ok, ok]),
-        (DRIVER, [gone, ok, ok, ok]),
-        (&["recipe.view", "batch.record"], [no, no, no, ok]),
+        (MANAGER, [ok, ok, ok, ok, ok]),
+        // The photos of a draft are hidden like its text.
+        (VIEWER, [ok, ok, ok, gone, ok]),
+        (DRIVER, [gone, ok, ok, gone, ok]),
+        (&["recipe.view", "batch.record"], [no, no, no, no, ok]),
     ] {
         w.auth.add(w.other, w.ws, rights);
         let mut readable = Vec::new();
-        for (file, status) in [&theirs, &own, &guide, &plain].into_iter().zip(expected) {
+        for (file, status) in [&theirs, &own, &guide, &draft, &plain]
+            .into_iter()
+            .zip(expected)
+        {
             let path = format!("/attachments/{file}");
             let r = call_as(&w, w.other, "GET", &path, None, &[]).await;
             assert_eq!(r.status, status, "{rights:?} {}", r.body);

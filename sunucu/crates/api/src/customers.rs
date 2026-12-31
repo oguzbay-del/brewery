@@ -35,7 +35,7 @@ use crate::{
     trade_master::{audit, constraint_error, done, optional, patched, text},
 };
 
-const VIEW_PERMISSION: &str = "sales.view";
+pub(crate) const VIEW_PERMISSION: &str = "sales.view";
 pub(crate) const MANAGE_PERMISSION: &str = "sales.manage";
 pub(crate) const OFFICE_PERMISSION: &str = "sales.approve";
 
@@ -433,7 +433,7 @@ pub(crate) fn own_only(ctx: &RequestContext) -> Option<Uuid> {
         .then_some(ctx.identity.user_id)
 }
 
-fn require_view(ctx: &RequestContext) -> ApiResult<()> {
+pub(crate) fn require_view(ctx: &RequestContext) -> ApiResult<()> {
     ctx.require(VIEW_PERMISSION)?;
     let driver = ctx.has_permission("delivery.perform")
         && !ctx.has_permission(MANAGE_PERMISSION)
@@ -486,7 +486,7 @@ impl DeliveryPoint {
     }
 }
 
-fn require_manage(ctx: &RequestContext) -> ApiResult<()> {
+pub(crate) fn require_manage(ctx: &RequestContext) -> ApiResult<()> {
     require_view(ctx)?;
     ctx.require(MANAGE_PERMISSION)
 }
@@ -554,7 +554,7 @@ fn masked(row: &Value, other: Option<&Value>, personal: &[&str]) -> Value {
     Value::Object(out)
 }
 
-async fn audit_masked<T: Serialize>(
+pub(crate) async fn audit_masked<T: Serialize>(
     tx: &mut PgConnection,
     ctx: &RequestContext,
     (ws, id): (Uuid, Uuid),
@@ -789,7 +789,7 @@ async fn insert_customer(
     Ok(row)
 }
 
-fn one_of(field: &str, value: Option<&str>, allowed: &[&str]) -> ApiResult<()> {
+pub(crate) fn one_of(field: &str, value: Option<&str>, allowed: &[&str]) -> ApiResult<()> {
     if value.is_some_and(|v| !allowed.contains(&v)) {
         return Err(issue(field, "invalid_value"));
     }

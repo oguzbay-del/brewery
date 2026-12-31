@@ -438,11 +438,17 @@ async fn base_currency(tx: &mut PgConnection, body: &NewPurchaseOrder) -> ApiRes
     Ok(base)
 }
 
-async fn next_number(tx: &mut PgConnection, ws: Uuid, date: NaiveDate) -> ApiResult<String> {
+/// The next number of a kind of document: `{prefix}-{year}-{00001}`.
+pub(crate) async fn next_number(
+    tx: &mut PgConnection,
+    ws: Uuid,
+    (doc_type, prefix): (&str, &str),
+    date: NaiveDate,
+) -> ApiResult<String> {
     let year = date.year();
     let n: i32 = sqlx::query_scalar(
         "INSERT INTO document_number_counters (id, workspace_id, doc_type, period_year, last_number) \
-         VALUES ($1, $2, 'purchase_order', $3, 1) \
+         VALUES ($1, $2, $4, $3, 1) \
          ON CONFLICT (workspace_id, doc_type, period_year) \
          DO UPDATE SET last_number = document_number_counters.last_number + 1 \
          RETURNING last_number",
@@ -450,10 +456,11 @@ async fn next_number(tx: &mut PgConnection, ws: Uuid, date: NaiveDate) -> ApiRes
     .bind(Uuid::now_v7())
     .bind(ws)
     .bind(year)
+    .bind(doc_type)
     .fetch_one(tx)
     .await
     .map_err(constraint_error)?;
-    Ok(format!("SA-{year}-{n:05}"))
+    Ok(format!("{prefix}-{year}-{n:05}"))
 }
 
 fn order_example() -> Value {
@@ -551,7 +558,7 @@ pub async fn purchaseorder_create(
     let mut tx = ctx.begin(&state.db).await?;
     check_supplier(&mut tx, body.supplier_id).await?;
     let base = base_currency(&mut tx, &body).await?;
-    let number = next_number(&mut tx, ws, date).await?;
+    let number = next_number(&mut tx, ws, ("purchase_order", "SA"), date).await?;
     sqlx::query(
         "INSERT INTO purchase_orders (id, workspace_id, order_number, supplier_id, warehouse_id, \
              order_date, expected_date, currency, base_currency, exchange_rate, payment_terms, \
@@ -699,7 +706,7 @@ pub async fn purchaseorder_update(
     ))
 }
 
-fn reason_of(reason: Option<&String>) -> ApiResult<&str> {
+pub(crate) fn reason_of(reason: Option<&String>) -> ApiResult<&str> {
     match reason.map(|r| r.trim()) {
         Some(r) if !r.is_empty() && r.chars().count() <= 500 => Ok(r),
         _ => Err(issue("/reason", "required")),
