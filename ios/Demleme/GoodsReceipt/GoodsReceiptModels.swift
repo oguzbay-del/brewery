@@ -101,8 +101,8 @@ struct ReceiptDraft: Equatable, Sendable {
 }
 
 /// What a receipt sends, without its `client_receipt_id`. Equal content is the same receipt.
-struct ReceiptContent: Hashable, Sendable {
-    struct Line: Hashable, Sendable {
+struct ReceiptContent: Encodable, Equatable, Sendable {
+    struct Line: Encodable, Equatable, Sendable {
         let orderLineID: String
         let quantity: Double
         let lotCode: String?

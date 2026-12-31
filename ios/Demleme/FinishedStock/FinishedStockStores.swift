@@ -46,6 +46,8 @@ final class FinishedLotStore {
     private(set) var isSaving = false
     /// Why the last write failed, for the form that sent it.
     private(set) var notice: String?
+    /// True when the last read failed and the screen still shows an older record.
+    private(set) var isStale = false
 
     let service: any FinishedStockService
     let lotID: String
@@ -61,8 +63,12 @@ final class FinishedLotStore {
             let detail = try await service.lot(id: lotID)
             let warehouses = await service.warehouseNames()
             phase = .loaded(FinishedLotRecord(detail: detail, warehouses: warehouses))
+            isStale = false
         } catch {
-            if case .loaded = phase { return }
+            if case .loaded = phase {
+                if !Task.isCancelled { isStale = true }
+                return
+            }
             phase = .failed(PurchasingFailure(error))
         }
     }
@@ -102,9 +108,14 @@ final class FinishedLotStore {
         do {
             try await operation()
         } catch {
-            let status = APIError.unwrap(error)?.status
+            let apiError = APIError.unwrap(error)
             await load()
-            notice = status == 409 ? refused ?? PurchasingFailure(error).message : PurchasingFailure(error).message
+            if apiError?.code == "idempotency_in_progress" {
+                notice = ReceivingText.stillRunning
+            } else {
+                let message = PurchasingFailure(error).message
+                notice = apiError?.status == 409 ? refused ?? message : message
+            }
             return false
         }
         await load()

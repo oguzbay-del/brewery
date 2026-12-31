@@ -29,6 +29,8 @@ enum ReceivingText {
     static var unknownLine: String { UiText.text("receiving.unknown_line") }
     static var unknownOrder: String { UiText.text("receiving.unknown_order") }
     static var receiptRefused: String { UiText.text("receiving.receipt_refused") }
+    static var stale: String { UiText.text("receiving.stale") }
+    static var stillRunning: String { UiText.text("receiving.still_running") }
     static var reverseRefused: String { UiText.text("receiving.reverse_refused") }
 
     static func issue(_ issue: ReceiptIssue) -> String {

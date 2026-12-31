@@ -11,7 +11,8 @@ protocol GoodsReceiptService: Sendable {
     func orderNumbers() async -> [String: String]
     /// Empty when the role cannot read the warehouses.
     func warehouses() async -> [PurchasingWarehouse]
-    func receive(_ content: ReceiptContent, clientReceiptID: String) async throws
+    /// The same content keeps its `client_receipt_id` until a success or a final refusal.
+    func receive(_ content: ReceiptContent) async throws
     func reverse(receiptID: String, lineID: String, quantity: Double, reason: String) async throws
 }
 
@@ -74,9 +75,20 @@ struct LiveGoodsReceiptService: GoodsReceiptService {
         (try? await base.warehouses()) ?? []
     }
 
-    /// The key belongs to the whole body, with `client_receipt_id`.
-    func receive(_ content: ReceiptContent, clientReceiptID: String) async throws {
+    /// `RetryKeys` keeps the `client_receipt_id` of each content outside the form, so a form that
+    /// is closed and opened again cannot book the same goods twice.
+    func receive(_ content: ReceiptContent) async throws {
         let id = try await base.workspaceID()
+        let receipt = try RetryKeys.Signature(
+            operation: "goodsreceipt_client_id", workspaceID: id, body: content
+        )
+        try await base.retryKeys.send(receipt) { clientReceiptID in
+            try await send(content, clientReceiptID: clientReceiptID, workspaceID: id)
+        }
+    }
+
+    /// The idempotency key belongs to the whole body, with `client_receipt_id`.
+    private func send(_ content: ReceiptContent, clientReceiptID: String, workspaceID id: String) async throws {
         let lines = content.lines.map { line in
             Components.Schemas.NewReceiptLine(
                 expires_on: line.expiresOn,

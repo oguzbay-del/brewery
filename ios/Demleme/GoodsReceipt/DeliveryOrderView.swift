@@ -37,6 +37,9 @@ struct DeliveryOrderView: View {
     var body: some View {
         PurchasingStateView(phase: store.phase, retry: reload) { record in
             List {
+                if store.isStale {
+                    Callout(tone: .error, title: ReceivingText.stale)
+                }
                 if let open = record.open {
                     openOrder(open, warehouses: record.warehouses)
                 }

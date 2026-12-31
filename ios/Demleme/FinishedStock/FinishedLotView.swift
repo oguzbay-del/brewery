@@ -29,6 +29,9 @@ struct FinishedLotView: View {
     var body: some View {
         PurchasingStateView(phase: store.phase, retry: reload) { record in
             List {
+                if store.isStale {
+                    Callout(tone: .error, title: ReceivingText.stale)
+                }
                 header(record)
                 actions(record.detail.lot)
                 movements(record.detail.movements)

@@ -57,6 +57,61 @@ struct ReceiptFormStoreTests {
         #expect(sent[1].idempotencyKey != sent[2].idempotencyKey)
     }
 
+    @Test func aReopenedFormKeepsTheReceiptIDUntilASuccess() async throws {
+        let created = QueuedTransport.Reply(status: 201, body: receipt)
+        let transport = QueuedTransport([QueuedTransport.session(mode: "business"), lost, created, created])
+        let service = LiveGoodsReceiptService(
+            api: transport.api, workspace: WorkspaceResolver(api: transport.api), retryKeys: RetryKeys()
+        )
+        // Each call is a new form. The third one follows a success, so it is a new delivery.
+        for _ in 0..<3 {
+            let store = ReceiptFormStore(service: service, order: order(), locale: english)
+            store.draft.lines[0].quantity = "6"
+            _ = await store.submit()
+        }
+
+        let sent = await writes(transport)
+        try #require(sent.count == 3)
+        let ids = try sent.map { try $0.json()["client_receipt_id"] as? String }
+        #expect(ids[0] == ids[1])
+        #expect(ids[1] != ids[2])
+        #expect(sent[0].idempotencyKey == sent[1].idempotencyKey)
+    }
+
+    @Test func aRequestThatStillRunsIsNotARefusal() async {
+        let running = QueuedTransport.Reply(
+            status: 409,
+            body: #"{"code":"idempotency_in_progress","status":409,"title":"Busy","request_id":"req-1"}"#
+        )
+        let transport = QueuedTransport([QueuedTransport.session(mode: "business"), running])
+        let service = LiveGoodsReceiptService(
+            api: transport.api, workspace: WorkspaceResolver(api: transport.api), retryKeys: RetryKeys()
+        )
+        let store = ReceiptFormStore(service: service, order: order(), locale: english)
+        store.draft.lines[0].quantity = "6"
+        let sent = await store.submit()
+        #expect(!sent)
+        #expect(store.notice == ReceivingText.stillRunning)
+    }
+
+    @Test func aFailedSecondReadMarksTheRecordStale() async {
+        let transport = QueuedTransport([
+            QueuedTransport.session(mode: "business"), .init(body: "[]"), .init(body: "[\(receipt)]"),
+        ])
+        let service = LiveGoodsReceiptService(api: transport.api, workspace: WorkspaceResolver(api: transport.api))
+        let store = DeliveryOrderStore(service: service, orderID: "o-1")
+        await store.load()
+        #expect(!store.isStale)
+        // The queue is empty now, so the next read fails.
+        await store.load()
+        #expect(store.isStale)
+        guard case let .loaded(record) = store.phase else {
+            Issue.record("the old record is gone")
+            return
+        }
+        #expect(record.receipts.map(\.id) == ["r-1"])
+    }
+
     @Test func aReceiptNeedsAReadableQuantity() {
         var draft = ReceiptDraft(order: order())
         #expect(throws: ReceiptInvalid(issue: .noQuantity)) {

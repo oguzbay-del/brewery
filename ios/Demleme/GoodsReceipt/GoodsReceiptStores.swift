@@ -69,6 +69,9 @@ struct DeliveryRecord: Equatable, Sendable {
 final class DeliveryOrderStore {
     private(set) var phase: PurchasingPhase<DeliveryRecord> = .loading
 
+    /// True when the last read failed and the screen still shows an older record.
+    private(set) var isStale = false
+
     let service: any GoodsReceiptService
     let orderID: String
 
@@ -87,16 +90,28 @@ final class DeliveryOrderStore {
             phase = .loaded(
                 DeliveryRecord(open: open, order: order, receipts: receipts, warehouses: warehouses)
             )
+            isStale = false
         } catch {
-            if case .loaded = phase { return }
+            if case .loaded = phase {
+                if !Task.isCancelled { isStale = true }
+                return
+            }
             phase = .failed(PurchasingFailure(error))
         }
     }
 }
 
-/// The form of one goods receipt. It lives as long as the form: each content keeps its
-/// `client_receipt_id`, so a retry books the goods one time only, and a changed receipt gets a
-/// new id.
+/// The message of a failed receipt or reversal. `refused` is the text of a `409` that is not a
+/// first request that still runs.
+private func writeMessage(_ error: any Error, refused: String) -> String {
+    if let invalid = error as? ReceiptInvalid { return ReceivingText.issue(invalid.issue) }
+    let apiError = APIError.unwrap(error)
+    if apiError?.code == "idempotency_in_progress" { return ReceivingText.stillRunning }
+    return apiError?.status == 409 ? refused : PurchasingFailure(error).message
+}
+
+/// The form of one goods receipt. The service keeps the `client_receipt_id` of each content, so
+/// a retry books the goods one time only, and a changed receipt gets a new id.
 @MainActor
 @Observable
 final class ReceiptFormStore {
@@ -107,7 +122,6 @@ final class ReceiptFormStore {
     private let service: any GoodsReceiptService
     private let orderID: String
     private let locale: Locale
-    private var clientIDs: [ReceiptContent: String] = [:]
 
     init(service: any GoodsReceiptService, order: ExpectedOrder, locale: Locale = .current) {
         self.service = service
@@ -123,7 +137,7 @@ final class ReceiptFormStore {
             notice = nil
             return true
         } catch {
-            notice = Self.message(error)
+            notice = writeMessage(error, refused: ReceivingText.receiptRefused)
             return false
         }
     }
@@ -135,20 +149,12 @@ final class ReceiptFormStore {
         notice = nil
         do {
             let content = try draft.content(orderID: orderID, locale: locale)
-            let clientID = clientIDs[content] ?? UUID().uuidString.lowercased()
-            clientIDs[content] = clientID
-            try await service.receive(content, clientReceiptID: clientID)
+            try await service.receive(content)
             return true
         } catch {
-            notice = Self.message(error)
+            notice = writeMessage(error, refused: ReceivingText.receiptRefused)
             return false
         }
-    }
-
-    private static func message(_ error: any Error) -> String {
-        if let invalid = error as? ReceiptInvalid { return ReceivingText.issue(invalid.issue) }
-        return APIError.unwrap(error)?.status == 409
-            ? ReceivingText.receiptRefused : PurchasingFailure(error).message
     }
 }
 
@@ -182,12 +188,9 @@ final class ReversalFormStore {
                 receiptID: receiptID, lineID: lineID, quantity: values.quantity, reason: values.reason
             )
             return true
-        } catch let invalid as ReceiptInvalid {
-            notice = ReceivingText.issue(invalid.issue)
         } catch {
-            notice = APIError.unwrap(error)?.status == 409
-                ? ReceivingText.reverseRefused : PurchasingFailure(error).message
+            notice = writeMessage(error, refused: ReceivingText.reverseRefused)
+            return false
         }
-        return false
     }
 }
