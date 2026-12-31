@@ -84,7 +84,10 @@ test('a new user creates a workspace and one equipment profile', async ({ page }
   await expect(page.getByRole('heading', { level: 1, name: 'Recipes' })).toHaveCount(1);
   expect(equipment).toHaveLength(1);
   await page.goto('/#/settings/equipment');
-  await expect(page.getByRole('main').getByRole('listitem')).toHaveText(['My kettle']);
+  // The item also holds the edit and delete buttons of the profile.
+  const profiles = page.getByRole('main').getByRole('listitem');
+  await expect(profiles).toHaveCount(1);
+  await expect(profiles).toContainText('My kettle');
 });
 
 test('the profile menu switches the workspace and signs out', async ({ page }) => {
