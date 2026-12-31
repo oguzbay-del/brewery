@@ -2,7 +2,7 @@
 
 Bu dosya sozlesme/openapi/openapi.json kaynağından belgeler/uret-api-ozet.py ile üretilir. Kaynak sözleşmeyi değiştirin; bu dosyayı elle düzenlemeyin.
 
-Toplam **354** operasyon. Yetki ve adım bilgisi yalnız OpenAPI operasyon alanlarından alınır. Boş hücre, sözleşmede ilgili bilgi bulunmadığını gösterir.
+Toplam **384** operasyon. Yetki ve adım bilgisi yalnız OpenAPI operasyon alanlarından alınır. Boş hücre, sözleşmede ilgili bilgi bulunmadığını gösterir.
 
 ## access
 
@@ -548,6 +548,43 @@ Calculators and water tools on the engine (no recipe needed)
 | POST | `/v1/workspaces/{workspace_id}/tools/wine-stabilizers` | Wine tool: recommended free SO2, potassium metabisulfite and sorbate. |  |  |  |
 | POST | `/v1/workspaces/{workspace_id}/tools/yeast-reuse` | Harvested-yeast reuse: cells needed, slurry density, viability and the slurry volume. |  |  |  |
 | POST | `/v1/workspaces/{workspace_id}/yeast-starters/calculate` | Yeast starter plan: viability, cells needed and the step plan with DME mass. The engine (`YeastService.PitchPlan`) does the maths; the API loads the yeast and the recipe version values and maps the answer. | recipe.view |  |  |
+
+## trade
+
+Trade master data: items, warehouses, finished products
+
+| Yöntem | Yol | Açıklama | Yetki / ek adım | Idempotency-Key | If-Match |
+|---|---|---|---|---|---|
+| GET | `/v1/workspaces/{workspace_id}/trade/finished-products` |  | sales.view |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/finished-products` |  | packaging.manage |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/finished-products/{id}` |  | sales.view |  |  |
+| PATCH | `/v1/workspaces/{workspace_id}/trade/finished-products/{id}` |  | packaging.manage |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/purchase-approval-settings` |  | purchasing.view |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/purchase-approval-settings` |  | workspace.manage |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/purchase-items` |  | purchasing.view |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/purchase-items` |  | purchasing.manage |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/purchase-items/{id}` |  | purchasing.view |  |  |
+| PATCH | `/v1/workspaces/{workspace_id}/trade/purchase-items/{id}` |  | purchasing.manage |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/purchase-items/{id}/prices` |  | cost.view |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/purchase-orders` |  | purchasing.view |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/purchase-orders` |  | purchasing.manage |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/purchase-orders/{id}` |  | purchasing.view |  |  |
+| PATCH | `/v1/workspaces/{workspace_id}/trade/purchase-orders/{id}` |  | purchasing.manage |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/purchase-orders/{id}/decision` |  | purchasing.approve |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/purchase-orders/{id}/status` |  | purchasing.manage |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/supplier-documents` |  | purchasing.view |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/suppliers` |  | purchasing.view |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/suppliers` |  | purchasing.manage |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/suppliers/{id}` |  | purchasing.view |  |  |
+| PATCH | `/v1/workspaces/{workspace_id}/trade/suppliers/{id}` |  | purchasing.manage |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/suppliers/{id}/documents` |  | purchasing.view |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/suppliers/{id}/documents` |  | purchasing.manage |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/suppliers/{id}/prices` |  | cost.view |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/suppliers/{id}/prices` |  | purchasing.manage |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/warehouses` |  | purchasing.view |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/warehouses` |  | warehouse.manage |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/warehouses/{id}` |  | purchasing.view |  |  |
+| PATCH | `/v1/workspaces/{workspace_id}/trade/warehouses/{id}` |  | warehouse.manage |  |  |
 
 ## trash
 

@@ -61,6 +61,9 @@ pub const MODULES: &[Module] = &[
     crate::tools_yeast::MODULE,
     crate::trash::MODULE,
     crate::devices::MODULE,
+    crate::trade_master::MODULE,
+    crate::suppliers::MODULE,
+    crate::purchase_orders::MODULE,
     crate::notifications::MODULE,
     crate::support::MODULE,
     crate::support_access::MODULE,
@@ -213,6 +216,9 @@ pub const MODULE_KEY_MAP: &[(&str, &str)] = &[
     ("oauth", "core"),
     ("api_gaps", "core"),
     ("tank_plan", "production"),
+    ("trade_master", "production"),
+    ("suppliers", "production"),
+    ("purchase_orders", "production"),
     ("mcp", "core"),
 ];
 
