@@ -8,6 +8,8 @@ export interface AuditRouteText extends E42Text {
   reset: string;
   unknownActor: string;
   workspace: string;
+  /** Channel labels of an entry that a connected app made (ADR-0015 rule 5.6). */
+  channels: Record<string, string>;
   /** Names of the audit event codes (`AuditEvent` of the server). */
   actions: Record<string, string>;
   /** Names of the resource codes (`record_kind` of the server). */
@@ -172,6 +174,7 @@ const text: Record<'tr' | 'en', AuditRouteText> = {
     reset: 'Clear filters',
     unknownActor: 'Actor name not shown',
     workspace: 'Select a workspace to view the audit log.',
+    channels: { mcp: 'via MCP', api: 'via API' },
     actions: actionsEn,
     resources: resourcesEn,
   },
@@ -200,6 +203,7 @@ const text: Record<'tr' | 'en', AuditRouteText> = {
     reset: 'Filtreleri temizle',
     unknownActor: 'Kullanıcı adı gösterilmiyor',
     workspace: 'Denetim kaydını görmek için bir çalışma alanı seçin.',
+    channels: { mcp: 'MCP üzerinden', api: 'API üzerinden' },
     actions: actionsTr,
     resources: resourcesTr,
   },

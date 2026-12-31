@@ -172,6 +172,8 @@ export const SETTINGS_SCREENS: Screen[] = [
           // The server repeats the action code; the screen does not show it.
           summary: 'recipe.approve',
           request_id: uid(851),
+          via: 'app',
+          client_name: null,
         },
       ]),
     },
@@ -205,6 +207,24 @@ export const SETTINGS_SCREENS: Screen[] = [
     ],
     empty: null,
     error: { request: `GET ${WS}/me/settings` },
+  },
+  {
+    key: 'E58',
+    variant: 'mode',
+    hash: '/settings/mode',
+    modes: ['home', 'business'],
+    answers: {
+      [`GET ${WS}/mode`]: {
+        mode: 'business',
+        version: 1,
+        other_members: 2,
+        shared_devices: 1,
+      },
+    },
+    heading: { en: 'Mode', tr: 'Mod' },
+    see: [{ en: 'Only in Business mode', tr: 'Yalnız İşletme modunda' }],
+    empty: null,
+    error: { request: `GET ${WS}/mode`, see: [] },
   },
   {
     key: 'E62',

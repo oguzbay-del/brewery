@@ -35,6 +35,8 @@ export type WorkspaceState =
       mode?: WorkspaceMode;
       /** Permission keys of the user in this workspace. Missing when the session had none. */
       permissions?: readonly string[];
+      /** All workspaces of the user, for the workspace switcher. */
+      workspaces?: readonly { id: string; name?: string }[];
     }
   | { status: 'empty'; workspaceId: null }
   | { status: 'error'; workspaceId: null; error: unknown };
@@ -99,6 +101,9 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
           status: 'ready',
           workspaceId: selected.id,
           userId: session.user?.id,
+          workspaces: workspaces.map(({ id, name }) =>
+            typeof name === 'string' && name ? { id, name } : { id },
+          ),
         };
         const mode = modeOf(selected);
         const permissions = permissionsOf(selected);
@@ -131,6 +136,20 @@ export function useWorkspace(): WorkspaceState {
   const state = useContext(WorkspaceContext);
   if (!state) throw new Error('useWorkspace requires WorkspaceProvider');
   return state;
+}
+
+/** The workspace state, or `null` without a provider. */
+export function useOptionalWorkspace(): WorkspaceState | null {
+  return useContext(WorkspaceContext);
+}
+
+/** Removes the workspace choice of this tab, for sign-out. */
+export function forgetWorkspaceId(): void {
+  try {
+    sessionStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // Storage can be unavailable in private browsing.
+  }
 }
 
 /** The name of the selected workspace. Without a provider, or before it loads, `undefined`. */

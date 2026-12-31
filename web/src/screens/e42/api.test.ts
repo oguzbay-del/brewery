@@ -18,6 +18,7 @@ const entry: AuditEntry = {
   resource_id: '0192f1c07a3b7000800000000000000b',
   summary: 'Recipe approved',
   request_id: '0192f1c07a3b7000800000000000000c',
+  via: 'app',
 };
 
 describe('getAuditEntries', () => {

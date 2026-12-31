@@ -34,7 +34,7 @@ struct IPadTradeScreen: View {
     }
 }
 
-/// Stage 1 on the iPhone: the finished product cards, read only.
+/// Stage 1 on the iPhone: the finished product cards and the finished stock (E68), read only.
 struct PhoneTradeSection: View {
     let live: AppLive
 
@@ -49,6 +49,12 @@ struct PhoneTradeSection: View {
                 Label(TradeText.products, systemImage: "shippingbox.circle")
             }
             .accessibilityIdentifier("phone.more.trade_products")
+            NavigationLink {
+                FinishedStockView(service: LiveFinishedStockService(api: live.api, workspace: live.workspace))
+            } label: {
+                Label(FinishedStockText.title, systemImage: "shippingbox")
+            }
+            .accessibilityIdentifier("phone.more.e68")
         }
     }
 }

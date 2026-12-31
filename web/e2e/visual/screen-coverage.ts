@@ -136,7 +136,7 @@ export const SCREEN_COVERAGE: ScreenCoverageEntry[] = [
   reported('E55', 'pane-op', ['business'], '#/operator; ready, empty, error'),
   reported('E56', 'pane-dz', ['business'], '#/today/layout; ready, empty, error'),
   reported('E57', 'pane-nt', ['home', 'business'], '#/settings/notifications; ready, empty, error'),
-  reported('E58', 'pane-md', ['home'], '#/settings; ready, error'),
+  reported('E58', 'pane-md', ['home'], '#/settings/mode, #/settings; ready, error'),
   reported('E59', 'pane-kp', ['home', 'business'], '#/settings/package-types; ready, empty, error'),
   missing(
     'E60',

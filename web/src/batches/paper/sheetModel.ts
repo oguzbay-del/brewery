@@ -23,7 +23,7 @@ const BOIL_USAGES = ['first_wort', 'boil', 'whirlpool'];
 /** The server keeps the amount of these hop forms in liters. */
 const HOP_EXTRACTS = ['co2_extract', 'isomerized_extract'];
 /** Text of a water addition agent. An agent that is not here shows its server name. */
-const WATER_AGENTS: Record<string, string> = {
+export const WATER_AGENTS: Record<string, string> = {
   gypsum: 'ui.e12.salt.gypsum',
   calcium_chloride: 'ui.e12.salt.calcium_chloride',
   epsom_salt: 'ui.e12.salt.epsom',

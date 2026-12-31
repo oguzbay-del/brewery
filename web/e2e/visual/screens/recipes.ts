@@ -79,10 +79,16 @@ export const RECIPE_SCREENS: Screen[] = [
       ...recipeReads,
       ...wizardOptions,
       [`GET ${WS}/stock/totals`]: { items: [], warnings: [] },
+      // The style panel reads the style of the published version.
+      [`GET ${WS}/recipe-versions/${OTHER_VERSION_ID}`]: {
+        ...version,
+        id: OTHER_VERSION_ID,
+        style_id: style.id,
+      },
       [`GET ${WS}/recipe-versions/${VERSION_ID}/cost`]: {},
       [`GET ${WS}/recipes/${RECIPE_ID}/style-fit`]: {
         style_id: style.id,
-        recipe_version_id: VERSION_ID,
+        recipe_version_id: OTHER_VERSION_ID,
         metrics: [{ key: 'ibu', value: 38, min: 30, max: 50, status: 'within' }],
         overall_within_count: 1,
       },

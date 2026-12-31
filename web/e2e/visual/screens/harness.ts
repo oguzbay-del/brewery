@@ -170,6 +170,13 @@ export async function installScreenMocks(page: Page, current: Case): Promise<Moc
     const key = `${request.method()} ${path}`;
     mock.requests.push(key);
     if (!(key in answers)) {
+      // The shell reads the inbox for the bell and listens for live events on each screen.
+      if (key === `GET ${WS}/notifications`) {
+        return route.fulfill({ json: { items: [], next_cursor: null } });
+      }
+      if (key === `GET ${WS}/events`) {
+        return route.fulfill({ contentType: 'text/event-stream', body: '' });
+      }
       mock.unmatched.push(key);
       return route.fulfill({ status: 404, json: { code: 'not_found', status: 404 } });
     }

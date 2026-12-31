@@ -88,7 +88,14 @@ function AuditWorkspace({
       return {
         ...entry,
         actor: entry.actor.trim() ? entry.actor : text.unknownActor,
-        action: text.actions[entry.action] ?? entry.action,
+        // "via MCP · <client>"; an app entry shows only the client name, if it has one.
+        action: [
+          text.actions[entry.action] ?? entry.action,
+          text.channels[raw.via],
+          raw.client_name,
+        ]
+          .filter(Boolean)
+          .join(' · '),
         target: text.resources[entry.target] ?? entry.target,
         occurredAt: formatDateTime(entry.occurredAt, locale),
       };

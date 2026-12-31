@@ -209,3 +209,9 @@ Her konuda birinci seçenek önerilendir. Hiçbiri henüz uygulanmadı.
 - **#2286 (otomatik kabul):** 26 motor hesabının hepsi API ucu aldı (`/v1/workspaces/{ws}/tools/...`). Ekranları yapılmadı; hangi hesabın ekran alacağı açık.
 - **#2285 (otomatik kabul):** destek panelinde müşteriye yanıt onay ister, iç not istemez. GitHub bağlantısı yalnız derlemede `VITE_SUPPORT_GITHUB_REPO` verilince link olur. Giriş kurulumu ve yayın sahibindir.
 - **#2284 (açık):** E65–E90 matrise eklendi. Claude Docs planının ekran listesine eklemek sahibin onayını bekliyor.
+
+## 2026-12-31: web and MCP gaps (Claude)
+
+- **Sharing in Home mode (open, security decision, no automatic acceptance):** `POST /shares` fails in Home mode, because `modules.rs` puts the `access` routes in the `team` module. The plan and ADR-0009 say that Home sharing works. Option 1 (recommended): make sharing `core` and change the authz test. Option 2: keep the block, correct the plan. The share screen (T3.26) is not merged; its commit is `19367356`.
+- **ADR-0015 rules 6.4 and 7 (automatic acceptance):** the M5 review changed `destructiveHint` to `true` for two tools and the token rate limit to client plus IP. The proposed ADR text is in `gelistirme/raporlar/M5-mcp-guvenlik.md`. The ADR is not changed.
+- **T3.19 count in Home mode (open):** no Home operation stores the bottle or keg count.
