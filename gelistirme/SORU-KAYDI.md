@@ -221,3 +221,12 @@ Her konuda birinci seçenek önerilendir. Hiçbiri henüz uygulanmadı.
 - **Sharing in Home mode (closed: option 1, see the owner decision above):** `POST /shares` fails in Home mode, because `modules.rs` puts the `access` routes in the `team` module. The plan and ADR-0009 say that Home sharing works. Option 1 (recommended): make sharing `core` and change the authz test. Option 2: keep the block, correct the plan. The share screen (T3.26) is not merged; its commit is `19367356`.
 - **ADR-0015 rules 6.4 and 7 (automatic acceptance):** the M5 review changed `destructiveHint` to `true` for two tools and the token rate limit to client plus IP. The proposed ADR text is in `gelistirme/raporlar/M5-mcp-guvenlik.md`. The ADR is not changed.
 - **T3.19 count in Home mode (open):** no Home operation stores the bottle or keg count.
+
+## 2026-12-31: #2325, başarısız test sonucu ve mamul lot (otomatik kabul)
+
+- **Soru:** Serbest bırakılmış partiye sonradan başarısız (limit dışı) bir sonuç girilirse satıştaki mamul lotlar ne olur?
+- **Seçenek 1 (Recommended, uygulandı):** Partinin satılabilir lotları aynı işlemde bloke olur ve denetim kaydı yazılır. Sonuç düzeltilince lot kendiliğinden açılmaz; `release.approve` yetkisi olan kişi lotu yeniden satılabilir yapar.
+- **Seçenek 2:** Bloke edilmez, yalnız uyarı gösterilir; bloke için "beklet" veya "red" kararı gerekir.
+- **Seçenek 3:** Bloke olur ve sonuç düzeltilince kendiliğinden açılır.
+- **Gerekçe:** Gıda güvenliği için güvenli taraf. Geri alınabilir: göç ve sözleşme değişikliği yok.
+- **Açık kalan:** Kural yalnız sonuç girişinde çalışır. Kalite limiti sonradan daraltılırsa (#2305, PR #2315) satıştaki lot kendiliğinden bloke olmaz.
