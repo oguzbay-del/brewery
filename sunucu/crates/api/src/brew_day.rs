@@ -399,20 +399,27 @@ pub(crate) fn day_start(date: NaiveDate) -> DateTime<Utc> {
         .map_or(DateTime::UNIX_EPOCH, |t| t.and_utc())
 }
 
+/// Start and end time of each duration, one after the other from `start`.
+pub(crate) fn schedule_minutes(
+    minutes: impl Iterator<Item = f64>,
+    start: DateTime<Utc>,
+) -> Vec<(DateTime<Utc>, DateTime<Utc>)> {
+    let mut at = start;
+    minutes
+        .map(|m| {
+            let begin = at;
+            at += Duration::seconds((m * 60.0).round() as i64);
+            (begin, at)
+        })
+        .collect()
+}
+
 /// Start and end time of each step, one after the other from `start`.
 pub(crate) fn schedule(
     steps: &[PlannedStep],
     start: DateTime<Utc>,
 ) -> Vec<(DateTime<Utc>, DateTime<Utc>)> {
-    let mut at = start;
-    steps
-        .iter()
-        .map(|s| {
-            let begin = at;
-            at += Duration::seconds((s.duration_min * 60.0).round() as i64);
-            (begin, at)
-        })
-        .collect()
+    schedule_minutes(steps.iter().map(|s| s.duration_min), start)
 }
 
 // --- the package --------------------------------------------------------------------------
@@ -613,24 +620,38 @@ pub async fn brewdaypackage_create(
     }
     let v = version_json(&mut tx, version_id).await?;
     let summary = v.get("calc_summary").cloned().unwrap_or(Value::Null);
-    let steps = plan_steps(&v);
-    let start = planned_date.map(day_start);
-    let times = start.map(|s| schedule(&steps, s));
-    let step_ids: Vec<Uuid> = sqlx::query_scalar(
-        "SELECT id FROM batch_steps WHERE batch_id = $1 AND deleted_at IS NULL ORDER BY position",
+    // The order and the added steps come from the batch; the duration and the timers of a
+    // planned step come from the recipe.
+    let plan = plan_steps(&v);
+    let steps: Vec<(Uuid, Option<i32>, String, String, Option<f64>)> = sqlx::query_as(
+        "SELECT id, plan_position, kind, name, planned_duration_min FROM batch_steps \
+         WHERE batch_id = $1 AND deleted_at IS NULL ORDER BY position",
     )
     .bind(batch_id)
     .fetch_all(&mut *tx)
     .await?;
+    let details: Vec<(f64, &[Value])> = steps
+        .iter()
+        .map(|(_, plan_position, _, _, minutes)| {
+            plan_position
+                .and_then(|p| plan.get(usize::try_from(p).ok()?))
+                .map_or((minutes.unwrap_or(0.0), &[][..]), |p| {
+                    (p.duration_min, &p.timers[..])
+                })
+        })
+        .collect();
+    let times =
+        planned_date.map(|d| schedule_minutes(details.iter().map(|(min, _)| *min), day_start(d)));
     let step_values: Vec<Value> = steps
         .iter()
+        .zip(&details)
         .enumerate()
-        .map(|(i, s)| {
+        .map(|(i, ((id, _, kind, name, _), (minutes, timers)))| {
+            let time = times.as_ref().and_then(|t| t.get(i));
             json!({
-                "position": i, "step_id": step_ids.get(i), "kind": s.kind, "name": s.name,
-                "duration_min": s.duration_min, "timers": s.timers,
-                "planned_start_at": times.as_ref().and_then(|t| t.get(i)).map(|t| t.0),
-                "planned_end_at": times.as_ref().and_then(|t| t.get(i)).map(|t| t.1),
+                "position": i, "step_id": id, "kind": kind, "name": name,
+                "duration_min": minutes, "timers": timers,
+                "planned_start_at": time.map(|t| t.0), "planned_end_at": time.map(|t| t.1),
             })
         })
         .collect();

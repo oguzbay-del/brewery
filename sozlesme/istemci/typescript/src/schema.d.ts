@@ -1279,6 +1279,32 @@ export interface paths {
         /** Lists the steps of a batch in order. */
         get: operations["batchstep_list"];
         put?: never;
+        /**
+         * Adds a step to the brew day of a batch. The recipe does not change. The later steps move one
+         *     place and their planned times shift; a later step that already started answers `409`, and so
+         *     does a closed batch.
+         */
+        post: operations["batchstep_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/batches/{id}/steps/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Changes the order of the steps of a batch. The body names all steps. A list that does not
+         *     match the steps of the batch answers `409` (`steps_changed`): read the steps again. A step
+         *     that started keeps its place (`step_started`). The planned times follow the new order.
+         */
+        put: operations["batchstep_reorder"];
         post?: never;
         delete?: never;
         options?: never;
@@ -8420,10 +8446,23 @@ export interface components {
             id: string;
             /** @description `timer`, `manual`, `paper`. */
             input_source?: string | null;
-            /** @description `prepare`, `mash_step`, `boil`, `cool`, `pitch`, `ferment`, `package`. */
+            /**
+             * @description `prepare`, `mash_step`, `boil`, `cool`, `pitch`, `ferment`, `package`, or `custom` for a
+             *     step that was added to the batch.
+             */
             kind: string;
             /** @description Name. */
             name: string;
+            /**
+             * Format: int32
+             * @description Position in the plan of the recipe; null for a step that was added to the batch.
+             */
+            plan_position?: number | null;
+            /**
+             * Format: double
+             * @description Planned duration of an added step, minutes.
+             */
+            planned_duration_min?: number | null;
             /**
              * Format: date-time
              * @description Planned end.
@@ -8446,6 +8485,11 @@ export interface components {
              * @description Record version (`ETag`).
              */
             version: number;
+        };
+        /** @description Body of a new step order. */
+        BatchStepOrder: {
+            /** @description All steps of the batch, each one time, in the new order. */
+            step_ids: string[];
         };
         /** @description Billing state of a workspace. */
         BillingView: {
@@ -13382,6 +13426,21 @@ export interface components {
              * @description Default for `done`: now. Another status removes it.
              */
             visited_at?: string | null;
+        };
+        /** @description Body of an added step. */
+        NewBatchStep: {
+            /**
+             * Format: uuid
+             * @description The new step comes after this step. Null or absent: it becomes the first step.
+             */
+            after_step_id?: string | null;
+            /**
+             * Format: double
+             * @description Planned duration, minutes (more than 0, at most 43200).
+             */
+            duration_min?: number | null;
+            /** @description What to do (1 to 200 characters). */
+            name: string;
         };
         /** @description Body of `dashboardview_create`. */
         NewDashboardView: {
@@ -32952,6 +33011,8 @@ export interface operations {
                      *           "input_source": null,
                      *           "kind": "prepare",
                      *           "name": "Prepare equipment",
+                     *           "plan_position": 0,
+                     *           "planned_duration_min": null,
                      *           "planned_end_at": null,
                      *           "planned_start_at": null,
                      *           "position": 0,
@@ -33043,6 +33104,343 @@ export interface operations {
             };
         };
     };
+    batchstep_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client generated key (ADR-0008 rule 6) */
+                "Idempotency-Key": string;
+            };
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+                /** @description Batch */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewBatchStep"];
+            };
+        };
+        responses: {
+            /** @description The added step */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "actual_end_at": null,
+                     *       "actual_start_at": null,
+                     *       "batch_id": "0192f1c07a3b7000800000000000000c",
+                     *       "id": "0192f1c07a3b7000800000000000000b",
+                     *       "input_source": null,
+                     *       "kind": "custom",
+                     *       "name": "Decoction",
+                     *       "plan_position": null,
+                     *       "planned_duration_min": 15,
+                     *       "planned_end_at": "2026-11-28T09:45:00Z",
+                     *       "planned_start_at": "2026-11-28T09:30:00Z",
+                     *       "position": 3,
+                     *       "status": "pending",
+                     *       "version": 1
+                     *     }
+                     */
+                    "application/json": components["schemas"]["BatchStep"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict; Request with this idempotency key is in progress */
+            409: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed; Idempotency key reused with a different request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Precondition required */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    batchstep_reorder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+                /** @description Batch */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BatchStepOrder"];
+            };
+        };
+        responses: {
+            /** @description The steps in their new order */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "items": [
+                     *         {
+                     *           "actual_end_at": null,
+                     *           "actual_start_at": null,
+                     *           "batch_id": "0192f1c07a3b7000800000000000000c",
+                     *           "id": "0192f1c07a3b7000800000000000000b",
+                     *           "input_source": null,
+                     *           "kind": "custom",
+                     *           "name": "Decoction",
+                     *           "plan_position": null,
+                     *           "planned_duration_min": 15,
+                     *           "planned_end_at": "2026-11-28T09:45:00Z",
+                     *           "planned_start_at": "2026-11-28T09:30:00Z",
+                     *           "position": 3,
+                     *           "status": "pending",
+                     *           "version": 1
+                     *         }
+                     *       ],
+                     *       "next_cursor": null
+                     *     }
+                     */
+                    "application/json": Record<string, never>;
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     batchstep_update: {
         parameters: {
             query?: never;
@@ -33081,6 +33479,8 @@ export interface operations {
                      *       "input_source": "manual",
                      *       "kind": "prepare",
                      *       "name": "Prepare equipment",
+                     *       "plan_position": 0,
+                     *       "planned_duration_min": null,
                      *       "planned_end_at": null,
                      *       "planned_start_at": null,
                      *       "position": 0,

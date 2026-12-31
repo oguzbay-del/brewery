@@ -152,7 +152,10 @@ pub struct BatchStep {
     pub batch_id: Uuid,
     /// Position in the batch.
     pub position: i32,
-    /// `prepare`, `mash_step`, `boil`, `cool`, `pitch`, `ferment`, `package`.
+    /// Position in the plan of the recipe; null for a step that was added to the batch.
+    pub plan_position: Option<i32>,
+    /// `prepare`, `mash_step`, `boil`, `cool`, `pitch`, `ferment`, `package`, or `custom` for a
+    /// step that was added to the batch.
     pub kind: String,
     /// Name.
     pub name: String,
@@ -160,6 +163,8 @@ pub struct BatchStep {
     pub planned_start_at: Option<DateTime<Utc>>,
     /// Planned end.
     pub planned_end_at: Option<DateTime<Utc>>,
+    /// Planned duration of an added step, minutes.
+    pub planned_duration_min: Option<f64>,
     /// Actual start.
     pub actual_start_at: Option<DateTime<Utc>>,
     /// Actual end.
@@ -172,8 +177,8 @@ pub struct BatchStep {
     pub version: i64,
 }
 
-const STEP_COLUMNS: &str = "id, batch_id, position, kind, name, planned_start_at, planned_end_at, \
-    actual_start_at, actual_end_at, status, input_source, version";
+pub(crate) const STEP_COLUMNS: &str = "id, batch_id, position, plan_position, kind, name, \
+    planned_start_at, planned_end_at, planned_duration_min, actual_start_at, actual_end_at, status, input_source, version";
 
 #[derive(Debug, Deserialize)]
 pub struct TodayQuery {
@@ -475,7 +480,7 @@ pub struct BackwardPlan {
 
 // --- helpers ------------------------------------------------------------------------------
 
-fn constraint_error(e: sqlx::Error) -> ApiError {
+pub(crate) fn constraint_error(e: sqlx::Error) -> ApiError {
     match crate::library::sqlstate(&e).as_deref() {
         Some("23514" | "22003" | "22P02") => issue("/", "constraint_violated"),
         Some("23503") => issue("/", "reference_not_found"),
@@ -751,9 +756,9 @@ pub(crate) async fn insert_batch(
             .and_then(|t| t.get(i))
             .map_or((None, None), |t| (Some(t.0), Some(t.1)));
         sqlx::query(
-            "INSERT INTO batch_steps (id, workspace_id, batch_id, position, kind, name, \
+            "INSERT INTO batch_steps (id, workspace_id, batch_id, position, plan_position, kind, name, \
                  planned_start_at, planned_end_at, created_by, updated_by) \
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $9)",
+             VALUES ($1, $2, $3, $4, $4, $5, $6, $7, $8, $9, $9)",
         )
         .bind(Uuid::now_v7())
         .bind(ws)
@@ -1174,8 +1179,8 @@ pub async fn batch_transition(
     ),
     responses((status = 200, description = "The steps", body = Object,
         example = json!({"items": [{"id": "0192f1c07a3b7000800000000000000b",
-            "batch_id": "0192f1c07a3b7000800000000000000c", "position": 0, "kind": "prepare",
-            "name": "Prepare equipment", "planned_start_at": null, "planned_end_at": null,
+            "batch_id": "0192f1c07a3b7000800000000000000c", "position": 0, "plan_position": 0, "kind": "prepare",
+            "name": "Prepare equipment", "planned_start_at": null, "planned_end_at": null, "planned_duration_min": null,
             "actual_start_at": null, "actual_end_at": null, "status": "pending",
             "input_source": null, "version": 1}], "next_cursor": null})))
 )]
@@ -1215,8 +1220,8 @@ pub async fn batchstep_list(
     request_body(content = StepPatch, content_type = "application/merge-patch+json"),
     responses((status = 200, description = "The updated step", body = BatchStep,
         example = json!({"id": "0192f1c07a3b7000800000000000000b",
-            "batch_id": "0192f1c07a3b7000800000000000000c", "position": 0, "kind": "prepare",
-            "name": "Prepare equipment", "planned_start_at": null, "planned_end_at": null,
+            "batch_id": "0192f1c07a3b7000800000000000000c", "position": 0, "plan_position": 0, "kind": "prepare",
+            "name": "Prepare equipment", "planned_start_at": null, "planned_end_at": null, "planned_duration_min": null,
             "actual_start_at": "2026-11-28T08:00:00Z", "actual_end_at": null,
             "status": "running", "input_source": "manual", "version": 2})))
 )]

@@ -416,6 +416,18 @@ export const ICON_SHAPES = {
     </>
   ),
   // Lucide: arrow-right
+  'move-up': (
+    <>
+      <path d="m5 12 7-7 7 7" />
+      <path d="M12 19V5" />
+    </>
+  ),
+  'move-down': (
+    <>
+      <path d="M12 5v14" />
+      <path d="m19 12-7 7-7-7" />
+    </>
+  ),
   next: (
     <>
       <path d="M5 12h14" />

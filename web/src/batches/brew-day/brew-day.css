@@ -104,6 +104,32 @@
   font-weight: 600;
 }
 
+.brew-day__editor {
+  display: grid;
+  gap: var(--space-3);
+  min-inline-size: 0;
+}
+
+.brew-day__editor p {
+  margin: 0;
+}
+
+.brew-day__editor-message:empty {
+  display: none;
+}
+
+.brew-day__editor-actions,
+.brew-day__moves {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.brew-day__add-form {
+  display: grid;
+  gap: var(--space-4);
+}
+
 .brew-day__times {
   display: flex;
   flex-wrap: wrap;
@@ -123,29 +149,6 @@
 .brew-day__times dd {
   margin: 0;
   font-variant-numeric: tabular-nums;
-}
-
-.brew-day__step button,
-.brew-day button {
-  min-block-size: var(--control-height);
-  padding-inline: var(--space-4);
-  border: 1px solid var(--sep);
-  border-radius: var(--radius-sm);
-  background: var(--tint-fill);
-  color: var(--tint-ink);
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.brew-day button:focus-visible {
-  outline: var(--focus-ring-width) solid var(--blue);
-  outline-offset: var(--focus-ring-offset);
-}
-
-.brew-day button:disabled {
-  cursor: not-allowed;
-  opacity: 0.65;
 }
 
 .brew-day__readonly,

@@ -11,6 +11,8 @@ import {
   type StepInputSource,
   type StepStatus,
 } from './api';
+import { StepEditor } from './StepEditor';
+import { stepEditText } from './stepEditText';
 import './brew-day.css';
 import { DescList, Detail, Heading, List, ListItem, Term } from '../../kit/Elements/Elements';
 import { Button } from '../../kit/Button/Button';
@@ -52,6 +54,8 @@ export interface BrewDayScreenProps {
   callbacks?: BrewDayScreenCallbacks;
   /** Extra content under the active step, for an action that belongs to that step. */
   stepExtra?: (step: BrewDayStep) => ReactNode;
+  /** Tells the host that a step is being added or moved. */
+  onEditBusy?: (busy: boolean) => void;
 }
 
 type ReadyPage = {
@@ -134,6 +138,7 @@ export function BrewDayScreen({
   locale,
   callbacks,
   stepExtra,
+  onEditBusy,
 }: BrewDayScreenProps) {
   const listSteps = callbacks?.listSteps ?? listBrewDaySteps;
   const getPackage = callbacks?.getPackage ?? getBrewDayPackage;
@@ -265,6 +270,45 @@ export function BrewDayScreen({
     </Button>
   );
 
+  const setSteps = (steps: BrewDayStep[]): void =>
+    setPage((current) =>
+      current.key === pageKey && current.kind === 'ready'
+        ? { ...current, steps: orderedSteps(steps) }
+        : current,
+    );
+
+  const stepList = (steps: BrewDayStep[], moves?: (step: BrewDayStep) => ReactNode) => (
+    <List ordered>
+      {steps.map((step) => {
+        return (
+          <ListItem
+            key={step.id}
+            data-status={step.status}
+            aria-current={step.id === focusedStep?.id ? 'step' : undefined}
+          >
+            <div className="brew-day__step">
+              <div className="brew-day__step-copy">
+                <span className="brew-day__step-name">{batchStepName(step)}</span>
+                {step.plan_position === null && (
+                  <StatusBadge tone="neutral" label={stepEditText().added} />
+                )}
+                <StatusBadge
+                  tone={statusTone(step.status)}
+                  label={labels.statuses[step.status as StepStatus] ?? labels.unknownStatus}
+                />
+              </div>
+              <DescList className="brew-day__times">
+                {actualTime(labels.actualStart, step.actual_start_at, locale)}
+                {actualTime(labels.actualEnd, step.actual_end_at, locale)}
+              </DescList>
+              {moves?.(step)}
+            </div>
+          </ListItem>
+        );
+      })}
+    </List>
+  );
+
   return (
     <section className="brew-day" aria-labelledby={titleId}>
       <header className="brew-day__header">
@@ -356,33 +400,20 @@ export function BrewDayScreen({
               </section>
 
               <section className="brew-day__step-list" aria-label={labels.steps}>
-                <List ordered>
-                  {readyPage.steps.map((step) => {
-                    return (
-                      <ListItem
-                        key={step.id}
-                        data-status={step.status}
-                        aria-current={step.id === focusedStep?.id ? 'step' : undefined}
-                      >
-                        <div className="brew-day__step">
-                          <div className="brew-day__step-copy">
-                            <span className="brew-day__step-name">{batchStepName(step)}</span>
-                            <StatusBadge
-                              tone={statusTone(step.status)}
-                              label={
-                                labels.statuses[step.status as StepStatus] ?? labels.unknownStatus
-                              }
-                            />
-                          </div>
-                          <DescList className="brew-day__times">
-                            {actualTime(labels.actualStart, step.actual_start_at, locale)}
-                            {actualTime(labels.actualEnd, step.actual_end_at, locale)}
-                          </DescList>
-                        </div>
-                      </ListItem>
-                    );
-                  })}
-                </List>
+                {canWrite ? (
+                  <StepEditor
+                    workspaceId={workspaceId}
+                    batchId={batchId}
+                    steps={readyPage.steps}
+                    activeStepId={focusedStep?.id}
+                    onSteps={setSteps}
+                    onBusy={onEditBusy}
+                  >
+                    {(moves) => stepList(readyPage.steps, moves)}
+                  </StepEditor>
+                ) : (
+                  stepList(readyPage.steps)
+                )}
               </section>
             </div>
           )}

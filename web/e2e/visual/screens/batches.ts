@@ -31,6 +31,14 @@ const step = {
 };
 
 const steps = { [`GET ${WS}/batches/${BATCH_ID}/steps`]: page([step]) };
+// E04: a brew day with a step that is not in the plan.
+const brewDaySteps = {
+  [`GET ${WS}/batches/${BATCH_ID}/steps`]: page([
+    { ...step, plan_position: 0 },
+    { ...step, id: uid(211), position: 1, plan_position: null, kind: 'custom', name: 'Hop stand' },
+    { ...step, id: uid(212), position: 2, plan_position: 1, kind: 'pitch', name: 'Pitch yeast' },
+  ]),
+};
 const noSteps = { [`GET ${WS}/batches/${BATCH_ID}/steps`]: page([]) };
 
 const qualitySpec = {
@@ -104,7 +112,7 @@ export const BATCH_SCREENS: Screen[] = [
       [`GET ${WS}/recipe-versions/${VERSION_ID}`]: version,
       [`GET ${WS}/tank-tour`]: { date: '2026-11-30', items: [] },
       [`GET ${WS}/attachments`]: page([]),
-      ...steps,
+      ...brewDaySteps,
       [`GET ${WS}/batches/${BATCH_ID}/brew-day-package`]: {
         id: uid(240),
         batch_id: BATCH_ID,

@@ -10,6 +10,7 @@ pub mod approvals;
 pub mod auth;
 pub mod authz;
 pub mod batch_cost_report;
+pub mod batch_steps;
 pub mod batches;
 pub mod billing_api;
 pub mod brew_day;
