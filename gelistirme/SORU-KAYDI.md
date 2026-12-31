@@ -209,3 +209,9 @@ Her konuda birinci seçenek önerilendir. Hiçbiri henüz uygulanmadı.
 - **#2286 (otomatik kabul):** 26 motor hesabının hepsi API ucu aldı (`/v1/workspaces/{ws}/tools/...`). Ekranları yapılmadı; hangi hesabın ekran alacağı açık.
 - **#2285 (otomatik kabul):** destek panelinde müşteriye yanıt onay ister, iç not istemez. GitHub bağlantısı yalnız derlemede `VITE_SUPPORT_GITHUB_REPO` verilince link olur. Giriş kurulumu ve yayın sahibindir.
 - **#2284 (açık):** E65–E90 matrise eklendi. Claude Docs planının ekran listesine eklemek sahibin onayını bekliyor.
+
+## 2026-12-31: Owner decision (Oğuz): Sharing in Home mode
+
+- **Question:** `POST /shares` answered `403 module_disabled` in Home, because the `access` routes belong to the `team` module. Is sharing a core feature in Home?
+- **Answer (`cevap`, option 1, 2026-12-31):** Yes. Sharing one recipe or batch is a core feature in Home. Members, roles and invitations stay in the `team` module.
+- **Effect:** `/shares` is `core` (`modules.rs`). In Home, a friend can open only the shared record (`home_share.rs`). All other routes are closed by default. Business still answers `409 home_mode_only`.

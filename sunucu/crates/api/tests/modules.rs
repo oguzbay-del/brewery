@@ -248,6 +248,26 @@ fn paths_resolve_to_product_modules_and_exports_are_exempt() {
         modules::module_for_path("/v1/invitations/accept"),
         Some("core")
     );
+    // Home sharing is core; the other access routes stay in Team.
+    assert_eq!(
+        modules::module_for_path("/v1/workspaces/{workspace_id}/shares"),
+        Some("core")
+    );
+    for team in [
+        "roles",
+        "roles/{id}",
+        "members",
+        "members/{id}",
+        "members/{id}/assignments",
+        "invitations",
+        "invitations/{id}",
+    ] {
+        assert_eq!(
+            modules::module_for_path(&format!("/v1/workspaces/{{workspace_id}}/{team}")),
+            Some("team"),
+            "{team}"
+        );
+    }
     assert_eq!(
         modules::module_for_path("/v1/workspaces/{workspace_id}/vessels"),
         Some("production")

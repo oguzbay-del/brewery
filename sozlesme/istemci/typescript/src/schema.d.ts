@@ -47956,7 +47956,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Forbidden; Second factor required; Module disabled; Subscription required */
+            /** @description Forbidden; Second factor required */
             403: {
                 headers: {
                     [name: string]: unknown;

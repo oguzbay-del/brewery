@@ -388,7 +388,11 @@ pub async fn layer(State(state): State<AppState>, mut req: Request, next: Next) 
     let in_process = req.extensions().get::<InProcessCall>().cloned();
     let headers = req.headers().clone();
     match resolve(&state, &method, &path, &headers, &slot, in_process.as_ref()).await {
-        Ok(ctx) => {
+        Ok(mut ctx) => {
+            if let Err(error) = crate::home_share::apply(&state.db, &mut ctx, &method, &path).await
+            {
+                return error.into_response();
+            }
             if let Some(workspace_id) = ctx.workspace_id
                 && !modules::is_export_path(&path)
                 && let Some(module_id) = modules::module_for_path(&path)
