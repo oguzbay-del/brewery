@@ -30,6 +30,18 @@ const packageType = {
   material: 'Stainless steel',
   single_use: false,
   system: true,
+  version: 1,
+};
+/** A row of the workspace: it has the edit and delete buttons. */
+const ownPackageType = {
+  ...packageType,
+  id: uid(312),
+  kind: 'bottle',
+  name: 'Bottle 0.33 L',
+  volume_l: 0.33,
+  material: 'Glass',
+  single_use: true,
+  system: false,
 };
 
 const containers = (items: unknown[]) => ({
@@ -376,7 +388,7 @@ export const PRODUCTION_SCREENS: Screen[] = [
     key: 'E59',
     hash: '/settings/package-types',
     modes: ['home', 'business'],
-    answers: { [`GET ${WS}/package-types`]: { items: [packageType] } },
+    answers: { [`GET ${WS}/package-types`]: { items: [packageType, ownPackageType] } },
     heading: { en: 'Package types', tr: 'Kaplar' },
     see: [packageType.name],
     empty: { answers: { [`GET ${WS}/package-types`]: { items: [] } }, see: [] },

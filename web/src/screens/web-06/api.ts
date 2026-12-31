@@ -12,6 +12,7 @@ export type Preferences = components['schemas']['Preferences'];
 export type PreferencesBody = components['schemas']['PreferencesBody'];
 export type PackageType = components['schemas']['PackageType'];
 export type CreatePackageType = components['schemas']['CreatePackageType'];
+export type PackageTypePatch = components['schemas']['PackageTypePatch'];
 export type EquipmentList = components['schemas']['EquipmentList'];
 export type IngredientPage = components['schemas']['Page_Ingredient'];
 
@@ -139,6 +140,29 @@ export function createPackageType(
     method: 'POST',
     body,
     idempotencyKey,
+  });
+}
+
+const packageTypePath = (workspaceId: string, id: string): string =>
+  `${base(workspaceId)}/package-types/${encodeURIComponent(id)}`;
+
+export function updatePackageType(
+  workspaceId: string,
+  item: PackageType,
+  body: PackageTypePatch,
+): Promise<PackageType> {
+  return apiFetch(packageTypePath(workspaceId, item.id), {
+    method: 'PATCH',
+    body,
+    contentType: 'application/merge-patch+json',
+    ifMatch: `"${item.version}"`,
+  });
+}
+
+export function deletePackageType(workspaceId: string, item: PackageType): Promise<void> {
+  return apiFetch(packageTypePath(workspaceId, item.id), {
+    method: 'DELETE',
+    ifMatch: `"${item.version}"`,
   });
 }
 

@@ -42,6 +42,7 @@ pub mod notifications;
 pub mod oauth;
 pub mod openapi;
 pub mod packaging_orders;
+pub mod package_types;
 pub mod pagination;
 pub mod planning;
 mod planning_calc;
