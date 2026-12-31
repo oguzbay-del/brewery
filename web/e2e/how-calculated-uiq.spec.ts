@@ -12,6 +12,7 @@ const draft = {
   version_number: 1,
   number: 1,
   status: 'draft',
+  style_id: 's1',
   kind: 'all_grain',
   batch_volume_l: 20,
   fermentables: [],
