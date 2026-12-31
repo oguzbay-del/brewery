@@ -130,6 +130,8 @@ export function CustomerForm({
     <FormFrame
       title={t(customer ? 'ui.customer.edit' : 'ui.customer.new')}
       submit={submit}
+      // A changed code after a lost answer would make a second customer.
+      once={customer === null}
       onSubmit={send}
       onCancel={onCancel}
     >

@@ -217,6 +217,28 @@ describe('customers', () => {
     expect(screen.queryByRole('button', { name: /Sales person/ })).toBeNull();
   });
 
+  it('locks a new customer after a lost answer and retries with the same key', async () => {
+    let tries = 0;
+    answers(() => {
+      tries += 1;
+      if (tries === 1) throw new TypeError('network');
+      return customer;
+    });
+    const go = show({ screen: 'E65', permissions: OFFICE });
+    press('New customer');
+    type(/^Code/, 'C-1');
+    type(/^Legal name/, 'Harbour Bar');
+    const form = screen.getByRole('form', { name: 'New customer' });
+    fireEvent.click(within(form).getByRole('button', { name: /Kind$/ }));
+    fireEvent.click(await screen.findByRole('option', { name: 'Bar' }));
+    press('Save');
+    await waitFor(() => expect(screen.getByLabelText(/^Code/)).toBeDisabled());
+    press('Try again');
+    await waitFor(() => expect(go).toHaveBeenCalledWith('#/sales/customers/c1'));
+    expect(writes()).toHaveLength(2);
+    expect(writes()[1]?.idempotencyKey).toBe(writes()[0]?.idempotencyKey);
+  });
+
   it('retries a visit after a lost answer with the same key and locked values', async () => {
     let tries = 0;
     answers(() => {
@@ -351,6 +373,25 @@ describe('filling', () => {
       warehouse_id: 'w-1',
       work_order_id: null,
     });
+  });
+
+  it('lets the user go on when no product fits, and tells while the lot is open', async () => {
+    answers(() => ({ ...line, package_type_id: 'other' }));
+    const onPending = vi.fn();
+    render(
+      <FillingForm
+        workspaceId="w1"
+        run={run}
+        canMakeLot
+        onFilled={vi.fn()}
+        onPending={onPending}
+      />,
+    );
+    type(/^Packages/, '240');
+    press('Save');
+    fireEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
+    expect(await screen.findByLabelText(/^Packages/)).toBeEnabled();
+    expect(onPending.mock.calls.map(([pending]) => pending)).toEqual([false, true, false]);
   });
 
   it('records only the filling without the packaging permission', async () => {

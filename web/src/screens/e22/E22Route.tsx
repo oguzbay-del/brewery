@@ -61,6 +61,7 @@ function E22Content({ workspaceId, vesselId, canWrite, canMakeLot = false }: E22
     batch: string;
     packageType: string;
   } | null>(null);
+  const [filling, setFilling] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -180,12 +181,16 @@ function E22Content({ workspaceId, vesselId, canWrite, canMakeLot = false }: E22
                 run={packed.run}
                 canMakeLot={canMakeLot}
                 onFilled={() => refreshRun(packed.run.id)}
+                onPending={setFilling}
               />
             )}
-            <PackagingForm
-              workspaceId={workspaceId}
-              onCreated={(created, names) => setPacked({ run: created, ...names })}
-            />
+            {/* A new run replaces the filling form, and an open lot cannot be made later. */}
+            <div hidden={filling}>
+              <PackagingForm
+                workspaceId={workspaceId}
+                onCreated={(created, names) => setPacked({ run: created, ...names })}
+              />
+            </div>
           </>
         ) : undefined
       }

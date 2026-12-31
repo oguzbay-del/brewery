@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useTranslate } from '../i18n/useText';
 import { Button, Callout, NumberField, SelectField, TextField } from '../kit';
 import { TextLink } from '../kit/Elements/Elements';
@@ -59,7 +59,22 @@ function LotForm({
       [workspaceId],
     ),
   );
-  if (options.status !== 'ready') return <LoadState load={options} />;
+  // Without this way out, a failed list would also stop the next fillings.
+  const skip = (
+    <div className="trade-actions">
+      <Button variant="secondary" onPress={onSkip}>
+        {t('ui.purchasing.close_form')}
+      </Button>
+    </div>
+  );
+  if (options.status !== 'ready') {
+    return (
+      <>
+        <LoadState load={options} />
+        {options.status === 'error' && skip}
+      </>
+    );
+  }
   const { warehouses } = options.data;
   // The server refuses a product of another package type, and an order of another product or batch.
   const products = options.data.products.filter(
@@ -73,19 +88,22 @@ function LotForm({
   );
   if (products.length === 0) {
     return (
-      <Callout
-        tone="warning"
-        title={t('ui.finished_stock.no_matching_product')}
-        action={
-          <Button variant="secondary" onPress={options.reload}>
-            {t('ui.purchasing.retry')}
-          </Button>
-        }
-      >
-        <TextLink href={screenHash('E08F')} target="_blank" rel="noopener">
-          {t('ui.purchasing.title_products')}
-        </TextLink>
-      </Callout>
+      <>
+        <Callout
+          tone="warning"
+          title={t('ui.finished_stock.no_matching_product')}
+          action={
+            <Button variant="secondary" onPress={options.reload}>
+              {t('ui.purchasing.retry')}
+            </Button>
+          }
+        >
+          <TextLink href={screenHash('E08F')} target="_blank" rel="noopener">
+            {t('ui.purchasing.title_products')}
+          </TextLink>
+        </Callout>
+        {skip}
+      </>
     );
   }
   const place = warehouse ?? warehouses.find((item) => item.is_default)?.id ?? NONE;
@@ -166,6 +184,7 @@ export function FillingForm({
   run,
   canMakeLot,
   onFilled,
+  onPending,
 }: {
   workspaceId: string;
   run: PackagingRun;
@@ -173,6 +192,8 @@ export function FillingForm({
   canMakeLot: boolean;
   /** The totals of the run changed. */
   onFilled: () => void;
+  /** True while a filling has no answer or its lot is not made: then this form must stay. */
+  onPending?: (pending: boolean) => void;
 }) {
   const t = useTranslate();
   const submit = useSubmit();
@@ -182,6 +203,8 @@ export function FillingForm({
   const [lotCode, setLotCode] = useState('');
   const [line, setLine] = useState<PackagingRunLine | null>(null);
   const [saved, setSaved] = useState<{ lot: FinishedLotDetail | null } | null>(null);
+  const pending = submit.busy || submit.unknown || line !== null;
+  useEffect(() => onPending?.(pending), [onPending, pending]);
 
   if (line) {
     return (
