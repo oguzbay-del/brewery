@@ -22,22 +22,8 @@ export type ApprovalSettings = Schemas['ApprovalSettings'];
 export type ExpectedOrder = Schemas['ExpectedOrder'];
 export type NewReceipt = Schemas['NewReceipt'];
 export type NewReversal = Schemas['NewReversal'];
-export type ReceiptLine = Schemas['ReceiptLine'];
-
-/**
- * The answer of the `goodsreceipt_*` operations. The contract has one schema name, `Receipt`,
- * for two server types, and the generated type is the body of the older stock receipt. These
- * fields come from the server type (`receiving.rs`) and from the example in the contract.
- */
-export interface GoodsReceipt {
-  id: string;
-  order_id: string;
-  client_receipt_id: string | null;
-  warehouse_id: string | null;
-  received_at: string;
-  notes: string | null;
-  lines: ReceiptLine[];
-}
+export type ReceiptLine = Schemas['GoodsReceiptLine'];
+export type GoodsReceipt = Schemas['GoodsReceipt'];
 
 export interface Page<T> {
   items: T[];

@@ -4,7 +4,7 @@ import type { NavGroup } from './navigation';
 export const NAV_GROUPS_STORAGE_KEY = 'demleme.nav.groups';
 
 /** The long groups that start closed, so that the other groups show without a scroll. */
-const CLOSED_BY_DEFAULT: ReadonlySet<NavGroup['id']> = new Set(['production']);
+const CLOSED_BY_DEFAULT: ReadonlySet<NavGroup['id']> = new Set(['production', 'purchasing']);
 
 type Choices = Partial<Record<NavGroup['id'], boolean>>;
 
