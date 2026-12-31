@@ -1,12 +1,19 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../../api/errors';
+import {
+  getRecipe,
+  getRecipeVersion,
+  type Recipe,
+  type RecipeVersion,
+} from '../../recipes/editor/api';
 import { getStyleFit, type StyleFit } from '../e38/api';
 import { StyleRanges, type StyleRangeLabels } from './StyleRanges';
 import { e02Text } from './text';
 
 vi.mock('../e38/api', () => ({ getStyleFit: vi.fn() }));
+vi.mock('../../recipes/editor/api', () => ({ getRecipe: vi.fn(), getRecipeVersion: vi.fn() }));
 
 vi.mock('../../kit/InspectorPanel/InspectorPanel', () => ({
   InspectorPanel: ({ title, children }: { title: string; children: ReactNode }) => (
@@ -35,6 +42,19 @@ const fit: StyleFit = {
     { key: 'ibu', value: 62, min: 30, max: 50, status: 'above' },
   ],
 };
+
+function recipeWith(versions: Partial<Recipe>) {
+  vi.mocked(getRecipe).mockResolvedValue(versions as Recipe);
+}
+
+function versionWith(styleId: string | null) {
+  vi.mocked(getRecipeVersion).mockResolvedValue({ style_id: styleId } as RecipeVersion);
+}
+
+beforeEach(() => {
+  recipeWith({ approved_version_id: null, draft_version_id: 'version-1' });
+  versionWith('style-1');
+});
 
 afterEach(() => {
   cleanup();
@@ -150,6 +170,27 @@ describe('StyleRanges', () => {
       <StyleRanges workspaceId="w1" recipeId="r1" refreshKey="v1:1" text={text} labels={labels} />,
     );
     expect(await screen.findByText(text.styleRangesNoStyle)).toBeTruthy();
+  });
+
+  it('sends the style of the published version, not of the draft', async () => {
+    recipeWith({ approved_version_id: 'version-2', draft_version_id: 'version-3' });
+    versionWith('style-2');
+    mockedFit.mockResolvedValueOnce(fit);
+    render(
+      <StyleRanges workspaceId="w1" recipeId="r1" refreshKey="v1:1" text={text} labels={labels} />,
+    );
+    expect(await screen.findByText('1.056')).toBeTruthy();
+    expect(getRecipeVersion).toHaveBeenCalledWith('w1', 'version-2', expect.any(AbortSignal));
+    expect(mockedFit).toHaveBeenCalledWith('w1', 'r1', 'style-2', expect.any(AbortSignal));
+  });
+
+  it('does not ask for a style fit when the version declares no style', async () => {
+    versionWith(null);
+    render(
+      <StyleRanges workspaceId="w1" recipeId="r1" refreshKey="v1:1" text={text} labels={labels} />,
+    );
+    expect(await screen.findByText(text.styleRangesNoStyle)).toBeTruthy();
+    expect(mockedFit).not.toHaveBeenCalled();
   });
 
   it('shows the error state and loads again on retry', async () => {

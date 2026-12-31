@@ -12,6 +12,8 @@ export interface LineEditorText {
   amountKg: string;
   amount: string;
   yieldPct: string;
+  grainType: string;
+  grainTypes: Record<string, string>;
   colorSrm: string;
   alphaPct: string;
   timeMin: string;
@@ -31,6 +33,7 @@ export interface LineEditorText {
   noLines: string;
   numberInvalid: string;
   defaultOption: string;
+  chooseOption: string;
   usages: Record<string, string>;
   forms: Record<string, string>;
 }
@@ -45,6 +48,18 @@ const en: LineEditorText = {
   amountKg: 'Amount (kg)',
   amount: 'Amount (kg or L)',
   yieldPct: 'Yield (%)',
+  grainType: 'Grain type',
+  grainTypes: {
+    grain: 'Grain',
+    extract: 'Malt extract',
+    sugar: 'Sugar',
+    adjunct: 'Adjunct',
+    dry_extract: 'Dry extract',
+    fruit: 'Fruit',
+    juice: 'Juice',
+    honey: 'Honey',
+    acid: 'Acid',
+  },
   colorSrm: 'Color (SRM)',
   alphaPct: 'Alpha acid (%)',
   timeMin: 'Time (min)',
@@ -64,6 +79,7 @@ const en: LineEditorText = {
   noLines: 'No lines yet.',
   numberInvalid: 'Enter a valid number.',
   defaultOption: 'Default',
+  chooseOption: 'Choose',
   usages: {
     mash: 'Mash',
     steep: 'Steep',
@@ -100,6 +116,18 @@ const tr: LineEditorText = {
   amountKg: 'Miktar (kg)',
   amount: 'Miktar (kg veya L)',
   yieldPct: 'Verim (%)',
+  grainType: 'Tahıl türü',
+  grainTypes: {
+    grain: 'Tahıl',
+    extract: 'Malt özütü',
+    sugar: 'Şeker',
+    adjunct: 'Katkı tahılı',
+    dry_extract: 'Kuru özüt',
+    fruit: 'Meyve',
+    juice: 'Meyve suyu',
+    honey: 'Bal',
+    acid: 'Asit',
+  },
   colorSrm: 'Renk (SRM)',
   alphaPct: 'Alfa asit (%)',
   timeMin: 'Süre (dk)',
@@ -119,6 +147,7 @@ const tr: LineEditorText = {
   noLines: 'Henüz satır yok.',
   numberInvalid: 'Geçerli bir sayı gir.',
   defaultOption: 'Varsayılan',
+  chooseOption: 'Seç',
   usages: {
     mash: 'Mayşe',
     steep: 'Demleme',
