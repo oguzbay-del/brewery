@@ -106,6 +106,14 @@ struct IPadRouteDestination: View {
             SuppliersView(service: LivePurchasingService(api: api, workspace: workspace), canEdit: true)
         case .purchaseOrders:
             PurchaseOrdersView(service: LivePurchasingService(api: api, workspace: workspace), canEdit: true)
+        case .finishedStock:
+            FinishedStockView(service: LiveFinishedStockService(api: api, workspace: workspace)) {
+                (try? await workspace.context())?.permissions ?? []
+            }
+        case .expectedDeliveries:
+            ExpectedDeliveriesView(service: LiveGoodsReceiptService(api: api, workspace: workspace)) {
+                (try? await workspace.context())?.permissions ?? []
+            }
         default:
             otherProductionScreen(live)
         }
