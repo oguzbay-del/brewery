@@ -1760,6 +1760,39 @@ async fn a_removed_share_closes_every_route(pool: PgPool) {
     assert_eq!(r.status, StatusCode::NOT_FOUND);
 }
 
+/// A change to Business ends the Home shares: the friend leaves and an open link dies.
+#[sqlx::test(migrations = "../../migrations")]
+async fn a_change_to_business_ends_the_home_shares(pool: PgPool) {
+    let w = world(&pool).await;
+    let owner = login(&w).await;
+    let ws = workspace(&w, &owner, "home").await;
+    let base = format!("/v1/workspaces/{ws}");
+    let recipe = insert_recipe(&pool, ws, "IPA").await;
+    insert_version(&pool, ws, recipe, None).await;
+    let friend = share(&w, ws, &owner, "recipe", recipe, "viewer").await;
+    let email = unique_email();
+    let r = post_as(
+        &w,
+        &format!("{base}/shares"),
+        &owner,
+        json!({"kind": "recipe", "id": recipe, "access": "viewer", "email": email}),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::CREATED, "{:?}", r.body);
+
+    switch_mode(&w, ws, &owner, "business").await;
+
+    for tail in [format!("recipes/{recipe}"), "ingredients".to_owned()] {
+        let r = get_as(&w, &format!("{base}/{tail}"), &friend).await;
+        assert_eq!(r.status, StatusCode::NOT_FOUND, "{tail}: {:?}", r.body);
+    }
+    let late = login(&w).await;
+    let r = accept(&w, &late, &token_for(&w, &email)).await;
+    assert_ne!(r.status, StatusCode::OK, "{:?}", r.body);
+    let r = get_as(&w, &format!("{base}/recipes/{recipe}"), &owner).await;
+    assert_eq!(r.status, StatusCode::OK, "{:?}", r.body);
+}
+
 /// The versions of a recipe that the owner deleted are closed, for reads and for writes.
 #[sqlx::test(migrations = "../../migrations")]
 async fn a_deleted_recipe_closes_its_shared_versions(pool: PgPool) {

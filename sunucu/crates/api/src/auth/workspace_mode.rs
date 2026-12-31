@@ -7,7 +7,9 @@
 //! - in Home, closes the open sessions of shared devices (the devices stay registered);
 //! - retires the cached permissions (`authz_version`) and appends to the audit chain.
 //!
-//! Members and their roles stay. The subscription does not change here: the plan and the mode
+//! Members and their roles stay, with one exception. A change from Home to Business ends the
+//! shares that the owner made in Home (owner decision 2026-12-31): a Business member with a
+//! record scope reaches routes that a friend must not see. The subscription does not change here: the plan and the mode
 //! together decide which modules can write (`crate::modules::module_access_for_plan`), and a mode
 //! change does not move the end of the trial: the first mode sets it (`workspaces.trial_mode`).
 
@@ -177,6 +179,11 @@ pub async fn workspace_mode_set(
     .execute(&mut *tx)
     .await?;
     let roles_added = seed_missing_roles(&mut tx, ws, &req.mode, user).await?;
+    let shares_ended = if req.mode == "business" {
+        end_home_shares(&mut tx, ws, user).await?
+    } else {
+        0
+    };
     let closed = if req.mode == "home" {
         close_shared_sessions(&svc, &mut tx, ws).await?
     } else {
@@ -194,7 +201,7 @@ pub async fn workspace_mode_set(
             previous_value: Some(json!({"mode": current.mode})),
             new_value: Some(json!({
                 "mode": req.mode, "roles_added": roles_added,
-                "shared_sessions_closed": closed.len()
+                "shared_sessions_closed": closed.len(), "home_shares_ended": shares_ended
             })),
             reason: None,
         },
@@ -209,6 +216,55 @@ pub async fn workspace_mode_set(
         changed.version,
         &changed,
     ))
+}
+
+/// Ends the recipe and batch shares that were made since the workspace entered Home: revokes the
+/// open invitations, removes the scoped assignments, and removes a member who then holds no
+/// assignment. A scope that is older than the Home period comes from Business and stays.
+async fn end_home_shares(tx: &mut PgConnection, ws: Uuid, user: Uuid) -> ApiResult<usize> {
+    // No earlier change means that the workspace has been in Home from the start.
+    let since: chrono::DateTime<chrono::Utc> = sqlx::query_scalar(
+        "SELECT COALESCE(max(created_at), 'epoch'::timestamptz) FROM audit_log \
+         WHERE workspace_id = $1 AND action = 'workspace.mode_change' \
+           AND new_value->>'mode' = 'home'",
+    )
+    .bind(ws)
+    .fetch_one(&mut *tx)
+    .await?;
+    sqlx::query(
+        "UPDATE invitations SET revoked_at = now(), updated_by = $3 \
+         WHERE workspace_id = $1 AND scope_kind IN ('recipe', 'batch') AND created_at >= $2 \
+           AND accepted_at IS NULL AND revoked_at IS NULL AND deleted_at IS NULL",
+    )
+    .bind(ws)
+    .bind(since)
+    .bind(user)
+    .execute(&mut *tx)
+    .await?;
+    let members: Vec<Uuid> = sqlx::query_scalar(
+        "UPDATE role_assignments SET deleted_at = now(), updated_by = $3 \
+         WHERE workspace_id = $1 AND scope_kind IN ('recipe', 'batch') AND created_at >= $2 \
+           AND deleted_at IS NULL \
+         RETURNING member_id",
+    )
+    .bind(ws)
+    .bind(since)
+    .bind(user)
+    .fetch_all(&mut *tx)
+    .await?;
+    sqlx::query(
+        "UPDATE workspace_members m SET deleted_at = now(), updated_by = $3 \
+         WHERE m.workspace_id = $1 AND m.id = ANY($2) AND m.deleted_at IS NULL \
+           AND NOT EXISTS (SELECT 1 FROM role_assignments a \
+                           WHERE a.workspace_id = $1 AND a.member_id = m.id \
+                             AND a.deleted_at IS NULL)",
+    )
+    .bind(ws)
+    .bind(&members)
+    .bind(user)
+    .execute(&mut *tx)
+    .await?;
+    Ok(members.len())
 }
 
 /// Closes the open user sessions on the shared devices of `ws` and returns their token hashes.
