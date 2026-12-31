@@ -35,7 +35,29 @@ configMapGenerator:
       # GCS, x-amz-checksum-sha256 başlığını belgelemez (GCP-HAZIRLIK.md › 6.5).
       - S3_CHECKSUM_HEADER=false
       - SENTRY_ENVIRONMENT=dev
+      # Herkese açık adresler (G7, ADR-0012, ADR-0015). Girişin dönüş adresi, CORS kökeni ve passkey alan
+      # adı WEB_BASE_URL'den türer; oturum çerezi konağa bağlıdır. DNS kaydını sahip açar.
+      - WEB_BASE_URL=https://app-dev.gristora.com
+      - INGEST_PUBLIC_URL=https://api-dev.gristora.com
+      - OAUTH_ISSUER=https://auth-dev.gristora.com
+      - OAUTH_API_RESOURCE=https://api-dev.gristora.com/v1
+      - OAUTH_MCP_RESOURCE=https://api-dev.gristora.com/mcp
 patches:
+  # Konak adları (G7, ADR-0012). Tek düzeyli ad, test ile aynı kural. dev'de kaynakta HTTPS yok (GCP-HAZIRLIK.md › 1, adım 10): tarayıcı girişi vekil açılınca çalışır.
+  # Dizinler base/gateway.yaml'daki sıradır; `test` satırları kaymayı yakalar.
+  - target: { kind: Gateway, name: kenar }
+    patch: |-
+      - { op: test, path: /spec/listeners/1/name, value: dahili }
+      - { op: replace, path: /spec/listeners/1/hostname, value: internal-dev.gristora.com }
+  - target: { kind: HTTPRoute, name: dahili }
+    patch: |-
+      - { op: replace, path: /spec/hostnames/0, value: internal-dev.gristora.com }
+  - target: { kind: HTTPRoute, name: yetki }
+    patch: |-
+      - { op: replace, path: /spec/hostnames/0, value: auth-dev.gristora.com }
+  - target: { kind: HTTPRoute, name: uygulama }
+    patch: |-
+      - { op: replace, path: /spec/hostnames/0, value: app-dev.gristora.com }
   # Istio CRD'leri kümede yok: bütün kimlik politikaları çıkarılır.
   - target: { group: security.istio.io, kind: AuthorizationPolicy }
     patch: |-

@@ -28,5 +28,30 @@ configMapGenerator:
       - APPLE_BUNDLE_ID=BUNDLE-KIMLIGI
       - APPLE_ENVIRONMENT=Production
       - SENTRY_ENVIRONMENT=canli
+      # Herkese açık adresler (G7, ADR-0012, ADR-0015). Girişin dönüş adresi, CORS kökeni ve passkey alan
+      # adı WEB_BASE_URL'den türer; oturum çerezi konağa bağlıdır. DNS kaydını sahip açar.
+      - WEB_BASE_URL=https://app.gristora.com
+      - INGEST_PUBLIC_URL=https://api.gristora.com
+      - OAUTH_ISSUER=https://auth.gristora.com
+      - OAUTH_API_RESOURCE=https://api.gristora.com/v1
+      - OAUTH_MCP_RESOURCE=https://api.gristora.com/mcp
+      # E-posta göndereni: api MAIL_FROM, worker SMTP_FROM (yalın adres) okur. SMTP_HOST yoksa e-posta kapalıdır.
+      - MAIL_FROM=GRISTORA <no-reply@gristora.com>
+      - SMTP_FROM=no-reply@gristora.com
 patches:
+  # Konak adları (G7, ADR-0012). `api.` için rota konak adı taşımaz (base › `genel`).
+  # Dizinler base/gateway.yaml'daki sıradır; `test` satırları kaymayı yakalar.
+  - target: { kind: Gateway, name: kenar }
+    patch: |-
+      - { op: test, path: /spec/listeners/1/name, value: dahili }
+      - { op: replace, path: /spec/listeners/1/hostname, value: internal.gristora.com }
+  - target: { kind: HTTPRoute, name: dahili }
+    patch: |-
+      - { op: replace, path: /spec/hostnames/0, value: internal.gristora.com }
+  - target: { kind: HTTPRoute, name: yetki }
+    patch: |-
+      - { op: replace, path: /spec/hostnames/0, value: auth.gristora.com }
+  - target: { kind: HTTPRoute, name: uygulama }
+    patch: |-
+      - { op: replace, path: /spec/hostnames/0, value: app.gristora.com }
   - path: kopyalar.yaml
