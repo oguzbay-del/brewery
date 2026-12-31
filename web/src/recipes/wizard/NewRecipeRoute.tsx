@@ -4,6 +4,10 @@ import { recipeWizardLabels } from '../../i18n/productScreenLabels';
 import { useTranslate } from '../../i18n/useText';
 import { Callout } from '../../kit';
 import { createRecipe, newIdempotencyKey, type Recipe } from '../draft/api';
+import { useLocale } from '../../i18n/locale';
+import { TextLink } from '../../kit/Elements/Elements';
+import { RecipeCopyPicker } from './RecipeCopyPicker';
+import { startText } from './startText';
 import { clearWizardProgress, loadWizardProgress, saveWizardProgress } from './progress';
 import { RecipeWizard, type NewRecipe } from './RecipeWizard';
 import { TemplatePicker } from './TemplatePicker';
@@ -22,7 +26,8 @@ type CreateState = { kind: 'idle' | 'creating' } | { kind: 'failed'; status: num
 /**
  * E01: the wizard builds the draft; this host creates the recipe with the draft editor API.
  * A retry sends the same draft with the same idempotency key. The start option "template"
- * (plan › Tarif sihirbazı, T3.11) copies a built-in template on the server instead.
+ * (plan › Tarif sihirbazı, T3.11) copies a built-in template on the server instead. "Existing
+ * recipe" copies a recipe of the workspace, and "import" opens the import screen.
  */
 export default function NewRecipeRoute({
   workspaceId,
@@ -31,8 +36,9 @@ export default function NewRecipeRoute({
   onCancel,
 }: NewRecipeRouteProps) {
   const translate = useTranslate();
+  const text = startText(useLocale());
   const [state, setState] = useState<CreateState>({ kind: 'idle' });
-  const [start, setStart] = useState<'blank' | 'template'>('blank');
+  const [start, setStart] = useState<'blank' | 'template' | 'copy'>('blank');
   const pending = useRef<{ draft: NewRecipe; key: string } | null>(null);
   const keep = useCallback(
     (progress: Parameters<typeof saveWizardProgress>[2]) =>
@@ -72,12 +78,28 @@ export default function NewRecipeRoute({
     );
   }
 
+  if (start === 'copy') {
+    return (
+      <RecipeCopyPicker
+        workspaceId={workspaceId}
+        onCreated={onCreated}
+        onBack={() => setStart('blank')}
+      />
+    );
+  }
+
   return (
     <>
       <div className="recipe-wizard recipe-wizard__start">
         <Button variant="secondary" type="button" onClick={() => setStart('template')}>
           {translate('ui.recipe_wizard.start_template')}
         </Button>
+        <Button variant="secondary" type="button" onClick={() => setStart('copy')}>
+          {text.copy}
+        </Button>
+        <TextLink look="button" href="#/import">
+          {text.import}
+        </TextLink>
       </div>
       <RecipeWizard
         workspaceId={workspaceId}

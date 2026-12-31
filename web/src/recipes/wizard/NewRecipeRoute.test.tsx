@@ -52,6 +52,14 @@ vi.mock('./TemplatePicker', () => ({
   ),
 }));
 
+vi.mock('./RecipeCopyPicker', () => ({
+  RecipeCopyPicker: ({ onCreated }: { onCreated: (r: unknown) => void }) => (
+    <button type="button" onClick={() => onCreated({ id: 'duplicated' })}>
+      Copy recipe
+    </button>
+  ),
+}));
+
 import NewRecipeRoute from './NewRecipeRoute';
 
 afterEach(() => {
@@ -114,6 +122,20 @@ describe('NewRecipeRoute', () => {
 
     await waitFor(() => expect(onCreated).toHaveBeenCalledWith({ id: 'copied' }));
     expect(draftApi.createRecipe).not.toHaveBeenCalled();
+  });
+
+  it('starts from an existing recipe and links to the import screen', () => {
+    const onCreated = vi.fn();
+    render(<NewRecipeRoute workspaceId="w1" onCreated={onCreated} onCancel={vi.fn()} />);
+
+    expect(screen.getByRole('link', { name: 'Import a recipe file' })).toHaveAttribute(
+      'href',
+      '#/import',
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Start from an existing recipe' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Copy recipe' }));
+
+    expect(onCreated).toHaveBeenCalledWith({ id: 'duplicated' });
   });
 
   it('goes back from the templates to the blank wizard', () => {

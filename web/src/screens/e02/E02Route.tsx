@@ -13,7 +13,9 @@ import { Callout } from '../../kit';
 import { useModuleAccess } from '../../modules/ModulesProvider';
 import { TargetAdjustPanel } from '../../recipes/adjust/TargetAdjustPanel';
 import { RecipeActions } from '../../recipes/list/RecipeActions';
-import type { VersionInput } from '../../recipes/draft/api';
+import { versionInputOf } from '../../recipes/draft/versionInput';
+import { useEditSession } from '../../recipes/draft/useEditSession';
+import { editSessionText } from '../../recipes/draft/editSessionText';
 import { RecipeLineEditor } from '../../recipes/draft/lines/RecipeLineEditor';
 import { lineEditorText } from '../../recipes/draft/lines/text';
 import {
@@ -57,37 +59,7 @@ const RECIPE_KINDS = [
   'seltzer',
 ] as const satisfies readonly RecipeKind[];
 
-const VERSION_INPUT_KEYS = [
-  'kind',
-  'style_id',
-  'equipment_id',
-  'batch_volume_l',
-  'boil_volume_l',
-  'boil_time_min',
-  'efficiency_pct',
-  'target_og_sg',
-  'target_fg_sg',
-  'target_ibu',
-  'target_srm',
-  'target_abv_pct',
-  'target_co2_vols',
-  'change_note',
-  'fermentables',
-  'hops',
-  'yeasts',
-  'miscs',
-  'water_additions',
-] as const satisfies readonly (keyof VersionInput)[];
-
-/** The editable part of a version, as `recipe_version_update` takes it. */
-export function versionInputOf(version: RecipeVersion): VersionInput {
-  const source = version as unknown as Record<string, unknown>;
-  const input: Record<string, unknown> = {};
-  for (const key of VERSION_INPUT_KEYS) {
-    if (source[key] !== undefined) input[key] = source[key];
-  }
-  return input as VersionInput;
-}
+export { versionInputOf };
 
 /**
  * Write permission of the editor. A session without a permission list leaves the check to the
@@ -257,6 +229,21 @@ function DraftTabs({ workspaceId, recipeId, text, details, onChanged }: DraftTab
   }
   const permission = editPermission(permissions);
   const canStartDraft = moduleAccess === 'on' && permission === 'allowed';
+  const session = useEditSession(workspaceId, recipeId, canStartDraft);
+  const sessionText = editSessionText(locale);
+  const lockNotice = session.state === 'held' && (
+    <Callout
+      tone="warning"
+      title={sessionText.held}
+      action={
+        <Button variant="secondary" type="button" onClick={session.takeOver}>
+          {sessionText.takeOver}
+        </Button>
+      }
+    >
+      {sessionText.heldHint}
+    </Callout>
+  );
 
   function reload(): void {
     setToken((value) => value + 1);
@@ -311,6 +298,7 @@ function DraftTabs({ workspaceId, recipeId, text, details, onChanged }: DraftTab
     <div className="e02__tab">
       <section className="e02__draft" aria-label={text.editHeading}>
         {loading}
+        {lockNotice}
         {current.kind === 'no-draft' && (
           <div className="e02__no-draft">
             <p>{text.noDraft}</p>
@@ -347,6 +335,7 @@ function DraftTabs({ workspaceId, recipeId, text, details, onChanged }: DraftTab
               initialDraft={versionInputOf(current.version)}
               moduleAccess={moduleAccess}
               permission={permission}
+              lockedByOther={session.state === 'held'}
               labels={editorLabels}
               referenceOptions={referenceOptions}
               noReferenceLabel={translate('ui.recipe_wizard.review_empty_value')}
@@ -387,7 +376,8 @@ function DraftTabs({ workspaceId, recipeId, text, details, onChanged }: DraftTab
     <div className="e02__tab">
       {loading}
       {current.kind === 'no-draft' && <p className="e02__hint">{text.adjustNeedsDraft}</p>}
-      {current.kind === 'ready' && (
+      {lockNotice}
+      {current.kind === 'ready' && session.state !== 'held' && (
         <>
           <p className="e02__hint">{text.adjustHint}</p>
           <TargetAdjustPanel
@@ -412,7 +402,8 @@ function DraftTabs({ workspaceId, recipeId, text, details, onChanged }: DraftTab
       {current.kind === 'no-draft' && outcome === null && (
         <p className="e02__hint">{text.approvalNeedsDraft}</p>
       )}
-      {current.kind === 'ready' && (
+      {lockNotice}
+      {current.kind === 'ready' && session.state !== 'held' && (
         <PublishPanel
           workspaceId={workspaceId}
           versionId={current.version.id}
