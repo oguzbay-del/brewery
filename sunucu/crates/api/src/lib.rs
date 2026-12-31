@@ -22,6 +22,7 @@ pub mod customers;
 pub mod dashboard_views;
 pub mod devices;
 pub mod engine;
+pub mod equipment_service;
 pub mod error;
 pub mod events;
 pub mod files;

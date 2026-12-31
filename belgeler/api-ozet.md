@@ -2,7 +2,7 @@
 
 Bu dosya sozlesme/openapi/openapi.json kaynağından belgeler/uret-api-ozet.py ile üretilir. Kaynak sözleşmeyi değiştirin; bu dosyayı elle düzenlemeyin.
 
-Toplam **504** operasyon. Yetki ve adım bilgisi yalnız OpenAPI operasyon alanlarından alınır. Boş hücre, sözleşmede ilgili bilgi bulunmadığını gösterir.
+Toplam **526** operasyon. Yetki ve adım bilgisi yalnız OpenAPI operasyon alanlarından alınır. Boş hücre, sözleşmede ilgili bilgi bulunmadığını gösterir.
 
 ## access
 
@@ -669,6 +669,28 @@ Trade master data: items, warehouses, finished products
 | POST | `/v1/workspaces/{workspace_id}/trade/sales-orders/{id}/decision` |  | sales.approve |  |  |
 | POST | `/v1/workspaces/{workspace_id}/trade/sales-orders/{id}/repeat` |  | sales.manage |  |  |
 | POST | `/v1/workspaces/{workspace_id}/trade/sales-orders/{id}/status` |  | sales.manage |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/service/calendar` |  | service.view |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/service/cleaning-plans` |  | service.view |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/service/cleaning-plans` |  | service.manage |  |  |
+| PATCH | `/v1/workspaces/{workspace_id}/trade/service/cleaning-plans/{id}` |  | service.manage |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/service/cleaning-plans/{id}/cleanings` |  | service.manage |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/service/customers/{customer_id}/history` |  | service.view |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/service/equipment` |  | service.view |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/service/equipment` |  | service.manage |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/service/equipment/{id}` |  | service.view |  |  |
+| PATCH | `/v1/workspaces/{workspace_id}/trade/service/equipment/{id}` |  | service.manage |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/service/equipment/{id}/assign` |  | service.manage |  | required |
+| POST | `/v1/workspaces/{workspace_id}/trade/service/equipment/{id}/return` |  | service.manage |  | required |
+| GET | `/v1/workspaces/{workspace_id}/trade/service/tickets` |  | service.view |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/service/tickets` |  | service.manage |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/service/tickets/{id}` |  | service.view |  |  |
+| PATCH | `/v1/workspaces/{workspace_id}/trade/service/tickets/{id}` |  | service.manage |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/service/tickets/{id}/status` |  | service.manage |  | required |
+| GET | `/v1/workspaces/{workspace_id}/trade/service/visits` |  | service.view |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/service/visits` |  | service.manage |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/service/visits/{id}` |  | service.view |  |  |
+| PATCH | `/v1/workspaces/{workspace_id}/trade/service/visits/{id}` |  | service.manage |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/service/visits/{id}/signature` |  | service.manage |  | required |
 | GET | `/v1/workspaces/{workspace_id}/trade/shipments` |  | sales.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/trade/shipments` |  | delivery.perform |  |  |
 | GET | `/v1/workspaces/{workspace_id}/trade/shipments/{id}` |  | sales.view |  |  |

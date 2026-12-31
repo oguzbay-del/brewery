@@ -498,7 +498,7 @@ pub(crate) fn require_manage(ctx: &RequestContext) -> ApiResult<()> {
 }
 
 /// A new person for a record: an active member, and only the caller for field sales.
-async fn check_person(
+pub(crate) async fn check_person(
     tx: &mut PgConnection,
     ctx: &RequestContext,
     field: &str,
