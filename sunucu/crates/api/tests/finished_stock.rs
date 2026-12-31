@@ -358,3 +358,74 @@ async fn a_wrong_date_is_corrected_and_the_batch_stays(pool: PgPool) {
     .await;
     assert_eq!(r.status, StatusCode::CONFLICT, "{}", r.body);
 }
+
+/// Records an OG result with the recipe limit 1.048 to 1.054.
+async fn record_og(s: &Setup, value: f64) {
+    let r = call_as(
+        &s.w,
+        s.w.admin,
+        "PUT",
+        &format!("/batches/{}/quality/results/og", s.batch),
+        Some(json!({"value": value, "unit": "sg", "measured_at": "2026-12-01T09:00:00Z"})),
+        &[],
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn a_failed_result_blocks_the_sellable_lot(pool: PgPool) {
+    let s = setup(&pool).await;
+    s.w.auth.add(
+        s.w.admin,
+        s.w.ws,
+        &[
+            "packaging.view",
+            "packaging.manage",
+            "release.approve",
+            "batch.record",
+        ],
+    );
+    sqlx::query(
+        "INSERT INTO quality_specs (id, workspace_id, recipe_id, parameter, min_value, max_value) \
+         SELECT $1, workspace_id, id, 'og', 1.048, 1.054 FROM recipes WHERE workspace_id = $2",
+    )
+    .bind(Uuid::now_v7())
+    .bind(s.w.ws)
+    .execute(&pool)
+    .await
+    .unwrap();
+    let lot = created(&s.w, "/trade/finished-lots", s.lot_body()).await;
+    let path = format!("/trade/finished-lots/{}", lot["id"].as_str().unwrap());
+    let release = format!("/batches/{}/quality/release", s.batch);
+    let r = post(&s.w, &release, json!({"decision": "released"}), &[]).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+    let r = s.status(&lot, "sellable").await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+
+    // A result inside the limit changes nothing.
+    record_og(&s, 1.050).await;
+    assert_eq!(get(&s.w, &path).await.body["status"], "sellable");
+
+    // A result outside the limit blocks the lot, and the lot cannot go back on sale.
+    record_og(&s, 1.060).await;
+    let blocked = get(&s.w, &path).await.body;
+    assert_eq!(blocked["status"], "blocked", "{blocked}");
+    let audited: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM audit_log WHERE workspace_id = $1 AND record_kind = 'finished_lot' \
+           AND new_value->>'reason' = 'quality_result_failed'",
+    )
+    .bind(s.w.ws)
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert_eq!(audited, 1);
+    let r = s.status(&blocked, "sellable").await;
+    assert_eq!(r.status, StatusCode::CONFLICT, "{}", r.body);
+
+    // A corrected result does not put the lot on sale by itself; a releaser does.
+    record_og(&s, 1.051).await;
+    assert_eq!(get(&s.w, &path).await.body["status"], "blocked");
+    let r = s.status(&blocked, "sellable").await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+}
