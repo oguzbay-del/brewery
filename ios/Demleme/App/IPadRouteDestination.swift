@@ -266,7 +266,8 @@ struct IPadRouteDestination: View {
             IPadE08PreferencesView(
                 service: LiveIPadE08SettingsService(api: api, workspace: workspace),
                 loadNotificationPreferences: live.notificationPreferencesLoad,
-                saveNotificationPreferences: live.notificationPreferencesSave
+                saveNotificationPreferences: live.notificationPreferencesSave,
+                calculation: LiveCalculationSettingsService(api: api, workspace: workspace)
             )
         case .notificationRouting, .packageDefinitions, .auditLog, .data, .calibration, .subscription, .sharedDevice,
              .workspaceMode:

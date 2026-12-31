@@ -8,22 +8,29 @@ struct IPadE08PreferencesView: View {
 
     private let loadNotificationPreferences: () async throws -> PhoneNotificationPreferences
     private let saveNotificationPreferences: (PhoneNotificationPreferencesBody) async throws -> Void
+    /// `nil` hides the calculation values.
+    @State private var calculation: CalculationSettingsStore?
 
     @MainActor
     init(
         service: any IPadE08SettingsService,
         loadNotificationPreferences: @escaping @Sendable () async throws -> PhoneNotificationPreferences,
-        saveNotificationPreferences: @escaping @Sendable (PhoneNotificationPreferencesBody) async throws -> Void
+        saveNotificationPreferences: @escaping @Sendable (PhoneNotificationPreferencesBody) async throws -> Void,
+        calculation: (any CalculationSettingsService)? = nil
     ) {
         _store = State(initialValue: IPadE08SettingsStore(service: service))
         self.loadNotificationPreferences = loadNotificationPreferences
         self.saveNotificationPreferences = saveNotificationPreferences
+        _calculation = State(initialValue: calculation.map { CalculationSettingsStore(service: $0) })
     }
 
     var body: some View {
         Form {
             appearanceSection
             unitSection
+            if let calculation {
+                IPadE08CalculationSection(store: calculation)
+            }
             PhoneNotificationPreferencesEditor(
                 text: .catalog,
                 errorText: { LoadFailureText.message($0) },
@@ -34,6 +41,7 @@ struct IPadE08PreferencesView: View {
         .navigationTitle(UiText.text("e08.title"))
         .accessibilityIdentifier("screen.e08.preferences")
         .task { await store.load() }
+        .task { await calculation?.load() }
     }
 
     private var appearanceSection: some View {

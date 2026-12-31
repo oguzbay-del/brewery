@@ -254,6 +254,19 @@ struct StockShoppingView: View {
     /// One labeled row icon for shopping, totals and lots.
     static let rowIcon = "shippingbox"
 
+    static func amount(_ quantity: Double, _ unit: String, locale: KatalogLocale = .device) -> String {
+        guard unit == "count" else { return UiText.quantity(quantity, unitCode: unit, locale: locale) }
+        let label = UiText.text("stock_receiving.unit_count", locale: locale)
+        return SummaryCard.figure(UiText.number(quantity, locale: locale), unit: label)
+    }
+
+    /// True when the amount string keeps the unit on the same line as the number.
+    static func amountKeepsUnit(_ quantity: Double, _ unit: String, locale: KatalogLocale = .device) -> Bool {
+        amount(quantity, unit, locale: locale).contains(SummaryCard.unitSeparator)
+    }
+}
+
+extension StockShoppingView {
     /// VoiceOver names for stock rows. Catalog has no key for these phrases (#2191).
     enum UpliftAccessibility {
         static func shoppingName(
@@ -282,17 +295,6 @@ struct StockShoppingView: View {
         static func countHint(locale: KatalogLocale = .device) -> String {
             locale == .tr ? "Bu lot için sayım formunu açar." : "Opens the count form for this lot."
         }
-    }
-
-    static func amount(_ quantity: Double, _ unit: String, locale: KatalogLocale = .device) -> String {
-        guard unit == "count" else { return UiText.quantity(quantity, unitCode: unit, locale: locale) }
-        let label = UiText.text("stock_receiving.unit_count", locale: locale)
-        return SummaryCard.figure(UiText.number(quantity, locale: locale), unit: label)
-    }
-
-    /// True when the amount string keeps the unit on the same line as the number.
-    static func amountKeepsUnit(_ quantity: Double, _ unit: String, locale: KatalogLocale = .device) -> Bool {
-        amount(quantity, unit, locale: locale).contains(SummaryCard.unitSeparator)
     }
 }
 

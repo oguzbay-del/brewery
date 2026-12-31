@@ -24,6 +24,7 @@ enum RecordText {
         files,
         labels,
         yeast,
+        calculation,
     ]
 
     private static let correction: Table = [
@@ -49,7 +50,14 @@ enum RecordText {
         "record.edit": ("Düzenle", "Edit"),
         "record.save": ("Kaydet", "Save"),
         "record.cancel": ("Vazgeç", "Cancel"),
-        "record.edit_denied": ("Bu kaydı değiştirme yetkiniz yok.", "You don’t have permission to change this record."),
+        "record.edit_denied": (
+            """
+            Bu kaydı değiştirme yetkiniz yok.
+            """,
+            """
+            You don’t have permission to change this record.
+            """
+        ),
         "record.edit_invalid": ("İşaretli alanları kontrol edin.", "Check the marked fields."),
         "record.edit_taken": ("Bu kodu başka bir kayıt kullanıyor.", "Another record already uses this code."),
         "record.edit_failed": ("Değişiklik kaydedilmedi. Yeniden deneyin.", "The change was not saved. Try again."),
@@ -98,7 +106,14 @@ enum RecordText {
         "device_pairing.unknown_tank": ("Bir tankla eşleştirildi", "Paired with a tank"),
         "device_pairing.target": ("Tank veya parti", "Tank or batch"),
         "device_pairing.loading": ("Tanklar ve partiler yükleniyor…", "Loading tanks and batches…"),
-        "device_pairing.load_error": ("Tanklar ve partiler yüklenemedi.", "The tanks and batches could not be loaded."),
+        "device_pairing.load_error": (
+            """
+            Tanklar ve partiler yüklenemedi.
+            """,
+            """
+            The tanks and batches could not be loaded.
+            """
+        ),
         "device_pairing.stale": (
             "Cihaza yeni veri geldi. Eşleştirmeyi yeniden kaydedin.",
             "The device got new data. Save the pairing again."
@@ -151,5 +166,52 @@ enum RecordText {
     private static let yeast: Table = [
         "yeast.batch": ("Kaynak parti", "Source batch"),
         "yeast.batch_placeholder": ("Parti seçin", "Select a batch"),
+    ]
+
+    private static let calculation: Table = [
+        "calculation.title": ("Hesaplama", "Calculation"),
+        "calculation.description": (
+            """
+            Bu çalışma alanının hesap değerleri. Tarif hesabı bu değerleri henüz okumaz: her tarifte \
+            kayıtlı seçenekleri kullanır.
+            """,
+            """
+            The calculation values of this workspace. The recipe calculation does not read them yet: it \
+            uses the options stored in each recipe.
+            """
+        ),
+        "calculation.load_error": ("Hesap ayarları yüklenemedi.", "The calculation settings could not be loaded."),
+        "calculation.read_only": (
+            "Bu değerleri yalnız çalışma alanını yöneten bir üye değiştirebilir.",
+            "Only a member who manages the workspace can change these values."
+        ),
+        "calculation.empty_hint": (
+            "Hesap servisinin varsayılanını kullanmak için alanı boş bırakın.",
+            "Leave a field empty to use the default of the calculation service."
+        ),
+        "calculation.bitterness": ("Acılık ve şerbetçiotu", "Bitterness and hops"),
+        "calculation.mash": ("Mash ve steep", "Mash and steeping"),
+        "calculation.default": ("Varsayılan", "Default"),
+        "calculation.on": ("Açık", "On"),
+        "calculation.off": ("Kapalı", "Off"),
+        "calculation.save": ("Kaydet", "Save"),
+        "calculation.ibu_equation": ("IBU modeli", "IBU model"),
+        "calculation.hop_type_adj": ("Şerbetçiotu biçimi düzeltmesi", "Hop form adjustment"),
+        "calculation.hop_leaf_adj_pct": ("Yaprak düzeltmesi", "Leaf hop adjustment"),
+        "calculation.hop_plug_adj_pct": ("Tıpa (plug) düzeltmesi", "Plug hop adjustment"),
+        "calculation.hop_pellet_adj_pct": ("Pellet düzeltmesi", "Pellet hop adjustment"),
+        "calculation.hop_first_wort_adj_pct": ("İlk şıra (FWH) düzeltmesi", "First wort hop adjustment"),
+        "calculation.hop_mash_adj_pct": ("Mash şerbetçiotu düzeltmesi", "Mash hop adjustment"),
+        "calculation.mash_fg_adjust": (
+            """
+            Mash sıcaklığına göre FG düzeltmesi
+            """,
+            """
+            FG adjustment for the mash temperature
+            """
+        ),
+        "calculation.mash_fg_adj_temp_c": ("Referans mash sıcaklığı", "Reference mash temperature"),
+        "calculation.mash_fg_adj_slope_pct_per_c": ("Derece başına değişim", "Change for each degree"),
+        "calculation.steep_efficiency_pct": ("Steep verimi", "Steep efficiency"),
     ]
 }
