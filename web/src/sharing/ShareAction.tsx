@@ -8,7 +8,7 @@ import { Dialog } from '../kit/Dialog/Dialog';
 import { Form, TextLink } from '../kit/Elements/Elements';
 import { SelectField } from '../kit/SelectField/SelectField';
 import { TextField } from '../kit/TextField/TextField';
-import { useWorkspaceIfAny } from '../workspace/WorkspaceProvider';
+import { useOptionalWorkspace } from '../workspace/WorkspaceProvider';
 import { createShare, type NewShare } from './api';
 import { shareText } from './text';
 import './sharing.css';
@@ -40,7 +40,7 @@ function failure(error: unknown): Outcome {
  * with `users.manage` can invite; the server checks both again.
  */
 export function ShareAction({ kind, id }: ShareActionProps) {
-  const workspace = useWorkspaceIfAny();
+  const workspace = useOptionalWorkspace();
   if (
     workspace?.status !== 'ready' ||
     workspace.mode !== 'home' ||

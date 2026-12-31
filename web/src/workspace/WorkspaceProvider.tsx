@@ -42,6 +42,8 @@ export type WorkspaceState =
       permissions?: readonly string[];
       /** Records shared with the user in a Home workspace. Missing when there are none. */
       shares?: readonly SharedRecord[];
+      /** All workspaces of the user, for the workspace switcher. */
+      workspaces?: readonly { id: string; name?: string }[];
     }
   | { status: 'empty'; workspaceId: null }
   | { status: 'error'; workspaceId: null; error: unknown };
@@ -106,6 +108,9 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
           status: 'ready',
           workspaceId: selected.id,
           userId: session.user?.id,
+          workspaces: workspaces.map(({ id, name }) =>
+            typeof name === 'string' && name ? { id, name } : { id },
+          ),
         };
         const mode = modeOf(selected);
         const permissions = permissionsOf(selected);
@@ -141,15 +146,24 @@ export function useWorkspace(): WorkspaceState {
   return state;
 }
 
+/** The workspace state, or `null` without a provider. */
+export function useOptionalWorkspace(): WorkspaceState | null {
+  return useContext(WorkspaceContext);
+}
+
+/** Removes the workspace choice of this tab, for sign-out. */
+export function forgetWorkspaceId(): void {
+  try {
+    sessionStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // Storage can be unavailable in private browsing.
+  }
+}
+
 /** The name of the selected workspace. Without a provider, or before it loads, `undefined`. */
 export function useWorkspaceName(): string | undefined {
   const state = useContext(WorkspaceContext);
   return state?.status === 'ready' ? state.name : undefined;
-}
-
-/** The state of the provider, or `null` without a provider (an optional control). */
-export function useWorkspaceIfAny(): WorkspaceState | null {
-  return useContext(WorkspaceContext);
 }
 
 /** Actions of the provider. Without a provider, `reload` does nothing. */

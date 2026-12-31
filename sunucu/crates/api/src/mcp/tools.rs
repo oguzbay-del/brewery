@@ -190,7 +190,7 @@ pub(crate) const TOOLS: &[Tool] = &[
     tool!(
         "update_draft_version",
         "Update a draft version",
-        "Changes a draft version. `revision` comes from get_recipe_version. A given list of lines replaces all lines of that kind.",
+        "Changes a draft version. `revision` comes from get_recipe_version. The given values replace the stored ones, and a given list of lines replaces all lines of that kind.",
         "recipes:draft",
         "core",
         "recipe.edit",
@@ -210,7 +210,7 @@ pub(crate) const TOOLS: &[Tool] = &[
     tool!(
         "add_to_shopping_list",
         "Add to the shopping list",
-        "Give `recipe_version_id` to add what a recipe needs, or `item_id` and `revision` (the `version` of the item) to tick or change an item.",
+        "Give `recipe_version_id` to add what a recipe needs; open items of the same recipe version get the new amount, and items that the stock covers are removed. Or give `item_id` and `revision` (the `version` of the item) to tick an item or replace its amount.",
         "shopping:write",
         "stock",
         "stock.move",
@@ -218,6 +218,10 @@ pub(crate) const TOOLS: &[Tool] = &[
         ["shopping_from_recipe", "shopping_update"]
     ),
 ];
+
+/// Write tools that replace or remove stored values. MCP keeps `destructiveHint: false` for tools
+/// that only add, and a client may skip the question to the user for those.
+const REPLACES: &[&str] = &["update_draft_version", "add_to_shopping_list"];
 
 pub(crate) fn find(name: &str) -> Option<&'static Tool> {
     TOOLS.iter().find(|t| t.name == name)
@@ -552,7 +556,7 @@ fn input_schema(name: &str) -> Value {
 pub(crate) fn descriptor(tool: &Tool) -> Value {
     let mut annotations = json!({"readOnlyHint": !tool.write, "openWorldHint": false});
     if tool.write {
-        annotations["destructiveHint"] = json!(false);
+        annotations["destructiveHint"] = json!(REPLACES.contains(&tool.name));
     }
     json!({
         "name": tool.name,
@@ -1191,6 +1195,20 @@ mod tests {
                     .unwrap()
                     .is_empty()
             );
+        }
+    }
+
+    #[test]
+    fn only_a_tool_that_adds_and_never_replaces_says_it_is_not_destructive() {
+        for tool in TOOLS {
+            let hints = &descriptor(tool)["annotations"];
+            let expected = match tool.name {
+                "create_draft_recipe" | "add_measurement" => json!(false),
+                "update_draft_version" | "add_to_shopping_list" => json!(true),
+                _ => Value::Null,
+            };
+            assert_eq!(hints["destructiveHint"], expected, "{}", tool.name);
+            assert_eq!(hints["readOnlyHint"], !tool.write, "{}", tool.name);
         }
     }
 

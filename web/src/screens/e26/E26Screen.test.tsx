@@ -66,6 +66,11 @@ describe('E26Screen', () => {
     expect(screen.getByText('T-reg-desc')).toBeTruthy();
   });
 
+  it('shows no metrics heading before a run has metrics', () => {
+    render(<E26Screen {...base} metrics={[]} />);
+    expect(screen.queryByRole('heading', { name: 'T-dash' })).toBeNull();
+  });
+
   it('calls handlers', () => {
     const open = vi.fn();
     const gen = vi.fn();

@@ -21,6 +21,7 @@ vi.mock('../../recipes/adjust/api', () => adjust);
 
 import { E47Route } from './E47Route';
 import { e47Text } from './text';
+import { translate } from '../../i18n/catalog';
 import { targetAdjustText } from '../../recipes/adjust/text';
 
 const text = e47Text('en');
@@ -84,6 +85,25 @@ describe('E47Route', () => {
     await previewWithStatus('published');
     await screen.findByText(text.draftOnly);
     expect(screen.queryByRole('button', { name: text.apply })).toBeNull();
+  });
+
+  it('names a water addition by its agent and gives a misc its unit', async () => {
+    api.getRecipeVersion.mockResolvedValue({
+      ...version,
+      miscs: [
+        { name: 'Irish moss', amount: 0.005 },
+        { name: 'Extract', amount: 0.2, is_liquid: true },
+      ],
+      water_additions: [
+        { agent: 'gypsum', amount_kg: 0.004 },
+        { agent: 'new_agent', amount_kg: 0.001 },
+      ],
+    });
+    view();
+    expect(await screen.findByText(translate('ui.e12.salt.gypsum', 'tr'))).toBeInTheDocument();
+    expect(screen.getByText('new_agent')).toBeInTheDocument();
+    expect(screen.getByText(/^0[.,]005\s*kg$/)).toBeInTheDocument();
+    expect(screen.getByText(/^0[.,]2\s*L$/)).toBeInTheDocument();
   });
 
   it('says that the recipe changed on a 412 answer', async () => {

@@ -31,7 +31,7 @@ type Load =
 
 type Notice = 'saving' | 'saved' | 'save_failed' | 'changed_elsewhere' | 'denied' | null;
 
-function UnitForm({ workspaceId }: { workspaceId: string }) {
+export function UnitForm({ workspaceId }: { workspaceId: string }) {
   const translate = useTranslate();
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
   const [notice, setNotice] = useState<Notice>(null);

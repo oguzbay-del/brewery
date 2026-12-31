@@ -7,7 +7,7 @@ import { ShareAction } from './ShareAction';
 
 const mocks = vi.hoisted(() => ({ workspace: null as unknown }));
 
-vi.mock('../workspace/WorkspaceProvider', () => ({ useWorkspaceIfAny: () => mocks.workspace }));
+vi.mock('../workspace/WorkspaceProvider', () => ({ useOptionalWorkspace: () => mocks.workspace }));
 vi.mock('../i18n/locale', () => ({ useLocale: () => 'en' }));
 vi.mock('./api', () => ({ createShare: vi.fn() }));
 

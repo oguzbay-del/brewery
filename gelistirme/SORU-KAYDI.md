@@ -215,3 +215,9 @@ Her konuda birinci seçenek önerilendir. Hiçbiri henüz uygulanmadı.
 - **Question:** `POST /shares` answered `403 module_disabled` in Home, because the `access` routes belong to the `team` module. Is sharing a core feature in Home?
 - **Answer (`cevap`, option 1, 2026-12-31):** Yes. Sharing one recipe or batch is a core feature in Home. Members, roles and invitations stay in the `team` module.
 - **Effect:** `/shares` is `core` (`modules.rs`). In Home, a friend can open only the shared record (`home_share.rs`). All other routes are closed by default. Business still answers `409 home_mode_only`.
+
+## 2026-12-31: web and MCP gaps (Claude)
+
+- **Sharing in Home mode (closed: option 1, see the owner decision above):** `POST /shares` fails in Home mode, because `modules.rs` puts the `access` routes in the `team` module. The plan and ADR-0009 say that Home sharing works. Option 1 (recommended): make sharing `core` and change the authz test. Option 2: keep the block, correct the plan. The share screen (T3.26) is not merged; its commit is `19367356`.
+- **ADR-0015 rules 6.4 and 7 (automatic acceptance):** the M5 review changed `destructiveHint` to `true` for two tools and the token rate limit to client plus IP. The proposed ADR text is in `gelistirme/raporlar/M5-mcp-guvenlik.md`. The ADR is not changed.
+- **T3.19 count in Home mode (open):** no Home operation stores the bottle or keg count.

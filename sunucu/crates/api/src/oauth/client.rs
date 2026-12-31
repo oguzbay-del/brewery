@@ -28,6 +28,10 @@ const MAX_CACHE_SECS: i64 = 24 * 3600;
 /// Cache time when the answer states none.
 const DEFAULT_CACHE_SECS: i64 = 3600;
 
+/// Pause between two fetches of one document (seconds), also the shortest cache time: with a
+/// shorter cache the client has no valid document until the pause ends.
+const FETCH_PAUSE_SECS: i64 = 300;
+
 /// A registered client.
 #[derive(Debug, Clone, sqlx::FromRow)]
 pub struct Client {
@@ -84,21 +88,38 @@ pub async fn by_pk(pool: &PgPool, id: Uuid) -> sqlx::Result<Option<Client>> {
     .await
 }
 
+/// The stored client of a `client_id`, whatever the age of its document.
+async fn by_client_id(pool: &PgPool, client_id: &str) -> Result<Option<Client>, ClientError> {
+    if client_id.is_empty() || client_id.len() > 2048 {
+        return Err(ClientError::Invalid("client_id".into()));
+    }
+    Ok(sqlx::query_as(sqlx::AssertSqlSafe(format!(
+        "SELECT {COLUMNS} FROM oauth_clients WHERE client_id = $1"
+    )))
+    .bind(client_id)
+    .fetch_optional(pool)
+    .await?)
+}
+
+/// The client of a token or revocation request. A code or token exists only for a stored
+/// client, so this never fetches a document: an address that does not answer must not stop a
+/// refresh or a revocation.
+///
+/// # Errors
+/// [`ClientError`].
+pub async fn stored(pool: &PgPool, client_id: &str) -> Result<Client, ClientError> {
+    by_client_id(pool, client_id)
+        .await?
+        .ok_or_else(|| ClientError::Invalid("unknown client".into()))
+}
+
 /// Finds the client of a `client_id`: a stored client, or a CIMD document (from the cache or
 /// fetched).
 ///
 /// # Errors
 /// [`ClientError`].
 pub async fn resolve(state: &AppState, client_id: &str, ip: &str) -> Result<Client, ClientError> {
-    if client_id.is_empty() || client_id.len() > 2048 {
-        return Err(ClientError::Invalid("client_id".into()));
-    }
-    let stored: Option<Client> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
-        "SELECT {COLUMNS} FROM oauth_clients WHERE client_id = $1"
-    )))
-    .bind(client_id)
-    .fetch_optional(&state.db)
-    .await?;
+    let stored = by_client_id(&state.db, client_id).await?;
     if let Some(client) = &stored
         && (client.kind != "cimd" || client.metadata_expires_at.is_some_and(|t| t > Utc::now()))
     {
@@ -162,7 +183,7 @@ fn max_age(cache_control: Option<&str>) -> i64 {
     let mut ttl = DEFAULT_CACHE_SECS;
     for part in value.split(',').map(|p| p.trim().to_ascii_lowercase()) {
         if part == "no-store" || part == "no-cache" {
-            return 60;
+            return FETCH_PAUSE_SECS;
         }
         if let Some(n) = part
             .strip_prefix("max-age=")
@@ -171,7 +192,7 @@ fn max_age(cache_control: Option<&str>) -> i64 {
             ttl = n;
         }
     }
-    ttl.clamp(60, MAX_CACHE_SECS)
+    ttl.clamp(FETCH_PAUSE_SECS, MAX_CACHE_SECS)
 }
 
 #[allow(clippy::too_many_lines)]
@@ -218,7 +239,7 @@ async fn fetch_cimd(state: &AppState, client_id: &str, ip: &str) -> Result<Clien
     let key = format!("oauth:cimd:{}", hex(&token_hash(client_id)));
     if state
         .redis
-        .incr_expire(key, 300)
+        .incr_expire(key, FETCH_PAUSE_SECS.unsigned_abs())
         .await
         .is_some_and(|n| n > 1)
     {
@@ -394,11 +415,13 @@ pub fn valid_redirect_uri(value: &str, insecure: bool) -> bool {
     }
 }
 
-/// Host text of an address, for the consent screen.
+/// Host text of an address, for the consent screen. Empty for the scheme of an app: the app
+/// chooses the text after `scheme://`, so `x://claude.ai` must not look like a site.
 #[must_use]
 pub fn host_of(value: &str) -> String {
     Url::parse(value)
         .ok()
+        .filter(|u| matches!(u.scheme(), "http" | "https"))
         .and_then(|u| u.host_str().map(str::to_owned))
         .unwrap_or_default()
 }
@@ -455,6 +478,15 @@ mod tests {
     }
 
     #[test]
+    fn an_app_scheme_has_no_host_on_the_consent_screen() {
+        assert_eq!(host_of("https://claude.ai/cb"), "claude.ai");
+        assert_eq!(host_of("http://127.0.0.1:8765/cb"), "127.0.0.1");
+        // The app chooses this text; it is not a site.
+        assert_eq!(host_of("evil://claude.ai/cb"), "");
+        assert_eq!(host_of("evil:/cb"), "");
+    }
+
+    #[test]
     fn metadata_accepts_public_clients_only() {
         let ok = json!({"client_name": "Agent", "redirect_uris": ["https://a.example/cb"]});
         assert!(Metadata::from_json(&ok, false).is_ok());
@@ -470,6 +502,9 @@ mod tests {
     fn cache_time_is_bounded() {
         assert_eq!(max_age(None), DEFAULT_CACHE_SECS);
         assert_eq!(max_age(Some("max-age=99999999")), MAX_CACHE_SECS);
-        assert_eq!(max_age(Some("no-store")), 60);
+        // Not shorter than the pause between two fetches: a shorter cache closes the client.
+        for short in ["no-store", "no-cache", "max-age=0", "max-age=60"] {
+            assert_eq!(max_age(Some(short)), FETCH_PAUSE_SECS, "{short}");
+        }
     }
 }

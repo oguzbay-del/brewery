@@ -99,6 +99,7 @@ pub struct NewReceipt {
 
 /// A booked line.
 #[derive(Debug, Clone, Serialize, FromRow, ToSchema)]
+#[schema(as = GoodsReceiptLine)]
 pub struct ReceiptLine {
     /// Identifier.
     pub id: Uuid,
@@ -116,8 +117,9 @@ pub struct ReceiptLine {
     pub over_tolerance: bool,
 }
 
-/// A goods receipt.
+/// A goods receipt. `Receipt` is the name of a stock schema.
 #[derive(Debug, Clone, Serialize, FromRow, ToSchema)]
+#[schema(as = GoodsReceipt)]
 pub struct Receipt {
     /// Identifier.
     pub id: Uuid,

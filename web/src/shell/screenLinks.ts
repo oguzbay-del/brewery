@@ -122,3 +122,27 @@ export function searchHitHash(hit: Pick<SearchHit, 'type' | 'id'>): string {
       return INVENTORY_HASH;
   }
 }
+
+export const SUPPLIERS_HASH = '#/purchasing/suppliers';
+export const NEW_PURCHASE_ORDER_HASH = '#/purchasing/orders/new';
+
+/** The hash route of one supplier (E73). */
+export function supplierHash(supplierId: string): string {
+  return `${SUPPLIERS_HASH}/${encodeURIComponent(supplierId)}`;
+}
+
+/** The hash route of the purchase orders (E75), with the filters of the list. */
+export function purchaseOrdersHash(filter: { supplier?: string; status?: string } = {}): string {
+  const query = new URLSearchParams(filter).toString();
+  return `#/purchasing/orders${query ? `?${query}` : ''}`;
+}
+
+/** The hash route of one purchase order (E75). */
+export function purchaseOrderHash(orderId: string): string {
+  return `#/purchasing/orders/${encodeURIComponent(orderId)}`;
+}
+
+/** The hash route of the expected deliveries (E76). `orderId` opens the receipt of an order. */
+export function receivingHash(orderId?: string): string {
+  return `#/purchasing/receiving${orderId ? `?order=${encodeURIComponent(orderId)}` : ''}`;
+}
