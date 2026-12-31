@@ -1138,6 +1138,106 @@ async fn both_eras_check_their_requests(pool: PgPool) {
     }
 }
 
+/// M5: each id argument with a record of another workspace. No tool may read it, copy it or
+/// change it, and no answer may show its text.
+#[sqlx::test(migrations = "../../migrations")]
+async fn no_id_argument_reaches_another_workspace(pool: PgPool) {
+    let w = world(&pool).await;
+    let other = brewery(&w, "ida", ALL_SCOPES).await;
+    let theirs = data(&w, &other, "Secret Stout", "secret notes").await;
+    let their_draft = ok(
+        &w,
+        &other.token,
+        "create_draft_recipe",
+        json!({"recipe_id": theirs.recipe, "change_note": "secret draft"}),
+    )
+    .await;
+    let their_list = ok(
+        &w,
+        &other.token,
+        "add_to_shopping_list",
+        json!({"recipe_version_id": theirs.version, "subtract_stock": false}),
+    )
+    .await;
+    let their_item = &their_list["items"][0];
+    let b = brewery(&w, "joe", ALL_SCOPES).await;
+    let mine = data(&w, &b, "House IPA", "").await;
+    let draft = ok(
+        &w,
+        &b.token,
+        "create_draft_recipe",
+        json!({"recipe_id": mine.recipe}),
+    )
+    .await;
+    let my_draft = &draft["version"]["id"];
+    let versions = count(&pool, "recipe_versions").await;
+    let recipes = count(&pool, "recipes").await;
+    for (name, args) in [
+        (
+            "compare_recipe_versions",
+            json!({"version_id": mine.version, "other_version_id": theirs.version}),
+        ),
+        (
+            "compare_recipe_versions",
+            json!({"version_id": theirs.version, "other_version_id": mine.version}),
+        ),
+        (
+            "scale_recipe",
+            json!({"version_id": theirs.version, "factor": 2.0}),
+        ),
+        ("create_draft_recipe", json!({"recipe_id": theirs.recipe})),
+        (
+            "create_draft_recipe",
+            json!({"recipe_id": mine.recipe, "from_version_id": theirs.version}),
+        ),
+        (
+            "create_draft_recipe",
+            json!({"name": "Copy", "version": {"kind": "all_grain", "batch_volume_l": 19.0,
+                   "fermentables": [{"ingredient_id": theirs.malt, "amount_kg": 4.0}]}}),
+        ),
+        (
+            "update_draft_version",
+            json!({"version_id": their_draft["version"]["id"],
+                   "revision": their_draft["revision"], "changes": {"batch_volume_l": 1.0}}),
+        ),
+        (
+            "update_draft_version",
+            json!({"version_id": my_draft, "revision": draft["revision"],
+                   "changes": {"fermentables": [{"ingredient_id": theirs.malt, "amount_kg": 4.0}]}}),
+        ),
+        (
+            "add_to_shopping_list",
+            json!({"item_id": their_item["id"], "revision": their_item["version"],
+                   "checked": true}),
+        ),
+    ] {
+        let (error, content) = tool(&w, &b.token, name, args).await;
+        assert!(error, "{name}: {content}");
+        assert!(
+            !content.to_string().to_lowercase().contains("secret"),
+            "{name}: {content}"
+        );
+    }
+    for (name, args) in [
+        ("list_recipes", json!({})),
+        ("list_batches", json!({})),
+        ("list_stock", json!({"ingredient_id": theirs.malt})),
+        ("get_shopping_list", json!({})),
+    ] {
+        let content = ok(&w, &b.token, name, args).await.to_string();
+        for id in [
+            &theirs.recipe,
+            &theirs.batch,
+            &theirs.malt,
+            &other.ws.to_string(),
+        ] {
+            assert!(!content.contains(id.as_str()), "{name}: {content}");
+        }
+    }
+    assert_eq!(count(&pool, "recipe_versions").await, versions);
+    assert_eq!(count(&pool, "recipes").await, recipes);
+}
+
 #[sqlx::test(migrations = "../../migrations")]
 async fn write_limit_and_no_redis(pool: PgPool) {
     let w = world(&pool).await;

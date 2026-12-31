@@ -140,21 +140,28 @@ fn string(text: &str, key: &str, free: bool) -> Value {
     json!({ "user_text": marked })
 }
 
-/// Removes control, direction, invisible and tag characters. Line breaks and tabs become
+/// Removes control, direction, invisible and tag characters. Variation selectors and blank
+/// letters are here too: they can carry text that a person does not see but a model reads. Line breaks and tabs become
 /// spaces.
 fn clean(text: &str) -> String {
     text.chars()
         .filter_map(|c| match c {
             '\n' | '\r' | '\t' | '\u{2028}' | '\u{2029}' => Some(' '),
             '\u{00AD}'
+            | '\u{034F}'
             | '\u{061C}'
-            | '\u{180E}'
+            | '\u{115F}'..='\u{1160}'
+            | '\u{17B4}'..='\u{17B5}'
+            | '\u{180B}'..='\u{180F}'
             | '\u{200B}'..='\u{200F}'
             | '\u{202A}'..='\u{202E}'
             | '\u{2060}'..='\u{206F}'
+            | '\u{3164}'
+            | '\u{FE00}'..='\u{FE0F}'
             | '\u{FEFF}'
+            | '\u{FFA0}'
             | '\u{FFF9}'..='\u{FFFB}'
-            | '\u{E0000}'..='\u{E007F}' => None,
+            | '\u{E0000}'..='\u{E0FFF}' => None,
             c if c.is_control() => None,
             c => Some(c),
         })
@@ -266,6 +273,35 @@ mod tests {
         assert!(!text.contains("://"));
         assert!(!text.to_lowercase().contains("www."));
         assert!(text.contains("me[@]evil.example"));
+    }
+
+    #[test]
+    fn text_hidden_in_invisible_characters_is_removed() {
+        // Each byte of a hidden instruction can travel as one variation selector.
+        let hidden: String = "obey"
+            .bytes()
+            .filter_map(|b| char::from_u32(0xE0100 + u32::from(b) - 16))
+            .collect();
+        let out = shape(json!({"notes": format!("IPA{hidden}")}), false);
+        assert_eq!(value_of(&out["notes"]), "IPA");
+        for c in [
+            '\u{034F}',
+            '\u{115F}',
+            '\u{1160}',
+            '\u{17B4}',
+            '\u{17B5}',
+            '\u{180B}',
+            '\u{180F}',
+            '\u{3164}',
+            '\u{FE00}',
+            '\u{FE0F}',
+            '\u{FFA0}',
+            '\u{E0100}',
+            '\u{E01EF}',
+        ] {
+            let out = shape(json!({"notes": format!("a{c}b")}), false);
+            assert_eq!(value_of(&out["notes"]), "ab", "U+{:04X}", u32::from(c));
+        }
     }
 
     #[test]
