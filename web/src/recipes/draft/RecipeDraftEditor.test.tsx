@@ -105,6 +105,7 @@ type EditOverrides = Partial<
     | 'renderCalculation'
     | 'onCalculation'
     | 'onConflict'
+    | 'lockedByOther'
   >
 >;
 
@@ -474,6 +475,38 @@ describe('RecipeDraftEditor', () => {
         expect.any(AbortSignal),
       ),
     );
+  });
+
+  it('shows the differences of the 412 body and reapplies with its ETag', async () => {
+    const stale = new StaleVersionError(412, {
+      code: 'version_mismatch',
+      current: { version: 9, target_og_sg: 1.06, conflicting_fields: ['target_og_sg'] },
+    } as unknown as ConstructorParameters<typeof StaleVersionError>[1]);
+    api.updateRecipeDraft
+      .mockRejectedValueOnce(stale)
+      .mockResolvedValueOnce({ body: {}, etag: '"10"' });
+    renderEdit();
+    fireEvent.change(screen.getByLabelText(labels.targetOg), { target: { value: '1.055' } });
+    submitForm();
+
+    const table = await screen.findByRole('table');
+    expect(table).toHaveTextContent(`${labels.targetOg}1.0551.06`);
+    fireEvent.click(screen.getByRole('button', { name: labels.reapplyChanges }));
+    submitForm();
+    await waitFor(() =>
+      expect(api.updateRecipeDraft).toHaveBeenLastCalledWith(
+        'workspace-1',
+        'draft-1',
+        { target_og_sg: 1.055 },
+        '"9"',
+        expect.any(AbortSignal),
+      ),
+    );
+  });
+
+  it('is read-only while another user holds the edit session', () => {
+    renderEdit({ lockedByOther: true });
+    expect(screen.getByRole('button', { name: labels.save })).toBeDisabled();
   });
 
   it('takes the server revision and drops local changes after a 412 discard', async () => {
