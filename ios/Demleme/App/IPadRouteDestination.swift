@@ -101,6 +101,11 @@ struct IPadRouteDestination: View {
             IPadNotificationInboxRoute(service: LivePhoneE61Service(api: api, workspace: workspace))
         case .approvals:
             IPadE20ApprovalView(service: LiveIPadE20ApprovalService(api: api, workspace: workspace))
+                .purchaseApprovalsLink(api: api, workspace: workspace)
+        case .suppliers:
+            SuppliersView(service: LivePurchasingService(api: api, workspace: workspace), canEdit: true)
+        case .purchaseOrders:
+            PurchaseOrdersView(service: LivePurchasingService(api: api, workspace: workspace), canEdit: true)
         default:
             otherProductionScreen(live)
         }

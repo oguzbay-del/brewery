@@ -37,6 +37,12 @@ struct IPadRouteTests {
         #expect(Set(hidden) == [.account, .connectedApps])
     }
 
+    @Test("A Home workspace hides the screens of the Business modules")
+    func homeModeRoutes() {
+        let hidden = IPadRoute.allCases.filter { !$0.isInHomeMode }
+        #expect(Set(hidden) == [.suppliers, .purchaseOrders])
+    }
+
     @Test("Every section has a route")
     func sectionsAreUsed() {
         for section in IPadRouteSection.allCases {

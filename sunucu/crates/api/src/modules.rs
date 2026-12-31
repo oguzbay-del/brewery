@@ -64,6 +64,7 @@ pub const MODULES: &[Module] = &[
     crate::trade_master::MODULE,
     crate::suppliers::MODULE,
     crate::purchase_orders::MODULE,
+    crate::receiving::MODULE,
     crate::finished_stock::MODULE,
     crate::notifications::MODULE,
     crate::support::MODULE,
@@ -220,6 +221,7 @@ pub const MODULE_KEY_MAP: &[(&str, &str)] = &[
     ("trade_master", "production"),
     ("suppliers", "production"),
     ("purchase_orders", "production"),
+    ("receiving", "production"),
     ("finished_stock", "production"),
     ("mcp", "core"),
 ];
