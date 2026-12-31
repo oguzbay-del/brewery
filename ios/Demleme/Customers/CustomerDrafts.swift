@@ -3,11 +3,15 @@ import Foundation
 /// Form values of the customer screens. The server validates every value.
 protocol CustomerFormDraft: Equatable, Sendable {
     var isComplete: Bool { get }
+    /// Why the form refuses to save these values; `nil` when it does not.
+    var problem: String? { get }
     /// Takes the new server value of each field that the user did not change.
     mutating func rebase(from old: Self, to new: Self)
 }
 
 extension CustomerFormDraft {
+    var problem: String? { nil }
+
     mutating func take<Value: Equatable>(_ field: WritableKeyPath<Self, Value>, _ old: Self, _ new: Self) {
         if self[keyPath: field] == old[keyPath: field] {
             self[keyPath: field] = new[keyPath: field]
@@ -78,6 +82,12 @@ struct CustomerDraft: CustomerFormDraft {
             && (status != "blocked" || !blockReason.cleaned.isEmpty)
     }
 
+    /// A phone or an email without a name would be lost.
+    var problem: String? {
+        let hasDetail = contactPhone.nonEmpty != nil || contactEmail.nonEmpty != nil
+        return contactName.nonEmpty == nil && hasDetail ? CustomerText.text("error_contact_name") : nil
+    }
+
     var contacts: [CustomerContactRecord] {
         guard !contactName.cleaned.isEmpty else { return otherContacts }
         let first = CustomerContactRecord(
@@ -139,12 +149,33 @@ struct CustomerDraft: CustomerFormDraft {
         take(\.status, old, new)
         take(\.blockReason, old, new)
         take(\.notes, old, new)
-        take(\.contactName, old, new)
-        take(\.contactPhone, old, new)
-        take(\.contactEmail, old, new)
-        take(\.firstContactTitle, old, new)
-        take(\.firstContactPrimary, old, new)
-        take(\.otherContacts, old, new)
+        rebaseContacts(from: old, to: new)
+    }
+
+    /// The form contact is one person: its fields never merge with another person. When the user
+    /// changed it, it stays whole, and the other persons come from the new server list.
+    private mutating func rebaseContacts(from old: Self, to new: Self) {
+        guard new.contacts != old.contacts else { return }
+        let edited = contactName != old.contactName || contactPhone != old.contactPhone
+            || contactEmail != old.contactEmail
+        guard edited else {
+            contactName = new.contactName
+            contactPhone = new.contactPhone
+            contactEmail = new.contactEmail
+            firstContactTitle = new.firstContactTitle
+            firstContactPrimary = new.firstContactPrimary
+            otherContacts = new.otherContacts
+            return
+        }
+        var others = new.contacts
+        if let index = others.firstIndex(where: { $0.fullName == old.contactName }) {
+            others.remove(at: index)
+        }
+        otherContacts = others.map {
+            CustomerContactRecord(
+                fullName: $0.fullName, title: $0.title, email: $0.email, phone: $0.phone, isPrimary: false
+            )
+        }
     }
 }
 

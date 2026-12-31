@@ -20,7 +20,7 @@ enum CustomerCodes {
 
 /// What the screens show and let the user do. It only shapes the interface; the server checks
 /// each request. The iPhone reads and adds a visit note only.
-struct CustomerAccess: Equatable, Sendable {
+struct CustomerAccess: Hashable, Sendable {
     let canEdit: Bool
     let canAddVisit: Bool
     /// The sales office sets the kind and opens the shipping of a blocked customer.

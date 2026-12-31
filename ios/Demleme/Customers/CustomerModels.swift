@@ -59,9 +59,14 @@ struct CustomerVisitRecord: Decodable, Equatable, Identifiable, Sendable {
     let followUpOn: String?
     let followUpDone: Bool
 
-    /// The day of the visit: the visit time for a done visit, else the planned day.
-    var day: String? {
-        visitedAt.map { String($0.prefix(10)) } ?? plannedOn
+    /// The day of the visit in the contract form: the visit time in the time zone of the device
+    /// for a done visit, else the planned day.
+    func day(in timeZone: TimeZone = .current) -> String? {
+        guard let visitedAt, let time = try? RFC3339DateTranscoder().decode(visitedAt) else { return plannedOn }
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        let parts = calendar.dateComponents([.year, .month, .day], from: time)
+        return String(format: "%04d-%02d-%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
     }
 }
 

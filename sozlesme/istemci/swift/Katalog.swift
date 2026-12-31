@@ -3291,6 +3291,8 @@ public enum Katalog {
         "customers.visit_planned": "Planlandı",
         "customers.visit_done": "Yapıldı",
         "customers.visit_cancelled": "İptal",
+        "customers.error_contact_name": "Telefon veya e-posta için ilgili kişinin adını yaz.",
+        "customers.error_duplicate": "Bu kod, vergi numarası ya da ad başka bir kayıtta kullanılıyor.",
     ]
 
     public static let enQuantities: [String: String] = [
@@ -6291,6 +6293,8 @@ public enum Katalog {
         "customers.visit_planned": "Planned",
         "customers.visit_done": "Done",
         "customers.visit_cancelled": "Cancelled",
+        "customers.error_contact_name": "Enter the contact name for the phone or email.",
+        "customers.error_duplicate": "Another record already uses this code, tax number or name.",
     ]
 
     // MARK: Gravite formülleri (formuller/01 §1.1-§1.3)

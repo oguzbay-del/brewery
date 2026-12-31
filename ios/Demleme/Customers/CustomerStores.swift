@@ -49,24 +49,46 @@ final class CustomerDetailStore {
         self.customerID = customerID
     }
 
-    /// Reads only the parts that the role can see. A second read that fails keeps the old card,
-    /// so an open form does not close.
+    /// Reads only the parts that the role can see. A second read that fails keeps the old data
+    /// and sets `isStale`, so an open form does not close.
     func load(access: CustomerAccess) async {
+        var old: CustomerCard?
+        if case let .loaded(card) = phase { old = card }
         do {
             let customer = try await service.customer(id: customerID)
-            let points = try? await service.deliveryPoints(customerID: customerID)
-            var prices: [CustomerProductPrice]?
-            if access.canSeePrices { prices = try? await service.prices(customerID: customerID) }
-            var visits: [CustomerVisitRecord]?
-            if access.seesPersonal { visits = try? await service.visits(customerID: customerID) }
-            phase = .loaded(CustomerCard(customer: customer, points: points, prices: prices, visits: visits))
             isStale = false
+            let service = service
+            let id = customerID
+            let points = await part(true, old: old?.points) { try await service.deliveryPoints(customerID: id) }
+            let prices = await part(access.canSeePrices, old: old?.prices) {
+                try await service.prices(customerID: id)
+            }
+            let visits = await part(access.seesPersonal, old: old?.visits) {
+                try await service.visits(customerID: id)
+            }
+            if Task.isCancelled { return }
+            phase = .loaded(CustomerCard(customer: customer, points: points, prices: prices, visits: visits))
         } catch {
-            if case .loaded = phase {
-                if !Task.isCancelled { isStale = true }
+            if Task.isCancelled { return }
+            if old != nil {
+                isStale = true
                 return
             }
             phase = .failed(PurchasingFailure(error))
+        }
+    }
+
+    private func part<Value: Sendable>(
+        _ wanted: Bool,
+        old: Value?,
+        read: @Sendable () async throws -> Value
+    ) async -> Value? {
+        guard wanted else { return nil }
+        do {
+            return try await read()
+        } catch {
+            if old != nil { isStale = true }
+            return old
         }
     }
 }
@@ -114,7 +136,8 @@ final class CustomerFormStore<Draft: CustomerFormDraft> {
         guard !isSaving else { return false }
         isSaving = true
         defer { isSaving = false }
-        notice = nil
+        notice = draft.problem
+        guard notice == nil else { return false }
         do {
             if let saved, let update = actions.update {
                 try await update(saved, draft)
@@ -123,8 +146,11 @@ final class CustomerFormStore<Draft: CustomerFormDraft> {
             }
             return true
         } catch {
-            if APIError.unwrap(error)?.status == 412 {
+            let apiError = APIError.unwrap(error)
+            if apiError?.status == 412 {
                 await readAgain()
+            } else if apiError?.code == APIError.duplicateCode {
+                notice = CustomerText.text("error_duplicate")
             } else {
                 notice = PurchasingFailure(error).message
             }

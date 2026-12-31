@@ -108,6 +108,94 @@ struct CustomerTests {
         #expect(try Set(sent[1].json().keys) == ["phone"])
     }
 
+    @Test("A changed contact stays one person after a rebase")
+    func contactIsOneUnit() throws {
+        let old = CustomerDraft(try decode(customerJSON(version: 1)))
+        var theirs = old
+        theirs.contactName = "B"
+        theirs.otherContacts = [
+            CustomerContactRecord(fullName: "A", title: nil, email: nil, phone: nil, isPrimary: false),
+        ]
+        var mine = old
+        mine.contactPhone = "555"
+        mine.rebase(from: old, to: theirs)
+        #expect(mine.contacts.map(\.fullName) == ["A", "B"])
+        #expect(mine.contacts.map(\.phone) == ["555", nil])
+        #expect(mine.contacts.map(\.isPrimary) == [true, false])
+        var untouched = old
+        untouched.rebase(from: old, to: theirs)
+        #expect(untouched.contacts.map(\.fullName) == ["B", "A"])
+    }
+
+    @Test("A contact phone without a name is refused and nothing is sent")
+    func phoneWithoutNameIsRefused() async {
+        let transport = QueuedTransport([])
+        let store = CustomerFormStore(service: liveService(transport), customer: nil)
+        store.draft.code = "M-2"
+        store.draft.legalName = "Bar"
+        store.draft.contactPhone = "555"
+        let saved = await store.submit()
+        #expect(!saved)
+        #expect(store.notice == CustomerText.text("error_contact_name"))
+        let count = await transport.requests.count
+        #expect(count == 0)
+    }
+
+    @Test("A duplicate code is named as a duplicate")
+    func duplicateIsNamed() async {
+        let duplicate = QueuedTransport.Reply(
+            status: 409,
+            body: #"{"code":"conflict","status":409,"errors":[{"field":"/code","code":"duplicate"}]}"#
+        )
+        let transport = QueuedTransport([QueuedTransport.session(mode: "business"), duplicate])
+        let store = CustomerFormStore(service: liveService(transport), customer: nil)
+        store.draft.code = "M-1"
+        store.draft.legalName = "Bar"
+        let saved = await store.submit()
+        #expect(!saved)
+        #expect(store.notice == CustomerText.text("error_duplicate"))
+    }
+
+    @Test("The visit day is the day in the time zone of the device")
+    func visitDayIsLocal() throws {
+        let decoder = JSONDecoder()
+        decoder.keyDecodingStrategy = .convertFromSnakeCase
+        let json = visitJSON.replacingOccurrences(of: "T09:00:00Z", with: "T22:30:00.5Z")
+        let visit = try decoder.decode(CustomerVisitRecord.self, from: Data(json.utf8))
+        let istanbul = try #require(TimeZone(identifier: "Europe/Istanbul"))
+        #expect(visit.day(in: istanbul) == "2027-01-01")
+        #expect(visit.day(in: .gmt) == "2026-12-31")
+    }
+
+    @Test("A later access reads the visits and prices; a failed refresh keeps them")
+    func accessAndRefresh() async throws {
+        let transport = QueuedTransport([
+            QueuedTransport.session(mode: "business"),
+            .init(body: customerJSON(version: 1)),
+            .init(body: "[]"),
+            .init(body: customerJSON(version: 1)),
+            .init(body: "[]"),
+            .init(body: "[]"),
+            .init(body: #"{"items":[\#(visitJSON)]}"#),
+            .init(body: customerJSON(version: 1)),
+            .init(body: "[]"),
+            .init(body: "[]"),
+            lost,
+        ])
+        let store = CustomerDetailStore(service: liveService(transport), customerID: "c-1")
+        await store.load(access: CustomerAccess(permissions: [], isPhone: false))
+        let manager = CustomerAccess(permissions: ["sales.manage"], isPhone: false)
+        await store.load(access: manager)
+        #expect(!store.isStale)
+        await store.load(access: manager)
+        #expect(store.isStale)
+        guard case let .loaded(card) = store.phase else {
+            Issue.record("not loaded")
+            return
+        }
+        #expect(card.visits?.map(\.id) == ["v-1"])
+    }
+
     @Test("A visit note keeps its key until a success, also from a new form")
     func createKeepsTheKey() async throws {
         let created = QueuedTransport.Reply(status: 201, body: visitJSON)

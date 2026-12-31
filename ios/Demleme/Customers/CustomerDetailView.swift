@@ -49,7 +49,8 @@ struct CustomerDetailView: View {
                 form(item, customer: card.customer)
             }
         }
-        .task { await store.load(access: access) }
+        // The permissions can arrive after the first read: the closed parts are then read.
+        .task(id: access) { await store.load(access: access) }
     }
 
     @ViewBuilder
@@ -132,7 +133,7 @@ struct CustomerDetailView: View {
                 ForEach(visits) { visit in
                     row(edit: access.canEdit ? .visit(visit) : nil) {
                         CustomerLines(
-                            title: "\(PurchasingFormat.day(visit.day)) · \(CustomerText.code("visit", visit.status))",
+                            title: heading(visit),
                             detail: [visit.note, task(visit)]
                         )
                     }
@@ -175,6 +176,10 @@ struct CustomerDetailView: View {
     private func hours(_ point: CustomerDeliveryPoint) -> String? {
         guard let from = point.windowFrom, let to = point.windowTo else { return nil }
         return "\(from)–\(to)"
+    }
+
+    private func heading(_ visit: CustomerVisitRecord) -> String {
+        "\(PurchasingFormat.day(visit.day())) · \(CustomerText.code("visit", visit.status))"
     }
 
     private func task(_ visit: CustomerVisitRecord) -> String? {
