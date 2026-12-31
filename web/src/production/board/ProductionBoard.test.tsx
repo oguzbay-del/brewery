@@ -27,7 +27,7 @@ const labels: ProductionBoardLabels = {
   day: (day) => `Day ${day}`,
   due: (time) => `Due ${time}`,
   emptyTank: 'Empty',
-  batchStages: { brewing: 'Brewing' },
+  batchStages: { brewing: 'Brewing', on_hold: 'On hold' },
   cleaningStatuses: { clean: 'Clean' },
 };
 
@@ -53,6 +53,22 @@ const board = {
 };
 
 describe('ProductionBoard', () => {
+  it('shows a batch on hold in its own column and not in its stage', async () => {
+    apiFetch.mockResolvedValue({
+      ...emptyBoard,
+      columns: [
+        { stage: 'brewing', batches: [ale, { ...ale, batch_id: 'b2', on_hold: true }] },
+        { stage: 'fermenting', batches: [{ ...ale, batch_id: 'b3', on_hold: true }] },
+      ],
+    });
+    render(<ProductionBoard workspaceId="w" allowed labels={labels} />);
+    const held = (await screen.findByRole('heading', { name: 'On hold' })).closest('section')!;
+    expect(within(held).getAllByText('Ale')).toHaveLength(2);
+    const brewing = screen.getByRole('heading', { name: 'Brewing' }).closest('section')!;
+    expect(within(brewing).getAllByText('Ale')).toHaveLength(1);
+    expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(2);
+  });
+
   it('uses one workspace aggregate and keeps split rows and stage order', async () => {
     apiFetch.mockResolvedValue(board);
     render(<ProductionBoard workspaceId="ws 1" allowed labels={labels} />);

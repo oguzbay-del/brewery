@@ -123,6 +123,13 @@ export const PRODUCTION_SCREENS: Screen[] = [
                 reading_stale: false,
                 vessel: { id: VESSEL_ID, name: vessel.name },
               },
+              {
+                batch_id: uid(303),
+                recipe_name: 'Pilsner',
+                on_hold: true,
+                day: 9,
+                reading_stale: false,
+              },
             ],
           },
         ],

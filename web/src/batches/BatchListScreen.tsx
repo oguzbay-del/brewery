@@ -23,7 +23,7 @@ import BatchStageAction from './BatchStageAction';
 import BatchSummary from './BatchSummary';
 import TankPlacement from './TankPlacement';
 import BrewDayHost from './BrewDayHost';
-import { batchSortText, batchText } from './text';
+import { batchSortText, batchText, stageActionText } from './text';
 import './batches.css';
 import { ExportAction } from '../exports/ExportAction';
 import {
@@ -410,7 +410,10 @@ function BatchListForWorkspace({
                 >
                   <strong>{batch.name}</strong>
                   <span className="batches__code">{batch.code}</span>
-                  <span className="batches__stage">{stageLabel[batch.stage] ?? batch.stage}</span>
+                  <span className="batches__stage">
+                    {stageLabel[batch.stage] ?? batch.stage}
+                    {batch.on_hold ? ` · ${stageActionText().onHold}` : ''}
+                  </span>
                 </Button>
               </ListItem>
             ))}

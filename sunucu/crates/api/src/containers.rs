@@ -1530,6 +1530,7 @@ pub async fn scan_status_batch(
 
 #[derive(Debug, FromRow)]
 struct LineRow {
+    batch_id: Uuid,
     package_type_id: Uuid,
     quantity: i32,
 }
@@ -1604,13 +1605,14 @@ pub async fn container_fill(
     ids.retain(|id| seen.insert(*id));
     crate::ensure_bulk_len("/container_ids", ids.len())?;
     let line: LineRow = sqlx::query_as(
-        "SELECT package_type_id, quantity FROM packaging_run_lines \
+        "SELECT batch_id, package_type_id, quantity FROM packaging_run_lines \
          WHERE id = $1 AND deleted_at IS NULL",
     )
     .bind(body.packaging_run_line_id)
     .fetch_optional(&mut *tx)
     .await?
     .ok_or_else(|| issue("/packaging_run_line_id", "not_found"))?;
+    crate::deviations::check_not_held(&mut tx, line.batch_id, "/packaging_run_line_id").await?;
     if let Some(lot) = body.lot_id {
         fetch_lot(&mut tx, lot)
             .await
@@ -2940,6 +2942,7 @@ pub async fn packagingrun_create(
     if batch.is_none() {
         return Err(not_found());
     }
+    crate::deviations::check_not_held(&mut tx, body.batch_id, "/batch_id").await?;
     let package_type: Option<Uuid> = sqlx::query_scalar(
         "SELECT id FROM package_types WHERE id = $1 AND deleted_at IS NULL \
            AND (workspace_id IS NULL OR workspace_id = $2)",
@@ -3050,6 +3053,7 @@ pub async fn packagingrun_line_create(
     if plan.batch_stage.as_deref() == Some("cancelled") {
         return Err(conflict("/id", "batch_closed"));
     }
+    crate::deviations::check_not_held(&mut tx, batch_id, "/id").await?;
     // A package cannot hold much more than its volume. This also stops a typing error that
     // the run totals would keep, because a line cannot be changed.
     let nominal_volume_l = f64::from(body.quantity) * package_volume_l;

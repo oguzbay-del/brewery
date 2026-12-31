@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Button, Callout, DataTable, StateView, StatusBadge, TextField } from '../../kit';
 import type { DataTableColumn, StatusTone } from '../../kit';
 import { PageHeader } from '../../kit/PageHeader/PageHeader';
@@ -18,10 +18,14 @@ export interface DeviationRecord {
   statusTone: StatusTone;
   /** Resolution note of the record. */
   note?: string;
+  /** Hold or decision of the record, already localized. */
+  hold?: string;
   /** Date, already formatted. */
   date: string;
   /** The server lets the caller change the status of this record (for example an open deviation). */
   canResolve?: boolean;
+  /** Label of the status action of this record. Default: `resolveAction`. */
+  actionLabel?: string;
 }
 
 export interface E43Text {
@@ -64,6 +68,10 @@ export interface E43ScreenProps {
   submitError?: string;
   /** The record that the note belongs to. A new value empties the note and moves focus to it. */
   noteFor?: string;
+  /** Action of the page header, for example a new deviation. */
+  headerAction?: ReactNode;
+  /** Form in place of the note form. */
+  panel?: ReactNode;
   onRetry?: () => void;
   /** Without it, the note form is hidden. Return false to keep the text after a failure. */
   onSubmitNote?: (note: string) => void | Promise<boolean>;
@@ -123,6 +131,8 @@ export function E43Screen({
   busy = false,
   submitError,
   noteFor,
+  headerAction,
+  panel,
   onRetry,
   onSubmitNote,
   onResolveDeviation,
@@ -138,6 +148,7 @@ export function E43Screen({
       render: (row) => (
         <>
           {row.title}
+          {row.hold ? <p className="e43-note">{row.hold}</p> : null}
           {row.note ? <p className="e43-note">{row.note}</p> : null}
         </>
       ),
@@ -157,7 +168,7 @@ export function E43Screen({
           <StatusBadge tone={row.statusTone} label={row.statusLabel} />
           {showResolveAction && row.canResolve ? (
             <Button variant="secondary" isDisabled={busy} onPress={() => onResolveDeviation?.(row)}>
-              {text.resolveAction}
+              {row.actionLabel ?? text.resolveAction}
             </Button>
           ) : null}
         </>
@@ -206,7 +217,8 @@ export function E43Screen({
             }
           />
         </div>
-        {canWrite && onSubmitNote ? (
+        {panel}
+        {canWrite && onSubmitNote && !panel ? (
           <NoteForm
             key={noteFor ?? ''}
             text={text}
@@ -221,7 +233,7 @@ export function E43Screen({
 
   return (
     <section className="e43-screen" data-screen="E43" data-pane="pane-dvx" data-batch-id={batchId}>
-      <PageHeader title={text.title} description={text.description} />
+      <PageHeader title={text.title} description={text.description} actions={headerAction} />
       {body}
     </section>
   );

@@ -1,9 +1,19 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError } from '../../api/errors';
 import { useLocale } from '../../i18n/locale';
 import { useTranslate } from '../../i18n/useText';
 import { listActualAmounts } from '../../quality/deviations/api';
-import { getBatchDeviations, updateBatchDeviation, type BatchDeviation } from './api';
+import {
+  createBatchDeviation,
+  decideBatchDeviation,
+  getBatchDeviations,
+  updateBatchDeviation,
+  type BatchDeviation,
+  type DeviationDecision,
+  type NewBatchDeviation,
+} from './api';
+import { Button } from '../../kit';
+import { DecisionForm, NewDeviationForm } from './HoldForms';
 import { E43Screen, type DeviationRecord, type E43State, type E43Text } from './E43Screen';
 
 export interface E43RouteProps {
@@ -11,6 +21,8 @@ export interface E43RouteProps {
   batchId: string;
   canRead: boolean;
   canWrite: boolean;
+  /** The user has `release.approve`: the quality role ends a hold. */
+  canDecide?: boolean;
 }
 
 interface Loaded {
@@ -42,14 +54,22 @@ async function lineNames(
 }
 
 /** E43: the deviation records of one batch (Business mode). */
-export function E43Route({ workspaceId, batchId, canRead, canWrite }: E43RouteProps) {
+export function E43Route({
+  workspaceId,
+  batchId,
+  canRead,
+  canWrite,
+  canDecide = false,
+}: E43RouteProps) {
   const t = useTranslate();
   const locale = useLocale();
   const [loaded, setLoaded] = useState<Loaded>(LOADING);
   const [attempt, setAttempt] = useState(0);
   const [selected, setSelected] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
+  const createKey = useRef<{ body: string; key: string } | null>(null);
 
   useEffect(() => {
     if (!canRead) return;
@@ -90,15 +110,25 @@ export function E43Route({ workspaceId, batchId, canRead, canWrite }: E43RoutePr
   }
 
   function title(item: BatchDeviation): string {
-    return item.kind === 'ingredient_amount'
-      ? t('ui.e43.kind_ingredient_amount')
-      : t('ui.e43.kind_other');
+    if (item.kind === 'ingredient_amount') return t('ui.e43.kind_ingredient_amount');
+    return item.kind === 'manual' ? t('ui.e43.kind_manual') : t('ui.e43.kind_other');
   }
 
   function source(item: BatchDeviation): string {
     const ref = item.line_ref ?? '';
     const kind = LINE_KINDS.find((candidate) => ref.startsWith(`${candidate}:`));
     return loaded.names[ref] ?? t(`ui.e43.source_${kind ?? 'batch'}`);
+  }
+
+  function hold(item: BatchDeviation): string | undefined {
+    if (item.decision === 'return') return t('ui.e43.decided_return');
+    if (item.decision === 'dispose') return t('ui.e43.decided_dispose');
+    return item.holds_batch ? t('ui.e43.holds') : undefined;
+  }
+
+  /** The description of a manual record, then the note of its resolution. */
+  function note(item: BatchDeviation): string | undefined {
+    return [item.description, item.note].filter(Boolean).join(' — ') || undefined;
   }
 
   function record(item: BatchDeviation): DeviationRecord {
@@ -110,38 +140,104 @@ export function E43Route({ workspaceId, batchId, canRead, canWrite }: E43RoutePr
       magnitude: size(item),
       statusLabel: open ? t('ui.e43.status_open') : t('ui.e43.status_resolved'),
       statusTone: open ? 'warning' : 'success',
-      note: item.note ?? undefined,
+      hold: hold(item),
+      note: note(item),
       date: new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(
         new Date(item.opened_at),
       ),
-      canResolve: open,
+      canResolve: open && (!item.holds_batch || canDecide),
+      actionLabel: item.holds_batch ? t('ui.e43.decide') : undefined,
     };
   }
 
-  async function resolve(id: string, note: string): Promise<boolean> {
+  /** Saves one record and shows its new state. The form stays open after a failure. */
+  async function save(
+    write: () => Promise<BatchDeviation>,
+    message: (error: unknown) => string,
+  ): Promise<boolean> {
     setBusy(true);
-    setFailed(false);
+    setFailed(null);
     try {
-      const updated = await updateBatchDeviation(workspaceId, batchId, id, {
-        status: 'resolved',
-        note,
-      });
+      const saved = await write();
       setLoaded((current) => ({
         ...current,
-        items: current.items.map((item) => (item.id === updated.id ? updated : item)),
+        items: current.items.some((item) => item.id === saved.id)
+          ? current.items.map((item) => (item.id === saved.id ? saved : item))
+          : [saved, ...current.items],
       }));
       setSelected(null);
+      setAdding(false);
       return true;
-    } catch {
-      setFailed(true);
+    } catch (error) {
+      setFailed(message(error));
       return false;
     } finally {
       setBusy(false);
     }
   }
 
+  const resolve = (id: string, text: string): Promise<boolean> =>
+    save(
+      () => updateBatchDeviation(workspaceId, batchId, id, { status: 'resolved', note: text }),
+      () => t('ui.e43.save_error'),
+    );
+
+  function open(body: NewBatchDeviation): void {
+    const stored = JSON.stringify(body);
+    if (createKey.current?.body !== stored) {
+      createKey.current = { body: stored, key: crypto.randomUUID() };
+    }
+    const { key } = createKey.current;
+    void save(
+      () => createBatchDeviation(workspaceId, batchId, body, key),
+      (error) =>
+        error instanceof ApiError && error.status === 409
+          ? t('ui.e43.new_closed')
+          : t('ui.e43.new_error'),
+    ).then((saved) => {
+      if (saved) createKey.current = null;
+    });
+  }
+
+  function decide(id: string, body: DeviationDecision): void {
+    void save(
+      () => decideBatchDeviation(workspaceId, batchId, id, body),
+      (error) =>
+        error instanceof ApiError && error.errors.some((e) => e.code === 'has_finished_lots')
+          ? t('ui.e43.decision_lots')
+          : t('ui.e43.decision_error'),
+    );
+  }
+
+  function closeForm(): void {
+    setAdding(false);
+    setSelected(null);
+    setFailed(null);
+  }
+
   const records = loaded.items.map(record);
   const target = records.find((item) => item.id === selected);
+  const decides = loaded.items.some((item) => item.id === selected && item.holds_batch);
+  const waits =
+    canWrite &&
+    !canDecide &&
+    loaded.items.some((item) => item.holds_batch && item.status === 'open');
+  let panel;
+  if (adding) {
+    panel = <NewDeviationForm busy={busy} onSubmit={open} onCancel={closeForm} />;
+  } else if (target && decides) {
+    panel = (
+      <DecisionForm
+        key={target.id}
+        record={target.title}
+        busy={busy}
+        onSubmit={(body) => decide(target.id, body)}
+        onCancel={closeForm}
+      />
+    );
+  } else if (waits) {
+    panel = <p>{t('ui.e43.decision_needs_quality')}</p>;
+  }
   const text: E43Text = {
     title: t('ui.deviation_record.title'),
     description: t('ui.e43.description'),
@@ -170,16 +266,30 @@ export function E43Route({ workspaceId, batchId, canRead, canWrite }: E43RoutePr
       records={records}
       batchId={batchId}
       state={canRead ? loaded.state : 'permission'}
-      canWrite={canWrite}
+      canWrite={canWrite || canDecide}
       busy={busy}
-      submitError={failed ? t('ui.e43.save_error') : undefined}
+      submitError={failed ?? undefined}
       noteFor={target?.id}
+      headerAction={
+        canWrite && canRead && loaded.state === 'ready' && !adding ? (
+          <Button
+            variant="secondary"
+            onPress={() => {
+              closeForm();
+              setAdding(true);
+            }}
+          >
+            {t('ui.e43.open_new')}
+          </Button>
+        ) : undefined
+      }
+      panel={panel}
       onRetry={() => {
         setLoaded(LOADING);
         setAttempt((value) => value + 1);
       }}
       onResolveDeviation={(item) => {
-        setFailed(false);
+        closeForm();
         setSelected(item.id);
       }}
       onSubmitNote={target ? (note) => resolve(target.id, note) : undefined}

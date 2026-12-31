@@ -22,6 +22,7 @@ pub mod containers;
 pub mod context;
 pub mod customers;
 pub mod dashboard_views;
+pub mod deviations;
 pub mod devices;
 pub mod engine;
 pub mod equipment_service;

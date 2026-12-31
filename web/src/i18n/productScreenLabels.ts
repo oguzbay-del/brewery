@@ -664,6 +664,7 @@ export function productionBoardLabels(translate: Translate): ProductionBoardLabe
       packaging: translate('ui.production_board.batch_stage_packaging'),
       completed: translate('ui.production_board.batch_stage_completed'),
       cancelled: translate('ui.production_board.batch_stage_cancelled'),
+      on_hold: translate('ui.production_board.batch_stage_on_hold'),
     },
     cleaningStatuses: {
       clean: translate('ui.production_board.cleaning_status_clean'),

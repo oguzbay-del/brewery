@@ -6,7 +6,8 @@ import { findEmptiedOffer } from './emptiedAt';
 import EmptiedDialog from './EmptiedDialog';
 import { stageActionText, type StageActionText } from './text';
 import './batches.css';
-import { Heading } from '../kit/Elements/Elements';
+import { batchDeviationsHash } from '../shell/screenLinks';
+import { Heading, TextLink } from '../kit/Elements/Elements';
 import { Button } from '../kit/Button/Button';
 
 /** The stage order of `next_stage` on the server. The server refuses any other move. */
@@ -130,7 +131,13 @@ export default function BatchStageAction({
     <section className="batches__stage" aria-label={text.title}>
       <Heading level={2}>{text.title}</Heading>
       <p aria-live="polite">{text.current(stageName)}</p>
-      {open && (
+      {batch.on_hold && (
+        <p>
+          <strong>{text.onHold}</strong>. {text.onHoldHint}{' '}
+          <TextLink href={batchDeviationsHash(batch.id)}>{text.onHoldLink}</TextLink>
+        </p>
+      )}
+      {open && !batch.on_hold && (
         <div className="batches__stage-actions">
           {next && (
             <Button

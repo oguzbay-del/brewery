@@ -2,10 +2,21 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../../api/errors';
 import { listActualAmounts } from '../../quality/deviations/api';
-import { getBatchDeviations, updateBatchDeviation, type BatchDeviation } from './api';
+import {
+  createBatchDeviation,
+  decideBatchDeviation,
+  getBatchDeviations,
+  updateBatchDeviation,
+  type BatchDeviation,
+} from './api';
 import { E43Route } from './E43Route';
 
-vi.mock('./api', () => ({ getBatchDeviations: vi.fn(), updateBatchDeviation: vi.fn() }));
+vi.mock('./api', () => ({
+  createBatchDeviation: vi.fn(),
+  decideBatchDeviation: vi.fn(),
+  getBatchDeviations: vi.fn(),
+  updateBatchDeviation: vi.fn(),
+}));
 vi.mock('../../quality/deviations/api', () => ({ listActualAmounts: vi.fn() }));
 
 const open: BatchDeviation = {
@@ -33,6 +44,67 @@ afterEach(() => {
 function renderRoute(canWrite = true) {
   render(<E43Route workspaceId="w" batchId="b" canRead canWrite={canWrite} />);
 }
+
+const held: BatchDeviation = {
+  id: 'd2',
+  kind: 'manual',
+  description: 'Oxygen 62 ppb',
+  severity: 'major',
+  holds_batch: true,
+  status: 'open',
+  opened_at: '2026-12-02T10:00:00Z',
+};
+
+describe('E43Route hold', () => {
+  it('opens a manual deviation, and a repeat of the same text uses the same key', async () => {
+    vi.mocked(createBatchDeviation)
+      .mockRejectedValueOnce(new ApiError(500, null))
+      .mockResolvedValueOnce(held);
+    renderRoute();
+    fireEvent.click(await screen.findByRole('button', { name: 'Open a deviation' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Hold the batch' }));
+    expect(createBatchDeviation).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: ' Oxygen 62 ppb ' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Hold the batch' }));
+    expect(await screen.findByText('The deviation was not opened. Try again.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Hold the batch' }));
+    expect(await screen.findByText('Batch on hold')).toBeTruthy();
+    const [first, second] = vi.mocked(createBatchDeviation).mock.calls;
+    expect(first![2]).toEqual({ description: 'Oxygen 62 ppb', severity: 'minor' });
+    expect(second![3]).toBe(first![3]);
+  });
+
+  it('lets the quality role dispose of the batch with a reason', async () => {
+    vi.mocked(getBatchDeviations).mockResolvedValue({ items: [held] });
+    vi.mocked(decideBatchDeviation)
+      .mockRejectedValueOnce(
+        new ApiError(409, {
+          code: 'conflict',
+          errors: [{ field: '/decision', code: 'has_finished_lots' }],
+        } as never),
+      )
+      .mockResolvedValueOnce({ ...held, status: 'resolved', decision: 'dispose', note: 'Sour' });
+    render(<E43Route workspaceId="w" batchId="b" canRead canWrite canDecide />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Decide' }));
+    fireEvent.click(screen.getByRole('radio', { name: /Dispose/ }));
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Sour' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save the decision' }));
+    expect(await screen.findByText(/has finished goods lots/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Save the decision' }));
+    expect(await screen.findByText('Disposed')).toBeTruthy();
+    expect(decideBatchDeviation).toHaveBeenLastCalledWith('w', 'b', 'd2', {
+      decision: 'dispose',
+      note: 'Sour',
+    });
+  });
+
+  it('tells a member without the release permission who decides', async () => {
+    vi.mocked(getBatchDeviations).mockResolvedValue({ items: [held] });
+    renderRoute();
+    expect(await screen.findByText(/release permission makes the decision/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Decide' })).toBeNull();
+  });
+});
 
 describe('E43Route', () => {
   it('shows a record and has no note form before a record is chosen', async () => {
