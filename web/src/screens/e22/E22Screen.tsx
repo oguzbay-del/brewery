@@ -13,6 +13,8 @@ import type { DataTableColumn, StatusTone } from '../../kit';
 import { PageHeader } from '../../kit/PageHeader/PageHeader';
 import { newUuid } from '../../api/client';
 import { createCipRun } from './api';
+import { CipStepsField } from './CipStepsField';
+import { stepValid, type CipStepRow } from './cipSteps';
 import type { CipRun, CipRunBody } from './api';
 import { unanswered } from './unanswered';
 import './E22Screen.css';
@@ -167,6 +169,7 @@ export function E22Screen(props: E22ScreenProps) {
   const [showErrors, setShowErrors] = useState(false);
   const [concentration, setConcentration] = useState('');
   const [temperature, setTemperature] = useState('');
+  const [stepRows, setStepRows] = useState<CipStepRow[]>([]);
   const [submitting, setSubmitting] = useState(false);
   const [submitFailed, setSubmitFailed] = useState(false);
   const [createdRuns, setCreatedRuns] = useState<CipRun[]>([]);
@@ -214,7 +217,12 @@ export function E22Screen(props: E22ScreenProps) {
   const endBeforeStart =
     !startMissing && !endMissing && new Date(endedAt).getTime() < new Date(startedAt).getTime();
   const cipFormValid =
-    !programMissing && !resultMissing && !startMissing && !endMissing && !endBeforeStart;
+    !programMissing &&
+    !resultMissing &&
+    !startMissing &&
+    !endMissing &&
+    !endBeforeStart &&
+    stepRows.every((row) => stepValid(row, startedAt, endedAt));
 
   async function handleRecordCip(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -237,6 +245,17 @@ export function E22Screen(props: E22ScreenProps) {
         started_at: new Date(startedAt).toISOString(),
         ended_at: new Date(endedAt).toISOString(),
         result,
+        ...(stepRows.length > 0
+          ? {
+              steps: stepRows.map((row) => ({
+                kind: row.kind,
+                started_at: new Date(row.startedAt).toISOString(),
+                ended_at: new Date(row.endedAt).toISOString(),
+                temperature: parseNullableNumber(row.temperature),
+                concentration: parseNullableNumber(row.concentration),
+              })),
+            }
+          : {}),
       };
       const payload = JSON.stringify(body);
       if (pending.current?.payload !== payload) pending.current = { payload, key: newUuid() };
@@ -250,6 +269,7 @@ export function E22Screen(props: E22ScreenProps) {
       setShowErrors(false);
       setConcentration('');
       setTemperature('');
+      setStepRows([]);
       onCipRunCreated?.(run);
     } catch (error) {
       if (!unanswered(error)) pending.current = null;
@@ -343,6 +363,13 @@ export function E22Screen(props: E22ScreenProps) {
                 label={text.temperatureColumn}
                 value={temperature}
                 onChange={(value) => setTemperature(value)}
+              />
+              <CipStepsField
+                rows={stepRows}
+                onChange={setStepRows}
+                showErrors={showErrors}
+                runStart={startedAt}
+                runEnd={endedAt}
               />
               <Button type="submit" isDisabled={submitting}>
                 {text.cipSubmitAction}

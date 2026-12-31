@@ -95,9 +95,9 @@ struct SupplierPriceForm: View {
     @State private var writer = PurchasingWriter()
     let service: any PurchasingService
     let supplierID: String
-    let items: [PurchasingItem]
+    let items: PurchasingList<PurchasingItem>
 
-    init(service: any PurchasingService, supplier: PurchasingSupplier, items: [PurchasingItem]) {
+    init(service: any PurchasingService, supplier: PurchasingSupplier, items: PurchasingList<PurchasingItem>) {
         self.service = service
         supplierID = supplier.id
         self.items = items
@@ -113,10 +113,11 @@ struct SupplierPriceForm: View {
                 Section {
                     Picker(PurchasingText.text("item"), selection: $draft.itemID) {
                         Text("-").tag("")
-                        ForEach(items) { item in
+                        ForEach(items.items) { item in
                             Text(item.name).tag(item.id)
                         }
                     }
+                    PurchasingMoreNotice(hasMore: items.hasMore)
                     PurchasingFieldRow(key: "price", value: $draft.price, keyboard: .decimalPad)
                     PurchasingFieldRow(key: "currency", value: $draft.currency)
                     PurchasingFieldRow(key: "min_quantity", value: $draft.minQuantity, keyboard: .decimalPad)

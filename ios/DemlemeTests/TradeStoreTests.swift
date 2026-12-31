@@ -202,3 +202,99 @@ struct TradeDraftTests {
             == FinishedProductPatch(shelfLifeDays: 90, depositAmount: 5, depositCurrency: "EUR"))
     }
 }
+
+struct TradeLinkAndUnitDraftTests {
+    private let english = Locale(identifier: "en_US")
+
+    private func item() -> PurchaseItem {
+        PurchaseItem(
+            id: "i1", code: "M1", name: "Malt", baseUnit: "kg", minStock: 0, ingredientId: "g1",
+            units: [TradeUnit(unit: "bag", factor: 25, isPurchaseDefault: true)]
+        )
+    }
+
+    @Test func aNewItemSendsTheConversionsAndTheIngredient() throws {
+        var draft = PurchaseItemDraft()
+        draft.code = "M1"
+        draft.name = "Malt"
+        draft.baseUnit = "kg"
+        draft.ingredientID = "g1"
+        draft.units = [TradeUnitRow(unit: " bag ", factor: "25", isPurchaseDefault: true), TradeUnitRow()]
+        let new = try draft.newRecord(locale: english)
+        #expect(new.ingredientID == "g1")
+        #expect(new.units == [TradeUnit(unit: "bag", factor: 25, isPurchaseDefault: true)])
+    }
+
+    @Test func aConversionNeedsAUnitAFactorAboveZeroAndAUniqueUnit() {
+        let stored = item()
+        var draft = PurchaseItemDraft(stored, locale: english)
+        draft.units = [TradeUnitRow(unit: "", factor: "2"), TradeUnitRow(unit: "KG", factor: "0")]
+        #expect(throws: TradeInvalid(issues: [.required(.unit), .duplicateUnit, .factor])) {
+            try draft.patch(of: stored, locale: english)
+        }
+    }
+
+    @Test func anUnchangedCardSendsNoLinkAndNoConversions() throws {
+        let stored = item()
+        #expect(try PurchaseItemDraft(stored, locale: english).patch(of: stored, locale: english)
+            == PurchaseItemPatch())
+    }
+
+    @Test func aRemovedLinkIsNullAndRemovedConversionsAreAnEmptyList() throws {
+        let stored = item()
+        var draft = PurchaseItemDraft(stored, locale: english)
+        draft.ingredientID = ""
+        draft.units = []
+        let fields = try draft.patch(of: stored, locale: english).fields
+        #expect(fields["ingredient_id"] is NSNull)
+        #expect((fields["units"] as? [[String: Any]])?.isEmpty == true)
+    }
+
+    @Test func onlyOneUnitIsThePurchaseDefault() {
+        var draft = PurchaseItemDraft(item(), locale: english)
+        draft.units.append(TradeUnitRow(unit: "pallet", factor: "1000"))
+        draft.setPurchaseDefault(draft.units[1].id, true)
+        #expect(draft.units.map(\.isPurchaseDefault) == [false, true])
+    }
+
+    @Test func theRecipeLinkOfAProductChangesAndClears() throws {
+        let product = FinishedProduct(id: "i1", code: "P1", name: "Lager", recipeId: "r1", packageTypeId: "p1")
+        var draft = FinishedProductDraft(product, locale: english)
+        #expect(try draft.patch(of: product, locale: english) == FinishedProductPatch())
+        draft.recipeID = "r2"
+        #expect(try draft.patch(of: product, locale: english).fields["recipe_id"] as? String == "r2")
+        draft.recipeID = ""
+        #expect(try draft.patch(of: product, locale: english).fields["recipe_id"] is NSNull)
+        draft.recipeID = "r3"
+        #expect(try draft.newRecord(code: "P2", packageTypeID: "p1", locale: english).recipeID == "r3")
+    }
+}
+
+@MainActor
+private final class SearchLog {
+    var searches: [String?] = []
+}
+
+@MainActor
+struct TradeLinkSearchTests {
+    @Test func theSearchIsTrimmedAndAFurtherPageIsShown() async {
+        let log = SearchLog()
+        let store = TradeLinkSearch { search in
+            log.searches.append(search)
+            return TradePage(items: [TradeLinkOption(id: "g1", name: "Pale malt")], nextCursor: "c1")
+        }
+        store.search = " pale "
+        await store.load()
+        #expect(log.searches == ["pale"])
+        #expect(store.options.map(\.id) == ["g1"])
+        #expect(store.hasMore)
+        #expect(!store.isLoading)
+    }
+
+    @Test func aForbiddenReadIsAPermissionFailure() async {
+        let store = TradeLinkSearch { _ in throw problem(403) }
+        await store.load()
+        #expect(store.failure == .permission)
+        #expect(store.options.isEmpty)
+    }
+}

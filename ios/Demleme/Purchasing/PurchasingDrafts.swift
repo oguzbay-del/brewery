@@ -69,6 +69,36 @@ struct PurchasingSupplierDraft: Equatable, Sendable {
         )
         return [first] + otherContacts
     }
+
+    /// The merge patch of a change. An explicit `null` clears the field.
+    var mergePatch: [String: Any] {
+        let people: [[String: Any]] = contacts.map { contact in
+            var value: [String: Any] = ["full_name": contact.fullName]
+            if let title = contact.title { value["title"] = title }
+            if let email = contact.email { value["email"] = email }
+            if let phone = contact.phone { value["phone"] = phone }
+            if let primary = contact.isPrimary { value["is_primary"] = primary }
+            return value
+        }
+        var patch: [String: Any] = [
+            "code": code.cleaned,
+            "legal_name": legalName.cleaned,
+            "currency": currency.cleaned.uppercased(),
+            "status": status,
+            "contacts": people,
+        ]
+        let optional = [
+            "trade_name": tradeName, "tax_number": taxNumber, "tax_office": taxOffice,
+            "email": email, "phone": phone, "website": website,
+            "address": address, "city": city, "country": country, "notes": notes,
+        ]
+        for (name, value) in optional {
+            patch[name] = value.nonEmpty.map { $0 as Any } ?? NSNull()
+        }
+        // `null` sets the default of the server (0 days).
+        patch["payment_term_days"] = Int(paymentTermDays.cleaned).map { $0 as Any } ?? NSNull()
+        return patch
+    }
 }
 
 struct PurchasingPriceDraft: Equatable, Sendable {
@@ -166,6 +196,38 @@ struct PurchasingOrderDraft: Equatable, Sendable {
         !supplierID.isEmpty && !currency.cleaned.isEmpty
             && (exchangeRate.cleaned.isEmpty || DailyInput.amount(exchangeRate) != nil)
             && !lines.isEmpty && lines.allSatisfy(\.isComplete)
+    }
+
+    /// The merge patch of a change. An explicit `null` clears the field.
+    var mergePatch: [String: Any] {
+        let rows: [[String: Any]] = lines.map { line in
+            var value: [String: Any] = [
+                "quantity": DailyInput.amount(line.quantity) ?? 0,
+                "unit": line.unit.cleaned,
+                "unit_price": DailyInput.amount(line.unitPrice) ?? 0,
+            ]
+            if let item = line.itemID.nonEmpty { value["item_id"] = item }
+            if let text = line.description.nonEmpty { value["description"] = text }
+            if let discount = DailyInput.amount(line.discount) { value["discount_pct"] = discount }
+            if let tax = DailyInput.amount(line.taxRate) { value["tax_rate"] = tax }
+            return value
+        }
+        var patch: [String: Any] = [
+            "supplier_id": supplierID,
+            "currency": currency.cleaned.uppercased(),
+            "lines": rows,
+        ]
+        let expected = hasExpectedDate ? PurchasingFormat.string(from: expectedDate) : ""
+        let optional = [
+            "warehouse_id": warehouseID, "expected_date": expected,
+            "payment_terms": paymentTerms, "delivery_terms": deliveryTerms, "notes": notes,
+        ]
+        for (name, value) in optional {
+            patch[name] = value.nonEmpty.map { $0 as Any } ?? NSNull()
+        }
+        // `null` sets the default of the server (rate 1).
+        patch["exchange_rate"] = DailyInput.amount(exchangeRate).map { $0 as Any } ?? NSNull()
+        return patch
     }
 }
 

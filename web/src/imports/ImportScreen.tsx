@@ -1,7 +1,8 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
 
 import { ApiError } from '../api/errors';
+import { listEquipment, type Equipment } from '../equipment/api';
 import './imports.css';
 import {
   applyImport,
@@ -42,11 +43,16 @@ function failureText(error: unknown, strings: ImportText): string {
  * The apply body. Each line carries the record that the screen shows (or `null`), so the server
  * links what the user saw and does not search again.
  */
-function applyBody(preview: ImportPreviewData, choices: LineChoices): ApplyBody {
-  if (preview.recipes.every((recipe) => recipe.matches.length === 0)) return {};
+function applyBody(
+  preview: ImportPreviewData,
+  choices: LineChoices,
+  equipmentId: string,
+): ApplyBody {
+  if (!equipmentId && preview.recipes.every((recipe) => recipe.matches.length === 0)) return {};
   return {
     recipes: preview.recipes.map((recipe) => ({
       index: recipe.index,
+      ...(equipmentId ? { equipment_id: equipmentId } : {}),
       ingredients: recipe.matches.map((line) => {
         const choice = choices[lineKey(recipe.index, line)];
         const shown = choice === undefined ? line.ingredient_id : choice?.id;
@@ -88,6 +94,23 @@ export default function ImportScreen({ workspaceId, canWrite = true }: ImportScr
   /** Lines whose record was deleted after the preview, until the user chooses again. */
   const [gone, setGone] = useState<ReadonlySet<string>>(new Set());
 
+  /** The equipment of the workspace for the recipes; empty: the equipment of the file. */
+  const [equipmentId, setEquipmentId] = useState('');
+  const [profiles, setProfiles] = useState<Equipment[]>([]);
+  const hasPreview = preview !== null;
+  // Without the list the import takes the equipment of the file, as before.
+  useEffect(() => {
+    if (!hasPreview) return;
+    const controller = new AbortController();
+    listEquipment(workspaceId, controller.signal).then(
+      (list) => {
+        if (!controller.signal.aborted) setProfiles(list.items);
+      },
+      () => undefined,
+    );
+    return () => controller.abort();
+  }, [workspaceId, hasPreview]);
+
   const createKeyRef = useRef<string | null>(null);
   const applyKeyRef = useRef<string | null>(null);
 
@@ -106,6 +129,7 @@ export default function ImportScreen({ workspaceId, canWrite = true }: ImportScr
     setPreview(null);
     setChoices({});
     setGone(new Set());
+    setEquipmentId('');
     setApplyResult(null);
     applyKeyRef.current = null;
     setRetryOp('upload');
@@ -136,7 +160,7 @@ export default function ImportScreen({ workspaceId, canWrite = true }: ImportScr
     setError(null);
     setRetryOp('apply');
     setState('applying');
-    const body = applyBody(preview, choices);
+    const body = applyBody(preview, choices, equipmentId);
     try {
       const result = await applyImport(workspaceId, preview.id, applyKey, body);
       setApplyResult(result);
@@ -163,7 +187,7 @@ export default function ImportScreen({ workspaceId, canWrite = true }: ImportScr
       setError(failureText(caught, strings));
       setState('error');
     }
-  }, [choices, preview, strings, workspaceId]);
+  }, [choices, equipmentId, preview, strings, workspaceId]);
 
   const choose = useCallback((key: string, choice: LineChoice | undefined) => {
     // Another body is another request, so it needs its own key.
@@ -339,6 +363,13 @@ export default function ImportScreen({ workspaceId, canWrite = true }: ImportScr
           choices={choices}
           gone={gone}
           onChoose={choose}
+          equipmentProfiles={profiles}
+          equipmentId={equipmentId}
+          onEquipmentChange={(next) => {
+            // Another body is another request, so it needs its own key.
+            applyKeyRef.current = null;
+            setEquipmentId(next);
+          }}
           preview={preview}
           strings={strings}
           busy={state === 'applying'}

@@ -9,7 +9,7 @@ private struct ReversalTarget: Identifiable {
 }
 
 private enum DeliverySheet: Identifiable {
-    case receive(ExpectedOrder, [PurchasingWarehouse])
+    case receive(ExpectedOrder, PurchasingList<PurchasingWarehouse>)
     case reverse(ReversalTarget)
 
     var id: String {
@@ -64,7 +64,7 @@ struct DeliveryOrderView: View {
         .task { await store.load() }
     }
 
-    private func openOrder(_ order: ExpectedOrder, warehouses: [PurchasingWarehouse]) -> some View {
+    private func openOrder(_ order: ExpectedOrder, warehouses: PurchasingList<PurchasingWarehouse>) -> some View {
         Section(ReceivingText.lines) {
             LabeledContent(order.supplierName, value: PurchasingText.code("order", order.status))
             if let date = order.expectedDate {

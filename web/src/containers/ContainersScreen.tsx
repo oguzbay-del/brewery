@@ -20,6 +20,7 @@ import {
   type PackageType,
   type PaperSize,
 } from './api';
+import { useDetailNames } from './detailNames';
 import { scanTexts } from './scanTexts';
 import { StatusForm } from './StatusForm';
 import './containers.css';
@@ -80,7 +81,14 @@ interface Permissions {
   onForbidden: () => void;
 }
 
-function EventRow({ event }: { event: ContainerDetail['events'][number] }) {
+function EventRow({
+  event,
+  who,
+}: {
+  event: ContainerDetail['events'][number];
+  /** The name of the user. `undefined` when the screen has no member list. */
+  who?: string;
+}) {
   const t = useTranslate();
   const label = t(`ui.containers.event_${event.event_type}`);
   const change =
@@ -96,6 +104,7 @@ function EventRow({ event }: { event: ContainerDetail['events'][number] }) {
         {change}
       </TableCell>
       <TableCell>{event.note ?? ''}</TableCell>
+      {who !== undefined && <TableCell>{who}</TableCell>}
       <TableCell>{formatTime(event.occurred_at)}</TableCell>
     </TableRow>
   );
@@ -187,6 +196,14 @@ function Detail({
   }, [workspaceId, id, reload]);
 
   const current = state?.id === id ? state : null;
+  const loaded = current?.status === 'ready' ? current.detail : null;
+  const { users, lotCode } = useDetailNames(workspaceId, loaded?.container.last_lot_id);
+  const named = Object.keys(users).length > 0;
+  // The history is newest first, so the first match is the latest one.
+  const filled = loaded?.events.find((event) => event.event_type === 'fill');
+  const cleaned = loaded?.events.find((event) => event.new_status === 'clean');
+  const byUser = (userId: string | null | undefined) =>
+    userId && users[userId] ? ` · ${users[userId]}` : '';
 
   return (
     <section className="containers__detail" aria-labelledby="containers-detail-heading">
@@ -213,6 +230,27 @@ function Detail({
             <KitDetail>
               <StatusBadge status={current.detail.container.status} />
             </KitDetail>
+            {lotCode && (
+              <>
+                <Term>{t('ui.containers.content_lot')}</Term>
+                <KitDetail className="containers__mono">{lotCode}</KitDetail>
+              </>
+            )}
+            {filled && (
+              <>
+                <Term>{t('ui.containers.filled_on')}</Term>
+                <KitDetail>{formatTime(filled.occurred_at)}</KitDetail>
+              </>
+            )}
+            {cleaned && (
+              <>
+                <Term>{t('ui.containers.last_cleaned')}</Term>
+                <KitDetail>
+                  {formatTime(cleaned.occurred_at)}
+                  {byUser(cleaned.user_id)}
+                </KitDetail>
+              </>
+            )}
           </DescList>
           <p>
             <TextLink href={containerLabelHash(current.detail.container.id)}>
@@ -229,12 +267,17 @@ function Detail({
                   <TableRow>
                     <HeaderCell scope="col">{colEvent}</HeaderCell>
                     <HeaderCell scope="col">{colNote}</HeaderCell>
+                    {named && <HeaderCell scope="col">{t('ui.containers.col_who')}</HeaderCell>}
                     <HeaderCell scope="col">{colWhen}</HeaderCell>
                   </TableRow>
                 </TableHead>
                 <TableBody>
                   {current.detail.events.map((event) => (
-                    <EventRow key={event.id} event={event} />
+                    <EventRow
+                      key={event.id}
+                      event={event}
+                      who={named ? (users[event.user_id ?? ''] ?? '') : undefined}
+                    />
                   ))}
                 </TableBody>
               </PlainTable>
