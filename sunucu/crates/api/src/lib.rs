@@ -34,6 +34,7 @@ pub mod openapi;
 pub mod pagination;
 pub mod purchase_orders;
 pub mod ratelimit;
+pub mod receiving;
 pub mod recipe_cost;
 pub mod recipe_org;
 pub mod recipe_templates;
