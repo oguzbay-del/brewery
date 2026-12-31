@@ -18,7 +18,7 @@ use async_nats::jetstream::{
 use axum::{
     Router,
     extract::{Path, Query, State},
-    http::{HeaderMap, header::HeaderName},
+    http::{HeaderMap, Method, header::HeaderName},
     response::sse::{Event, KeepAlive, Sse},
     routing::get,
 };
@@ -303,7 +303,21 @@ async fn still_member(state: &AppState, headers: &HeaderMap, user: Uuid, ws: Uui
     if identity.user_id != user {
         return false;
     }
-    matches!(state.auth.membership(&identity, ws).await, Ok(Some(_)))
+    let Ok(Some(membership)) = state.auth.membership(&identity, ws).await else {
+        return false;
+    };
+    // A member whose workspace-wide role ended keeps at most a share, and a share has no stream.
+    let mut ctx = RequestContext {
+        identity,
+        workspace_id: Some(ws),
+        permissions: membership.permissions,
+        scoped: membership.scoped,
+        via_share: false,
+    };
+    let path = format!("/v1/workspaces/{ws}/events");
+    crate::home_share::apply(&state.db, &mut ctx, &Method::GET, &path)
+        .await
+        .is_ok()
 }
 
 /// Re-exported for the NATS handle type in [`AppState`].

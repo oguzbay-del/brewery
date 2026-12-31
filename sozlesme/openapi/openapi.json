@@ -15996,6 +15996,33 @@
         ],
         "type": "object"
       },
+      "SharedRecord": {
+        "description": "One record that a friend shared with the caller (Home sharing).",
+        "properties": {
+          "id": {
+            "description": "The recipe or batch.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "description": "`recipe` or `batch`.",
+            "type": "string"
+          },
+          "permissions": {
+            "description": "Permission codes inside this record, sorted.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "permissions"
+        ],
+        "type": "object"
+      },
       "ShoppingItem": {
         "description": "An item of the shopping list.",
         "properties": {
@@ -19549,6 +19576,13 @@
             "description": "`us` or `uk`.",
             "type": "string"
           },
+          "shares": {
+            "description": "Records shared with the caller in a Home workspace, with the permissions inside each one.\nAlways empty in a Business workspace.",
+            "items": {
+              "$ref": "#/components/schemas/SharedRecord"
+            },
+            "type": "array"
+          },
           "status": {
             "description": "Membership status (`active` or `disabled`).",
             "type": "string"
@@ -19560,7 +19594,8 @@
           "mode",
           "region",
           "status",
-          "permissions"
+          "permissions",
+          "shares"
         ],
         "type": "object"
       },
@@ -28127,6 +28162,7 @@
                         "recipe.edit"
                       ],
                       "region": "us",
+                      "shares": [],
                       "status": "active"
                     }
                   ]

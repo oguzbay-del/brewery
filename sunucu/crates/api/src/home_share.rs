@@ -7,18 +7,21 @@
 //! - A request to a route of [`shared_access`] that names a record inside a grant gets the one
 //!   permission of that route, for that request only.
 //! - Every other request of a member without a workspace-wide permission is refused. A new route
-//!   is thus closed for a friend until it is added to the list.
+//!   is thus closed for a friend until it is added to the list. This also holds for a member
+//!   whose last share was removed: many routes check no permission at all.
+//! - A write to a shared record cannot name another private record ([`check_references`]).
 //!
 //! Business workspaces do not use this: their scoped assignments behave as before.
 
 use axum::http::Method;
-use sqlx::PgPool;
+use serde_json::Value;
+use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
 
 use crate::{
     authz::{Permission, Target},
     context::RequestContext,
-    error::{ApiError, ApiResult, ErrorCode},
+    error::{ApiError, ApiResult, ErrorCode, FieldIssue},
 };
 
 /// The record that a shared route names in its path.
@@ -74,11 +77,11 @@ fn own_data(method: &Method, path: &str) -> bool {
     }
 }
 
-/// Applies the share rules to a request in a workspace. Does nothing for a member without
-/// scoped grants and in a Business workspace.
+/// Applies the share rules to a request in a workspace. Does nothing for a member with only
+/// workspace-wide permissions and in a Business workspace.
 ///
 /// # Errors
-/// `404` for a record outside the grants, `403` for a permission the grant lacks and for every
+/// `404` for a record outside the grants or a deleted record, `403` for a permission the grant lacks and for every
 /// other route when the caller holds nothing for the whole workspace.
 pub(crate) async fn apply(
     pool: &PgPool,
@@ -89,15 +92,17 @@ pub(crate) async fn apply(
     let Some(workspace_id) = ctx.workspace_id else {
         return Ok(());
     };
-    if ctx.scoped.is_empty() {
+    // No permission and no grant: the last share was removed. Such a member goes on, to the
+    // refusal below.
+    if ctx.scoped.is_empty() && !ctx.permissions.is_empty() {
         return Ok(());
     }
     let mut tx = db::begin(pool, &ctx.db_context()).await?;
-    let mode: String = sqlx::query_scalar("SELECT mode FROM workspaces WHERE id = $1")
+    let mode: Option<String> = sqlx::query_scalar("SELECT mode FROM workspaces WHERE id = $1")
         .bind(workspace_id)
-        .fetch_one(&mut *tx)
+        .fetch_optional(&mut *tx)
         .await?;
-    if mode != "home" {
+    if mode.as_deref() != Some("home") {
         return Ok(());
     }
     // Axum answers HEAD with the GET handler.
@@ -106,7 +111,8 @@ pub(crate) async fn apply(
     } else {
         method
     };
-    let Some((record, permission)) = shared_access(method, path) else {
+    let Some((record, permission)) = shared_access(method, path).filter(|_| !ctx.scoped.is_empty())
+    else {
         return if ctx.permissions.is_empty() && !own_data(method, path) {
             Err(ApiError::new(ErrorCode::Forbidden))
         } else {
@@ -121,8 +127,10 @@ pub(crate) async fn apply(
         Record::Batch(id) => Target::batch(id, None, None),
         Record::Version(id) => {
             let recipe: Option<Uuid> = sqlx::query_scalar(
-                "SELECT recipe_id FROM recipe_versions \
-                 WHERE workspace_id = $1 AND id = $2 AND deleted_at IS NULL",
+                "SELECT v.recipe_id FROM recipe_versions v \
+                 JOIN recipes r ON r.workspace_id = v.workspace_id AND r.id = v.recipe_id \
+                 WHERE v.workspace_id = $1 AND v.id = $2 \
+                   AND v.deleted_at IS NULL AND r.deleted_at IS NULL",
             )
             .bind(workspace_id)
             .bind(id)
@@ -133,7 +141,78 @@ pub(crate) async fn apply(
     };
     ctx.require_for(permission, &target)?;
     ctx.permissions.insert(permission.as_str().to_owned());
+    ctx.via_share = true;
     Ok(())
+}
+
+fn uuid_at(value: &Value, key: &str) -> Option<Uuid> {
+    value
+        .get(key)
+        .and_then(Value::as_str)
+        .and_then(|raw| Uuid::parse_str(raw).ok())
+}
+
+/// The `ingredient_id` of each line of a version, with its JSON pointer.
+fn ingredient_refs(version: &Value) -> Vec<(String, Uuid)> {
+    let mut out = Vec::new();
+    for (section, lines) in version.as_object().into_iter().flatten() {
+        for (index, line) in lines.as_array().into_iter().flatten().enumerate() {
+            if let Some(id) = uuid_at(line, "ingredient_id") {
+                out.push((format!("/{section}/{index}/ingredient_id"), id));
+            }
+        }
+    }
+    out
+}
+
+/// Refuses a change of a shared version that names equipment or a private ingredient that the
+/// version does not hold yet: the handler copies the values of such a record into the version,
+/// and the friend could read them there. Library ingredients are open to everyone. Does nothing
+/// for a caller with a workspace-wide permission.
+///
+/// # Errors
+/// `422` with `not_found`, the answer for a record that does not exist.
+pub(crate) async fn check_references(
+    tx: &mut PgConnection,
+    ctx: &RequestContext,
+    current: &Value,
+    next: &Value,
+) -> ApiResult<()> {
+    if !ctx.via_share {
+        return Ok(());
+    }
+    let refuse = |field: &str| {
+        Err(ApiError::validation(vec![FieldIssue::new(
+            field,
+            "not_found",
+        )]))
+    };
+    let equipment = uuid_at(next, "equipment_id");
+    if equipment.is_some() && equipment != uuid_at(current, "equipment_id") {
+        return refuse("/equipment_id");
+    }
+    let known: Vec<Uuid> = ingredient_refs(current)
+        .into_iter()
+        .map(|(_, id)| id)
+        .collect();
+    let added: Vec<(String, Uuid)> = ingredient_refs(next)
+        .into_iter()
+        .filter(|(_, id)| !known.contains(id))
+        .collect();
+    if added.is_empty() {
+        return Ok(());
+    }
+    let ids: Vec<Uuid> = added.iter().map(|(_, id)| *id).collect();
+    let private: Vec<Uuid> = sqlx::query_scalar(
+        "SELECT id FROM ingredients WHERE id = ANY($1) AND workspace_id IS NOT NULL",
+    )
+    .bind(&ids)
+    .fetch_all(tx)
+    .await?;
+    match added.iter().find(|(_, id)| private.contains(id)) {
+        Some((field, _)) => refuse(field),
+        None => Ok(()),
+    }
 }
 
 #[cfg(test)]

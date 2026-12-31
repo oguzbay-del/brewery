@@ -1713,6 +1713,310 @@ async fn home_owner_shares_a_batch_as_editor_or_viewer(pool: PgPool) {
     }
 }
 
+/// Removing the share (the assignment) leaves a member with no permission at all. That member
+/// must not fall back to the routes that check no permission.
+#[sqlx::test(migrations = "../../migrations")]
+async fn a_removed_share_closes_every_route(pool: PgPool) {
+    let w = world(&pool).await;
+    let owner = login(&w).await;
+    let ws = workspace(&w, &owner, "home").await;
+    let base = format!("/v1/workspaces/{ws}");
+    let recipe = insert_recipe(&pool, ws, "IPA").await;
+    let version = insert_version(&pool, ws, recipe, None).await;
+    let friend = share(&w, ws, &owner, "recipe", recipe, "editor").await;
+    let path = format!("{base}/recipes/{recipe}");
+    assert_eq!(get_as(&w, &path, &friend).await.status, StatusCode::OK);
+
+    let (member, assignment): (Uuid, Uuid) = sqlx::query_as(
+        "SELECT a.member_id, a.id FROM role_assignments a \
+         JOIN workspace_members m ON m.id = a.member_id WHERE m.user_id = $1",
+    )
+    .bind(friend.id)
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    // The Team module is off in Home, but the owner can still end the access.
+    let r = delete_as(
+        &w,
+        &format!("{base}/members/{member}/assignments/{assignment}"),
+        &owner,
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::NO_CONTENT, "{:?}", r.body);
+
+    assert_only_the_share_is_open(&w, ws, &friend).await;
+    for tail in [
+        format!("recipes/{recipe}"),
+        format!("recipe-versions/{version}"),
+    ] {
+        let r = get_as(&w, &format!("{base}/{tail}"), &friend).await;
+        assert_ne!(r.status, StatusCode::OK, "{tail}");
+    }
+
+    // A removed member is no member.
+    let r = delete_as(&w, &format!("{base}/members/{member}"), &owner).await;
+    assert_eq!(r.status, StatusCode::NO_CONTENT, "{:?}", r.body);
+    let r = get_as(&w, &format!("{base}/ingredients"), &friend).await;
+    assert_eq!(r.status, StatusCode::NOT_FOUND);
+}
+
+/// The versions of a recipe that the owner deleted are closed, for reads and for writes.
+#[sqlx::test(migrations = "../../migrations")]
+async fn a_deleted_recipe_closes_its_shared_versions(pool: PgPool) {
+    let w = world(&pool).await;
+    let owner = login(&w).await;
+    let ws = workspace(&w, &owner, "home").await;
+    let base = format!("/v1/workspaces/{ws}");
+    let recipe = insert_recipe(&pool, ws, "IPA").await;
+    let version = insert_version(&pool, ws, recipe, None).await;
+    let friend = share(&w, ws, &owner, "recipe", recipe, "editor").await;
+    let path = format!("{base}/recipe-versions/{version}");
+    assert_eq!(get_as(&w, &path, &friend).await.status, StatusCode::OK);
+    sqlx::query("UPDATE recipes SET deleted_at = now() WHERE id = $1")
+        .bind(recipe)
+        .execute(&pool)
+        .await
+        .unwrap();
+    for tail in ["", "/calculation-explanation"] {
+        let r = get_as(&w, &format!("{path}{tail}"), &friend).await;
+        assert_eq!(r.status, StatusCode::NOT_FOUND, "{tail}: {:?}", r.body);
+    }
+    let r = patch_as(&w, &path, &friend, Some(1), json!({"change_note": "x"})).await;
+    assert_eq!(r.status, StatusCode::NOT_FOUND, "{:?}", r.body);
+}
+
+/// The id kinds are not interchangeable, and another spelling of a path opens nothing.
+#[sqlx::test(migrations = "../../migrations")]
+async fn a_shared_id_opens_only_its_own_kind_and_path(pool: PgPool) {
+    let w = world(&pool).await;
+    let owner = login(&w).await;
+    let ws = workspace(&w, &owner, "home").await;
+    let base = format!("/v1/workspaces/{ws}");
+    let recipe = insert_recipe(&pool, ws, "IPA").await;
+    let version = insert_version(&pool, ws, recipe, Some(owner.id)).await;
+    let batch = insert_batch(&pool, ws, version, "B-1").await;
+    let secret = insert_recipe(&pool, ws, "Secret stout").await;
+    let secret_version = insert_version(&pool, ws, secret, None).await;
+    let friend = share(&w, ws, &owner, "recipe", recipe, "editor").await;
+
+    let encoded = |id: Uuid| {
+        let id = id.to_string();
+        format!("%{:02X}{}", id.as_bytes()[0], &id[1..])
+    };
+    for tail in [
+        // The id of one kind in the path of another kind.
+        format!("recipe-versions/{recipe}"),
+        format!("recipes/{version}"),
+        format!("batches/{recipe}"),
+        format!("batches/{version}"),
+        // Another spelling of a path.
+        format!("recipes/{}", encoded(secret)),
+        format!("recipes/{}", encoded(recipe)),
+        format!("recipe-versions/{}", encoded(secret_version)),
+        format!("%72ecipes/{secret}"),
+        format!("recipes/{recipe}/"),
+        format!("recipes//{secret}"),
+        format!("recipes/{recipe}/../{secret}"),
+        format!("recipes/{recipe}%2F..%2F{secret}"),
+        format!("recipes/{recipe};/{secret}"),
+        // A route that reads a second record.
+        format!("recipe-versions/{version}/compare/{secret_version}"),
+        format!("batches/{batch}/quality"),
+    ] {
+        let r = get_as(&w, &format!("{base}/{tail}"), &friend).await;
+        assert!(
+            matches!(r.status, StatusCode::FORBIDDEN | StatusCode::NOT_FOUND),
+            "{tail}: {} {:?}",
+            r.status,
+            r.body
+        );
+    }
+    // Each accepted spelling of an id names the same record for the filter and the handler.
+    for (id, expected) in [(recipe, StatusCode::OK), (secret, StatusCode::NOT_FOUND)] {
+        for spelling in [
+            id.simple().to_string(),
+            id.to_string().to_uppercase(),
+            format!("urn:uuid:{id}"),
+        ] {
+            let r = get_as(&w, &format!("{base}/recipes/{spelling}"), &friend).await;
+            assert_eq!(r.status, expected, "{spelling}");
+        }
+    }
+    // The grant does not work through another workspace, also not one of the friend.
+    let other = workspace(&w, &friend, "home").await;
+    let r = get_as(
+        &w,
+        &format!("/v1/workspaces/{other}/recipes/{recipe}"),
+        &friend,
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::NOT_FOUND);
+    // HEAD follows the rules of GET.
+    for (id, expected) in [(recipe, StatusCode::OK), (secret, StatusCode::NOT_FOUND)] {
+        let path = format!("{base}/recipes/{id}");
+        let r = call(&w, "HEAD", &path, Some(&friend.token), None, &[]).await;
+        assert_eq!(r.status, expected);
+    }
+}
+
+/// A body of an allowed write cannot pull a private record of the owner into the shared recipe.
+#[sqlx::test(migrations = "../../migrations")]
+async fn a_shared_write_cannot_reference_another_private_record(pool: PgPool) {
+    let w = world(&pool).await;
+    let owner = login(&w).await;
+    let ws = workspace(&w, &owner, "home").await;
+    let base = format!("/v1/workspaces/{ws}");
+    let recipe = insert_recipe(&pool, ws, "IPA").await;
+    let version = insert_version(&pool, ws, recipe, None).await;
+    let equipment = Uuid::now_v7();
+    sqlx::query(
+        "INSERT INTO equipment (id, workspace_id, name, batch_volume_l, efficiency_pct) \
+         VALUES ($1, $2, 'Secret kettle', 33, 72)",
+    )
+    .bind(equipment)
+    .bind(ws)
+    .execute(&pool)
+    .await
+    .unwrap();
+    let ingredient = Uuid::now_v7();
+    sqlx::query(
+        "INSERT INTO ingredients (id, workspace_id, kind, name, source) \
+         VALUES ($1, $2, 'fermentable', 'Secret malt', 'user')",
+    )
+    .bind(ingredient)
+    .bind(ws)
+    .execute(&pool)
+    .await
+    .unwrap();
+    let r = post_as(
+        &w,
+        &format!("{base}/folders"),
+        &owner,
+        json!({"name": "Secret folder"}),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::CREATED, "{:?}", r.body);
+    let folder = r.body["id"].clone();
+    let friend = share(&w, ws, &owner, "recipe", recipe, "editor").await;
+
+    let path = format!("{base}/recipe-versions/{version}");
+    for (body, pointer) in [
+        (json!({"equipment_id": equipment}), "/equipment_id"),
+        (
+            json!({"fermentables": [{"ingredient_id": ingredient, "amount_kg": 1.0,
+                "name": "x", "grain_type": "grain", "yield_pct": 80.0}]}),
+            "/fermentables/0/ingredient_id",
+        ),
+    ] {
+        let r = patch_as(&w, &path, &friend, Some(1), body).await;
+        assert_eq!(r.status, StatusCode::UNPROCESSABLE_ENTITY, "{:?}", r.body);
+        assert_eq!(r.body["errors"][0]["field"], pointer, "{:?}", r.body);
+        assert_eq!(r.body["errors"][0]["code"], "not_found", "{:?}", r.body);
+        assert!(!r.body.to_string().contains("Secret"), "{:?}", r.body);
+    }
+    let path = format!("{base}/recipes/{recipe}");
+    let r = patch_as(&w, &path, &friend, Some(1), json!({"folder_id": folder})).await;
+    assert_eq!(r.status, StatusCode::FORBIDDEN, "{:?}", r.body);
+
+    // The owner makes the same change. After that the friend can send the present values back.
+    let r = patch_as(&w, &path, &owner, Some(1), json!({"folder_id": folder})).await;
+    assert_eq!(r.status, StatusCode::OK, "{:?}", r.body);
+    let current = r.body["version"].as_i64();
+    let body = json!({"folder_id": folder, "notes": "mine"});
+    let r = patch_as(&w, &path, &friend, current, body).await;
+    assert_eq!(r.status, StatusCode::OK, "{:?}", r.body);
+}
+
+/// Grants do not mix: edit of one record and view of another stay separate, and a grant adds to
+/// a workspace-wide role only inside its record.
+#[sqlx::test(migrations = "../../migrations")]
+async fn several_grants_of_one_friend_stay_separate(pool: PgPool) {
+    let w = world(&pool).await;
+    let owner = login(&w).await;
+    let ws = workspace(&w, &owner, "home").await;
+    let base = format!("/v1/workspaces/{ws}");
+    let edited = insert_recipe(&pool, ws, "Edited").await;
+    let viewed = insert_recipe(&pool, ws, "Viewed").await;
+    let version = insert_version(&pool, ws, viewed, Some(owner.id)).await;
+    let batch = insert_batch(&pool, ws, version, "B-1").await;
+    let friend = share(&w, ws, &owner, "recipe", edited, "editor").await;
+    for (kind, id) in [("recipe", viewed), ("batch", batch)] {
+        let email = unique_email();
+        let r = post_as(
+            &w,
+            &format!("{base}/shares"),
+            &owner,
+            json!({"kind": kind, "id": id, "access": "viewer", "email": email}),
+        )
+        .await;
+        assert_eq!(r.status, StatusCode::CREATED, "{:?}", r.body);
+        let r = accept(&w, &friend, &token_for(&w, &email)).await;
+        assert_eq!(r.status, StatusCode::OK, "{:?}", r.body);
+    }
+    let write = async |id: Uuid| {
+        let path = format!("{base}/recipes/{id}");
+        let current = get_as(&w, &path, &friend).await.body["version"].as_i64();
+        patch_as(&w, &path, &friend, current, json!({"notes": "n"}))
+            .await
+            .status
+    };
+    assert_eq!(write(edited).await, StatusCode::OK);
+    assert_eq!(write(viewed).await, StatusCode::FORBIDDEN);
+    let r = patch_as(
+        &w,
+        &format!("{base}/batches/{batch}"),
+        &friend,
+        Some(1),
+        json!({"tasting_note": "n"}),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::FORBIDDEN);
+    assert_only_the_share_is_open(&w, ws, &friend).await;
+
+    // The session names each grant; the workspace-wide list stays empty.
+    let r = get_as(&w, "/v1/me/session", &friend).await;
+    let entry = &r.body["workspaces"][0];
+    assert_eq!(entry["permissions"], json!([]));
+    let shares = entry["shares"].as_array().unwrap();
+    assert_eq!(shares.len(), 3, "{shares:?}");
+    let of = |id: Uuid| shares.iter().find(|s| s["id"] == json!(id)).unwrap();
+    assert_eq!(of(edited)["kind"], "recipe");
+    assert_eq!(
+        of(edited)["permissions"],
+        json!(["batch.record", "recipe.edit", "recipe.view"])
+    );
+    assert_eq!(of(viewed)["permissions"], json!(["recipe.view"]));
+    assert_eq!(of(batch)["kind"], "batch");
+    let r = get_as(&w, "/v1/me/session", &owner).await;
+    assert_eq!(r.body["workspaces"][0]["shares"], json!([]));
+
+    // A workspace-wide viewer role opens every record for reading. The write stays in the grant.
+    sqlx::query(
+        "INSERT INTO role_assignments (id, workspace_id, member_id, role_id) \
+         SELECT $1, $2, m.id, r.id FROM workspace_members m JOIN roles r \
+           ON r.workspace_id = m.workspace_id AND r.template_key = 'share_viewer' \
+         WHERE m.workspace_id = $2 AND m.user_id = $3",
+    )
+    .bind(Uuid::now_v7())
+    .bind(ws)
+    .bind(friend.id)
+    .execute(&pool)
+    .await
+    .unwrap();
+    let r = get_as(&w, &format!("{base}/recipes"), &friend).await;
+    assert_eq!(r.status, StatusCode::OK, "{:?}", r.body);
+    assert_eq!(write(edited).await, StatusCode::OK);
+    assert_eq!(write(viewed).await, StatusCode::FORBIDDEN);
+    let r = post_as(
+        &w,
+        &format!("{base}/recipes"),
+        &friend,
+        json!({"name": "x"}),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::FORBIDDEN, "{:?}", r.body);
+}
+
 /// A scoped member of a Business workspace keeps the behavior of before: the Home share rules
 /// neither open the record endpoints nor close the endpoints without a permission.
 #[sqlx::test(migrations = "../../migrations")]
@@ -1732,6 +2036,9 @@ async fn home_share_rules_do_not_touch_a_business_workspace(pool: PgPool) {
     let base = format!("/v1/workspaces/{ws}");
     let r = get_as(&w, &format!("{base}/recipes/{recipe}"), &member).await;
     assert_eq!(r.status, StatusCode::FORBIDDEN);
+    // The session does not announce a grant that the record endpoints do not accept.
+    let r = get_as(&w, "/v1/me/session", &member).await;
+    assert_eq!(r.body["workspaces"][0]["shares"], json!([]));
     let r = get_as(&w, &format!("{base}/ingredients"), &member).await;
     assert_eq!(r.status, StatusCode::OK, "{:?}", r.body);
 }

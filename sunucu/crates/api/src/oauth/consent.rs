@@ -479,6 +479,7 @@ mod tests {
             workspace_id: None,
             permissions: BTreeSet::new(),
             scoped: Vec::new(),
+            via_share: false,
         }
     }
 
