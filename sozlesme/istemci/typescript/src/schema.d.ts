@@ -4674,6 +4674,359 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/workspaces/{workspace_id}/trade/checklist-events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reports an event and opens the tasks of its triggers. The server reports `keg_wash` itself when a CIP run on containers is saved. */
+        post: operations["checklistevent_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/trade/checklist-runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lists the filled checklists. Without the manage right: the own ones. */
+        get: operations["checklistrun_list"];
+        put?: never;
+        /** Starts a checklist. It keeps the instruction version that is approved now. */
+        post: operations["checklistrun_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/trade/checklist-runs/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Reads a filled checklist. */
+        get: operations["checklistrun_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/trade/checklist-runs/{id}/answers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Saves answers. Steps that are not in the body keep their answer. */
+        post: operations["checklistrun_answer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/trade/checklist-runs/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Completes or abandons a checklist. `422` names each required step without an answer. */
+        post: operations["checklistrun_status"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/trade/checklist-tasks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lists the tasks. Without the manage right: the own ones and the open ones for anybody. */
+        get: operations["checklisttask_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/trade/checklist-tasks/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Reads a task. */
+        get: operations["checklisttask_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/trade/checklist-tasks/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Skips a task that nobody started. */
+        post: operations["checklisttask_status"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/trade/checklist-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lists the checklist templates. */
+        get: operations["checklisttemplate_list"];
+        put?: never;
+        /** Creates a checklist template. */
+        post: operations["checklisttemplate_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/trade/checklist-templates/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Reads a checklist template. */
+        get: operations["checklisttemplate_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Changes a template. `steps` replaces all steps. An inactive template opens no tasks. */
+        patch: operations["checklisttemplate_update"];
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/trade/checklist-triggers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lists the triggers. */
+        get: operations["checklisttrigger_list"];
+        put?: never;
+        /** Creates a trigger. A schedule opens its first task at once. */
+        post: operations["checklisttrigger_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/trade/checklist-triggers/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Reads a trigger. */
+        get: operations["checklisttrigger_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Changes a trigger. A new time or `active` replaces its open task that nobody started. */
+        patch: operations["checklisttrigger_update"];
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/trade/customer-visits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["customervisit_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/trade/customer-visits/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["customervisit_update"];
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/trade/customers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["customer_list"];
+        put?: never;
+        post: operations["customer_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/trade/customers/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["customer_import"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/trade/customers/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["customer_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["customer_update"];
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/trade/customers/{id}/delivery-points": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["deliverypoint_list"];
+        put?: never;
+        post: operations["deliverypoint_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/trade/customers/{id}/delivery-points/{point_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["deliverypoint_update"];
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/trade/customers/{id}/prices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["customerprice_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/trade/customers/{id}/visits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["customervisit_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/workspaces/{workspace_id}/trade/finished-lots": {
         parameters: {
             query?: never;
@@ -4784,6 +5137,86 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/trade/packaging-orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["packagingorder_list"];
+        put?: never;
+        post: operations["packagingorder_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/trade/packaging-orders/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["packagingorder_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/trade/packaging-orders/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["packagingorder_status"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/trade/price-lists": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["pricelist_list"];
+        put?: never;
+        post: operations["pricelist_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/trade/price-lists/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["pricelist_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["pricelist_update"];
         trace?: never;
     };
     "/v1/workspaces/{workspace_id}/trade/purchase-approval-settings": {
@@ -5088,6 +5521,95 @@ export interface paths {
         options?: never;
         head?: never;
         patch: operations["warehouse_update"];
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/trade/work-instructions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lists the instructions. */
+        get: operations["workinstruction_list"];
+        put?: never;
+        /** Creates an instruction and its first draft. */
+        post: operations["workinstruction_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/trade/work-instructions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Reads an instruction. */
+        get: operations["workinstruction_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Changes the code, the title, the description or `active`. The text changes in a version. */
+        patch: operations["workinstruction_update"];
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/trade/work-instructions/{id}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lists the versions of an instruction. Without the manage right the drafts are left out. */
+        get: operations["workinstructionversion_list"];
+        put?: never;
+        /** Writes a new draft. An instruction has one draft at a time. */
+        post: operations["workinstructionversion_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/trade/work-instructions/{id}/versions/{version_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Reads a version, also the archived one that a finished checklist used. */
+        get: operations["workinstructionversion_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Changes the text of a draft. */
+        patch: operations["workinstructionversion_update"];
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/trade/work-instructions/{id}/versions/{version_id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approves a draft or archives the approved version. */
+        post: operations["workinstructionversion_status"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/v1/workspaces/{workspace_id}/trash": {
@@ -5928,7 +6450,7 @@ export interface components {
              * @description The record it belongs to.
              */
             record_id: string;
-            /** @description `batch`, `tasting_note` or `support_message`. */
+            /** @description `batch`, `tasting_note`, `support_message`, `work_instruction_version` or `checklist_run`. */
             record_kind: string;
             /** @description SHA-256, hex. */
             sha256: string;
@@ -6722,6 +7244,320 @@ export interface components {
             items: components["schemas"]["ChangeHistoryEntry"][];
             next_cursor: string | null;
         };
+        /** @description The answer to one step. Without a value the answer is cleared. */
+        ChecklistAnswer: {
+            /**
+             * Format: uuid
+             * @description For `photo`: an uploaded photo of this checklist.
+             */
+            attachment_id?: string | null;
+            /** @description For `checkbox`. */
+            checked?: boolean | null;
+            /**
+             * Format: double
+             * @description For `number`.
+             */
+            number?: number | null;
+            /**
+             * Format: uuid
+             * @description Step of the checklist.
+             */
+            step_id: string;
+            /** @description For `choice` (one of the options) and `signature` (the name of who signs). */
+            text?: string | null;
+        };
+        /** @description Answers to save. */
+        ChecklistAnswers: {
+            /** @description 1 to 200 answers. */
+            answers: components["schemas"]["ChecklistAnswer"][];
+        };
+        /** @description Something happened that may need a checklist. */
+        ChecklistEvent: {
+            /** @description `before_fill`, `vehicle_departure`, `keg_wash` or `service_visit`. */
+            event_type: string;
+            /** @description What it is about, such as a vehicle plate; up to 200 characters. */
+            subject?: string | null;
+        };
+        /** @description A filled checklist. Its photos are attachments with `record_kind` `checklist_run`. */
+        ChecklistRun: {
+            /**
+             * Format: date-time
+             * @description When.
+             */
+            completed_at?: string | null;
+            /**
+             * Format: uuid
+             * @description Who completed it.
+             */
+            completed_by?: string | null;
+            /**
+             * Format: date-time
+             * @description When.
+             */
+            created_at: string;
+            /**
+             * Format: uuid
+             * @description Who started it.
+             */
+            created_by?: string | null;
+            /** @description At least one number is outside its limits. */
+            deviation_suggested: boolean;
+            /**
+             * Format: uuid
+             * @description Identifier.
+             */
+            id: string;
+            /** @description Title of the instruction at the start. */
+            instruction_title?: string | null;
+            /**
+             * Format: uuid
+             * @description Instruction version that was approved at the start.
+             */
+            instruction_version_id?: string | null;
+            /**
+             * Format: int32
+             * @description Its number.
+             */
+            instruction_version_no?: number | null;
+            /** @description `in_progress`, `completed` or `abandoned`. */
+            status: string;
+            /** @description Steps in order. */
+            steps: components["schemas"]["ChecklistRunStep"][];
+            /** @description What it is about. */
+            subject?: string | null;
+            /**
+             * Format: uuid
+             * @description Template.
+             */
+            template_id: string;
+            /** @description Name of the template at the start. */
+            template_name: string;
+            /**
+             * Format: int64
+             * @description Version (`ETag`).
+             */
+            version: number;
+        };
+        /** @description A step of a filled checklist. */
+        ChecklistRunAction: {
+            /** @description `complete` or `abandon`. An abandoned task is free again. */
+            action: string;
+        };
+        /** @description A step of a filled checklist: a copy of the template step and the answer. */
+        ChecklistRunStep: {
+            /**
+             * Format: date-time
+             * @description When it was answered.
+             */
+            answered_at?: string | null;
+            /**
+             * Format: uuid
+             * @description Who answered.
+             */
+            answered_by?: string | null;
+            /**
+             * Format: uuid
+             * @description Photo.
+             */
+            attachment_id?: string | null;
+            /** @description Answer of a `checkbox`. */
+            checked?: boolean | null;
+            /** @description The number is outside its limits: offer a deviation record. */
+            deviation_suggested: boolean;
+            /**
+             * Format: uuid
+             * @description Identifier.
+             */
+            id: string;
+            /** @description `checkbox`, `number`, `choice`, `photo` or `signature`. */
+            kind: string;
+            /**
+             * Format: double
+             * @description Upper limit.
+             */
+            max_value?: number | null;
+            /**
+             * Format: double
+             * @description Lower limit.
+             */
+            min_value?: number | null;
+            /**
+             * Format: double
+             * @description Answer of a `number`.
+             */
+            number?: number | null;
+            /** @description Options of a choice. */
+            options: string[];
+            /**
+             * Format: int32
+             * @description Position, from 1.
+             */
+            position: number;
+            /** @description Text of the step. */
+            prompt: string;
+            /** @description Whether an answer is required. */
+            required: boolean;
+            /** @description Chosen option, or the name of who signed. */
+            text?: string | null;
+        };
+        /** @description A step of a checklist template. */
+        ChecklistStep: {
+            /** @description `checkbox`, `number`, `choice`, `photo` or `signature`. */
+            kind: string;
+            /**
+             * Format: double
+             * @description Upper limit of a `number` step.
+             */
+            max_value?: number | null;
+            /**
+             * Format: double
+             * @description Lower limit of a `number` step.
+             */
+            min_value?: number | null;
+            /** @description Options of a `choice` step, 1 to 50. */
+            options?: string[];
+            /** @description Text of the step, up to 500 characters. */
+            prompt: string;
+            /** @description Without an answer to this step the checklist cannot be completed. */
+            required?: boolean;
+        };
+        /** @description A checklist to fill. */
+        ChecklistTask: {
+            /**
+             * Format: uuid
+             * @description Member who does it; `null`: anybody.
+             */
+            assigned_to?: string | null;
+            /**
+             * Format: date-time
+             * @description When it was done.
+             */
+            completed_at?: string | null;
+            /**
+             * Format: uuid
+             * @description Who did it.
+             */
+            completed_by?: string | null;
+            /**
+             * Format: date-time
+             * @description When it is due.
+             */
+            due_at: string;
+            /**
+             * Format: uuid
+             * @description Identifier.
+             */
+            id: string;
+            /** @description Whether it is open after its due time. */
+            overdue: boolean;
+            /**
+             * Format: uuid
+             * @description The checklist, once somebody started it.
+             */
+            run_id?: string | null;
+            /** @description `open`, `done` or `cancelled`. */
+            status: string;
+            /** @description What it is about, such as a vehicle plate. */
+            subject?: string | null;
+            /**
+             * Format: uuid
+             * @description Template.
+             */
+            template_id: string;
+            /** @description Name of the template. */
+            template_name: string;
+            /**
+             * Format: uuid
+             * @description Trigger that opened it.
+             */
+            trigger_id: string;
+            /**
+             * Format: int64
+             * @description Version (`ETag`).
+             */
+            version: number;
+        };
+        /** @description A step of a task. */
+        ChecklistTaskAction: {
+            /** @description `cancel`: skips the task. A schedule opens its next one. */
+            action: string;
+        };
+        /** @description The open tasks of an event. */
+        ChecklistTaskList: {
+            /** @description The tasks. */
+            items: components["schemas"]["ChecklistTask"][];
+        };
+        /** @description A checklist template. */
+        ChecklistTemplate: {
+            /** @description Whether it is in use. */
+            active: boolean;
+            /** @description Code, unique in the workspace. */
+            code: string;
+            /** @description Description. */
+            description?: string | null;
+            /**
+             * Format: uuid
+             * @description Identifier.
+             */
+            id: string;
+            /**
+             * Format: uuid
+             * @description Instruction; a checklist keeps the version that is approved when it starts.
+             */
+            instruction_id?: string | null;
+            /** @description Name. */
+            name: string;
+            /** @description Steps in order. */
+            steps: components["schemas"]["ChecklistStep"][];
+            /**
+             * Format: int64
+             * @description Version (`ETag`).
+             */
+            version: number;
+        };
+        /** @description A rule that opens tasks for a template. */
+        ChecklistTrigger: {
+            /** @description Whether it opens tasks. */
+            active: boolean;
+            /**
+             * Format: uuid
+             * @description Member who gets the tasks; `null`: anybody.
+             */
+            assigned_to?: string | null;
+            /** @description `before_fill`, `vehicle_departure`, `keg_wash` or `service_visit`; only for `event`. */
+            event_type?: string | null;
+            /**
+             * Format: uuid
+             * @description Identifier.
+             */
+            id: string;
+            /** @description Name. */
+            name: string;
+            /**
+             * Format: int32
+             * @description Every how many units.
+             */
+            recurrence_interval?: number | null;
+            /** @description `day`, `week` or `month`; `null`: one time. */
+            recurrence_unit?: string | null;
+            /**
+             * Format: date-time
+             * @description First time; only for `schedule`.
+             */
+            starts_at?: string | null;
+            /**
+             * Format: uuid
+             * @description Template of the tasks.
+             */
+            template_id: string;
+            /** @description `schedule` or `event`. */
+            trigger_kind: string;
+            /**
+             * Format: int64
+             * @description Version (`ETag`).
+             */
+            version: number;
+        };
         /** @description Body of `POST /v1/billing/checkout`. */
         CheckoutRequest: {
             /** @description `home` or `business`. */
@@ -7175,6 +8011,180 @@ export interface components {
             /** @description The new containers in the order of the request. */
             items: components["schemas"]["CreatedContainer"][];
         };
+        /**
+         * @description A customer. A role that only reads gets `null` in the tax, licence, e-mail, phone, address,
+         *     `block_reason` and `notes` fields and no contact.
+         */
+        Customer: {
+            /** @description Street address. */
+            address?: string | null;
+            /**
+             * Format: date
+             * @description Last day of that document.
+             */
+            alcohol_licence_expires_on?: string | null;
+            /** @description Number of the document that lets the customer sell alcohol. */
+            alcohol_licence_no?: string | null;
+            /** @description Why the customer is blocked. */
+            block_reason?: string | null;
+            /** @description City. */
+            city?: string | null;
+            /** @description Code, unique in the workspace. */
+            code: string;
+            /** @description Contact persons. */
+            contacts: components["schemas"]["CustomerContact"][];
+            /** @description ISO 3166-1 alpha-2. */
+            country?: string | null;
+            /** @description E-mail address. */
+            email?: string | null;
+            /**
+             * Format: uuid
+             * @description Identifier.
+             */
+            id: string;
+            /** @description `dealer`, `distributor`, `bar`, `restaurant`, `hotel`, `market` or `event`. */
+            kind: string;
+            /** @description Registered name. */
+            legal_name: string;
+            /** @description Notes. */
+            notes?: string | null;
+            /**
+             * Format: int32
+             * @description Days to pay (information only).
+             */
+            payment_term_days: number;
+            /** @description Phone number. */
+            phone?: string | null;
+            /**
+             * Format: uuid
+             * @description The user who looks after the customer.
+             */
+            sales_rep_id?: string | null;
+            /** @description `candidate`, `active`, `blocked` (no shipping) or `passive`. */
+            status: string;
+            /** @description Tax number, unique in the workspace. */
+            tax_number?: string | null;
+            /** @description Tax office. */
+            tax_office?: string | null;
+            /** @description Trade name. */
+            trade_name?: string | null;
+            /**
+             * Format: int64
+             * @description Version (`ETag`).
+             */
+            version: number;
+        };
+        /** @description A contact person of a customer. */
+        CustomerContact: {
+            /** @description E-mail address. */
+            email?: string | null;
+            /** @description 1 to 200 characters. */
+            full_name: string;
+            /** @description The main contact. A customer has at most one. */
+            is_primary?: boolean;
+            /** @description Phone number. */
+            phone?: string | null;
+            /** @description Job title. */
+            title?: string | null;
+        };
+        /** @description Body of a CSV import. */
+        CustomerImport: {
+            /**
+             * @description CSV text with a header row and `,` or `;` between the cells. Columns: the fields of a new
+             *     customer without `contacts` and `sales_rep_id`, plus `contact_name`, `contact_email` and
+             *     `contact_phone` for the main contact. `code`, `kind` and `legal_name` are necessary.
+             */
+            csv: string;
+            /** @description `true` checks the file and saves nothing. */
+            dry_run?: boolean;
+        };
+        /** @description Result of a CSV import. */
+        CustomerImportResult: {
+            /** @description Cards that were saved: all or, for a dry run, none. */
+            created: number;
+            /** @description Cards in the file. */
+            rows: number;
+        };
+        /** @description The price that a customer pays for a product. */
+        CustomerPrice: {
+            /** @description ISO currency. */
+            currency: string;
+            /**
+             * Format: double
+             * @description Largest discount in percent that needs no approval.
+             */
+            max_discount_pct: number;
+            /**
+             * Format: int32
+             * @description Quantity step of the price.
+             */
+            min_quantity: number;
+            /**
+             * Format: uuid
+             * @description The list that gives the price.
+             */
+            price_list_id: string;
+            /**
+             * Format: uuid
+             * @description Finished product.
+             */
+            product_id: string;
+            /** @description Name of the product. */
+            product_name: string;
+            /**
+             * Format: double
+             * @description Price of one package.
+             */
+            unit_price: number;
+        };
+        /** @description A planned or done visit. */
+        CustomerVisit: {
+            /**
+             * Format: uuid
+             * @description The user who makes the visit.
+             */
+            assigned_to: string;
+            /**
+             * Format: uuid
+             * @description The customer.
+             */
+            customer_id: string;
+            /** @description Name of the customer. */
+            customer_name: string;
+            /** @description Follow-up task. */
+            follow_up?: string | null;
+            /** @description The follow-up task is complete. */
+            follow_up_done: boolean;
+            /**
+             * Format: date
+             * @description Due day of the follow-up task.
+             */
+            follow_up_on?: string | null;
+            /**
+             * Format: uuid
+             * @description Identifier.
+             */
+            id: string;
+            /** @description Visit note. */
+            note?: string | null;
+            /**
+             * Format: date
+             * @description Planned day.
+             */
+            planned_on?: string | null;
+            /** @description `planned`, `done` or `cancelled`. */
+            status: string;
+            /**
+             * Format: int64
+             * @description Version (`ETag`).
+             */
+            version: number;
+            /**
+             * Format: date-time
+             * @description Time of the visit; only for `done`.
+             */
+            visited_at?: string | null;
+        };
         /** @description One card of a view. */
         DashboardCard: {
             /** @description The card. A card type occurs at most one time in a view. */
@@ -7260,6 +8270,53 @@ export interface components {
             skipped: components["schemas"]["SkippedLine"][];
             /** @description `negative_stock` for each lot below zero. */
             warnings: components["schemas"]["StockWarning"][];
+        };
+        /**
+         * @description A delivery point of a customer. A role that only reads gets no `entry_note`; the street address
+         *     and the position need a sales right or `delivery.perform`.
+         */
+        DeliveryPoint: {
+            /** @description A point that is not used gets `false`. */
+            active: boolean;
+            /** @description Street address. */
+            address?: string | null;
+            /** @description City. */
+            city?: string | null;
+            /**
+             * Format: uuid
+             * @description The customer.
+             */
+            customer_id: string;
+            /** @description District. */
+            district?: string | null;
+            /** @description How to enter. */
+            entry_note?: string | null;
+            /**
+             * Format: uuid
+             * @description Identifier.
+             */
+            id: string;
+            /**
+             * Format: double
+             * @description Latitude.
+             */
+            latitude?: number | null;
+            /**
+             * Format: double
+             * @description Longitude.
+             */
+            longitude?: number | null;
+            /** @description Name, unique in the active points of the customer. */
+            name: string;
+            /**
+             * Format: int64
+             * @description Version (`ETag`).
+             */
+            version: number;
+            /** @description Start of the delivery hours, `HH:MM`, local time of the point. */
+            window_from?: string | null;
+            /** @description End of the delivery hours, `HH:MM`. */
+            window_to?: string | null;
         };
         /**
          * @description State of a deviation record.
@@ -8005,6 +9062,11 @@ export interface components {
              * @description Warehouse.
              */
             warehouse_id?: string | null;
+            /**
+             * Format: uuid
+             * @description Packaging work order.
+             */
+            work_order_id?: string | null;
         };
         /** @description A lot with its movements and containers. */
         FinishedLotDetail: components["schemas"]["FinishedLot"] & {
@@ -8173,6 +9235,67 @@ export interface components {
             recipe_version_id: string;
             /** @description Subtract the stock on hand (default true). */
             subtract_stock?: boolean | null;
+        };
+        /** @description A goods receipt. `Receipt` is the name of a stock schema. */
+        GoodsReceipt: {
+            /** @description The id of the client. */
+            client_receipt_id?: string | null;
+            /**
+             * Format: uuid
+             * @description Identifier.
+             */
+            id: string;
+            /** @description Lines. */
+            lines: components["schemas"]["GoodsReceiptLine"][];
+            /** @description Notes. */
+            notes?: string | null;
+            /**
+             * Format: uuid
+             * @description Purchase order.
+             */
+            order_id: string;
+            /**
+             * Format: date-time
+             * @description Time of the receipt.
+             */
+            received_at: string;
+            /**
+             * Format: uuid
+             * @description Warehouse.
+             */
+            warehouse_id?: string | null;
+        };
+        /** @description A booked line. */
+        GoodsReceiptLine: {
+            /**
+             * Format: uuid
+             * @description Identifier.
+             */
+            id: string;
+            /**
+             * Format: uuid
+             * @description Stock lot; `null` for a line that is not a stock item.
+             */
+            lot_id?: string | null;
+            /**
+             * Format: uuid
+             * @description Order line.
+             */
+            order_line_id: string;
+            /** @description The receipts of this order line are more than 105 percent of the order. */
+            over_tolerance: boolean;
+            /**
+             * Format: double
+             * @description Received quantity.
+             */
+            quantity: number;
+            /**
+             * Format: double
+             * @description Sum of the reversals.
+             */
+            reversed_quantity: number;
+            /** @description Unit. */
+            unit?: string | null;
         };
         /** @description A grant. */
         Grant: {
@@ -8546,6 +9669,66 @@ export interface components {
         IngredientSubstitutes: {
             /** @description Empty when the data source names none. */
             items: components["schemas"]["IngredientSubstitute"][];
+        };
+        /** @description Text of an instruction version. */
+        InstructionText: {
+            /** @description Up to 20000 characters. */
+            body: string;
+        };
+        /**
+         * @description A version of an instruction. Its photos are attachments with `record_kind`
+         *     `work_instruction_version`.
+         */
+        InstructionVersion: {
+            /**
+             * Format: date-time
+             * @description When it was approved.
+             */
+            approved_at?: string | null;
+            /**
+             * Format: uuid
+             * @description Who approved it.
+             */
+            approved_by?: string | null;
+            /** @description Text. */
+            body: string;
+            /**
+             * Format: date-time
+             * @description When it was written.
+             */
+            created_at: string;
+            /**
+             * Format: uuid
+             * @description Identifier.
+             */
+            id: string;
+            /**
+             * Format: uuid
+             * @description The instruction.
+             */
+            instruction_id: string;
+            /** @description `draft`, `approved` or `archived`. */
+            status: string;
+            /**
+             * Format: int64
+             * @description Version of this record (`ETag`).
+             */
+            version: number;
+            /**
+             * Format: int32
+             * @description Number, from 1.
+             */
+            version_no: number;
+        };
+        /** @description A step of an instruction version. */
+        InstructionVersionAction: {
+            /** @description `approve` (a draft; the approved version goes to the archive) or `archive`. */
+            action: string;
+        };
+        /** @description The versions of an instruction, newest first. */
+        InstructionVersionList: {
+            /** @description The versions. */
+            items: components["schemas"]["InstructionVersion"][];
         };
         /** @description Result of accepting. */
         InvitationAccepted: {
@@ -9162,7 +10345,7 @@ export interface components {
              * @description The record it belongs to.
              */
             record_id: string;
-            /** @description `batch`, `tasting_note` or `support_message`. */
+            /** @description `batch`, `tasting_note`, `support_message`, `work_instruction_version` or `checklist_run`. */
             record_kind: string;
             /** @description SHA-256 of the file, hex (64 characters). */
             sha256: string;
@@ -9204,6 +10387,154 @@ export interface components {
              */
             target_volume_l?: number | null;
         };
+        /** @description Starts a checklist from a task or, without a task, from a template. */
+        NewChecklistRun: {
+            /** @description What it is about; up to 200 characters. */
+            subject?: string | null;
+            /**
+             * Format: uuid
+             * @description Open task. Then `template_id` and `subject` come from it.
+             */
+            task_id?: string | null;
+            /**
+             * Format: uuid
+             * @description Template, without a task.
+             */
+            template_id?: string | null;
+        };
+        /** @description Body of a checklist template. */
+        NewChecklistTemplate: {
+            /** @description Default: `true`. */
+            active?: boolean;
+            /** @description Up to 100 characters. */
+            code: string;
+            /** @description Up to 2000 characters. */
+            description?: string | null;
+            /**
+             * Format: uuid
+             * @description Instruction of the list.
+             */
+            instruction_id?: string | null;
+            /** @description Up to 200 characters. */
+            name: string;
+            /** @description 1 to 200 steps. */
+            steps: components["schemas"]["ChecklistStep"][];
+        };
+        /** @description Body of a trigger. `template_id` and `trigger_kind` do not change later. */
+        NewChecklistTrigger: {
+            /** @description Default: `true`. */
+            active?: boolean;
+            /**
+             * Format: uuid
+             * @description An active member.
+             */
+            assigned_to?: string | null;
+            /** @description Required for `event`: `before_fill`, `vehicle_departure`, `keg_wash` or `service_visit`. */
+            event_type?: string | null;
+            /** @description Up to 200 characters. */
+            name: string;
+            /**
+             * Format: int32
+             * @description 1 to 365; required with `recurrence_unit`.
+             */
+            recurrence_interval?: number | null;
+            /** @description `day`, `week` or `month`. */
+            recurrence_unit?: string | null;
+            /**
+             * Format: date-time
+             * @description Required for `schedule`. A repeated task keeps this local time of the workspace; the first
+             *     one is due at the first time of the series after now.
+             */
+            starts_at?: string | null;
+            /**
+             * Format: uuid
+             * @description Template of the tasks.
+             */
+            template_id: string;
+            /** @description `schedule` or `event`. */
+            trigger_kind: string;
+        };
+        /** @description Body of a new customer. */
+        NewCustomer: {
+            /** @description Up to 500 characters. */
+            address?: string | null;
+            /**
+             * Format: date
+             * @description Last day of the alcohol document.
+             */
+            alcohol_licence_expires_on?: string | null;
+            /** @description 1 to 100 characters. */
+            alcohol_licence_no?: string | null;
+            /** @description Necessary for `blocked`, 1 to 500 characters. Another status removes it. */
+            block_reason?: string | null;
+            /** @description Up to 100 characters. */
+            city?: string | null;
+            /** @description 1 to 50 characters. */
+            code: string;
+            /** @description Contact persons, at most 50. A person that is not in the new list is deleted for good. */
+            contacts?: components["schemas"]["CustomerContact"][];
+            /** @description Two capital letters. */
+            country?: string | null;
+            /** @description Up to 320 characters. */
+            email?: string | null;
+            /** @description `dealer`, `distributor`, `bar`, `restaurant`, `hotel`, `market` or `event`. */
+            kind: string;
+            /** @description 1 to 300 characters. */
+            legal_name: string;
+            /** @description Up to 2000 characters. */
+            notes?: string | null;
+            /**
+             * Format: int32
+             * @description 0 to 3650.
+             */
+            payment_term_days?: number;
+            /** @description Up to 50 characters. */
+            phone?: string | null;
+            /**
+             * Format: uuid
+             * @description An active member. Field sales can give only its own person, which is its default.
+             */
+            sales_rep_id?: string | null;
+            /** @description Default `candidate`. */
+            status?: string;
+            /** @description 1 to 50 characters. */
+            tax_number?: string | null;
+            /** @description Up to 200 characters. */
+            tax_office?: string | null;
+            /** @description Up to 300 characters. */
+            trade_name?: string | null;
+        };
+        /** @description Body of a new visit. */
+        NewCustomerVisit: {
+            /**
+             * Format: uuid
+             * @description An active member. Default: the caller. Field sales can give only its own person.
+             */
+            assigned_to?: string | null;
+            /** @description 1 to 500 characters. */
+            follow_up?: string | null;
+            /** @description Only with `follow_up`. */
+            follow_up_done?: boolean;
+            /**
+             * Format: date
+             * @description Only with `follow_up`.
+             */
+            follow_up_on?: string | null;
+            /** @description Up to 4000 characters. */
+            note?: string | null;
+            /**
+             * Format: date
+             * @description Necessary for `planned`.
+             */
+            planned_on?: string | null;
+            /** @description Default `planned`. */
+            status?: string;
+            /**
+             * Format: date-time
+             * @description Default for `done`: now. Another status removes it.
+             */
+            visited_at?: string | null;
+        };
         /** @description Body of `dashboardview_create`. */
         NewDashboardView: {
             /** @description The cards in order, at most one of each card type. */
@@ -9214,6 +10545,35 @@ export interface components {
             page: components["schemas"]["ViewPage"];
             /** @description Who sees the view. */
             scope: components["schemas"]["ViewScope"];
+        };
+        /** @description Body of a new delivery point. */
+        NewDeliveryPoint: {
+            /** @description Default `true`. */
+            active?: boolean;
+            /** @description Up to 500 characters. */
+            address?: string | null;
+            /** @description Up to 100 characters. */
+            city?: string | null;
+            /** @description Up to 100 characters. */
+            district?: string | null;
+            /** @description Up to 1000 characters. */
+            entry_note?: string | null;
+            /**
+             * Format: double
+             * @description -90 to 90. Give the longitude too.
+             */
+            latitude?: number | null;
+            /**
+             * Format: double
+             * @description -180 to 180.
+             */
+            longitude?: number | null;
+            /** @description 1 to 200 characters. */
+            name: string;
+            /** @description `HH:MM`. Give the end too. */
+            window_from?: string | null;
+            /** @description `HH:MM`, after the start. */
+            window_to?: string | null;
         };
         /** @description Body of `POST /v1/workspaces/{ws}/devices`. */
         NewDevice: {
@@ -9300,6 +10660,11 @@ export interface components {
              * @description Warehouse.
              */
             warehouse_id?: string | null;
+            /**
+             * Format: uuid
+             * @description Packaging work order of the same product.
+             */
+            work_order_id?: string | null;
         };
         /** @description Body of a new finished product card. */
         NewFinishedProduct: {
@@ -9461,6 +10826,21 @@ export interface components {
              */
             unit_price: number;
         };
+        /** @description Material of a new order. */
+        NewOrderMaterial: {
+            /**
+             * Format: uuid
+             * @description Purchase item.
+             */
+            purchase_item_id: string;
+            /**
+             * Format: double
+             * @description More than zero.
+             */
+            quantity: number;
+            /** @description The base unit of the item or one of its units. */
+            unit: string;
+        };
         /** @description Body of a package create. */
         NewPackage: {
             /**
@@ -9468,6 +10848,45 @@ export interface components {
              * @description Life of the package in hours, 1 to 168 (default 72).
              */
             valid_hours?: number | null;
+        };
+        /** @description Body of a new order. */
+        NewPackagingOrder: {
+            /**
+             * Format: uuid
+             * @description Source batch.
+             */
+            batch_id?: string | null;
+            /** @description 1 to 100 characters, unique in the workspace. */
+            code: string;
+            /**
+             * Format: uuid
+             * @description Finished product.
+             */
+            finished_product_id: string;
+            /** @description Up to 50 items, each one time. */
+            materials?: components["schemas"]["NewOrderMaterial"][];
+            /** @description Up to 2000 characters. */
+            notes?: string | null;
+            /**
+             * Format: date
+             * @description Planned day.
+             */
+            planned_on?: string | null;
+            /**
+             * Format: int32
+             * @description 1 or more.
+             */
+            planned_quantity: number;
+            /**
+             * Format: double
+             * @description More than zero.
+             */
+            planned_volume_l?: number | null;
+            /**
+             * Format: uuid
+             * @description Source tank.
+             */
+            source_vessel_id?: string | null;
         };
         /** @description Request to plan a batch for a vessel. */
         NewPlannedPlacement: {
@@ -9493,6 +10912,44 @@ export interface components {
              * @description Planned volume in litres.
              */
             volume_l?: number | null;
+        };
+        /** @description Body of a new price list. */
+        NewPriceList: {
+            /** @description Default `true`. */
+            active?: boolean;
+            /** @description 1 to 50 characters. */
+            code: string;
+            /** @description Three capital letters. */
+            currency: string;
+            /**
+             * Format: uuid
+             * @description For one customer. Do not give `customer_kind` too.
+             */
+            customer_id?: string | null;
+            /**
+             * @description `dealer`, `distributor`, `bar`, `restaurant`, `hotel`, `market` or `event`. Without a
+             *     customer and a kind the list is for all.
+             */
+            customer_kind?: string | null;
+            /** @description At most 2000 lines. An update replaces all lines. */
+            items?: components["schemas"]["PriceListItem"][];
+            /**
+             * Format: double
+             * @description 0 to 100. Default 0: each discount needs an approval.
+             */
+            max_discount_pct?: number;
+            /** @description 1 to 200 characters. */
+            name: string;
+            /**
+             * Format: date
+             * @description First day.
+             */
+            valid_from: string;
+            /**
+             * Format: date
+             * @description Last day.
+             */
+            valid_until?: string | null;
         };
         /** @description Body of a new purchase item. */
         NewPurchaseItem: {
@@ -9896,6 +11353,17 @@ export interface components {
             /** @description Up to 2000 characters. */
             notes?: string | null;
         };
+        /** @description Body of a new instruction. It starts with version 1 as a draft. */
+        NewWorkInstruction: {
+            /** @description Text of version 1, up to 20000 characters. */
+            body: string;
+            /** @description Up to 100 characters. */
+            code: string;
+            /** @description Up to 2000 characters. */
+            description?: string | null;
+            /** @description Up to 200 characters. */
+            title: string;
+        };
         /** @description Body that records a yeast harvest. */
         NewYeastHarvest: {
             /**
@@ -10076,6 +11544,11 @@ export interface components {
         OperatorToday: {
             active_batches: components["schemas"]["OperatorActiveBatch"][];
             brew_days: components["schemas"]["OperatorBrewDay"][];
+            /**
+             * @description Open checklist tasks that are due before the end of the day, late ones included. Only for
+             *     a caller with `checklists.view`.
+             */
+            checklist_tasks?: components["schemas"]["ChecklistTask"][] | null;
             /** Format: date */
             date: string;
             due_tasks: components["schemas"]["OperatorDueTask"][];
@@ -10153,6 +11626,28 @@ export interface components {
              */
             unit_price: number;
         };
+        /** @description Packaging material of an order. */
+        OrderMaterial: {
+            /**
+             * Format: double
+             * @description Used quantity, after `complete`.
+             */
+            consumed_quantity?: number | null;
+            /** @description Name of the item. */
+            item_name: string;
+            /**
+             * Format: uuid
+             * @description Purchase item.
+             */
+            purchase_item_id: string;
+            /**
+             * Format: double
+             * @description Needed quantity.
+             */
+            quantity: number;
+            /** @description Unit of the item. */
+            unit: string;
+        };
         /** @description A step of the order that the buyer takes. */
         OrderStatusAction: {
             /** @description `submit`, `send`, `confirm`, `cancel`, `close` or `revise`. */
@@ -10197,6 +11692,106 @@ export interface components {
         PackageTypeList: {
             /** @description The rows. */
             items: components["schemas"]["PackageType"][];
+        };
+        /** @description A packaging work order. */
+        PackagingOrder: {
+            /**
+             * Format: int32
+             * @description Filled packages.
+             */
+            actual_quantity?: number | null;
+            /**
+             * Format: double
+             * @description Filled volume in litres.
+             */
+            actual_volume_l?: number | null;
+            /**
+             * Format: uuid
+             * @description Source batch.
+             */
+            batch_id?: string | null;
+            /** @description Number that people use. */
+            code: string;
+            /**
+             * Format: date-time
+             * @description End of the work.
+             */
+            completed_at?: string | null;
+            /**
+             * Format: uuid
+             * @description Finished product.
+             */
+            finished_product_id: string;
+            /**
+             * Format: uuid
+             * @description Identifier.
+             */
+            id: string;
+            /**
+             * Format: double
+             * @description Loss in litres.
+             */
+            loss_l?: number | null;
+            /** @description Packaging material; empty in the list. */
+            materials: components["schemas"]["OrderMaterial"][];
+            /** @description Notes. */
+            notes?: string | null;
+            /**
+             * Format: date
+             * @description Planned day.
+             */
+            planned_on?: string | null;
+            /**
+             * Format: int32
+             * @description Planned packages.
+             */
+            planned_quantity: number;
+            /**
+             * Format: double
+             * @description Planned volume in litres.
+             */
+            planned_volume_l?: number | null;
+            /** @description Name of the product. */
+            product_name: string;
+            /**
+             * Format: uuid
+             * @description Source tank.
+             */
+            source_vessel_id?: string | null;
+            /**
+             * Format: date-time
+             * @description Start of the work.
+             */
+            started_at?: string | null;
+            /** @description `open`, `in_progress`, `done` or `cancelled`. */
+            status: string;
+            /**
+             * Format: int64
+             * @description Version for `If-Match`.
+             */
+            version: number;
+        };
+        /** @description Body of a step. */
+        PackagingOrderStep: {
+            /** @description `start`, `complete` or `cancel`. */
+            action: string;
+            /**
+             * Format: int32
+             * @description Necessary for `complete`.
+             */
+            actual_quantity?: number | null;
+            /**
+             * Format: double
+             * @description Filled volume in litres.
+             */
+            actual_volume_l?: number | null;
+            /**
+             * Format: double
+             * @description Loss in litres.
+             */
+            loss_l?: number | null;
+            /** @description Used material for `complete`. A material that is not named uses its planned quantity. */
+            used?: components["schemas"]["UsedMaterial"][];
         };
         /** @description A packaging run with its totals. */
         PackagingRun: {
@@ -10293,7 +11888,7 @@ export interface components {
                  * @description The record it belongs to.
                  */
                 record_id: string;
-                /** @description `batch`, `tasting_note` or `support_message`. */
+                /** @description `batch`, `tasting_note`, `support_message`, `work_instruction_version` or `checklist_run`. */
                 record_kind: string;
                 /** @description SHA-256, hex. */
                 sha256: string;
@@ -10413,6 +12008,331 @@ export interface components {
                  * @description Record version (`ETag`).
                  */
                 version: number;
+            }[];
+            /** @description Cursor of the next page; `null` on the last page. */
+            next_cursor?: string | null;
+        };
+        /** @description A page of a list endpoint: `{ "items": [...], "next_cursor": "..." | null }`. */
+        Page_ChecklistRun: {
+            /** @description The rows of this page. */
+            items: {
+                /**
+                 * Format: date-time
+                 * @description When.
+                 */
+                completed_at?: string | null;
+                /**
+                 * Format: uuid
+                 * @description Who completed it.
+                 */
+                completed_by?: string | null;
+                /**
+                 * Format: date-time
+                 * @description When.
+                 */
+                created_at: string;
+                /**
+                 * Format: uuid
+                 * @description Who started it.
+                 */
+                created_by?: string | null;
+                /** @description At least one number is outside its limits. */
+                deviation_suggested: boolean;
+                /**
+                 * Format: uuid
+                 * @description Identifier.
+                 */
+                id: string;
+                /** @description Title of the instruction at the start. */
+                instruction_title?: string | null;
+                /**
+                 * Format: uuid
+                 * @description Instruction version that was approved at the start.
+                 */
+                instruction_version_id?: string | null;
+                /**
+                 * Format: int32
+                 * @description Its number.
+                 */
+                instruction_version_no?: number | null;
+                /** @description `in_progress`, `completed` or `abandoned`. */
+                status: string;
+                /** @description Steps in order. */
+                steps: components["schemas"]["ChecklistRunStep"][];
+                /** @description What it is about. */
+                subject?: string | null;
+                /**
+                 * Format: uuid
+                 * @description Template.
+                 */
+                template_id: string;
+                /** @description Name of the template at the start. */
+                template_name: string;
+                /**
+                 * Format: int64
+                 * @description Version (`ETag`).
+                 */
+                version: number;
+            }[];
+            /** @description Cursor of the next page; `null` on the last page. */
+            next_cursor?: string | null;
+        };
+        /** @description A page of a list endpoint: `{ "items": [...], "next_cursor": "..." | null }`. */
+        Page_ChecklistTask: {
+            /** @description The rows of this page. */
+            items: {
+                /**
+                 * Format: uuid
+                 * @description Member who does it; `null`: anybody.
+                 */
+                assigned_to?: string | null;
+                /**
+                 * Format: date-time
+                 * @description When it was done.
+                 */
+                completed_at?: string | null;
+                /**
+                 * Format: uuid
+                 * @description Who did it.
+                 */
+                completed_by?: string | null;
+                /**
+                 * Format: date-time
+                 * @description When it is due.
+                 */
+                due_at: string;
+                /**
+                 * Format: uuid
+                 * @description Identifier.
+                 */
+                id: string;
+                /** @description Whether it is open after its due time. */
+                overdue: boolean;
+                /**
+                 * Format: uuid
+                 * @description The checklist, once somebody started it.
+                 */
+                run_id?: string | null;
+                /** @description `open`, `done` or `cancelled`. */
+                status: string;
+                /** @description What it is about, such as a vehicle plate. */
+                subject?: string | null;
+                /**
+                 * Format: uuid
+                 * @description Template.
+                 */
+                template_id: string;
+                /** @description Name of the template. */
+                template_name: string;
+                /**
+                 * Format: uuid
+                 * @description Trigger that opened it.
+                 */
+                trigger_id: string;
+                /**
+                 * Format: int64
+                 * @description Version (`ETag`).
+                 */
+                version: number;
+            }[];
+            /** @description Cursor of the next page; `null` on the last page. */
+            next_cursor?: string | null;
+        };
+        /** @description A page of a list endpoint: `{ "items": [...], "next_cursor": "..." | null }`. */
+        Page_ChecklistTemplate: {
+            /** @description The rows of this page. */
+            items: {
+                /** @description Whether it is in use. */
+                active: boolean;
+                /** @description Code, unique in the workspace. */
+                code: string;
+                /** @description Description. */
+                description?: string | null;
+                /**
+                 * Format: uuid
+                 * @description Identifier.
+                 */
+                id: string;
+                /**
+                 * Format: uuid
+                 * @description Instruction; a checklist keeps the version that is approved when it starts.
+                 */
+                instruction_id?: string | null;
+                /** @description Name. */
+                name: string;
+                /** @description Steps in order. */
+                steps: components["schemas"]["ChecklistStep"][];
+                /**
+                 * Format: int64
+                 * @description Version (`ETag`).
+                 */
+                version: number;
+            }[];
+            /** @description Cursor of the next page; `null` on the last page. */
+            next_cursor?: string | null;
+        };
+        /** @description A page of a list endpoint: `{ "items": [...], "next_cursor": "..." | null }`. */
+        Page_ChecklistTrigger: {
+            /** @description The rows of this page. */
+            items: {
+                /** @description Whether it opens tasks. */
+                active: boolean;
+                /**
+                 * Format: uuid
+                 * @description Member who gets the tasks; `null`: anybody.
+                 */
+                assigned_to?: string | null;
+                /** @description `before_fill`, `vehicle_departure`, `keg_wash` or `service_visit`; only for `event`. */
+                event_type?: string | null;
+                /**
+                 * Format: uuid
+                 * @description Identifier.
+                 */
+                id: string;
+                /** @description Name. */
+                name: string;
+                /**
+                 * Format: int32
+                 * @description Every how many units.
+                 */
+                recurrence_interval?: number | null;
+                /** @description `day`, `week` or `month`; `null`: one time. */
+                recurrence_unit?: string | null;
+                /**
+                 * Format: date-time
+                 * @description First time; only for `schedule`.
+                 */
+                starts_at?: string | null;
+                /**
+                 * Format: uuid
+                 * @description Template of the tasks.
+                 */
+                template_id: string;
+                /** @description `schedule` or `event`. */
+                trigger_kind: string;
+                /**
+                 * Format: int64
+                 * @description Version (`ETag`).
+                 */
+                version: number;
+            }[];
+            /** @description Cursor of the next page; `null` on the last page. */
+            next_cursor?: string | null;
+        };
+        /** @description A page of a list endpoint: `{ "items": [...], "next_cursor": "..." | null }`. */
+        Page_Customer: {
+            /** @description The rows of this page. */
+            items: {
+                /** @description Street address. */
+                address?: string | null;
+                /**
+                 * Format: date
+                 * @description Last day of that document.
+                 */
+                alcohol_licence_expires_on?: string | null;
+                /** @description Number of the document that lets the customer sell alcohol. */
+                alcohol_licence_no?: string | null;
+                /** @description Why the customer is blocked. */
+                block_reason?: string | null;
+                /** @description City. */
+                city?: string | null;
+                /** @description Code, unique in the workspace. */
+                code: string;
+                /** @description Contact persons. */
+                contacts: components["schemas"]["CustomerContact"][];
+                /** @description ISO 3166-1 alpha-2. */
+                country?: string | null;
+                /** @description E-mail address. */
+                email?: string | null;
+                /**
+                 * Format: uuid
+                 * @description Identifier.
+                 */
+                id: string;
+                /** @description `dealer`, `distributor`, `bar`, `restaurant`, `hotel`, `market` or `event`. */
+                kind: string;
+                /** @description Registered name. */
+                legal_name: string;
+                /** @description Notes. */
+                notes?: string | null;
+                /**
+                 * Format: int32
+                 * @description Days to pay (information only).
+                 */
+                payment_term_days: number;
+                /** @description Phone number. */
+                phone?: string | null;
+                /**
+                 * Format: uuid
+                 * @description The user who looks after the customer.
+                 */
+                sales_rep_id?: string | null;
+                /** @description `candidate`, `active`, `blocked` (no shipping) or `passive`. */
+                status: string;
+                /** @description Tax number, unique in the workspace. */
+                tax_number?: string | null;
+                /** @description Tax office. */
+                tax_office?: string | null;
+                /** @description Trade name. */
+                trade_name?: string | null;
+                /**
+                 * Format: int64
+                 * @description Version (`ETag`).
+                 */
+                version: number;
+            }[];
+            /** @description Cursor of the next page; `null` on the last page. */
+            next_cursor?: string | null;
+        };
+        /** @description A page of a list endpoint: `{ "items": [...], "next_cursor": "..." | null }`. */
+        Page_CustomerVisit: {
+            /** @description The rows of this page. */
+            items: {
+                /**
+                 * Format: uuid
+                 * @description The user who makes the visit.
+                 */
+                assigned_to: string;
+                /**
+                 * Format: uuid
+                 * @description The customer.
+                 */
+                customer_id: string;
+                /** @description Name of the customer. */
+                customer_name: string;
+                /** @description Follow-up task. */
+                follow_up?: string | null;
+                /** @description The follow-up task is complete. */
+                follow_up_done: boolean;
+                /**
+                 * Format: date
+                 * @description Due day of the follow-up task.
+                 */
+                follow_up_on?: string | null;
+                /**
+                 * Format: uuid
+                 * @description Identifier.
+                 */
+                id: string;
+                /** @description Visit note. */
+                note?: string | null;
+                /**
+                 * Format: date
+                 * @description Planned day.
+                 */
+                planned_on?: string | null;
+                /** @description `planned`, `done` or `cancelled`. */
+                status: string;
+                /**
+                 * Format: int64
+                 * @description Version (`ETag`).
+                 */
+                version: number;
+                /**
+                 * Format: date-time
+                 * @description Time of the visit; only for `done`.
+                 */
+                visited_at?: string | null;
             }[];
             /** @description Cursor of the next page; `null` on the last page. */
             next_cursor?: string | null;
@@ -10744,6 +12664,54 @@ export interface components {
                 /**
                  * Format: int64
                  * @description Record version.
+                 */
+                version: number;
+            }[];
+            /** @description Cursor of the next page; `null` on the last page. */
+            next_cursor?: string | null;
+        };
+        /** @description A page of a list endpoint: `{ "items": [...], "next_cursor": "..." | null }`. */
+        Page_PriceList: {
+            /** @description The rows of this page. */
+            items: {
+                /** @description A list that is not used gets `false`. */
+                active: boolean;
+                /** @description Code, unique in the workspace. */
+                code: string;
+                /** @description ISO currency. */
+                currency: string;
+                /**
+                 * Format: uuid
+                 * @description The only customer of the list.
+                 */
+                customer_id?: string | null;
+                /** @description The only kind of customer of the list. */
+                customer_kind?: string | null;
+                /**
+                 * Format: uuid
+                 * @description Identifier.
+                 */
+                id: string;
+                /**
+                 * Format: double
+                 * @description Largest discount in percent that needs no approval.
+                 */
+                max_discount_pct: number;
+                /** @description Name. */
+                name: string;
+                /**
+                 * Format: date
+                 * @description First day.
+                 */
+                valid_from: string;
+                /**
+                 * Format: date
+                 * @description Last day.
+                 */
+                valid_until?: string | null;
+                /**
+                 * Format: int64
+                 * @description Version (`ETag`).
                  */
                 version: number;
             }[];
@@ -11819,6 +13787,42 @@ export interface components {
             next_cursor?: string | null;
         };
         /** @description A page of a list endpoint: `{ "items": [...], "next_cursor": "..." | null }`. */
+        Page_WorkInstruction: {
+            /** @description The rows of this page. */
+            items: {
+                /** @description Whether it is in use. */
+                active: boolean;
+                /**
+                 * Format: uuid
+                 * @description The approved version.
+                 */
+                approved_version_id?: string | null;
+                /**
+                 * Format: int32
+                 * @description Number of the approved version.
+                 */
+                approved_version_no?: number | null;
+                /** @description Code, unique in the workspace. */
+                code: string;
+                /** @description Description. */
+                description?: string | null;
+                /**
+                 * Format: uuid
+                 * @description Identifier.
+                 */
+                id: string;
+                /** @description Title. */
+                title: string;
+                /**
+                 * Format: int64
+                 * @description Version of this record (`ETag`).
+                 */
+                version: number;
+            }[];
+            /** @description Cursor of the next page; `null` on the last page. */
+            next_cursor?: string | null;
+        };
+        /** @description A page of a list endpoint: `{ "items": [...], "next_cursor": "..." | null }`. */
         Page_YeastHarvest: {
             /** @description The rows of this page. */
             items: {
@@ -11984,6 +13988,72 @@ export interface components {
         PreviewInvitation: {
             /** @description The token from the mailed link. */
             token: string;
+        };
+        /** @description A price list without its lines. */
+        PriceList: {
+            /** @description A list that is not used gets `false`. */
+            active: boolean;
+            /** @description Code, unique in the workspace. */
+            code: string;
+            /** @description ISO currency. */
+            currency: string;
+            /**
+             * Format: uuid
+             * @description The only customer of the list.
+             */
+            customer_id?: string | null;
+            /** @description The only kind of customer of the list. */
+            customer_kind?: string | null;
+            /**
+             * Format: uuid
+             * @description Identifier.
+             */
+            id: string;
+            /**
+             * Format: double
+             * @description Largest discount in percent that needs no approval.
+             */
+            max_discount_pct: number;
+            /** @description Name. */
+            name: string;
+            /**
+             * Format: date
+             * @description First day.
+             */
+            valid_from: string;
+            /**
+             * Format: date
+             * @description Last day.
+             */
+            valid_until?: string | null;
+            /**
+             * Format: int64
+             * @description Version (`ETag`).
+             */
+            version: number;
+        };
+        /** @description A price list with its lines. */
+        PriceListDetail: components["schemas"]["PriceList"] & {
+            /** @description Lines by product and quantity. */
+            items: components["schemas"]["PriceListItem"][];
+        };
+        /** @description The price of a product from a quantity up. */
+        PriceListItem: {
+            /**
+             * Format: int32
+             * @description Smallest number of packages for this price; 1 or more.
+             */
+            min_quantity?: number;
+            /**
+             * Format: uuid
+             * @description Finished product.
+             */
+            product_id: string;
+            /**
+             * Format: double
+             * @description Price of one package; zero or more.
+             */
+            unit_price: number;
         };
         /** @description RFC 9457 problem details body (`application/problem+json`). */
         ProblemDetails: {
@@ -12377,38 +14447,6 @@ export interface components {
              * @description Cost of one unit; needs `cost_currency`.
              */
             unit_cost?: number | null;
-        };
-        /** @description A booked line. */
-        ReceiptLine: {
-            /**
-             * Format: uuid
-             * @description Identifier.
-             */
-            id: string;
-            /**
-             * Format: uuid
-             * @description Stock lot; `null` for a line that is not a stock item.
-             */
-            lot_id?: string | null;
-            /**
-             * Format: uuid
-             * @description Order line.
-             */
-            order_line_id: string;
-            /** @description The receipts of this order line are more than 105 percent of the order. */
-            over_tolerance: boolean;
-            /**
-             * Format: double
-             * @description Received quantity.
-             */
-            quantity: number;
-            /**
-             * Format: double
-             * @description Sum of the reversals.
-             */
-            reversed_quantity: number;
-            /** @description Unit. */
-            unit?: string | null;
         };
         /** @description A recipe (the identity; the content is in the versions). */
         Recipe: {
@@ -14433,6 +16471,19 @@ export interface components {
             /** @description Presigned URL (signature in the query string). */
             url: string;
         };
+        /** @description Used quantity of one material. */
+        UsedMaterial: {
+            /**
+             * Format: uuid
+             * @description Purchase item of the order.
+             */
+            purchase_item_id: string;
+            /**
+             * Format: double
+             * @description Zero or more, in the unit of the order.
+             */
+            quantity: number;
+        };
         /** @description The signed-in user. */
         UserSummary: {
             /** @description Verified contact address, if any. */
@@ -14883,6 +16934,37 @@ export interface components {
             source_document_id?: string | null;
             /** Format: double */
             sulfate_mg_l?: number;
+        };
+        /** @description An instruction. */
+        WorkInstruction: {
+            /** @description Whether it is in use. */
+            active: boolean;
+            /**
+             * Format: uuid
+             * @description The approved version.
+             */
+            approved_version_id?: string | null;
+            /**
+             * Format: int32
+             * @description Number of the approved version.
+             */
+            approved_version_no?: number | null;
+            /** @description Code, unique in the workspace. */
+            code: string;
+            /** @description Description. */
+            description?: string | null;
+            /**
+             * Format: uuid
+             * @description Identifier.
+             */
+            id: string;
+            /** @description Title. */
+            title: string;
+            /**
+             * Format: int64
+             * @description Version of this record (`ETag`).
+             */
+            version: number;
         };
         /** @description Body of `POST /v1/workspaces`. */
         WorkspaceCreateRequest: {
@@ -21068,7 +23150,7 @@ export interface operations {
     attachment_list: {
         parameters: {
             query?: {
-                /** @description `batch`, `tasting_note` or `support_message` */
+                /** @description `batch`, `tasting_note`, `support_message`, `work_instruction_version` or `checklist_run` */
                 record_kind?: string;
                 /** @description Record the files belong to */
                 record_id?: string;
@@ -60406,6 +62488,4623 @@ export interface operations {
             };
         };
     };
+    checklistevent_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client generated key (ADR-0008 rule 6) */
+                "Idempotency-Key": string;
+            };
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChecklistEvent"];
+            };
+        };
+        responses: {
+            /** @description The open tasks of the event for this subject */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "items": [
+                     *         {
+                     *           "assigned_to": null,
+                     *           "completed_at": null,
+                     *           "completed_by": null,
+                     *           "due_at": "2027-01-06T08:00:00Z",
+                     *           "id": "0192f1c07a3b7000800000000000000f",
+                     *           "overdue": false,
+                     *           "run_id": null,
+                     *           "status": "open",
+                     *           "subject": null,
+                     *           "template_id": "0192f1c07a3b7000800000000000000d",
+                     *           "template_name": "Keg washing check",
+                     *           "trigger_id": "0192f1c07a3b7000800000000000000e",
+                     *           "version": 1
+                     *         }
+                     *       ]
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ChecklistTaskList"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden; Module disabled; Subscription required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict; Request with this idempotency key is in progress */
+            409: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed; Idempotency key reused with a different request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    checklistrun_list: {
+        parameters: {
+            query?: {
+                /** @description `in_progress`, `completed` or `abandoned` */
+                status?: string;
+                /** @description Only this template */
+                template_id?: string;
+                /** @description Only with (or without) a number outside its limits */
+                deviation?: boolean;
+                /** @description Page size, 1..=200 (default 50) */
+                limit?: number;
+                /** @description `next_cursor` of the previous page */
+                cursor?: string;
+                /** @description `-id` (newest first, default) or `id` */
+                sort?: string;
+            };
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of checklists; `steps` is empty here */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "items": [
+                     *         {
+                     *           "completed_at": null,
+                     *           "completed_by": null,
+                     *           "created_at": "2027-01-06T08:05:00Z",
+                     *           "created_by": "0192f1c07a3b7000800000000000000c",
+                     *           "deviation_suggested": true,
+                     *           "id": "0192f1c07a3b70008000000000000010",
+                     *           "instruction_title": "Keg washing",
+                     *           "instruction_version_id": "0192f1c07a3b7000800000000000000b",
+                     *           "instruction_version_no": 2,
+                     *           "status": "in_progress",
+                     *           "steps": [
+                     *             {
+                     *               "answered_at": "2027-01-06T08:06:00Z",
+                     *               "answered_by": "0192f1c07a3b7000800000000000000c",
+                     *               "attachment_id": null,
+                     *               "checked": null,
+                     *               "deviation_suggested": true,
+                     *               "id": "0192f1c07a3b70008000000000000011",
+                     *               "kind": "number",
+                     *               "max_value": 85,
+                     *               "min_value": 70,
+                     *               "number": 65,
+                     *               "options": [],
+                     *               "position": 1,
+                     *               "prompt": "Caustic temperature",
+                     *               "required": true,
+                     *               "text": null
+                     *             }
+                     *           ],
+                     *           "subject": null,
+                     *           "template_id": "0192f1c07a3b7000800000000000000d",
+                     *           "template_name": "Keg washing check",
+                     *           "version": 2
+                     *         }
+                     *       ],
+                     *       "next_cursor": null
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Page_ChecklistRun"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden; Module disabled; Subscription required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    checklistrun_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client generated key (ADR-0008 rule 6) */
+                "Idempotency-Key": string;
+            };
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewChecklistRun"];
+            };
+        };
+        responses: {
+            /** @description The checklist with a copy of the steps */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "completed_at": null,
+                     *       "completed_by": null,
+                     *       "created_at": "2027-01-06T08:05:00Z",
+                     *       "created_by": "0192f1c07a3b7000800000000000000c",
+                     *       "deviation_suggested": true,
+                     *       "id": "0192f1c07a3b70008000000000000010",
+                     *       "instruction_title": "Keg washing",
+                     *       "instruction_version_id": "0192f1c07a3b7000800000000000000b",
+                     *       "instruction_version_no": 2,
+                     *       "status": "in_progress",
+                     *       "steps": [
+                     *         {
+                     *           "answered_at": "2027-01-06T08:06:00Z",
+                     *           "answered_by": "0192f1c07a3b7000800000000000000c",
+                     *           "attachment_id": null,
+                     *           "checked": null,
+                     *           "deviation_suggested": true,
+                     *           "id": "0192f1c07a3b70008000000000000011",
+                     *           "kind": "number",
+                     *           "max_value": 85,
+                     *           "min_value": 70,
+                     *           "number": 65,
+                     *           "options": [],
+                     *           "position": 1,
+                     *           "prompt": "Caustic temperature",
+                     *           "required": true,
+                     *           "text": null
+                     *         }
+                     *       ],
+                     *       "subject": null,
+                     *       "template_id": "0192f1c07a3b7000800000000000000d",
+                     *       "template_name": "Keg washing check",
+                     *       "version": 2
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ChecklistRun"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden; Module disabled; Subscription required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict; Request with this idempotency key is in progress */
+            409: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed; Idempotency key reused with a different request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    checklistrun_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+                /** @description The checklist */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The checklist */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "completed_at": null,
+                     *       "completed_by": null,
+                     *       "created_at": "2027-01-06T08:05:00Z",
+                     *       "created_by": "0192f1c07a3b7000800000000000000c",
+                     *       "deviation_suggested": true,
+                     *       "id": "0192f1c07a3b70008000000000000010",
+                     *       "instruction_title": "Keg washing",
+                     *       "instruction_version_id": "0192f1c07a3b7000800000000000000b",
+                     *       "instruction_version_no": 2,
+                     *       "status": "in_progress",
+                     *       "steps": [
+                     *         {
+                     *           "answered_at": "2027-01-06T08:06:00Z",
+                     *           "answered_by": "0192f1c07a3b7000800000000000000c",
+                     *           "attachment_id": null,
+                     *           "checked": null,
+                     *           "deviation_suggested": true,
+                     *           "id": "0192f1c07a3b70008000000000000011",
+                     *           "kind": "number",
+                     *           "max_value": 85,
+                     *           "min_value": 70,
+                     *           "number": 65,
+                     *           "options": [],
+                     *           "position": 1,
+                     *           "prompt": "Caustic temperature",
+                     *           "required": true,
+                     *           "text": null
+                     *         }
+                     *       ],
+                     *       "subject": null,
+                     *       "template_id": "0192f1c07a3b7000800000000000000d",
+                     *       "template_name": "Keg washing check",
+                     *       "version": 2
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ChecklistRun"];
+                };
+            };
+            /** @description Not modified (`If-None-Match` matched) */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden; Module disabled; Subscription required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    checklistrun_answer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+                /** @description Checklist */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChecklistAnswers"];
+            };
+        };
+        responses: {
+            /** @description The checklist with the answers */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "completed_at": null,
+                     *       "completed_by": null,
+                     *       "created_at": "2027-01-06T08:05:00Z",
+                     *       "created_by": "0192f1c07a3b7000800000000000000c",
+                     *       "deviation_suggested": true,
+                     *       "id": "0192f1c07a3b70008000000000000010",
+                     *       "instruction_title": "Keg washing",
+                     *       "instruction_version_id": "0192f1c07a3b7000800000000000000b",
+                     *       "instruction_version_no": 2,
+                     *       "status": "in_progress",
+                     *       "steps": [
+                     *         {
+                     *           "answered_at": "2027-01-06T08:06:00Z",
+                     *           "answered_by": "0192f1c07a3b7000800000000000000c",
+                     *           "attachment_id": null,
+                     *           "checked": null,
+                     *           "deviation_suggested": true,
+                     *           "id": "0192f1c07a3b70008000000000000011",
+                     *           "kind": "number",
+                     *           "max_value": 85,
+                     *           "min_value": 70,
+                     *           "number": 65,
+                     *           "options": [],
+                     *           "position": 1,
+                     *           "prompt": "Caustic temperature",
+                     *           "required": true,
+                     *           "text": null
+                     *         }
+                     *       ],
+                     *       "subject": null,
+                     *       "template_id": "0192f1c07a3b7000800000000000000d",
+                     *       "template_name": "Keg washing check",
+                     *       "version": 2
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ChecklistRun"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden; Module disabled; Subscription required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Version mismatch */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    checklistrun_status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+                /** @description Checklist */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChecklistRunAction"];
+            };
+        };
+        responses: {
+            /** @description The checklist after the step */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "completed_at": null,
+                     *       "completed_by": null,
+                     *       "created_at": "2027-01-06T08:05:00Z",
+                     *       "created_by": "0192f1c07a3b7000800000000000000c",
+                     *       "deviation_suggested": true,
+                     *       "id": "0192f1c07a3b70008000000000000010",
+                     *       "instruction_title": "Keg washing",
+                     *       "instruction_version_id": "0192f1c07a3b7000800000000000000b",
+                     *       "instruction_version_no": 2,
+                     *       "status": "in_progress",
+                     *       "steps": [
+                     *         {
+                     *           "answered_at": "2027-01-06T08:06:00Z",
+                     *           "answered_by": "0192f1c07a3b7000800000000000000c",
+                     *           "attachment_id": null,
+                     *           "checked": null,
+                     *           "deviation_suggested": true,
+                     *           "id": "0192f1c07a3b70008000000000000011",
+                     *           "kind": "number",
+                     *           "max_value": 85,
+                     *           "min_value": 70,
+                     *           "number": 65,
+                     *           "options": [],
+                     *           "position": 1,
+                     *           "prompt": "Caustic temperature",
+                     *           "required": true,
+                     *           "text": null
+                     *         }
+                     *       ],
+                     *       "subject": null,
+                     *       "template_id": "0192f1c07a3b7000800000000000000d",
+                     *       "template_name": "Keg washing check",
+                     *       "version": 2
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ChecklistRun"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden; Module disabled; Subscription required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Version mismatch */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Precondition required */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    checklisttask_list: {
+        parameters: {
+            query?: {
+                /** @description `open`, `done` or `cancelled` */
+                status?: string;
+                /** @description Only open tasks that are due before the end of today in the workspace time zone, late ones included */
+                today?: boolean;
+                /** @description Page size, 1..=200 (default 50) */
+                limit?: number;
+                /** @description `next_cursor` of the previous page */
+                cursor?: string;
+                /** @description `due_at` (default) or `-due_at` */
+                sort?: string;
+            };
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of tasks */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "items": [
+                     *         {
+                     *           "assigned_to": null,
+                     *           "completed_at": null,
+                     *           "completed_by": null,
+                     *           "due_at": "2027-01-06T08:00:00Z",
+                     *           "id": "0192f1c07a3b7000800000000000000f",
+                     *           "overdue": false,
+                     *           "run_id": null,
+                     *           "status": "open",
+                     *           "subject": null,
+                     *           "template_id": "0192f1c07a3b7000800000000000000d",
+                     *           "template_name": "Keg washing check",
+                     *           "trigger_id": "0192f1c07a3b7000800000000000000e",
+                     *           "version": 1
+                     *         }
+                     *       ],
+                     *       "next_cursor": null
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Page_ChecklistTask"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden; Module disabled; Subscription required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    checklisttask_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+                /** @description The task */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The task */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "assigned_to": null,
+                     *       "completed_at": null,
+                     *       "completed_by": null,
+                     *       "due_at": "2027-01-06T08:00:00Z",
+                     *       "id": "0192f1c07a3b7000800000000000000f",
+                     *       "overdue": false,
+                     *       "run_id": null,
+                     *       "status": "open",
+                     *       "subject": null,
+                     *       "template_id": "0192f1c07a3b7000800000000000000d",
+                     *       "template_name": "Keg washing check",
+                     *       "trigger_id": "0192f1c07a3b7000800000000000000e",
+                     *       "version": 1
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ChecklistTask"];
+                };
+            };
+            /** @description Not modified (`If-None-Match` matched) */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden; Module disabled; Subscription required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    checklisttask_status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+                /** @description Task */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChecklistTaskAction"];
+            };
+        };
+        responses: {
+            /** @description The task after the step */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "assigned_to": null,
+                     *       "completed_at": null,
+                     *       "completed_by": null,
+                     *       "due_at": "2027-01-06T08:00:00Z",
+                     *       "id": "0192f1c07a3b7000800000000000000f",
+                     *       "overdue": false,
+                     *       "run_id": null,
+                     *       "status": "open",
+                     *       "subject": null,
+                     *       "template_id": "0192f1c07a3b7000800000000000000d",
+                     *       "template_name": "Keg washing check",
+                     *       "trigger_id": "0192f1c07a3b7000800000000000000e",
+                     *       "version": 1
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ChecklistTask"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden; Module disabled; Subscription required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Version mismatch */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Precondition required */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    checklisttemplate_list: {
+        parameters: {
+            query?: {
+                /** @description Text in the code or the name */
+                q?: string;
+                /** @description Only active or only inactive ones */
+                active?: boolean;
+                /** @description Page size, 1..=200 (default 50) */
+                limit?: number;
+                /** @description `next_cursor` of the previous page */
+                cursor?: string;
+                /** @description `name` (default) or `-name` */
+                sort?: string;
+            };
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of templates */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "items": [
+                     *         {
+                     *           "active": true,
+                     *           "code": "KW",
+                     *           "description": null,
+                     *           "id": "0192f1c07a3b7000800000000000000d",
+                     *           "instruction_id": "0192f1c07a3b7000800000000000000a",
+                     *           "name": "Keg washing check",
+                     *           "steps": [
+                     *             {
+                     *               "kind": "number",
+                     *               "max_value": 85,
+                     *               "min_value": 70,
+                     *               "options": [],
+                     *               "prompt": "Caustic temperature",
+                     *               "required": true
+                     *             },
+                     *             {
+                     *               "kind": "signature",
+                     *               "max_value": null,
+                     *               "min_value": null,
+                     *               "options": [],
+                     *               "prompt": "Washed by",
+                     *               "required": true
+                     *             }
+                     *           ],
+                     *           "version": 1
+                     *         }
+                     *       ],
+                     *       "next_cursor": null
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Page_ChecklistTemplate"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden; Module disabled; Subscription required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    checklisttemplate_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client generated key (ADR-0008 rule 6) */
+                "Idempotency-Key": string;
+            };
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewChecklistTemplate"];
+            };
+        };
+        responses: {
+            /** @description The template */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "active": true,
+                     *       "code": "KW",
+                     *       "description": null,
+                     *       "id": "0192f1c07a3b7000800000000000000d",
+                     *       "instruction_id": "0192f1c07a3b7000800000000000000a",
+                     *       "name": "Keg washing check",
+                     *       "steps": [
+                     *         {
+                     *           "kind": "number",
+                     *           "max_value": 85,
+                     *           "min_value": 70,
+                     *           "options": [],
+                     *           "prompt": "Caustic temperature",
+                     *           "required": true
+                     *         },
+                     *         {
+                     *           "kind": "signature",
+                     *           "max_value": null,
+                     *           "min_value": null,
+                     *           "options": [],
+                     *           "prompt": "Washed by",
+                     *           "required": true
+                     *         }
+                     *       ],
+                     *       "version": 1
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ChecklistTemplate"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden; Module disabled; Subscription required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict; Request with this idempotency key is in progress */
+            409: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed; Idempotency key reused with a different request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    checklisttemplate_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+                /** @description The template */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The template */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "active": true,
+                     *       "code": "KW",
+                     *       "description": null,
+                     *       "id": "0192f1c07a3b7000800000000000000d",
+                     *       "instruction_id": "0192f1c07a3b7000800000000000000a",
+                     *       "name": "Keg washing check",
+                     *       "steps": [
+                     *         {
+                     *           "kind": "number",
+                     *           "max_value": 85,
+                     *           "min_value": 70,
+                     *           "options": [],
+                     *           "prompt": "Caustic temperature",
+                     *           "required": true
+                     *         },
+                     *         {
+                     *           "kind": "signature",
+                     *           "max_value": null,
+                     *           "min_value": null,
+                     *           "options": [],
+                     *           "prompt": "Washed by",
+                     *           "required": true
+                     *         }
+                     *       ],
+                     *       "version": 1
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ChecklistTemplate"];
+                };
+            };
+            /** @description Not modified (`If-None-Match` matched) */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden; Module disabled; Subscription required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    checklisttemplate_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+                /** @description Template */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/merge-patch+json": unknown;
+            };
+        };
+        responses: {
+            /** @description The changed template */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "active": true,
+                     *       "code": "KW",
+                     *       "description": null,
+                     *       "id": "0192f1c07a3b7000800000000000000d",
+                     *       "instruction_id": "0192f1c07a3b7000800000000000000a",
+                     *       "name": "Keg washing check",
+                     *       "steps": [
+                     *         {
+                     *           "kind": "number",
+                     *           "max_value": 85,
+                     *           "min_value": 70,
+                     *           "options": [],
+                     *           "prompt": "Caustic temperature",
+                     *           "required": true
+                     *         },
+                     *         {
+                     *           "kind": "signature",
+                     *           "max_value": null,
+                     *           "min_value": null,
+                     *           "options": [],
+                     *           "prompt": "Washed by",
+                     *           "required": true
+                     *         }
+                     *       ],
+                     *       "version": 1
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ChecklistTemplate"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden; Module disabled; Subscription required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Version mismatch */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    checklisttrigger_list: {
+        parameters: {
+            query?: {
+                /** @description Only this template */
+                template_id?: string;
+                /** @description Page size, 1..=200 (default 50) */
+                limit?: number;
+                /** @description `next_cursor` of the previous page */
+                cursor?: string;
+                /** @description `-id` (newest first, default) or `id` */
+                sort?: string;
+            };
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of triggers */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "items": [
+                     *         {
+                     *           "active": true,
+                     *           "assigned_to": null,
+                     *           "event_type": null,
+                     *           "id": "0192f1c07a3b7000800000000000000e",
+                     *           "name": "Every morning",
+                     *           "recurrence_interval": 1,
+                     *           "recurrence_unit": "day",
+                     *           "starts_at": "2027-01-05T08:00:00Z",
+                     *           "template_id": "0192f1c07a3b7000800000000000000d",
+                     *           "trigger_kind": "schedule",
+                     *           "version": 1
+                     *         }
+                     *       ],
+                     *       "next_cursor": null
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Page_ChecklistTrigger"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden; Module disabled; Subscription required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    checklisttrigger_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client generated key (ADR-0008 rule 6) */
+                "Idempotency-Key": string;
+            };
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewChecklistTrigger"];
+            };
+        };
+        responses: {
+            /** @description The trigger */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "active": true,
+                     *       "assigned_to": null,
+                     *       "event_type": null,
+                     *       "id": "0192f1c07a3b7000800000000000000e",
+                     *       "name": "Every morning",
+                     *       "recurrence_interval": 1,
+                     *       "recurrence_unit": "day",
+                     *       "starts_at": "2027-01-05T08:00:00Z",
+                     *       "template_id": "0192f1c07a3b7000800000000000000d",
+                     *       "trigger_kind": "schedule",
+                     *       "version": 1
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ChecklistTrigger"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden; Module disabled; Subscription required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict; Request with this idempotency key is in progress */
+            409: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed; Idempotency key reused with a different request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    checklisttrigger_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+                /** @description The trigger */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The trigger */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "active": true,
+                     *       "assigned_to": null,
+                     *       "event_type": null,
+                     *       "id": "0192f1c07a3b7000800000000000000e",
+                     *       "name": "Every morning",
+                     *       "recurrence_interval": 1,
+                     *       "recurrence_unit": "day",
+                     *       "starts_at": "2027-01-05T08:00:00Z",
+                     *       "template_id": "0192f1c07a3b7000800000000000000d",
+                     *       "trigger_kind": "schedule",
+                     *       "version": 1
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ChecklistTrigger"];
+                };
+            };
+            /** @description Not modified (`If-None-Match` matched) */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden; Module disabled; Subscription required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    checklisttrigger_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+                /** @description Trigger */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/merge-patch+json": unknown;
+            };
+        };
+        responses: {
+            /** @description The changed trigger */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "active": true,
+                     *       "assigned_to": null,
+                     *       "event_type": null,
+                     *       "id": "0192f1c07a3b7000800000000000000e",
+                     *       "name": "Every morning",
+                     *       "recurrence_interval": 1,
+                     *       "recurrence_unit": "day",
+                     *       "starts_at": "2027-01-05T08:00:00Z",
+                     *       "template_id": "0192f1c07a3b7000800000000000000d",
+                     *       "trigger_kind": "schedule",
+                     *       "version": 1
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ChecklistTrigger"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden; Module disabled; Subscription required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Version mismatch */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    customervisit_list: {
+        parameters: {
+            query?: {
+                /** @description Only this customer. */
+                customer_id?: string;
+                /** @description Only the visits of this user. */
+                assigned_to?: string;
+                /** @description Only this status. */
+                status?: string;
+                /** @description Planned on or after this day. */
+                planned_from?: string;
+                /** @description Planned on or before this day. */
+                planned_until?: string;
+                /** @description `true`: only visits with a follow-up task that is not complete. */
+                open_follow_up?: boolean;
+                /** @description Page size, 1..=200 (default 50) */
+                limit?: number;
+                /** @description `next_cursor` of the previous page */
+                cursor?: string;
+                /** @description `-id` (newest first, default) or `id` */
+                sort?: string;
+            };
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of visits */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "items": [
+                     *         {
+                     *           "assigned_to": "0192f1c07a3b7000800000000000000b",
+                     *           "customer_id": "0192f1c07a3b7000800000000000000a",
+                     *           "customer_name": "Example Bar Ltd",
+                     *           "follow_up": "Send the new price list",
+                     *           "follow_up_done": false,
+                     *           "follow_up_on": "2027-02-08",
+                     *           "id": "0192f1c07a3b7000800000000000000d",
+                     *           "note": null,
+                     *           "planned_on": "2027-02-01",
+                     *           "status": "planned",
+                     *           "version": 1,
+                     *           "visited_at": null
+                     *         }
+                     *       ],
+                     *       "next_cursor": null
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Page_CustomerVisit"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden; Module disabled; Subscription required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    customervisit_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+                /** @description Visit */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/merge-patch+json": unknown;
+            };
+        };
+        responses: {
+            /** @description The updated visit */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "assigned_to": "0192f1c07a3b7000800000000000000b",
+                     *       "customer_id": "0192f1c07a3b7000800000000000000a",
+                     *       "customer_name": "Example Bar Ltd",
+                     *       "follow_up": "Send the new price list",
+                     *       "follow_up_done": false,
+                     *       "follow_up_on": "2027-02-08",
+                     *       "id": "0192f1c07a3b7000800000000000000d",
+                     *       "note": null,
+                     *       "planned_on": "2027-02-01",
+                     *       "status": "planned",
+                     *       "version": 1,
+                     *       "visited_at": null
+                     *     }
+                     */
+                    "application/json": components["schemas"]["CustomerVisit"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden; Module disabled; Subscription required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Version mismatch */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    customer_list: {
+        parameters: {
+            query?: {
+                /** @description Text in the code or a name (case blind). */
+                q?: string;
+                /** @description Only this status. */
+                status?: string;
+                /** @description Only this kind. */
+                kind?: string;
+                /** @description Only the customers of this user. */
+                sales_rep_id?: string;
+                /** @description Page size, 1..=200 (default 50) */
+                limit?: number;
+                /** @description `next_cursor` of the previous page */
+                cursor?: string;
+                /** @description `name` (default) or `-name` */
+                sort?: string;
+            };
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of customers */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "items": [
+                     *         {
+                     *           "address": null,
+                     *           "alcohol_licence_expires_on": "2028-03-31",
+                     *           "alcohol_licence_no": "L-77",
+                     *           "block_reason": null,
+                     *           "city": "Leeds",
+                     *           "code": "C-1",
+                     *           "contacts": [
+                     *             {
+                     *               "email": null,
+                     *               "full_name": "A. Manager",
+                     *               "is_primary": true,
+                     *               "phone": null,
+                     *               "title": null
+                     *             }
+                     *           ],
+                     *           "country": "GB",
+                     *           "email": null,
+                     *           "id": "0192f1c07a3b7000800000000000000a",
+                     *           "kind": "bar",
+                     *           "legal_name": "Example Bar Ltd",
+                     *           "notes": null,
+                     *           "payment_term_days": 30,
+                     *           "phone": null,
+                     *           "sales_rep_id": "0192f1c07a3b7000800000000000000b",
+                     *           "status": "active",
+                     *           "tax_number": "1234567890",
+                     *           "tax_office": null,
+                     *           "trade_name": "The Example",
+                     *           "version": 1
+                     *         }
+                     *       ],
+                     *       "next_cursor": null
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Page_Customer"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden; Module disabled; Subscription required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    customer_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewCustomer"];
+            };
+        };
+        responses: {
+            /** @description The customer */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "address": null,
+                     *       "alcohol_licence_expires_on": "2028-03-31",
+                     *       "alcohol_licence_no": "L-77",
+                     *       "block_reason": null,
+                     *       "city": "Leeds",
+                     *       "code": "C-1",
+                     *       "contacts": [
+                     *         {
+                     *           "email": null,
+                     *           "full_name": "A. Manager",
+                     *           "is_primary": true,
+                     *           "phone": null,
+                     *           "title": null
+                     *         }
+                     *       ],
+                     *       "country": "GB",
+                     *       "email": null,
+                     *       "id": "0192f1c07a3b7000800000000000000a",
+                     *       "kind": "bar",
+                     *       "legal_name": "Example Bar Ltd",
+                     *       "notes": null,
+                     *       "payment_term_days": 30,
+                     *       "phone": null,
+                     *       "sales_rep_id": "0192f1c07a3b7000800000000000000b",
+                     *       "status": "active",
+                     *       "tax_number": "1234567890",
+                     *       "tax_office": null,
+                     *       "trade_name": "The Example",
+                     *       "version": 1
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Customer"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden; Module disabled; Subscription required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict; Request with this idempotency key is in progress */
+            409: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed; Idempotency key reused with a different request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    customer_import: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomerImport"];
+            };
+        };
+        responses: {
+            /** @description All cards were saved, or checked for a dry run. A problem in one row saves nothing; its field is `/csv/{line}/{column}` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "created": 12,
+                     *       "rows": 12
+                     *     }
+                     */
+                    "application/json": components["schemas"]["CustomerImportResult"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden; Module disabled; Subscription required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict; Request with this idempotency key is in progress */
+            409: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed; Idempotency key reused with a different request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    customer_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+                /** @description Customer */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The customer */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "address": null,
+                     *       "alcohol_licence_expires_on": "2028-03-31",
+                     *       "alcohol_licence_no": "L-77",
+                     *       "block_reason": null,
+                     *       "city": "Leeds",
+                     *       "code": "C-1",
+                     *       "contacts": [
+                     *         {
+                     *           "email": null,
+                     *           "full_name": "A. Manager",
+                     *           "is_primary": true,
+                     *           "phone": null,
+                     *           "title": null
+                     *         }
+                     *       ],
+                     *       "country": "GB",
+                     *       "email": null,
+                     *       "id": "0192f1c07a3b7000800000000000000a",
+                     *       "kind": "bar",
+                     *       "legal_name": "Example Bar Ltd",
+                     *       "notes": null,
+                     *       "payment_term_days": 30,
+                     *       "phone": null,
+                     *       "sales_rep_id": "0192f1c07a3b7000800000000000000b",
+                     *       "status": "active",
+                     *       "tax_number": "1234567890",
+                     *       "tax_office": null,
+                     *       "trade_name": "The Example",
+                     *       "version": 1
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Customer"];
+                };
+            };
+            /** @description Not modified (`If-None-Match` matched) */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden; Module disabled; Subscription required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    customer_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+                /** @description Customer */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/merge-patch+json": unknown;
+            };
+        };
+        responses: {
+            /** @description The updated customer */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "address": null,
+                     *       "alcohol_licence_expires_on": "2028-03-31",
+                     *       "alcohol_licence_no": "L-77",
+                     *       "block_reason": null,
+                     *       "city": "Leeds",
+                     *       "code": "C-1",
+                     *       "contacts": [
+                     *         {
+                     *           "email": null,
+                     *           "full_name": "A. Manager",
+                     *           "is_primary": true,
+                     *           "phone": null,
+                     *           "title": null
+                     *         }
+                     *       ],
+                     *       "country": "GB",
+                     *       "email": null,
+                     *       "id": "0192f1c07a3b7000800000000000000a",
+                     *       "kind": "bar",
+                     *       "legal_name": "Example Bar Ltd",
+                     *       "notes": null,
+                     *       "payment_term_days": 30,
+                     *       "phone": null,
+                     *       "sales_rep_id": "0192f1c07a3b7000800000000000000b",
+                     *       "status": "active",
+                     *       "tax_number": "1234567890",
+                     *       "tax_office": null,
+                     *       "trade_name": "The Example",
+                     *       "version": 1
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Customer"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden; Module disabled; Subscription required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Version mismatch */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    deliverypoint_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+                /** @description Customer */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Up to 500 delivery points, active ones first */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example [
+                     *       {
+                     *         "active": true,
+                     *         "address": "1 Example Street",
+                     *         "city": "Leeds",
+                     *         "customer_id": "0192f1c07a3b7000800000000000000a",
+                     *         "district": null,
+                     *         "entry_note": "Use the back door",
+                     *         "id": "0192f1c07a3b7000800000000000000c",
+                     *         "latitude": 53.8,
+                     *         "longitude": -1.55,
+                     *         "name": "Main bar",
+                     *         "version": 1,
+                     *         "window_from": "09:00",
+                     *         "window_to": "11:30"
+                     *       }
+                     *     ]
+                     */
+                    "application/json": components["schemas"]["DeliveryPoint"][];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden; Module disabled; Subscription required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    deliverypoint_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+                /** @description Customer */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewDeliveryPoint"];
+            };
+        };
+        responses: {
+            /** @description The delivery point */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "active": true,
+                     *       "address": "1 Example Street",
+                     *       "city": "Leeds",
+                     *       "customer_id": "0192f1c07a3b7000800000000000000a",
+                     *       "district": null,
+                     *       "entry_note": "Use the back door",
+                     *       "id": "0192f1c07a3b7000800000000000000c",
+                     *       "latitude": 53.8,
+                     *       "longitude": -1.55,
+                     *       "name": "Main bar",
+                     *       "version": 1,
+                     *       "window_from": "09:00",
+                     *       "window_to": "11:30"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["DeliveryPoint"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden; Module disabled; Subscription required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict; Request with this idempotency key is in progress */
+            409: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed; Idempotency key reused with a different request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    deliverypoint_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+                /** @description Customer */
+                id: string;
+                /** @description Delivery point */
+                point_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/merge-patch+json": unknown;
+            };
+        };
+        responses: {
+            /** @description The updated delivery point */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "active": true,
+                     *       "address": "1 Example Street",
+                     *       "city": "Leeds",
+                     *       "customer_id": "0192f1c07a3b7000800000000000000a",
+                     *       "district": null,
+                     *       "entry_note": "Use the back door",
+                     *       "id": "0192f1c07a3b7000800000000000000c",
+                     *       "latitude": 53.8,
+                     *       "longitude": -1.55,
+                     *       "name": "Main bar",
+                     *       "version": 1,
+                     *       "window_from": "09:00",
+                     *       "window_to": "11:30"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["DeliveryPoint"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden; Module disabled; Subscription required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Version mismatch */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    customerprice_list: {
+        parameters: {
+            query?: {
+                /** @description Only this product. */
+                product_id?: string;
+                /** @description Number of packages, default 1. */
+                quantity?: number;
+                /** @description Day of the price, default today (UTC). */
+                on?: string;
+            };
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+                /** @description Customer */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The price of each product for the customer, day and quantity. A product without a valid price is not in the answer */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example [
+                     *       {
+                     *         "currency": "GBP",
+                     *         "max_discount_pct": 5,
+                     *         "min_quantity": 10,
+                     *         "price_list_id": "0192f1c07a3b7000800000000000000a",
+                     *         "product_id": "0192f1c07a3b7000800000000000000b",
+                     *         "product_name": "House IPA 30 l keg",
+                     *         "unit_price": 90
+                     *       }
+                     *     ]
+                     */
+                    "application/json": components["schemas"]["CustomerPrice"][];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden; Module disabled; Subscription required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    customervisit_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+                /** @description Customer */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewCustomerVisit"];
+            };
+        };
+        responses: {
+            /** @description The visit */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "assigned_to": "0192f1c07a3b7000800000000000000b",
+                     *       "customer_id": "0192f1c07a3b7000800000000000000a",
+                     *       "customer_name": "Example Bar Ltd",
+                     *       "follow_up": "Send the new price list",
+                     *       "follow_up_done": false,
+                     *       "follow_up_on": "2027-02-08",
+                     *       "id": "0192f1c07a3b7000800000000000000d",
+                     *       "note": null,
+                     *       "planned_on": "2027-02-01",
+                     *       "status": "planned",
+                     *       "version": 1,
+                     *       "visited_at": null
+                     *     }
+                     */
+                    "application/json": components["schemas"]["CustomerVisit"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden; Module disabled; Subscription required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict; Request with this idempotency key is in progress */
+            409: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed; Idempotency key reused with a different request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     finishedlot_list: {
         parameters: {
             query?: {
@@ -60443,7 +67142,8 @@ export interface operations {
                      *         "quantity": 4,
                      *         "status": "quarantine",
                      *         "version": 2,
-                     *         "warehouse_id": null
+                     *         "warehouse_id": null,
+                     *         "work_order_id": null
                      *       }
                      *     ]
                      */
@@ -60588,7 +67288,8 @@ export interface operations {
                      *       "quantity": 4,
                      *       "status": "quarantine",
                      *       "version": 2,
-                     *       "warehouse_id": null
+                     *       "warehouse_id": null,
+                     *       "work_order_id": null
                      *     }
                      */
                     "application/json": components["schemas"]["FinishedLotDetail"];
@@ -60759,7 +67460,8 @@ export interface operations {
                      *       "quantity": 4,
                      *       "status": "quarantine",
                      *       "version": 2,
-                     *       "warehouse_id": null
+                     *       "warehouse_id": null,
+                     *       "work_order_id": null
                      *     }
                      */
                     "application/json": components["schemas"]["FinishedLotDetail"];
@@ -60905,7 +67607,8 @@ export interface operations {
                      *       "quantity": 4,
                      *       "status": "quarantine",
                      *       "version": 2,
-                     *       "warehouse_id": null
+                     *       "warehouse_id": null,
+                     *       "work_order_id": null
                      *     }
                      */
                     "application/json": components["schemas"]["FinishedLotDetail"];
@@ -61087,7 +67790,8 @@ export interface operations {
                      *       "quantity": 4,
                      *       "status": "quarantine",
                      *       "version": 2,
-                     *       "warehouse_id": null
+                     *       "warehouse_id": null,
+                     *       "work_order_id": null
                      *     }
                      */
                     "application/json": components["schemas"]["FinishedLotDetail"];
@@ -61265,7 +67969,8 @@ export interface operations {
                      *       "quantity": 4,
                      *       "status": "quarantine",
                      *       "version": 2,
-                     *       "warehouse_id": null
+                     *       "warehouse_id": null,
+                     *       "work_order_id": null
                      *     }
                      */
                     "application/json": components["schemas"]["FinishedLotDetail"];
@@ -62079,6 +68784,1293 @@ export interface operations {
             };
             /** @description Upgrade required */
             426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    packagingorder_list: {
+        parameters: {
+            query?: {
+                /** @description Only this status. */
+                status?: string;
+            };
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Up to 500 orders, newest first */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example [
+                     *       {
+                     *         "actual_quantity": null,
+                     *         "actual_volume_l": null,
+                     *         "batch_id": null,
+                     *         "code": "PK-2027-001",
+                     *         "completed_at": null,
+                     *         "finished_product_id": "0192f1c07a3b70008000000000000020",
+                     *         "id": "0192f1c07a3b70008000000000000031",
+                     *         "loss_l": null,
+                     *         "materials": [
+                     *           {
+                     *             "consumed_quantity": null,
+                     *             "item_name": "Keg seal",
+                     *             "purchase_item_id": "0192f1c07a3b70008000000000000032",
+                     *             "quantity": 4,
+                     *             "unit": "count"
+                     *           }
+                     *         ],
+                     *         "notes": null,
+                     *         "planned_on": "2027-01-05",
+                     *         "planned_quantity": 4,
+                     *         "planned_volume_l": 120,
+                     *         "product_name": "Pale Ale 30 l keg",
+                     *         "source_vessel_id": null,
+                     *         "started_at": null,
+                     *         "status": "open",
+                     *         "version": 1
+                     *       }
+                     *     ]
+                     */
+                    "application/json": components["schemas"]["PackagingOrder"][];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden; Module disabled; Subscription required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    packagingorder_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewPackagingOrder"];
+            };
+        };
+        responses: {
+            /** @description The order */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "actual_quantity": null,
+                     *       "actual_volume_l": null,
+                     *       "batch_id": null,
+                     *       "code": "PK-2027-001",
+                     *       "completed_at": null,
+                     *       "finished_product_id": "0192f1c07a3b70008000000000000020",
+                     *       "id": "0192f1c07a3b70008000000000000031",
+                     *       "loss_l": null,
+                     *       "materials": [
+                     *         {
+                     *           "consumed_quantity": null,
+                     *           "item_name": "Keg seal",
+                     *           "purchase_item_id": "0192f1c07a3b70008000000000000032",
+                     *           "quantity": 4,
+                     *           "unit": "count"
+                     *         }
+                     *       ],
+                     *       "notes": null,
+                     *       "planned_on": "2027-01-05",
+                     *       "planned_quantity": 4,
+                     *       "planned_volume_l": 120,
+                     *       "product_name": "Pale Ale 30 l keg",
+                     *       "source_vessel_id": null,
+                     *       "started_at": null,
+                     *       "status": "open",
+                     *       "version": 1
+                     *     }
+                     */
+                    "application/json": components["schemas"]["PackagingOrder"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden; Module disabled; Subscription required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict; Request with this idempotency key is in progress */
+            409: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed; Idempotency key reused with a different request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    packagingorder_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+                /** @description Order */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The order */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "actual_quantity": null,
+                     *       "actual_volume_l": null,
+                     *       "batch_id": null,
+                     *       "code": "PK-2027-001",
+                     *       "completed_at": null,
+                     *       "finished_product_id": "0192f1c07a3b70008000000000000020",
+                     *       "id": "0192f1c07a3b70008000000000000031",
+                     *       "loss_l": null,
+                     *       "materials": [
+                     *         {
+                     *           "consumed_quantity": null,
+                     *           "item_name": "Keg seal",
+                     *           "purchase_item_id": "0192f1c07a3b70008000000000000032",
+                     *           "quantity": 4,
+                     *           "unit": "count"
+                     *         }
+                     *       ],
+                     *       "notes": null,
+                     *       "planned_on": "2027-01-05",
+                     *       "planned_quantity": 4,
+                     *       "planned_volume_l": 120,
+                     *       "product_name": "Pale Ale 30 l keg",
+                     *       "source_vessel_id": null,
+                     *       "started_at": null,
+                     *       "status": "open",
+                     *       "version": 1
+                     *     }
+                     */
+                    "application/json": components["schemas"]["PackagingOrder"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden; Module disabled; Subscription required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    packagingorder_status: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Version of the order */
+                "If-Match": string;
+            };
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+                /** @description Order */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PackagingOrderStep"];
+            };
+        };
+        responses: {
+            /** @description The order after the step */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "actual_quantity": null,
+                     *       "actual_volume_l": null,
+                     *       "batch_id": null,
+                     *       "code": "PK-2027-001",
+                     *       "completed_at": null,
+                     *       "finished_product_id": "0192f1c07a3b70008000000000000020",
+                     *       "id": "0192f1c07a3b70008000000000000031",
+                     *       "loss_l": null,
+                     *       "materials": [
+                     *         {
+                     *           "consumed_quantity": null,
+                     *           "item_name": "Keg seal",
+                     *           "purchase_item_id": "0192f1c07a3b70008000000000000032",
+                     *           "quantity": 4,
+                     *           "unit": "count"
+                     *         }
+                     *       ],
+                     *       "notes": null,
+                     *       "planned_on": "2027-01-05",
+                     *       "planned_quantity": 4,
+                     *       "planned_volume_l": 120,
+                     *       "product_name": "Pale Ale 30 l keg",
+                     *       "source_vessel_id": null,
+                     *       "started_at": null,
+                     *       "status": "open",
+                     *       "version": 1
+                     *     }
+                     */
+                    "application/json": components["schemas"]["PackagingOrder"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden; Module disabled; Subscription required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Version mismatch */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Precondition required */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    pricelist_list: {
+        parameters: {
+            query?: {
+                /** @description Text in the code or the name (case blind). */
+                q?: string;
+                /** @description Only the lists of this customer. */
+                customer_id?: string;
+                /** @description Only the lists of this kind of customer. */
+                customer_kind?: string;
+                /** @description Only active or only inactive lists. */
+                active?: boolean;
+                /** @description Page size, 1..=200 (default 50) */
+                limit?: number;
+                /** @description `next_cursor` of the previous page */
+                cursor?: string;
+                /** @description `name` (default) or `-name` */
+                sort?: string;
+            };
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of price lists without lines */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "items": [
+                     *         {
+                     *           "active": true,
+                     *           "code": "BAR-2027",
+                     *           "currency": "GBP",
+                     *           "customer_id": null,
+                     *           "customer_kind": "bar",
+                     *           "id": "0192f1c07a3b7000800000000000000a",
+                     *           "max_discount_pct": 5,
+                     *           "name": "Bars 2027",
+                     *           "valid_from": "2027-01-01",
+                     *           "valid_until": "2027-12-31",
+                     *           "version": 1
+                     *         }
+                     *       ],
+                     *       "next_cursor": null
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Page_PriceList"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden; Module disabled; Subscription required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    pricelist_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewPriceList"];
+            };
+        };
+        responses: {
+            /** @description The price list */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "active": true,
+                     *       "code": "BAR-2027",
+                     *       "currency": "GBP",
+                     *       "customer_id": null,
+                     *       "customer_kind": "bar",
+                     *       "id": "0192f1c07a3b7000800000000000000a",
+                     *       "items": [
+                     *         {
+                     *           "min_quantity": 1,
+                     *           "product_id": "0192f1c07a3b7000800000000000000b",
+                     *           "unit_price": 95
+                     *         },
+                     *         {
+                     *           "min_quantity": 10,
+                     *           "product_id": "0192f1c07a3b7000800000000000000b",
+                     *           "unit_price": 90
+                     *         }
+                     *       ],
+                     *       "max_discount_pct": 5,
+                     *       "name": "Bars 2027",
+                     *       "valid_from": "2027-01-01",
+                     *       "valid_until": "2027-12-31",
+                     *       "version": 1
+                     *     }
+                     */
+                    "application/json": components["schemas"]["PriceListDetail"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden; Module disabled; Subscription required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict; Request with this idempotency key is in progress */
+            409: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed; Idempotency key reused with a different request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    pricelist_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+                /** @description Price list */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The price list */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "active": true,
+                     *       "code": "BAR-2027",
+                     *       "currency": "GBP",
+                     *       "customer_id": null,
+                     *       "customer_kind": "bar",
+                     *       "id": "0192f1c07a3b7000800000000000000a",
+                     *       "items": [
+                     *         {
+                     *           "min_quantity": 1,
+                     *           "product_id": "0192f1c07a3b7000800000000000000b",
+                     *           "unit_price": 95
+                     *         },
+                     *         {
+                     *           "min_quantity": 10,
+                     *           "product_id": "0192f1c07a3b7000800000000000000b",
+                     *           "unit_price": 90
+                     *         }
+                     *       ],
+                     *       "max_discount_pct": 5,
+                     *       "name": "Bars 2027",
+                     *       "valid_from": "2027-01-01",
+                     *       "valid_until": "2027-12-31",
+                     *       "version": 1
+                     *     }
+                     */
+                    "application/json": components["schemas"]["PriceListDetail"];
+                };
+            };
+            /** @description Not modified (`If-None-Match` matched) */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden; Module disabled; Subscription required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    pricelist_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+                /** @description Price list */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/merge-patch+json": unknown;
+            };
+        };
+        responses: {
+            /** @description The updated price list */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "active": true,
+                     *       "code": "BAR-2027",
+                     *       "currency": "GBP",
+                     *       "customer_id": null,
+                     *       "customer_kind": "bar",
+                     *       "id": "0192f1c07a3b7000800000000000000a",
+                     *       "items": [
+                     *         {
+                     *           "min_quantity": 1,
+                     *           "product_id": "0192f1c07a3b7000800000000000000b",
+                     *           "unit_price": 95
+                     *         },
+                     *         {
+                     *           "min_quantity": 10,
+                     *           "product_id": "0192f1c07a3b7000800000000000000b",
+                     *           "unit_price": 90
+                     *         }
+                     *       ],
+                     *       "max_discount_pct": 5,
+                     *       "name": "Bars 2027",
+                     *       "valid_from": "2027-01-01",
+                     *       "valid_until": "2027-12-31",
+                     *       "version": 1
+                     *     }
+                     */
+                    "application/json": components["schemas"]["PriceListDetail"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden; Module disabled; Subscription required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Version mismatch */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Precondition required */
+            428: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -64299,7 +72291,7 @@ export interface operations {
                      *       }
                      *     ]
                      */
-                    "application/json": components["schemas"]["Receipt"][];
+                    "application/json": components["schemas"]["GoodsReceipt"][];
                 };
             };
             /** @description Malformed request */
@@ -64432,7 +72424,7 @@ export interface operations {
                      *       "warehouse_id": null
                      *     }
                      */
-                    "application/json": components["schemas"]["Receipt"];
+                    "application/json": components["schemas"]["GoodsReceipt"];
                 };
             };
             /** @description The booked receipt */
@@ -64462,7 +72454,7 @@ export interface operations {
                      *       "warehouse_id": null
                      *     }
                      */
-                    "application/json": components["schemas"]["Receipt"];
+                    "application/json": components["schemas"]["GoodsReceipt"];
                 };
             };
             /** @description Malformed request */
@@ -64622,7 +72614,7 @@ export interface operations {
                      *       "warehouse_id": null
                      *     }
                      */
-                    "application/json": components["schemas"]["Receipt"];
+                    "application/json": components["schemas"]["GoodsReceipt"];
                 };
             };
             /** @description Malformed request */
@@ -64757,7 +72749,7 @@ export interface operations {
                      *       "warehouse_id": null
                      *     }
                      */
-                    "application/json": components["schemas"]["Receipt"];
+                    "application/json": components["schemas"]["GoodsReceipt"];
                 };
             };
             /** @description Malformed request */
@@ -66895,6 +74887,1346 @@ export interface operations {
             };
             /** @description Upgrade required */
             426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    workinstruction_list: {
+        parameters: {
+            query?: {
+                /** @description Text in the code or the name */
+                q?: string;
+                /** @description Only active or only inactive ones */
+                active?: boolean;
+                /** @description Page size, 1..=200 (default 50) */
+                limit?: number;
+                /** @description `next_cursor` of the previous page */
+                cursor?: string;
+                /** @description `title` (default) or `-title` */
+                sort?: string;
+            };
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of instructions */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "items": [
+                     *         {
+                     *           "active": true,
+                     *           "approved_version_id": "0192f1c07a3b7000800000000000000b",
+                     *           "approved_version_no": 2,
+                     *           "code": "CLN-01",
+                     *           "description": null,
+                     *           "id": "0192f1c07a3b7000800000000000000a",
+                     *           "title": "Keg washing",
+                     *           "version": 1
+                     *         }
+                     *       ],
+                     *       "next_cursor": null
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Page_WorkInstruction"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden; Module disabled; Subscription required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    workinstruction_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client generated key (ADR-0008 rule 6) */
+                "Idempotency-Key": string;
+            };
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewWorkInstruction"];
+            };
+        };
+        responses: {
+            /** @description The instruction with a draft version 1 */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "active": true,
+                     *       "approved_version_id": "0192f1c07a3b7000800000000000000b",
+                     *       "approved_version_no": 2,
+                     *       "code": "CLN-01",
+                     *       "description": null,
+                     *       "id": "0192f1c07a3b7000800000000000000a",
+                     *       "title": "Keg washing",
+                     *       "version": 1
+                     *     }
+                     */
+                    "application/json": components["schemas"]["WorkInstruction"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden; Module disabled; Subscription required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict; Request with this idempotency key is in progress */
+            409: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed; Idempotency key reused with a different request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    workinstruction_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+                /** @description The instruction */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The instruction */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "active": true,
+                     *       "approved_version_id": "0192f1c07a3b7000800000000000000b",
+                     *       "approved_version_no": 2,
+                     *       "code": "CLN-01",
+                     *       "description": null,
+                     *       "id": "0192f1c07a3b7000800000000000000a",
+                     *       "title": "Keg washing",
+                     *       "version": 1
+                     *     }
+                     */
+                    "application/json": components["schemas"]["WorkInstruction"];
+                };
+            };
+            /** @description Not modified (`If-None-Match` matched) */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden; Module disabled; Subscription required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    workinstruction_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+                /** @description Instruction */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/merge-patch+json": unknown;
+            };
+        };
+        responses: {
+            /** @description The changed instruction */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "active": true,
+                     *       "approved_version_id": "0192f1c07a3b7000800000000000000b",
+                     *       "approved_version_no": 2,
+                     *       "code": "CLN-01",
+                     *       "description": null,
+                     *       "id": "0192f1c07a3b7000800000000000000a",
+                     *       "title": "Keg washing",
+                     *       "version": 1
+                     *     }
+                     */
+                    "application/json": components["schemas"]["WorkInstruction"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden; Module disabled; Subscription required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Version mismatch */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    workinstructionversion_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+                /** @description Instruction */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The versions, newest first */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "items": [
+                     *         {
+                     *           "approved_at": "2027-01-05T09:00:00Z",
+                     *           "approved_by": "0192f1c07a3b7000800000000000000c",
+                     *           "body": "Rinse, wash with caustic, rinse again.",
+                     *           "created_at": "2027-01-04T09:00:00Z",
+                     *           "id": "0192f1c07a3b7000800000000000000b",
+                     *           "instruction_id": "0192f1c07a3b7000800000000000000a",
+                     *           "status": "approved",
+                     *           "version": 2,
+                     *           "version_no": 2
+                     *         }
+                     *       ]
+                     *     }
+                     */
+                    "application/json": components["schemas"]["InstructionVersionList"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden; Module disabled; Subscription required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    workinstructionversion_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client generated key (ADR-0008 rule 6) */
+                "Idempotency-Key": string;
+            };
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+                /** @description Instruction */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InstructionText"];
+            };
+        };
+        responses: {
+            /** @description The draft */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "approved_at": "2027-01-05T09:00:00Z",
+                     *       "approved_by": "0192f1c07a3b7000800000000000000c",
+                     *       "body": "Rinse, wash with caustic, rinse again.",
+                     *       "created_at": "2027-01-04T09:00:00Z",
+                     *       "id": "0192f1c07a3b7000800000000000000b",
+                     *       "instruction_id": "0192f1c07a3b7000800000000000000a",
+                     *       "status": "approved",
+                     *       "version": 2,
+                     *       "version_no": 2
+                     *     }
+                     */
+                    "application/json": components["schemas"]["InstructionVersion"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden; Module disabled; Subscription required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict; Request with this idempotency key is in progress */
+            409: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed; Idempotency key reused with a different request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    workinstructionversion_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+                /** @description Instruction */
+                id: string;
+                /** @description Version of the instruction */
+                version_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The version */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "approved_at": "2027-01-05T09:00:00Z",
+                     *       "approved_by": "0192f1c07a3b7000800000000000000c",
+                     *       "body": "Rinse, wash with caustic, rinse again.",
+                     *       "created_at": "2027-01-04T09:00:00Z",
+                     *       "id": "0192f1c07a3b7000800000000000000b",
+                     *       "instruction_id": "0192f1c07a3b7000800000000000000a",
+                     *       "status": "approved",
+                     *       "version": 2,
+                     *       "version_no": 2
+                     *     }
+                     */
+                    "application/json": components["schemas"]["InstructionVersion"];
+                };
+            };
+            /** @description Not modified (`If-None-Match` matched) */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden; Module disabled; Subscription required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    workinstructionversion_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+                /** @description Instruction */
+                id: string;
+                /** @description Version of the instruction */
+                version_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/merge-patch+json": unknown;
+            };
+        };
+        responses: {
+            /** @description The changed draft */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "approved_at": "2027-01-05T09:00:00Z",
+                     *       "approved_by": "0192f1c07a3b7000800000000000000c",
+                     *       "body": "Rinse, wash with caustic, rinse again.",
+                     *       "created_at": "2027-01-04T09:00:00Z",
+                     *       "id": "0192f1c07a3b7000800000000000000b",
+                     *       "instruction_id": "0192f1c07a3b7000800000000000000a",
+                     *       "status": "approved",
+                     *       "version": 2,
+                     *       "version_no": 2
+                     *     }
+                     */
+                    "application/json": components["schemas"]["InstructionVersion"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden; Module disabled; Subscription required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Version mismatch */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    workinstructionversion_status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+                /** @description Instruction */
+                id: string;
+                /** @description Version of the instruction */
+                version_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InstructionVersionAction"];
+            };
+        };
+        responses: {
+            /** @description The version after the step */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "approved_at": "2027-01-05T09:00:00Z",
+                     *       "approved_by": "0192f1c07a3b7000800000000000000c",
+                     *       "body": "Rinse, wash with caustic, rinse again.",
+                     *       "created_at": "2027-01-04T09:00:00Z",
+                     *       "id": "0192f1c07a3b7000800000000000000b",
+                     *       "instruction_id": "0192f1c07a3b7000800000000000000a",
+                     *       "status": "approved",
+                     *       "version": 2,
+                     *       "version_no": 2
+                     *     }
+                     */
+                    "application/json": components["schemas"]["InstructionVersion"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden; Module disabled; Subscription required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Version mismatch */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Precondition required */
+            428: {
                 headers: {
                     [name: string]: unknown;
                 };

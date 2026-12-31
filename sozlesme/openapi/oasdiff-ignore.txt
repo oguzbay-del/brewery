@@ -54,3 +54,16 @@ POST /v1/workspaces/{workspace_id}/alert-rules the `escalation` response propert
 PATCH /v1/workspaces/{workspace_id}/alert-rules/{id} the `escalation/items/after_minutes` request property's max was set to `1440.00`
 PATCH /v1/workspaces/{workspace_id}/alert-rules/{id} the `escalation/items/after_minutes` request property's min was set to `1.00`
 PATCH /v1/workspaces/{workspace_id}/alert-rules/{id} the `escalation` response property's maxItems was increased from `3` to `5` for the response status `200`
+# Issue #2266 (2026-12-31): the three goods receipt operations referred to the stock `Receipt`
+# schema because two types had the same name. The server never sent these fields there, and no
+# client reads the operations yet, so the correction breaks nobody.
+GET /v1/workspaces/{workspace_id}/trade/receipts removed the required property `items/ingredient_id` from the response with the `200` status
+GET /v1/workspaces/{workspace_id}/trade/receipts removed the required property `items/quantity` from the response with the `200` status
+POST /v1/workspaces/{workspace_id}/trade/receipts removed the required property `ingredient_id` from the response with the `200` status
+POST /v1/workspaces/{workspace_id}/trade/receipts removed the required property `ingredient_id` from the response with the `201` status
+POST /v1/workspaces/{workspace_id}/trade/receipts removed the required property `quantity` from the response with the `200` status
+POST /v1/workspaces/{workspace_id}/trade/receipts removed the required property `quantity` from the response with the `201` status
+GET /v1/workspaces/{workspace_id}/trade/receipts/{id} removed the required property `ingredient_id` from the response with the `200` status
+GET /v1/workspaces/{workspace_id}/trade/receipts/{id} removed the required property `quantity` from the response with the `200` status
+POST /v1/workspaces/{workspace_id}/trade/receipts/{id}/reversals removed the required property `ingredient_id` from the response with the `200` status
+POST /v1/workspaces/{workspace_id}/trade/receipts/{id}/reversals removed the required property `quantity` from the response with the `200` status

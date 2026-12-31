@@ -265,6 +265,15 @@ impl ApiError {
         }
     }
 
+    /// Puts `prefix` before the field of each problem (a row of an import, for example).
+    #[must_use]
+    pub fn at(mut self, prefix: &str) -> Self {
+        for issue in &mut self.errors {
+            issue.field.insert_str(0, prefix);
+        }
+        self
+    }
+
     /// `validation_failed` with the given problems.
     #[must_use]
     pub fn validation(errors: Vec<FieldIssue>) -> Self {

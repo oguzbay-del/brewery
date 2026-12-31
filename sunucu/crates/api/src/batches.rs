@@ -3749,6 +3749,10 @@ pub struct OperatorToday {
     pub brew_days: Vec<OperatorBrewDay>,
     pub active_batches: Vec<OperatorActiveBatch>,
     pub due_tasks: Vec<OperatorDueTask>,
+    /// Open checklist tasks that are due before the end of the day, late ones included. Only for
+    /// a caller with `checklists.view`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub checklist_tasks: Option<Vec<crate::checklists::ChecklistTask>>,
     pub unread_notification_count: i64,
     /// The newest unread notifications of the caller.
     pub notifications: Vec<OperatorNotification>,
@@ -3850,6 +3854,12 @@ pub async fn today_get(
     .fetch_all(&mut *tx)
     .await?;
 
+    let checklist_tasks = if ctx.has_permission("checklists.view") {
+        Some(crate::checklists::tasks_due_before(&mut tx, &ctx, end, limit).await?)
+    } else {
+        None
+    };
+
     let member = notifications::member_id(&mut tx, &ctx).await?;
     let unread: Vec<(i64, Uuid, String, String, DateTime<Utc>)> = sqlx::query_as(
         "SELECT count(*) OVER (), n.id, n.kind, n.text_key, n.created_at
@@ -3884,6 +3894,7 @@ pub async fn today_get(
         brew_days,
         active_batches,
         due_tasks,
+        checklist_tasks,
         unread_notification_count,
         notifications,
     }))

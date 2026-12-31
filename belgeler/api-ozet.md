@@ -2,7 +2,7 @@
 
 Bu dosya sozlesme/openapi/openapi.json kaynağından belgeler/uret-api-ozet.py ile üretilir. Kaynak sözleşmeyi değiştirin; bu dosyayı elle düzenlemeyin.
 
-Toplam **400** operasyon. Yetki ve adım bilgisi yalnız OpenAPI operasyon alanlarından alınır. Boş hücre, sözleşmede ilgili bilgi bulunmadığını gösterir.
+Toplam **446** operasyon. Yetki ve adım bilgisi yalnız OpenAPI operasyon alanlarından alınır. Boş hücre, sözleşmede ilgili bilgi bulunmadığını gösterir.
 
 ## access
 
@@ -559,6 +559,35 @@ Trade master data: items, warehouses, finished products
 
 | Yöntem | Yol | Açıklama | Yetki / ek adım | Idempotency-Key | If-Match |
 |---|---|---|---|---|---|
+| POST | `/v1/workspaces/{workspace_id}/trade/checklist-events` | Reports an event and opens the tasks of its triggers. The server reports `keg_wash` itself when a CIP run on containers is saved. | checklists.view | required |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/checklist-runs` | Lists the filled checklists. Without the manage right: the own ones. | checklists.view |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/checklist-runs` | Starts a checklist. It keeps the instruction version that is approved now. | checklists.view | required |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/checklist-runs/{id}` | Reads a filled checklist. | checklists.view |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/checklist-runs/{id}/answers` | Saves answers. Steps that are not in the body keep their answer. | checklists.view |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/checklist-runs/{id}/status` | Completes or abandons a checklist. `422` names each required step without an answer. | checklists.view |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/checklist-tasks` | Lists the tasks. Without the manage right: the own ones and the open ones for anybody. | checklists.view |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/checklist-tasks/{id}` | Reads a task. | checklists.view |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/checklist-tasks/{id}/status` | Skips a task that nobody started. | checklists.manage |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/checklist-templates` | Lists the checklist templates. | checklists.view |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/checklist-templates` | Creates a checklist template. | checklists.manage | required |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/checklist-templates/{id}` | Reads a checklist template. | checklists.view |  |  |
+| PATCH | `/v1/workspaces/{workspace_id}/trade/checklist-templates/{id}` | Changes a template. `steps` replaces all steps. An inactive template opens no tasks. | checklists.manage |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/checklist-triggers` | Lists the triggers. | checklists.view |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/checklist-triggers` | Creates a trigger. A schedule opens its first task at once. | checklists.manage | required |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/checklist-triggers/{id}` | Reads a trigger. | checklists.view |  |  |
+| PATCH | `/v1/workspaces/{workspace_id}/trade/checklist-triggers/{id}` | Changes a trigger. A new time or `active` replaces its open task that nobody started. | checklists.manage |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/customer-visits` |  | sales.manage |  |  |
+| PATCH | `/v1/workspaces/{workspace_id}/trade/customer-visits/{id}` |  | sales.manage |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/customers` |  | sales.view |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/customers` |  | sales.manage |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/customers/import` |  | sales.manage |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/customers/{id}` |  | sales.view |  |  |
+| PATCH | `/v1/workspaces/{workspace_id}/trade/customers/{id}` |  | sales.manage |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/customers/{id}/delivery-points` |  | sales.view |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/customers/{id}/delivery-points` |  | sales.manage |  |  |
+| PATCH | `/v1/workspaces/{workspace_id}/trade/customers/{id}/delivery-points/{point_id}` |  | sales.manage |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/customers/{id}/prices` |  | sales.manage |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/customers/{id}/visits` |  | sales.manage |  |  |
 | GET | `/v1/workspaces/{workspace_id}/trade/finished-lots` |  | packaging.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/trade/finished-lots` |  | packaging.manage |  |  |
 | GET | `/v1/workspaces/{workspace_id}/trade/finished-lots/{id}` |  | packaging.view |  |  |
@@ -570,6 +599,14 @@ Trade master data: items, warehouses, finished products
 | GET | `/v1/workspaces/{workspace_id}/trade/finished-products/{id}` |  | sales.view |  |  |
 | PATCH | `/v1/workspaces/{workspace_id}/trade/finished-products/{id}` |  | packaging.manage |  |  |
 | GET | `/v1/workspaces/{workspace_id}/trade/finished-stock` |  | packaging.view |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/packaging-orders` |  | packaging.view |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/packaging-orders` |  | packaging.manage |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/packaging-orders/{id}` |  | packaging.view |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/packaging-orders/{id}/status` |  | packaging.manage |  | required |
+| GET | `/v1/workspaces/{workspace_id}/trade/price-lists` |  | sales.manage |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/price-lists` |  | sales.approve |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/price-lists/{id}` |  | sales.manage |  |  |
+| PATCH | `/v1/workspaces/{workspace_id}/trade/price-lists/{id}` |  | sales.approve |  |  |
 | GET | `/v1/workspaces/{workspace_id}/trade/purchase-approval-settings` |  | purchasing.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/trade/purchase-approval-settings` |  | workspace.manage |  |  |
 | GET | `/v1/workspaces/{workspace_id}/trade/purchase-items` |  | purchasing.view |  |  |
@@ -601,6 +638,15 @@ Trade master data: items, warehouses, finished products
 | POST | `/v1/workspaces/{workspace_id}/trade/warehouses` |  | warehouse.manage |  |  |
 | GET | `/v1/workspaces/{workspace_id}/trade/warehouses/{id}` |  | purchasing.view |  |  |
 | PATCH | `/v1/workspaces/{workspace_id}/trade/warehouses/{id}` |  | warehouse.manage |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/work-instructions` | Lists the instructions. | checklists.view |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/work-instructions` | Creates an instruction and its first draft. | checklists.manage | required |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/work-instructions/{id}` | Reads an instruction. | checklists.view |  |  |
+| PATCH | `/v1/workspaces/{workspace_id}/trade/work-instructions/{id}` | Changes the code, the title, the description or `active`. The text changes in a version. | checklists.manage |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/work-instructions/{id}/versions` | Lists the versions of an instruction. Without the manage right the drafts are left out. | checklists.view |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/work-instructions/{id}/versions` | Writes a new draft. An instruction has one draft at a time. | checklists.manage | required |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/work-instructions/{id}/versions/{version_id}` | Reads a version, also the archived one that a finished checklist used. | checklists.view |  |  |
+| PATCH | `/v1/workspaces/{workspace_id}/trade/work-instructions/{id}/versions/{version_id}` | Changes the text of a draft. | checklists.manage |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/work-instructions/{id}/versions/{version_id}/status` | Approves a draft or archives the approved version. | checklists.manage |  |  |
 
 ## trash
 
