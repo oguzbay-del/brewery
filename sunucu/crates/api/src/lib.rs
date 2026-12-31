@@ -44,6 +44,7 @@ pub mod search;
 pub mod settings;
 pub mod stock;
 pub mod subscription;
+pub mod suppliers;
 pub mod support;
 pub mod support_access;
 pub mod tank_plan;
