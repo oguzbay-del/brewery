@@ -231,26 +231,26 @@ const PRODUCT_COLUMNS: &str = "id, code, name, recipe_id, package_type_id, shelf
 
 // --- validation --------------------------------------------------------------------------
 
-fn text(issues: &mut Vec<FieldIssue>, field: &str, value: &str, max: usize) {
+pub(crate) fn text(issues: &mut Vec<FieldIssue>, field: &str, value: &str, max: usize) {
     let v = value.trim();
     if v.is_empty() || v.chars().count() > max || v.chars().any(char::is_control) {
         issues.push(FieldIssue::new(field, "invalid_value"));
     }
 }
 
-fn optional(issues: &mut Vec<FieldIssue>, field: &str, value: Option<&str>, max: usize) {
+pub(crate) fn optional(issues: &mut Vec<FieldIssue>, field: &str, value: Option<&str>, max: usize) {
     if value.is_some_and(|v| v.chars().count() > max) {
         issues.push(FieldIssue::new(field, "too_long"));
     }
 }
 
-fn amount(issues: &mut Vec<FieldIssue>, field: &str, value: f64) {
+pub(crate) fn amount(issues: &mut Vec<FieldIssue>, field: &str, value: f64) {
     if !(0.0..=1e12).contains(&value) {
         issues.push(FieldIssue::new(field, "out_of_range"));
     }
 }
 
-fn done(issues: Vec<FieldIssue>) -> ApiResult<()> {
+pub(crate) fn done(issues: Vec<FieldIssue>) -> ApiResult<()> {
     if issues.is_empty() {
         Ok(())
     } else {
@@ -324,7 +324,7 @@ fn check_product(body: &NewFinishedProduct) -> ApiResult<()> {
     done(issues)
 }
 
-fn constraint_error(e: sqlx::Error) -> ApiError {
+pub(crate) fn constraint_error(e: sqlx::Error) -> ApiError {
     let constraint = e
         .as_database_error()
         .and_then(sqlx::error::DatabaseError::constraint)
@@ -346,7 +346,7 @@ fn constraint_error(e: sqlx::Error) -> ApiError {
 }
 
 /// Applies a merge patch to the writable fields of a card and reads the result as a new body.
-fn patched<T: Serialize, B: serde::de::DeserializeOwned + Serialize>(
+pub(crate) fn patched<T: Serialize, B: serde::de::DeserializeOwned + Serialize>(
     before: &T,
     writable: &[&str],
     patch: &Value,
@@ -575,7 +575,7 @@ async fn save_product(
 // --- audit -------------------------------------------------------------------------------
 
 /// Adds the create or change of a card to the audit chain (scope v2 section 2.8).
-async fn audit<T: Serialize>(
+pub(crate) async fn audit<T: Serialize>(
     tx: &mut PgConnection,
     ctx: &RequestContext,
     ws: Uuid,
@@ -1188,17 +1188,16 @@ pub fn routes(state: &AppState) -> Router<AppState> {
     crate::authenticated(state, creates.merge(others))
 }
 
-mod spec {
-    use crate::concurrency::Concurrency;
+/// Error codes of the trade endpoints.
+pub(crate) mod errors {
     use crate::error::ErrorCode;
     use crate::error::ErrorCode::{
         Conflict, Forbidden, IdempotencyInProgress, IdempotencyMismatch, Internal,
         MalformedRequest, NotFound, PayloadTooLarge, RateLimited, Unauthenticated, Unavailable,
         UnsupportedMediaType, UpgradeRequired, ValidationFailed, VersionMismatch,
     };
-    use crate::openapi::{OperationSpec, file_op};
 
-    const READ: &[ErrorCode] = &[
+    pub(crate) const READ: &[ErrorCode] = &[
         MalformedRequest,
         Unauthenticated,
         Forbidden,
@@ -1209,7 +1208,7 @@ mod spec {
         Internal,
         Unavailable,
     ];
-    const UPDATE: &[ErrorCode] = &[
+    pub(crate) const UPDATE: &[ErrorCode] = &[
         MalformedRequest,
         Unauthenticated,
         Forbidden,
@@ -1224,7 +1223,7 @@ mod spec {
         Internal,
         Unavailable,
     ];
-    const CREATE: &[ErrorCode] = &[
+    pub(crate) const CREATE: &[ErrorCode] = &[
         MalformedRequest,
         Unauthenticated,
         Forbidden,
@@ -1240,6 +1239,13 @@ mod spec {
         Internal,
         Unavailable,
     ];
+}
+
+mod spec {
+    use super::errors::{CREATE, READ, UPDATE};
+    use crate::concurrency::Concurrency;
+    use crate::openapi::{OperationSpec, file_op};
+
     const LWW: Option<Concurrency> = Some(Concurrency::FieldLww);
 
     pub(super) const OPERATIONS: &[OperationSpec] = &[
