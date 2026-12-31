@@ -15,6 +15,7 @@ const ITEM = {
   name: 'Base malt',
   unit: 'kg',
   category: null,
+  ingredient_id: null,
   min_stock: 12.5,
   notes: null,
   version: 1,

@@ -10418,6 +10418,11 @@ export interface components {
              * @description Identifier.
              */
             id: string;
+            /**
+             * Format: uuid
+             * @description The ingredient card that this item buys.
+             */
+            ingredient_id?: string | null;
             /** @description `false` after deactivation. */
             is_active: boolean;
             /**
@@ -10443,6 +10448,11 @@ export interface components {
             category?: string | null;
             /** @description Card code, unique in the workspace. */
             code: string;
+            /**
+             * Format: uuid
+             * @description An ingredient of this workspace or a library ingredient; one item for each ingredient.
+             */
+            ingredient_id?: string | null;
             /** @description Active unless the body says otherwise. */
             is_active?: boolean | null;
             /**
@@ -38918,6 +38928,7 @@ export interface operations {
                      *           "category": "malt",
                      *           "code": "MALT-01",
                      *           "id": "0190f5c2-0000-7000-8000-000000000001",
+                     *           "ingredient_id": null,
                      *           "is_active": true,
                      *           "min_stock": 500,
                      *           "name": "Pilsner malt",
@@ -39057,6 +39068,7 @@ export interface operations {
                      *       "category": "malt",
                      *       "code": "MALT-01",
                      *       "id": "0190f5c2-0000-7000-8000-000000000001",
+                     *       "ingredient_id": null,
                      *       "is_active": true,
                      *       "min_stock": 500,
                      *       "name": "Pilsner malt",
@@ -39217,6 +39229,7 @@ export interface operations {
                      *       "category": "malt",
                      *       "code": "MALT-01",
                      *       "id": "0190f5c2-0000-7000-8000-000000000001",
+                     *       "ingredient_id": null,
                      *       "is_active": true,
                      *       "min_stock": 500,
                      *       "name": "Pilsner malt",
@@ -39362,6 +39375,7 @@ export interface operations {
                      *       "category": "malt",
                      *       "code": "MALT-01",
                      *       "id": "0190f5c2-0000-7000-8000-000000000001",
+                     *       "ingredient_id": null,
                      *       "is_active": true,
                      *       "min_stock": 500,
                      *       "name": "Pilsner malt",
@@ -39670,6 +39684,7 @@ export interface operations {
                      *       "category": "malt",
                      *       "code": "MALT-01",
                      *       "id": "0190f5c2-0000-7000-8000-000000000001",
+                     *       "ingredient_id": null,
                      *       "is_active": true,
                      *       "min_stock": 500,
                      *       "name": "Pilsner malt",
@@ -39853,6 +39868,7 @@ export interface operations {
                      *       "category": "malt",
                      *       "code": "MALT-01",
                      *       "id": "0190f5c2-0000-7000-8000-000000000001",
+                     *       "ingredient_id": null,
                      *       "is_active": true,
                      *       "min_stock": 500,
                      *       "name": "Pilsner malt",

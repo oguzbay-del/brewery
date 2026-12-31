@@ -18,6 +18,7 @@ const PERMISSIONS: &[&str] = &[
     "warehouse.manage",
     "sales.view",
     "sales.manage",
+    "recipe.edit",
 ];
 
 /// A paid Business workspace. `admin` holds every trade permission, `other` none.
@@ -330,4 +331,41 @@ async fn permissions_other_workspace_and_home_mode(pool: PgPool) {
         .unwrap();
     let r = get(&w, "/purchase-items").await;
     assert_eq!(r.status, StatusCode::FORBIDDEN, "{}", r.body);
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn one_item_for_each_ingredient(pool: PgPool) {
+    let w = trade_world(&pool).await;
+    let ingredient = created(
+        &w,
+        "/ingredients",
+        json!({"kind": "fermentable", "name": "Pale",
+        "detail": {"grain_type": "grain", "yield_pct": 80.0, "color_srm": 2.0}}),
+    )
+    .await;
+    let body =
+        json!({"code": "A", "name": "Pale", "unit": "kg", "ingredient_id": ingredient["id"]});
+    let item = created(&w, "/purchase-items", body).await;
+    assert_eq!(item["ingredient_id"], ingredient["id"]);
+    let twice = post(
+        &w,
+        "/purchase-items",
+        json!({"code": "B", "name": "Pale 2", "unit": "kg",
+        "ingredient_id": ingredient["id"]}),
+    )
+    .await;
+    assert_eq!(twice.status, StatusCode::CONFLICT, "{}", twice.body);
+    let unknown = post(
+        &w,
+        "/purchase-items",
+        json!({"code": "C", "name": "x", "unit": "kg",
+        "ingredient_id": Uuid::now_v7()}),
+    )
+    .await;
+    assert_eq!(
+        unknown.status,
+        StatusCode::UNPROCESSABLE_ENTITY,
+        "{}",
+        unknown.body
+    );
 }

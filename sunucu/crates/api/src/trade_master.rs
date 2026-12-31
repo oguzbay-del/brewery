@@ -45,7 +45,7 @@ const SALES_MANAGE: &str = "sales.manage";
 const NOTES_MAX: usize = 2000;
 
 // Table names are constants of the code, never request input.
-const ITEM_SQL: &str = "SELECT id, code, name, category, base_unit AS unit, \
+const ITEM_SQL: &str = "SELECT id, code, name, category, ingredient_id, base_unit AS unit, \
     min_stock::float8 AS min_stock, notes, active AS is_active, version FROM purchase_items t \
     WHERE t.deleted_at IS NULL";
 const UNIT_SQL: &str = "SELECT id, unit, factor::float8 AS factor, is_purchase_default \
@@ -85,6 +85,8 @@ pub struct PurchaseItem {
     pub name: String,
     /// Free category.
     pub category: Option<String>,
+    /// The ingredient card that this item buys.
+    pub ingredient_id: Option<Uuid>,
     /// Base unit.
     pub unit: String,
     /// Reorder level in base units.
@@ -234,6 +236,8 @@ pub struct PurchaseItemBody {
     pub unit: String,
     /// Free category.
     pub category: Option<String>,
+    /// An ingredient of this workspace or a library ingredient; one item for each ingredient.
+    pub ingredient_id: Option<Uuid>,
     /// Reorder level in base units.
     pub min_stock: Option<f64>,
     /// Free text.
@@ -352,7 +356,11 @@ fn db_error(e: sqlx::Error) -> ApiError {
         .to_owned();
     match sqlstate(&e).as_deref() {
         Some("23505") => {
-            let field = if index.contains("barcode") {
+            let field = if index.contains("ingredient") {
+                "/ingredient_id"
+            } else if index.contains("units_default") {
+                "/is_purchase_default"
+            } else if index.contains("barcode") {
                 "/barcode"
             } else if index.contains("recipe_package") {
                 "/recipe_id"
@@ -374,6 +382,29 @@ fn db_error(e: sqlx::Error) -> ApiError {
 }
 
 // --- shared helpers -----------------------------------------------------------------------
+
+const INGREDIENT_REF: &str = "SELECT true FROM ingredients WHERE id = $1 AND deleted_at IS NULL";
+const PACKAGE_TYPE_REF: &str =
+    "SELECT true FROM package_types WHERE id = $1 AND deleted_at IS NULL";
+const RECIPE_REF: &str = "SELECT true FROM recipes WHERE id = $1 AND deleted_at IS NULL";
+
+/// A new reference must point to a live row that RLS shows: of this workspace, or shared.
+async fn check_references(
+    tx: &mut PgConnection,
+    references: &[(&str, &'static str, Option<Uuid>)],
+) -> ApiResult<()> {
+    for (field, sql, id) in references {
+        let Some(id) = id else { continue };
+        let found: Option<bool> = sqlx::query_scalar(*sql)
+            .bind(id)
+            .fetch_optional(&mut *tx)
+            .await?;
+        if found.is_none() {
+            return Err(issue(field, "not_found"));
+        }
+    }
+    Ok(())
+}
 
 async fn fetch<T>(tx: &mut PgConnection, select: &str, id: Uuid, lock: bool) -> ApiResult<T>
 where
@@ -515,6 +546,7 @@ struct ItemValues {
     name: String,
     base_unit: String,
     category: Option<String>,
+    ingredient_id: Option<Uuid>,
     min_stock: f64,
     notes: Option<String>,
     active: bool,
@@ -525,6 +557,7 @@ fn item_values(body: &PurchaseItemBody) -> ApiResult<ItemValues> {
         name: text("/name", &body.name, 200)?,
         base_unit: text("/unit", &body.unit, 20)?,
         category: optional_text("/category", body.category.as_deref(), 100)?,
+        ingredient_id: body.ingredient_id,
         min_stock: non_negative("/min_stock", body.min_stock.unwrap_or(0.0))?,
         notes: optional_text("/notes", body.notes.as_deref(), NOTES_MAX)?,
         active: body.is_active.unwrap_or(true),
@@ -637,10 +670,15 @@ pub async fn purchase_item_create(
     }
     let id = Uuid::now_v7();
     let mut tx = ctx.begin(&state.db).await?;
+    check_references(
+        &mut tx,
+        &[("/ingredient_id", INGREDIENT_REF, v.ingredient_id)],
+    )
+    .await?;
     sqlx::query(
         "INSERT INTO purchase_items (id, workspace_id, code, name, category, base_unit, \
-             min_stock, notes, active, created_by) \
-         VALUES ($1, $2, $3, $4, $5, $6, $7::float8, $8, $9, $10)",
+             min_stock, notes, active, created_by, ingredient_id) \
+         VALUES ($1, $2, $3, $4, $5, $6, $7::float8, $8, $9, $10, $11)",
     )
     .bind(id)
     .bind(ws)
@@ -652,6 +690,7 @@ pub async fn purchase_item_create(
     .bind(&v.notes)
     .bind(v.active)
     .bind(ctx.identity.user_id)
+    .bind(v.ingredient_id)
     .execute(&mut *tx)
     .await
     .map_err(db_error)?;
@@ -710,9 +749,20 @@ pub async fn purchase_item_update(
     if !before.units.is_empty() && v.base_unit != before.item.unit {
         return Err(issue("/unit", "has_units"));
     }
+    check_references(
+        &mut tx,
+        &[(
+            "/ingredient_id",
+            INGREDIENT_REF,
+            v.ingredient_id
+                .filter(|i| before.item.ingredient_id != Some(*i)),
+        )],
+    )
+    .await?;
     sqlx::query(
         "UPDATE purchase_items SET name = $2, category = $3, base_unit = $4, \
-             min_stock = $5::float8, notes = $6, active = $7, updated_by = $8 WHERE id = $1",
+             min_stock = $5::float8, notes = $6, active = $7, updated_by = $8, \
+             ingredient_id = $9 WHERE id = $1",
     )
     .bind(id)
     .bind(&v.name)
@@ -722,6 +772,7 @@ pub async fn purchase_item_update(
     .bind(&v.notes)
     .bind(v.active)
     .bind(ctx.identity.user_id)
+    .bind(v.ingredient_id)
     .execute(&mut *tx)
     .await
     .map_err(db_error)?;
@@ -1185,36 +1236,6 @@ fn product_values(body: &FinishedProductBody) -> ApiResult<ProductValues> {
     })
 }
 
-/// A new reference must point to a live row of this workspace (RLS) or a system package type.
-async fn check_references(
-    tx: &mut PgConnection,
-    package_type: Option<Uuid>,
-    recipe: Option<Uuid>,
-) -> ApiResult<()> {
-    for (field, sql, id) in [
-        (
-            "/package_type_id",
-            "SELECT true FROM package_types WHERE id = $1 AND deleted_at IS NULL",
-            package_type,
-        ),
-        (
-            "/recipe_id",
-            "SELECT true FROM recipes WHERE id = $1 AND deleted_at IS NULL",
-            recipe,
-        ),
-    ] {
-        let Some(id) = id else { continue };
-        let found: Option<bool> = sqlx::query_scalar(sql)
-            .bind(id)
-            .fetch_optional(&mut *tx)
-            .await?;
-        if found.is_none() {
-            return Err(issue(field, "not_found"));
-        }
-    }
-    Ok(())
-}
-
 /// Lists finished product cards.
 #[utoipa::path(get, path = "/v1/workspaces/{workspace_id}/finished-products", tag = "trade",
     operation_id = "finished_product_list",
@@ -1284,7 +1305,18 @@ pub async fn finished_product_create(
     let v = product_values(&body)?;
     let id = Uuid::now_v7();
     let mut tx = ctx.begin(&state.db).await?;
-    check_references(&mut tx, Some(v.package_type_id), v.recipe_id).await?;
+    check_references(
+        &mut tx,
+        &[
+            (
+                "/package_type_id",
+                PACKAGE_TYPE_REF,
+                Some(v.package_type_id),
+            ),
+            ("/recipe_id", RECIPE_REF, v.recipe_id),
+        ],
+    )
+    .await?;
     sqlx::query(
         "INSERT INTO finished_products (id, workspace_id, code, name, recipe_id, \
              package_type_id, shelf_life_days, barcode, deposit_amount, deposit_currency, \
@@ -1353,8 +1385,18 @@ pub async fn finished_product_update(
     let v = product_values(&patched::<FinishedProductBody>(&previous, &patch)?)?;
     check_references(
         &mut tx,
-        (v.package_type_id != before.package_type_id).then_some(v.package_type_id),
-        v.recipe_id.filter(|r| before.recipe_id != Some(*r)),
+        &[
+            (
+                "/package_type_id",
+                PACKAGE_TYPE_REF,
+                (v.package_type_id != before.package_type_id).then_some(v.package_type_id),
+            ),
+            (
+                "/recipe_id",
+                RECIPE_REF,
+                v.recipe_id.filter(|r| before.recipe_id != Some(*r)),
+            ),
+        ],
     )
     .await?;
     sqlx::query(
@@ -1445,7 +1487,7 @@ pub async fn finished_product_deactivate(
 
 fn item_example() -> Value {
     json!({"id": "0190f5c2-0000-7000-8000-000000000001", "code": "MALT-01",
-        "name": "Pilsner malt", "category": "malt", "unit": "kg", "min_stock": 500.0,
+        "name": "Pilsner malt", "category": "malt", "ingredient_id": null, "unit": "kg", "min_stock": 500.0,
         "notes": null, "is_active": true, "version": 1,
         "units": [{"id": "0190f5c2-0000-7000-8000-000000000002", "unit": "sack",
             "factor": 25.0, "is_purchase_default": true}]})
