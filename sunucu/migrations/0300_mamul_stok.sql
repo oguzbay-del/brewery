@@ -29,7 +29,9 @@ CREATE TABLE finished_goods_lots (
     UNIQUE (workspace_id, id),
     UNIQUE (workspace_id, packaging_run_line_id),
     FOREIGN KEY (workspace_id, packaging_run_line_id)
-        REFERENCES packaging_run_lines (workspace_id, id) ON DELETE CASCADE,
+        -- Cascade yok: lotu olan parti kalıcı silinmez (izlenebilirlik); çalışma alanı silinince
+        -- lot da aynı işlemde gider.
+        REFERENCES packaging_run_lines (workspace_id, id),
     FOREIGN KEY (workspace_id, finished_product_id)
         REFERENCES finished_products (workspace_id, id) ON DELETE SET NULL (finished_product_id),
     FOREIGN KEY (workspace_id, warehouse_id)

@@ -279,3 +279,39 @@ async fn a_correction_and_a_destruction_are_movements(pool: PgPool) {
     let r = get(&other.w, &path).await;
     assert_eq!(r.status, StatusCode::NOT_FOUND, "{}", r.body);
 }
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn a_batch_with_a_lot_is_never_purged(pool: PgPool) {
+    let s = setup(&pool).await;
+    created(&s.w, "/trade/finished-lots", s.lot_body()).await;
+    sqlx::query("UPDATE batches SET deleted_at = now() - interval '40 days' WHERE id = $1")
+        .bind(s.batch)
+        .execute(&pool)
+        .await
+        .unwrap();
+    db::maintenance::purge_expired_soft_deletes(
+        &pool,
+        chrono::Utc::now() - chrono::Duration::days(30),
+    )
+    .await
+    .unwrap();
+    let lots = "SELECT count(*) FROM finished_goods_movements WHERE workspace_id = $1";
+    let count: i64 = sqlx::query_scalar(lots)
+        .bind(s.w.ws)
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(count, 1);
+    // The deletion of the workspace still takes the lot and its ledger.
+    sqlx::query("DELETE FROM workspaces WHERE id = $1")
+        .bind(s.w.ws)
+        .execute(&pool)
+        .await
+        .unwrap();
+    let count: i64 = sqlx::query_scalar(lots)
+        .bind(s.w.ws)
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(count, 0);
+}
