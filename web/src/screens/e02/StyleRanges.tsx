@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ApiError } from '../../api/errors';
+import { getRecipe, getRecipeVersion } from '../../recipes/editor/api';
 import { InspectorPanel } from '../../kit/InspectorPanel/InspectorPanel';
 import { getStyleFit, type StyleFit } from '../e38/api';
 import type { E02Text } from './text';
@@ -159,6 +160,24 @@ export interface StyleRangesProps {
 }
 
 /**
+ * The style of the version that the server compares: the published version, or the draft if there
+ * is no published version. `style-fit` needs that style in its `style_id` query.
+ */
+async function loadStyleFit(
+  workspaceId: string,
+  recipeId: string,
+  signal: AbortSignal,
+): Promise<StyleFitState> {
+  const recipe = await getRecipe(workspaceId, recipeId, signal);
+  const versionId = recipe.approved_version_id ?? recipe.draft_version_id;
+  if (!versionId) return { kind: 'no-style' };
+  const version = await getRecipeVersion(workspaceId, versionId, signal);
+  if (!version.style_id) return { kind: 'no-style' };
+  const fit: unknown = await getStyleFit(workspaceId, recipeId, version.style_id, signal);
+  return isStyleFit(fit) ? { kind: 'ready', fit } : { kind: 'failed' };
+}
+
+/**
  * Style ranges of the recipe (E02, web). The server compares the stored calculation of the recipe
  * with the ranges of the style; the client shows the values, the ranges and the status words.
  */
@@ -180,18 +199,14 @@ export function StyleRanges({
     const done = (fit: StyleFitState) => {
       if (!controller.signal.aborted) setState({ key: requestKey, fit });
     };
-    getStyleFit(workspaceId, recipeId, controller.signal).then(
-      (fit: unknown) => done(isStyleFit(fit) ? { kind: 'ready', fit } : { kind: 'failed' }),
-      (error: unknown) => {
-        // `not_found`: the recipe has no style, another style was asked for, or the recipe has no
-        // stored calculation. The screen then shows the empty state, not an error.
-        if (error instanceof ApiError && error.status === 404) {
-          done({ kind: 'no-style' });
-          return;
-        }
-        done({ kind: 'failed' });
-      },
-    );
+    loadStyleFit(workspaceId, recipeId, controller.signal).then(done, (error: unknown) => {
+      // `not_found`: the style is gone or changed, or the recipe has no stored calculation. The screen then shows the empty state, not an error.
+      if (error instanceof ApiError && error.status === 404) {
+        done({ kind: 'no-style' });
+        return;
+      }
+      done({ kind: 'failed' });
+    });
     return () => controller.abort();
   }, [recipeId, refreshKey, token, workspaceId]);
 

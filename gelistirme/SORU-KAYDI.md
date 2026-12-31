@@ -234,3 +234,12 @@ Her konuda birinci seçenek önerilendir. Hiçbiri henüz uygulanmadı.
 | `label-energy`, `landed-price` | Ekran: Etiket ve maliyet sekmesi |
 | `fermentation-track` | Ekran yok. Girdisi bir partinin ölçüm serisidir; elle yeniden girmek kayıtlı veriyi tekrarlar. Yeri parti fermantasyon ekranıdır (ayrı iş). |
 | `tax-report` | Ekran yok. Girdisi vergi oranı satırı (mevzuat verisi) ve dönemin üretim olaylarıdır; elle girilen yanlış satır yanlış vergi verir. Yeri, kayıtlı olayları ve doğrulanmış oran tablosunu okuyan bir rapor ekranıdır; ikisi de henüz yok. |
+
+## 2026-12-31: #2325, başarısız test sonucu ve mamul lot (otomatik kabul)
+
+- **Soru:** Serbest bırakılmış partiye sonradan başarısız (limit dışı) bir sonuç girilirse satıştaki mamul lotlar ne olur?
+- **Seçenek 1 (Recommended, uygulandı):** Partinin satılabilir lotları aynı işlemde bloke olur ve denetim kaydı yazılır. Sonuç düzeltilince lot kendiliğinden açılmaz; `release.approve` yetkisi olan kişi lotu yeniden satılabilir yapar.
+- **Seçenek 2:** Bloke edilmez, yalnız uyarı gösterilir; bloke için "beklet" veya "red" kararı gerekir.
+- **Seçenek 3:** Bloke olur ve sonuç düzeltilince kendiliğinden açılır.
+- **Gerekçe:** Gıda güvenliği için güvenli taraf. Geri alınabilir: göç ve sözleşme değişikliği yok.
+- **Açık kalan:** Kural yalnız sonuç girişinde çalışır. Kalite limiti sonradan daraltılırsa (#2305, PR #2315) satıştaki lot kendiliğinden bloke olmaz.
