@@ -164,8 +164,13 @@ struct PurchaseOrderChoices: Equatable, Sendable {
     let suppliers: [PurchasingSupplier]
     let warehouses: [PurchasingWarehouse]
     let items: [PurchasingItem]
-    /// The pickers do not have all suppliers or items.
+    /// The pickers do not have all suppliers, warehouses or items.
     let hasMore: Bool
+    /// Why the warehouse or item list did not load; `nil` when it did.
+    var warehousesFailure: PurchasingFailure?
+    var itemsFailure: PurchasingFailure?
+
+    var loadFailure: PurchasingFailure? { warehousesFailure ?? itemsFailure }
 }
 
 @MainActor
@@ -182,18 +187,33 @@ final class PurchaseOrderFormStore {
     func load() async {
         do {
             let suppliers = try await service.suppliers(search: "", status: nil)
-            let warehouses = (try? await service.warehouses()) ?? []
-            let items = (try? await service.items()) ?? PurchasingList()
+            var warehouses = PurchasingList<PurchasingWarehouse>()
+            var warehousesFailure: PurchasingFailure?
+            do {
+                warehouses = try await service.warehouses()
+            } catch {
+                warehousesFailure = PurchasingFailure(error)
+            }
+            var items = PurchasingList<PurchasingItem>()
+            var itemsFailure: PurchasingFailure?
+            do {
+                items = try await service.items()
+            } catch {
+                itemsFailure = PurchasingFailure(error)
+            }
+            try Task.checkCancellation()
             phase = .loaded(
                 PurchaseOrderChoices(
                     suppliers: suppliers.items.filter { $0.status == "approved" || $0.status == "candidate" },
-                    warehouses: warehouses,
+                    warehouses: warehouses.items,
                     items: items.items,
-                    hasMore: suppliers.hasMore || items.hasMore
+                    hasMore: suppliers.hasMore || warehouses.hasMore || items.hasMore,
+                    warehousesFailure: warehousesFailure,
+                    itemsFailure: itemsFailure
                 )
             )
         } catch {
-            phase = .failed(PurchasingFailure(error))
+            if !Task.isCancelled { phase = .failed(PurchasingFailure(error)) }
         }
     }
 }

@@ -85,11 +85,12 @@ struct ReceiptHistoryView: View {
     var body: some View {
         PurchasingStateView(phase: store.phase, retry: reload) { history in
             List {
+                PurchasingMoreNotice(hasMore: history.orderNumbers.hasMore)
                 if history.receipts.isEmpty {
                     Text(ReceivingText.emptyReceipts)
                 }
                 ForEach(history.receipts) { receipt in
-                    let number = history.orderNumbers[receipt.orderId] ?? ReceivingText.unknownOrder
+                    let number = history.orderNumbers.byID[receipt.orderId] ?? ReceivingText.unknownOrder
                     NavigationLink {
                         DeliveryOrderView(
                             service: store.service, orderID: receipt.orderId, title: number, canMove: canMove
