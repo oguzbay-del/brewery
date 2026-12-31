@@ -1,5 +1,6 @@
 .trade-page,
 .trade-section,
+.trade-fields,
 .trade-form {
   display: grid;
   align-content: start;
@@ -11,6 +12,12 @@
 .trade-form > h2,
 .trade-card > h3 {
   margin: 0;
+}
+
+.trade-fields {
+  margin: 0;
+  padding: 0;
+  border: 0;
 }
 
 .trade-form {

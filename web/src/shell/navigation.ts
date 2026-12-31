@@ -70,11 +70,26 @@ export type ScreenRouteId =
   | TradeScreenKey;
 
 /**
- * The purchasing screens. A letter after the key marks a part of the screen with its own route:
+ * The purchasing and sales screens. A letter after the key marks a part of the screen with its own route:
  * `D` detail, `N` new. The purchasing settings are parts of E08 (screen matrix).
  */
 export type TradeScreenKey =
-  'E73' | 'E73D' | 'E75' | 'E75N' | 'E75D' | 'E76' | 'E08I' | 'E08W' | 'E08F' | 'E08L';
+  | 'E65'
+  | 'E65D'
+  | 'E68'
+  | 'E73'
+  | 'E73D'
+  | 'E75'
+  | 'E75N'
+  | 'E75D'
+  | 'E76'
+  | 'E77'
+  | 'E77D'
+  | 'E78'
+  | 'E08I'
+  | 'E08W'
+  | 'E08F'
+  | 'E08L';
 
 export interface ScreenRoute {
   key: ScreenRouteId;
@@ -152,6 +167,12 @@ export const SCREEN_ROUTES: readonly ScreenRoute[] = [
   { key: 'E75N', pattern: '/purchasing/orders/new', moduleId: 'production' },
   { key: 'E75D', pattern: '/purchasing/orders/:orderId', moduleId: 'production' },
   { key: 'E76', pattern: '/purchasing/receiving', moduleId: 'production' },
+  { key: 'E65', pattern: '/sales/customers', moduleId: 'production' },
+  { key: 'E65D', pattern: '/sales/customers/:customerId', moduleId: 'production' },
+  { key: 'E68', pattern: '/sales/finished-stock', moduleId: 'production' },
+  { key: 'E78', pattern: '/sales/finished-stock/:lotId', moduleId: 'production' },
+  { key: 'E77', pattern: '/production/packaging-orders', moduleId: 'production' },
+  { key: 'E77D', pattern: '/production/packaging-orders/:orderId', moduleId: 'production' },
   { key: 'E08I', pattern: '/settings/purchase-items', moduleId: 'production' },
   { key: 'E08W', pattern: '/settings/warehouses', moduleId: 'production' },
   { key: 'E08F', pattern: '/settings/finished-products', moduleId: 'production' },
@@ -172,13 +193,21 @@ export interface NavGate {
   allOf?: readonly string[];
   /** At least one of these permissions. */
   anyOf?: readonly string[];
+  /**
+   * Not for a driver, who holds `sales.view` for the stops of a trip only. The server refuses
+   * the customers to a role with `delivery.perform` and no sales or warehouse right.
+   */
+  exceptDriver?: boolean;
 }
 
 const SUPPLIER_GATE: NavGate = { mode: 'business', permission: 'purchasing.view' };
 // An order shows purchase prices, so the server asks for `cost.view` too.
 const ORDER_GATE: NavGate = { mode: 'business', allOf: ['purchasing.view', 'cost.view'] };
 
-/** The read limits of the purchasing screens, for the navigation and for the screens. */
+const CUSTOMER_GATE: NavGate = { mode: 'business', permission: 'sales.view', exceptDriver: true };
+const PACKAGING_GATE: NavGate = { mode: 'business', permission: 'packaging.view' };
+
+/** The read limits of the purchasing and sales screens, for the navigation and for the screens. */
 export const TRADE_GATES: Record<TradeScreenKey, NavGate> = {
   E73: SUPPLIER_GATE,
   E73D: SUPPLIER_GATE,
@@ -187,6 +216,12 @@ export const TRADE_GATES: Record<TradeScreenKey, NavGate> = {
   E75D: ORDER_GATE,
   // The expected deliveries have no prices, so the warehouse needs no `cost.view`.
   E76: SUPPLIER_GATE,
+  E65: CUSTOMER_GATE,
+  E65D: CUSTOMER_GATE,
+  E68: PACKAGING_GATE,
+  E78: PACKAGING_GATE,
+  E77: PACKAGING_GATE,
+  E77D: PACKAGING_GATE,
   E08I: SUPPLIER_GATE,
   E08W: {
     mode: 'business',
@@ -257,6 +292,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
       screen('E09P', 'ui.nav.tank_plan'),
       screen('E55', 'ui.nav.operator'),
       screen('E20', 'ui.nav.approvals', { mode: 'business', permission: 'recipe.approve' }),
+      screen('E77', 'ui.packaging_order.title', TRADE_GATES.E77),
       route('/containers'),
       screen('E39', 'ui.nav.tank_moves'),
       screen('E45', 'ui.nav.tank_tour'),
@@ -267,9 +303,13 @@ export const NAV_GROUPS: readonly NavGroup[] = [
     ],
   },
   {
+    // Purchasing and sales share one group: at 1280 x 800 the sidebar has no room for one more
+    // group heading without a scroll.
     id: 'purchasing',
-    label: 'ui.purchasing.section',
+    label: 'ui.sales.nav_group',
     entries: [
+      screen('E65', 'ui.customer.title', TRADE_GATES.E65),
+      screen('E68', 'ui.finished_stock.title', TRADE_GATES.E68),
       screen('E75', 'ui.purchasing.title_orders', TRADE_GATES.E75),
       screen('E76', 'ui.purchasing.title_receiving', TRADE_GATES.E76),
       screen('E73', 'ui.purchasing.title_suppliers', TRADE_GATES.E73),
@@ -361,5 +401,10 @@ export function navGateAllows(
   if (permissions === null) return true;
   if (gate.permission && !permissions.includes(gate.permission)) return false;
   if (gate.allOf && !gate.allOf.every((code) => permissions.includes(code))) return false;
+  const driver =
+    permissions.includes('delivery.perform') &&
+    !permissions.includes('sales.manage') &&
+    !permissions.includes('warehouse.manage');
+  if (gate.exceptDriver && driver) return false;
   return !gate.anyOf || gate.anyOf.some((code) => permissions.includes(code));
 }

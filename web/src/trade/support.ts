@@ -23,12 +23,21 @@ const ISSUE_TEXT: Record<string, string> = {
   different_content: 'ui.purchasing.error_already_received',
   unit_mismatch: 'ui.purchasing.error_unit_mismatch',
   unknown_item_or_unit: 'ui.purchasing.error_unknown_unit',
+  batch_not_released: 'ui.finished_stock.error_batch_not_released',
+  quality_result_failed: 'ui.finished_stock.error_quality_failed',
+  package_type_mismatch: 'ui.finished_stock.error_package_type',
+  recipe_mismatch: 'ui.finished_stock.error_recipe',
+  lot_not_editable: 'ui.finished_stock.error_not_editable',
+  lot_destroyed: 'ui.finished_stock.error_destroyed',
 };
 
 /** The text key of a failed request. */
 export function errorKey(error: unknown): string {
   if (!(error instanceof ApiError)) return 'ui.purchasing.error_other';
   for (const issue of error.errors) {
+    if (issue.code === 'insufficient_stock' && issue.field === '/used') {
+      return 'ui.packaging_order.error_stock';
+    }
     const key = ISSUE_TEXT[issue.code];
     if (key) return key;
     if (issue.field === '/reason') return 'ui.purchasing.error_reason';
@@ -41,7 +50,21 @@ export function errorKey(error: unknown): string {
 
 /** True when a write has no clear answer: the server can have saved it. */
 export function isUnknownResult(error: unknown): boolean {
-  return Boolean(error) && (!(error instanceof ApiError) || error.status >= 500);
+  return (
+    Boolean(error) &&
+    (!(error instanceof ApiError) ||
+      error.status >= 500 ||
+      error.code === 'idempotency_in_progress')
+  );
+}
+
+/** True when the server ran a write and refused it: an earlier try with this key saved nothing. */
+export function isSettled(error: unknown): boolean {
+  return (
+    error instanceof ApiError &&
+    [400, 404, 409, 412, 422].includes(error.status) &&
+    !isUnknownResult(error)
+  );
 }
 
 /** The props of a field that the server refused (`field` is a JSON pointer). */
@@ -136,6 +159,44 @@ export const ORDER_TONES: Record<string, StatusTone> = {
   received: 'success',
   rejected: 'error',
 };
+
+export const CUSTOMER_KINDS = [
+  'dealer',
+  'distributor',
+  'bar',
+  'restaurant',
+  'hotel',
+  'market',
+  'event',
+] as const;
+export const CUSTOMER_STATUSES = ['candidate', 'active', 'blocked', 'passive'] as const;
+export const CUSTOMER_TONES: Record<string, StatusTone> = {
+  candidate: 'info',
+  active: 'success',
+  blocked: 'error',
+};
+
+export const VISIT_STATUSES = ['planned', 'done', 'cancelled'] as const;
+export const VISIT_TONES: Record<string, StatusTone> = { planned: 'info', done: 'success' };
+
+export const LOT_STATUSES = ['quarantine', 'sellable', 'blocked', 'destroyed'] as const;
+export const LOT_TONES: Record<string, StatusTone> = {
+  quarantine: 'warning',
+  sellable: 'success',
+  blocked: 'error',
+};
+
+export const PACKAGING_STATUSES = ['open', 'in_progress', 'done', 'cancelled'] as const;
+export const PACKAGING_TONES: Record<string, StatusTone> = {
+  open: 'info',
+  in_progress: 'warning',
+  done: 'success',
+};
+
+/** The sales roles. The server gives other readers no contact data, no notes and no visits. */
+export function seesPersonal(access: TradeAccess): boolean {
+  return access.can('sales.manage') || access.can('sales.approve');
+}
 
 export const DOCUMENT_KINDS = [
   'tax_certificate',
