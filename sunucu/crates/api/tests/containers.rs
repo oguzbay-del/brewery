@@ -161,7 +161,7 @@ async fn create_list_counts_detail_and_retire(pool: PgPool) {
     assert_eq!(list.status, StatusCode::OK, "{}", list.body);
     assert_eq!(list.body["items"].as_array().unwrap().len(), 3);
     let counts = list.body["status_counts"].as_array().unwrap();
-    assert_eq!(counts.len(), 6);
+    assert_eq!(counts.len(), 11);
     assert_eq!(counts[0], json!({"status": "clean", "count": 3}));
 
     let r = call_as(
