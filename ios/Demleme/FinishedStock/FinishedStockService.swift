@@ -55,7 +55,7 @@ struct LiveFinishedStockService: FinishedStockService {
     }
 
     func warehouseNames() async -> [String: String] {
-        let warehouses = (try? await base.warehouses()) ?? []
+        let warehouses = (try? await base.warehouses())?.items ?? []
         return Dictionary(warehouses.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
     }
 

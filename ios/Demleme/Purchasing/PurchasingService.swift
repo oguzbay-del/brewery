@@ -16,7 +16,7 @@ protocol PurchasingService: Sendable {
     func documents(supplierID: String) async throws -> [PurchasingDocument]
     func addDocument(supplierID: String, draft: PurchasingDocumentDraft) async throws
     func items() async throws -> PurchasingList<PurchasingItem>
-    func warehouses() async throws -> [PurchasingWarehouse]
+    func warehouses() async throws -> PurchasingList<PurchasingWarehouse>
     func orders(status: String?) async throws -> PurchasingList<PurchasingOrder>
     func order(id: String) async throws -> PurchasingOrder
     func createOrder(_ draft: PurchasingOrderDraft) async throws
@@ -123,16 +123,15 @@ struct LivePurchasingService: PurchasingService {
         }
     }
 
-    func warehouses() async throws -> [PurchasingWarehouse] {
+    func warehouses() async throws -> PurchasingList<PurchasingWarehouse> {
         let id = try await workspaceID()
         let api = api
-        let list = try await pages(PurchasingWarehouse.self) { cursor in
+        return try await pages(PurchasingWarehouse.self) { cursor in
             let output = try await api.client.warehouse_list(
                 .init(path: .init(workspace_id: id), query: .init(active: true, limit: 100, cursor: cursor))
             )
             guard case .ok = output else { throw APIError.unexpected(status: 0) }
         }
-        return list.items
     }
 
     func orders(status: String?) async throws -> PurchasingList<PurchasingOrder> {

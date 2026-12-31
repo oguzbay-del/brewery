@@ -7,7 +7,9 @@ private struct FakePurchasingService: PurchasingService {
     var pricesError: APIError?
     var documentsError: APIError?
     var itemsError: APIError?
+    var warehousesError: APIError?
     var hasMore = false
+    var moreWarehouses = false
 
     func suppliers(search: String, status: String?) async throws -> PurchasingList<PurchasingSupplier> {
         PurchasingList(items: [sampleSupplier()], hasMore: hasMore)
@@ -29,7 +31,10 @@ private struct FakePurchasingService: PurchasingService {
         if let itemsError { throw itemsError }
         return PurchasingList(hasMore: hasMore)
     }
-    func warehouses() async throws -> [PurchasingWarehouse] { [] }
+    func warehouses() async throws -> PurchasingList<PurchasingWarehouse> {
+        if let warehousesError { throw warehousesError }
+        return PurchasingList(hasMore: moreWarehouses)
+    }
     func orders(status: String?) async throws -> PurchasingList<PurchasingOrder> {
         PurchasingList(hasMore: hasMore)
     }
@@ -121,6 +126,43 @@ struct PurchasingListTests {
         }
         #expect(record.itemsFailure == .permission)
         #expect(record.pricesFailure == nil)
+    }
+
+    @Test("The order form shows why warehouses and items did not load, and a retry clears it")
+    @MainActor
+    func formKeepsFailures() async {
+        for service in [
+            FakePurchasingService(warehousesError: .unexpected(status: 403)),
+            FakePurchasingService(itemsError: .unexpected(status: 403)),
+        ] {
+            let store = PurchaseOrderFormStore(service: service)
+            await store.load()
+            guard case let .loaded(choices) = store.phase else {
+                Issue.record("not loaded")
+                return
+            }
+            #expect(choices.loadFailure == .permission)
+            #expect(choices.suppliers.count == 1)
+        }
+        let store = PurchaseOrderFormStore(service: FakePurchasingService())
+        await store.load()
+        guard case let .loaded(choices) = store.phase else {
+            Issue.record("not loaded")
+            return
+        }
+        #expect(choices.loadFailure == nil)
+    }
+
+    @Test("The order form tells that there are more warehouses")
+    @MainActor
+    func formKeepsMoreWarehouses() async {
+        let store = PurchaseOrderFormStore(service: FakePurchasingService(moreWarehouses: true))
+        await store.load()
+        guard case let .loaded(choices) = store.phase else {
+            Issue.record("not loaded")
+            return
+        }
+        #expect(choices.hasMore)
     }
 
     @Test("An unknown item does not show its id")

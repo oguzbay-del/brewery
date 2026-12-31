@@ -6,10 +6,10 @@ struct ReceiptFormView: View {
     @State private var store: ReceiptFormStore
     @State private var confirms = false
     private let order: ExpectedOrder
-    private let warehouses: [PurchasingWarehouse]
+    private let warehouses: PurchasingList<PurchasingWarehouse>
 
     @MainActor
-    init(service: any GoodsReceiptService, order: ExpectedOrder, warehouses: [PurchasingWarehouse]) {
+    init(service: any GoodsReceiptService, order: ExpectedOrder, warehouses: PurchasingList<PurchasingWarehouse>) {
         _store = State(initialValue: ReceiptFormStore(service: service, order: order))
         self.order = order
         self.warehouses = warehouses
@@ -25,14 +25,15 @@ struct ReceiptFormView: View {
                     lineSection($line)
                 }
                 Section {
-                    if !warehouses.isEmpty {
+                    if !warehouses.items.isEmpty {
                         Picker(ReceivingText.warehouse, selection: $store.draft.warehouseID) {
                             Text(ReceivingText.orderWarehouse).tag("")
-                            ForEach(warehouses) { warehouse in
+                            ForEach(warehouses.items) { warehouse in
                                 Text(warehouse.name).tag(warehouse.id)
                             }
                         }
                     }
+                    PurchasingMoreNotice(hasMore: warehouses.hasMore)
                     TradeTextField(label: ReceivingText.notes, text: $store.draft.notes)
                 }
             }
