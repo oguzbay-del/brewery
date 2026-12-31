@@ -126704,7 +126704,7 @@
         ],
         "x-concurrency": "none",
         "x-module": "production",
-        "x-permission": "purchasing.approve"
+        "x-permission": "workspace.manage"
       }
     },
     "/v1/workspaces/{workspace_id}/trade/purchase-items": {
@@ -130514,6 +130514,28 @@
             },
             "description": "Upgrade required"
           },
+          "428": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "precondition_required": {
+                    "summary": "Precondition required",
+                    "value": {
+                      "code": "precondition_required",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 428,
+                      "title": "Precondition required",
+                      "type": "/errors/precondition_required"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Precondition required"
+          },
           "429": {
             "content": {
               "application/problem+json": {
@@ -130610,7 +130632,7 @@
         "tags": [
           "trade"
         ],
-        "x-concurrency": "field_lww",
+        "x-concurrency": "optimistic",
         "x-module": "production",
         "x-permission": "purchasing.approve"
       }
@@ -130965,6 +130987,28 @@
             },
             "description": "Upgrade required"
           },
+          "428": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "precondition_required": {
+                    "summary": "Precondition required",
+                    "value": {
+                      "code": "precondition_required",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 428,
+                      "title": "Precondition required",
+                      "type": "/errors/precondition_required"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Precondition required"
+          },
           "429": {
             "content": {
               "application/problem+json": {
@@ -131061,7 +131105,7 @@
         "tags": [
           "trade"
         ],
-        "x-concurrency": "field_lww",
+        "x-concurrency": "optimistic",
         "x-module": "production",
         "x-permission": "purchasing.manage"
       }

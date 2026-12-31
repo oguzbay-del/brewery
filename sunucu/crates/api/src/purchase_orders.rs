@@ -32,6 +32,8 @@ const READ_PERMISSION: &str = "purchasing.view";
 const MANAGE_PERMISSION: &str = "purchasing.manage";
 const APPROVE_PERMISSION: &str = "purchasing.approve";
 const COST_PERMISSION: &str = "cost.view";
+/// Sets the approval limit. Not the approve right: an approver who buys could switch approval off.
+const SETTINGS_PERMISSION: &str = "workspace.manage";
 const MAX_LINES: usize = 200;
 
 fn require(ctx: &RequestContext, permission: &str) -> ApiResult<()> {
@@ -784,7 +786,7 @@ pub async fn purchaseorder_status(
     let user = ctx.identity.user_id;
     let mut tx = ctx.begin(&state.db).await?;
     let before = order(&mut tx, id, true).await?;
-    check_if_match(Concurrency::FieldLww, &headers, before.version, || {
+    check_if_match(Concurrency::Optimistic, &headers, before.version, || {
         json!(before)
     })?;
     check_step(&body.action, &before)?;
@@ -795,7 +797,10 @@ pub async fn purchaseorder_status(
                 .await?
                 .filter(|s| s.base_currency == before.base_currency)
                 .map_or(0.0, |s| s.auto_approve_limit);
-            let automatic = limit > 0.0 && before.base_amount <= limit;
+            // A foreign order always needs approval: its rate is what the buyer typed.
+            let automatic = before.currency == before.base_currency
+                && limit > 0.0
+                && before.base_amount <= limit;
             sqlx::query(
                 "UPDATE purchase_orders SET status = $2, approval_level = $3, approved_by = NULL, \
                      approved_at = NULL, rejected_by = NULL, rejected_at = NULL, \
@@ -894,7 +899,7 @@ pub async fn purchaseorder_decide(
     };
     let mut tx = ctx.begin(&state.db).await?;
     let before = order(&mut tx, id, true).await?;
-    check_if_match(Concurrency::FieldLww, &headers, before.version, || {
+    check_if_match(Concurrency::Optimistic, &headers, before.version, || {
         json!(before)
     })?;
     if before.status != "pending_approval" {
@@ -998,7 +1003,7 @@ pub async fn purchaseapproval_set(
     ctx: RequestContext,
     ApiJson(body): ApiJson<ApprovalSettings>,
 ) -> ApiResult<Json<ApprovalSettings>> {
-    require(&ctx, APPROVE_PERMISSION)?;
+    require(&ctx, SETTINGS_PERMISSION)?;
     let ws = workspace(&ctx)?;
     let mut issues = Vec::new();
     amount(&mut issues, "/auto_approve_limit", body.auto_approve_limit);
@@ -1076,8 +1081,27 @@ pub fn routes(state: &AppState) -> Router<AppState> {
 
 mod spec {
     use crate::concurrency::Concurrency;
+    use crate::error::ErrorCode;
     use crate::openapi::{OperationSpec, file_op};
     use crate::trade_master::errors::{CREATE, READ, UPDATE};
+
+    /// The update errors and the missing `If-Match`.
+    const STEP: &[ErrorCode] = &[
+        ErrorCode::MalformedRequest,
+        ErrorCode::Unauthenticated,
+        ErrorCode::Forbidden,
+        ErrorCode::NotFound,
+        ErrorCode::Conflict,
+        ErrorCode::VersionMismatch,
+        ErrorCode::PreconditionRequired,
+        ErrorCode::PayloadTooLarge,
+        ErrorCode::UnsupportedMediaType,
+        ErrorCode::ValidationFailed,
+        ErrorCode::RateLimited,
+        ErrorCode::UpgradeRequired,
+        ErrorCode::Internal,
+        ErrorCode::Unavailable,
+    ];
 
     const LWW: Option<Concurrency> = Some(Concurrency::FieldLww);
 
@@ -1099,19 +1123,19 @@ mod spec {
         file_op(
             "purchaseorder_status",
             Some("purchasing.manage"),
-            LWW,
-            UPDATE,
+            Some(Concurrency::Optimistic),
+            STEP,
         ),
         file_op(
             "purchaseorder_decide",
             Some("purchasing.approve"),
-            LWW,
-            UPDATE,
+            Some(Concurrency::Optimistic),
+            STEP,
         ),
         file_op("purchaseapproval_get", Some("purchasing.view"), None, READ),
         file_op(
             "purchaseapproval_set",
-            Some("purchasing.approve"),
+            Some("workspace.manage"),
             None,
             UPDATE,
         ),

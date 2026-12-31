@@ -17,6 +17,7 @@ const BUYER: &[&str] = &[
     "purchasing.manage",
     "purchasing.approve",
     "cost.view",
+    "workspace.manage",
 ];
 
 async fn buying_world(pool: &PgPool) -> World {
@@ -262,4 +263,61 @@ async fn whoever_changed_the_lines_cannot_approve_alone(pool: PgPool) {
     step(&w, w.admin, id, "status", json!({"action": "submit"})).await;
     let r = step(&w, w.other, id, "decision", json!({"decision": "approve"})).await;
     assert_eq!(r.status, StatusCode::UNPROCESSABLE_ENTITY, "{}", r.body);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn the_buyer_cannot_get_round_the_approval(pool: PgPool) {
+    let w = buying_world(&pool).await;
+    let s = supplier(&w, "S-1").await;
+    created(
+        &w,
+        "/trade/purchase-approval-settings",
+        json!({"base_currency": "GBP", "auto_approve_limit": 500.0}),
+    )
+    .await;
+
+    // A tiny typed rate does not make a foreign order small.
+    let mut body = order_body(&s);
+    body["currency"] = json!("EUR");
+    body["exchange_rate"] = json!(0.000_001);
+    let o = created(&w, "/trade/purchase-orders", body).await;
+    let id = o["id"].as_str().unwrap();
+    let r = step(&w, w.admin, id, "status", json!({"action": "submit"})).await;
+    assert_eq!(r.body["status"], "pending_approval", "{}", r.body);
+
+    // A decision needs the version that the approver saw.
+    let key = Uuid::now_v7().to_string();
+    let r = call_as(
+        &w,
+        w.other,
+        "POST",
+        &format!("/trade/purchase-orders/{id}/decision"),
+        Some(json!({"decision": "approve"})),
+        &[("idempotency-key", &key)],
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::PRECONDITION_REQUIRED, "{}", r.body);
+
+    // A buyer who approves cannot change the limit.
+    w.auth.add(
+        w.other,
+        w.ws,
+        &[
+            "purchasing.view",
+            "purchasing.manage",
+            "purchasing.approve",
+            "cost.view",
+        ],
+    );
+    let key = Uuid::now_v7().to_string();
+    let r = call_as(
+        &w,
+        w.other,
+        "POST",
+        "/trade/purchase-approval-settings",
+        Some(json!({"base_currency": "GBP", "auto_approve_limit": 1e11})),
+        &[("idempotency-key", &key)],
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::FORBIDDEN, "{}", r.body);
 }
