@@ -28,6 +28,8 @@ test('E01 the start options "existing recipe" and "import" make a draft', async 
   await page.getByRole('button', { name: 'Start from an existing recipe' }).click();
   await page.getByRole('button', { name: 'Copy Pale' }).click();
   await expect.poll(() => created).toMatchObject({ name: 'Pale (copy)' });
+  // The next `goto` must wait for the new recipe screen (a lazy chunk).
+  await expect(page.getByRole('heading', { name: 'Style ranges' })).toBeVisible();
 
   await page.goto('/#/recipes/new');
   await page.getByRole('link', { name: 'Import a recipe file' }).click();
