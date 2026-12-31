@@ -7,17 +7,17 @@ enum PurchasingServiceError: Error, Equatable, Sendable {
 
 /// The purchasing operations of the server that the iOS screens use.
 protocol PurchasingService: Sendable {
-    func suppliers(search: String, status: String?) async throws -> [PurchasingSupplier]
+    func suppliers(search: String, status: String?) async throws -> PurchasingList<PurchasingSupplier>
     func supplier(id: String) async throws -> PurchasingSupplier
     func createSupplier(_ draft: PurchasingSupplierDraft) async throws
     func updateSupplier(id: String, version: Int, draft: PurchasingSupplierDraft) async throws
-    func prices(supplierID: String) async throws -> [PurchasingPrice]
+    func prices(supplierID: String) async throws -> PurchasingList<PurchasingPrice>
     func addPrice(supplierID: String, draft: PurchasingPriceDraft) async throws
     func documents(supplierID: String) async throws -> [PurchasingDocument]
     func addDocument(supplierID: String, draft: PurchasingDocumentDraft) async throws
-    func items() async throws -> [PurchasingItem]
+    func items() async throws -> PurchasingList<PurchasingItem>
     func warehouses() async throws -> [PurchasingWarehouse]
-    func orders(status: String?) async throws -> [PurchasingOrder]
+    func orders(status: String?) async throws -> PurchasingList<PurchasingOrder>
     func order(id: String) async throws -> PurchasingOrder
     func createOrder(_ draft: PurchasingOrderDraft) async throws
     func updateOrder(id: String, version: Int, draft: PurchasingOrderDraft) async throws
@@ -30,9 +30,6 @@ protocol PurchasingService: Sendable {
         reason: String?
     ) async throws
 }
-
-/// Pages that one list reads at most. A longer list shows its first pages only.
-private let maxPages = 10
 
 struct LivePurchasingService: PurchasingService {
     let api: APIClient
@@ -55,28 +52,21 @@ struct LivePurchasingService: PurchasingService {
         }
     }
 
-    /// Reads all pages of a list. `call` sends one request for one cursor.
-    private func pages<Item: Decodable & Sendable>(
+    /// Reads the pages of a list. `call` sends one request for one cursor.
+    private func pages<Item: Decodable & Equatable & Sendable>(
         _ type: Item.Type,
         call: @escaping @Sendable (_ cursor: String?) async throws -> Void
-    ) async throws -> [Item] {
-        var items: [Item] = []
-        var cursor: String?
-        for _ in 0..<maxPages {
+    ) async throws -> PurchasingList<Item> {
+        try await PurchasingList<Item>.collect { cursor in
             let capture = APIResponseCapture()
-            let current = cursor
             try await APIClient.capturing(capture) {
-                try await call(current)
+                try await call(cursor)
             }
-            let page = try decode(PurchasingPage<Item>.self, from: capture)
-            items += page.items
-            cursor = page.nextCursor
-            if cursor == nil { break }
+            return try decode(PurchasingPage<Item>.self, from: capture)
         }
-        return items
     }
 
-    func suppliers(search: String, status: String?) async throws -> [PurchasingSupplier] {
+    func suppliers(search: String, status: String?) async throws -> PurchasingList<PurchasingSupplier> {
         let id = try await workspaceID()
         let api = api
         let query = search.nonEmpty
@@ -101,7 +91,7 @@ struct LivePurchasingService: PurchasingService {
         return try decode(PurchasingSupplier.self, from: capture)
     }
 
-    func prices(supplierID: String) async throws -> [PurchasingPrice] {
+    func prices(supplierID: String) async throws -> PurchasingList<PurchasingPrice> {
         let id = try await workspaceID()
         let api = api
         return try await pages(PurchasingPrice.self) { cursor in
@@ -122,7 +112,7 @@ struct LivePurchasingService: PurchasingService {
         return try decode([PurchasingDocument].self, from: capture)
     }
 
-    func items() async throws -> [PurchasingItem] {
+    func items() async throws -> PurchasingList<PurchasingItem> {
         let id = try await workspaceID()
         let api = api
         return try await pages(PurchasingItem.self) { cursor in
@@ -136,15 +126,16 @@ struct LivePurchasingService: PurchasingService {
     func warehouses() async throws -> [PurchasingWarehouse] {
         let id = try await workspaceID()
         let api = api
-        return try await pages(PurchasingWarehouse.self) { cursor in
+        let list = try await pages(PurchasingWarehouse.self) { cursor in
             let output = try await api.client.warehouse_list(
                 .init(path: .init(workspace_id: id), query: .init(active: true, limit: 100, cursor: cursor))
             )
             guard case .ok = output else { throw APIError.unexpected(status: 0) }
         }
+        return list.items
     }
 
-    func orders(status: String?) async throws -> [PurchasingOrder] {
+    func orders(status: String?) async throws -> PurchasingList<PurchasingOrder> {
         let id = try await workspaceID()
         let api = api
         return try await pages(PurchasingOrder.self) { cursor in

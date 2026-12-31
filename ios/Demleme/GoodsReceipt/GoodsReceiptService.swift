@@ -67,7 +67,7 @@ struct LiveGoodsReceiptService: GoodsReceiptService {
     }
 
     func orderNumbers() async -> [String: String] {
-        let orders = (try? await base.orders(status: nil)) ?? []
+        let orders = (try? await base.orders(status: nil))?.items ?? []
         return Dictionary(orders.map { ($0.id, $0.orderNumber) }, uniquingKeysWith: { first, _ in first })
     }
 

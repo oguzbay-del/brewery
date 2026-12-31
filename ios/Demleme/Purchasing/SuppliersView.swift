@@ -28,21 +28,24 @@ struct SuppliersView: View {
     }
 
     @ViewBuilder
-    private func list(_ suppliers: [PurchasingSupplier]) -> some View {
-        if suppliers.isEmpty {
+    private func list(_ suppliers: PurchasingList<PurchasingSupplier>) -> some View {
+        if suppliers.items.isEmpty {
             StateView(kind: .empty, title: PurchasingText.text("empty_suppliers"))
         } else {
-            List(suppliers) { supplier in
-                NavigationLink {
-                    SupplierDetailView(service: store.service, supplierID: supplier.id, canEdit: canEdit)
-                } label: {
-                    VStack(alignment: .leading, spacing: DemlemeMetric.space1) {
-                        Text(supplier.displayName)
-                        Text("\(supplier.code) · \(PurchasingText.code("status", supplier.status))")
-                            .font(.subheadline)
-                            .foregroundStyle(DemlemeColor.label2)
+            List {
+                ForEach(suppliers.items) { supplier in
+                    NavigationLink {
+                        SupplierDetailView(service: store.service, supplierID: supplier.id, canEdit: canEdit)
+                    } label: {
+                        VStack(alignment: .leading, spacing: DemlemeMetric.space1) {
+                            Text(supplier.displayName)
+                            Text("\(supplier.code) · \(PurchasingText.code("status", supplier.status))")
+                                .font(.subheadline)
+                                .foregroundStyle(DemlemeColor.label2)
+                        }
                     }
                 }
+                PurchasingMoreNotice(hasMore: suppliers.hasMore)
             }
             .refreshable { await store.load() }
         }

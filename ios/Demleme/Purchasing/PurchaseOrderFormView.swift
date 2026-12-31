@@ -47,6 +47,7 @@ struct PurchaseOrderFormView: View {
 
     private func header(_ choices: PurchaseOrderChoices) -> some View {
         Section {
+            PurchasingMoreNotice(hasMore: choices.hasMore)
             Picker(PurchasingText.text("supplier"), selection: supplierBinding(choices)) {
                 Text("-").tag("")
                 ForEach(choices.suppliers) { supplier in

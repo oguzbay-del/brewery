@@ -33,7 +33,7 @@ final class PurchasingWriter {
 @MainActor
 @Observable
 final class SupplierListStore {
-    private(set) var phase: PurchasingPhase<[PurchasingSupplier]> = .loading
+    private(set) var phase: PurchasingPhase<PurchasingList<PurchasingSupplier>> = .loading
     var search = ""
     /// Empty: every status.
     var status = ""
@@ -57,13 +57,17 @@ final class SupplierListStore {
 
 struct SupplierRecord: Equatable, Sendable {
     let supplier: PurchasingSupplier
-    let prices: [PurchasingPrice]
-    let documents: [PurchasingDocument]
+    var prices = PurchasingList<PurchasingPrice>()
+    /// Why the price list did not load; `nil` when it did.
+    var pricesFailure: PurchasingFailure?
+    var documents: [PurchasingDocument] = []
+    var documentsFailure: PurchasingFailure?
     /// Item names for the price rows. Empty when the role cannot read the items.
-    let items: [PurchasingItem]
+    var items = PurchasingList<PurchasingItem>()
 
+    /// The name of an item. An inactive or unreadable item has no name here.
     func itemName(_ id: String) -> String {
-        items.first { $0.id == id }?.name ?? id
+        items.items.first { $0.id == id }?.name ?? PurchasingText.text("item_unknown")
     }
 }
 
@@ -82,16 +86,23 @@ final class SupplierDetailStore {
 
     func load() async {
         do {
-            let supplier = try await service.supplier(id: supplierID)
+            var record = SupplierRecord(supplier: try await service.supplier(id: supplierID))
             // Prices and documents can be closed to a role (cost permission); the card stays.
-            let prices = (try? await service.prices(supplierID: supplierID)) ?? []
-            let documents = (try? await service.documents(supplierID: supplierID)) ?? []
-            let items = (try? await service.items()) ?? []
-            phase = .loaded(
-                SupplierRecord(supplier: supplier, prices: prices, documents: documents, items: items)
-            )
+            do {
+                record.prices = try await service.prices(supplierID: supplierID)
+            } catch {
+                record.pricesFailure = PurchasingFailure(error)
+            }
+            do {
+                record.documents = try await service.documents(supplierID: supplierID)
+            } catch {
+                record.documentsFailure = PurchasingFailure(error)
+            }
+            record.items = (try? await service.items()) ?? PurchasingList()
+            try Task.checkCancellation()
+            phase = .loaded(record)
         } catch {
-            phase = .failed(PurchasingFailure(error))
+            if !Task.isCancelled { phase = .failed(PurchasingFailure(error)) }
         }
     }
 }
@@ -99,7 +110,7 @@ final class SupplierDetailStore {
 @MainActor
 @Observable
 final class PurchaseOrderListStore {
-    private(set) var phase: PurchasingPhase<[PurchasingOrder]> = .loading
+    private(set) var phase: PurchasingPhase<PurchasingList<PurchasingOrder>> = .loading
     /// Empty: every status.
     var status: String
 
@@ -148,6 +159,8 @@ struct PurchaseOrderChoices: Equatable, Sendable {
     let suppliers: [PurchasingSupplier]
     let warehouses: [PurchasingWarehouse]
     let items: [PurchasingItem]
+    /// The pickers do not have all suppliers or items.
+    let hasMore: Bool
 }
 
 @MainActor
@@ -164,10 +177,16 @@ final class PurchaseOrderFormStore {
     func load() async {
         do {
             let suppliers = try await service.suppliers(search: "", status: nil)
-                .filter { $0.status == "approved" || $0.status == "candidate" }
             let warehouses = (try? await service.warehouses()) ?? []
-            let items = (try? await service.items()) ?? []
-            phase = .loaded(PurchaseOrderChoices(suppliers: suppliers, warehouses: warehouses, items: items))
+            let items = (try? await service.items()) ?? PurchasingList()
+            phase = .loaded(
+                PurchaseOrderChoices(
+                    suppliers: suppliers.items.filter { $0.status == "approved" || $0.status == "candidate" },
+                    warehouses: warehouses,
+                    items: items.items,
+                    hasMore: suppliers.hasMore || items.hasMore
+                )
+            )
         } catch {
             phase = .failed(PurchasingFailure(error))
         }
