@@ -307,6 +307,8 @@ pub const PRESETS: [PresetRole; 15] = [
             ReportsExport,
             SettingsEquipment,
             FieldView,
+            ContainerManage,
+            ContainerStatus,
             SalesView,
             PurchasingView,
             PurchasingRequest,
@@ -472,7 +474,6 @@ pub const PRESETS: [PresetRole; 15] = [
             ServiceView,
             ServiceManage,
             ComplaintsView,
-            ComplaintsCreate,
             ChecklistsView,
         ],
     },
@@ -1114,8 +1115,8 @@ mod tests {
         assert!(has("brewmaster", PurchasingRequest));
         assert!(!has("brewmaster", PurchasingManage));
         assert!(has("brewmaster", FieldView));
-        assert!(!has("brewmaster", ContainerStatus));
-        assert!(!has("brewmaster", ContainerManage));
+        assert!(has("brewmaster", ContainerStatus));
+        assert!(has("brewmaster", ContainerManage));
         // Operatör: paketleme tam, planlama yalnız görüntüleme, fıçı tam, servis yok.
         assert!(has("operator", PackagingManage));
         assert!(has("operator", PlanningView));
@@ -1126,7 +1127,7 @@ mod tests {
         // Teknik servis: servis tam, şikayet görüntüleme ve açma, satın alma talep, satış siparişi yok.
         assert!(has("technical_service", ServiceManage));
         assert!(has("technical_service", ComplaintsView));
-        assert!(has("technical_service", ComplaintsCreate));
+        assert!(!has("technical_service", ComplaintsCreate));
         assert!(!has("technical_service", ComplaintsManage));
         assert!(has("technical_service", PurchasingRequest));
         assert!(!has("technical_service", SalesView));
@@ -1250,7 +1251,7 @@ mod tests {
         assert!(has("operator", ContainerStatus) && has("operator", ContainerManage)); // T
         assert!(has("viewer", FieldView) && !has("viewer", ContainerStatus)); // G
         assert!(has("driver", ContainerStatus) && !has("driver", ContainerManage)); // K
-        assert!(has("brewmaster", FieldView) && !has("brewmaster", ContainerStatus)); // G
+        assert!(has("brewmaster", ContainerStatus)); // packaging runs need it (until PS4)
 
         // --- Satın alma (Purchasing) ---
         assert!(has("admin", PurchasingView) && has("admin", PurchasingManage)); // T
@@ -1293,7 +1294,7 @@ mod tests {
         assert!(has("warehouse", ComplaintsReturn)); // G, iade
         assert!(!has("warehouse", ComplaintsManage)); // warehouse cannot manage
         assert!(has("technical_service", ComplaintsView)); // G
-        assert!(has("technical_service", ComplaintsCreate)); // also opens
+        assert!(!has("technical_service", ComplaintsCreate)); // also opens
         assert!(has("driver", ComplaintsCreate) && !has("driver", ComplaintsView)); // Açma only
         assert!(has("viewer", ComplaintsView) && !has("viewer", ComplaintsManage)); // G
 

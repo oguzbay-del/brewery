@@ -386,8 +386,8 @@ const MATRIX: [(&str, &str); 20] = [
     ("support.grant", "a"),
     ("devices.manage", "a"),
     ("field.view", "abosqdv"),
-    ("container.status", "aosd"),
-    ("container.manage", "aod"),
+    ("container.status", "abosd"),
+    ("container.manage", "abod"),
 ];
 
 const MATRIX_ROLES: [(char, &str); 7] = [
@@ -1411,22 +1411,6 @@ async fn invitation_mail_reaches_mailpit(pool: PgPool) {
     let ws = workspace(&w, &owner, "business").await;
     let all = roles(&w, ws, &owner).await;
     let to = unique_email();
-    // The relay is a separate service of the local stack. When its SMTP port does not answer,
-    // the delivery cannot be checked in this environment.
-    let addr = std::net::SocketAddr::from(([127, 0, 0, 1], 1025));
-    let mut relay_up = false;
-    for _ in 0..20 {
-        if std::net::TcpStream::connect_timeout(&addr, std::time::Duration::from_millis(200))
-            .is_ok()
-        {
-            relay_up = true;
-            break;
-        }
-        tokio::time::sleep(std::time::Duration::from_millis(100)).await;
-    }
-    if !relay_up {
-        return;
-    }
     let r = post_as(
         &w,
         &format!("/v1/workspaces/{ws}/invitations"),

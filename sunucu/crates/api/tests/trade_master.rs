@@ -17,6 +17,7 @@ const ADMIN: &[&str] = &[
     "sales.view",
     "sales.manage",
     "warehouse.manage",
+    "packaging.manage",
 ];
 
 async fn trade_world(pool: &PgPool) -> World {
@@ -233,6 +234,28 @@ async fn permissions_and_workspace_isolation(pool: PgPool) {
     assert_eq!(r.status, StatusCode::FORBIDDEN, "{}", r.body);
     let r = call_as(&w, w.other, "GET", "/trade/finished-products", None, &[]).await;
     assert_eq!(r.status, StatusCode::FORBIDDEN);
+
+    w.auth.add(w.other, w.ws, &["sales.view", "sales.manage"]);
+    let key = Uuid::now_v7().to_string();
+    let r = call_as(
+        &w,
+        w.other,
+        "POST",
+        "/trade/finished-products",
+        Some(json!({"code": "S", "name": "S", "package_type_id": Uuid::now_v7()})),
+        &[("idempotency-key", &key)],
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::FORBIDDEN, "{}", r.body);
+    let audited: Vec<String> = sqlx::query_scalar(
+        "SELECT action FROM audit_log WHERE workspace_id = $1 AND record_id = $2::uuid",
+    )
+    .bind(w.ws)
+    .bind(item["id"].as_str().unwrap())
+    .fetch_all(&pool)
+    .await
+    .unwrap();
+    assert_eq!(audited, ["record.create"]);
 
     let second = trade_world(&pool).await;
     let r = get(

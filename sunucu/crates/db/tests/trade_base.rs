@@ -60,3 +60,62 @@ async fn a_finished_product_does_not_block_the_deletion_of_a_recipe(
     assert_eq!(kept, 1);
     Ok(())
 }
+
+#[sqlx::test(migrations = false)]
+async fn existing_full_administrators_get_the_new_permissions(pool: PgPool) -> sqlx::Result<()> {
+    let apply = async |from: i64, to: i64| -> sqlx::Result<()> {
+        for m in db::MIGRATOR
+            .iter()
+            .filter(|m| (from..to).contains(&m.version))
+        {
+            let mut tx = pool.begin().await?;
+            sqlx::raw_sql(m.sql.clone()).execute(&mut *tx).await?;
+            tx.commit().await?;
+        }
+        Ok(())
+    };
+    apply(0, 295).await?;
+    let app = workspace(&pool).await;
+    let ws = id(WS);
+    let old = "'recipe.view', 'recipe.edit', 'recipe.approve', 'batch.plan', 'batch.record',
+        'batch.correct_closed', 'quality.record', 'release.approve', 'stock.move', 'cost.view',
+        'reports.export', 'settings.equipment', 'users.manage', 'workspace.manage',
+        'billing.manage', 'support.grant', 'devices.manage', 'field.view', 'container.status',
+        'container.manage'";
+    api(
+        &app,
+        &format!(
+            "INSERT INTO roles (id, workspace_id, name, template_key)
+             VALUES ('{0}', '{ws}', 'Administrator', 'admin'), ('{1}', '{ws}', 'Reduced', 'admin'),
+                    ('{2}', '{ws}', 'Older home', 'admin');
+             INSERT INTO role_permissions (workspace_id, role_id, permission)
+             SELECT '{ws}', '{0}', p FROM unnest(ARRAY[{old}]) p;
+             INSERT INTO role_permissions (workspace_id, role_id, permission)
+             SELECT '{ws}', '{1}', p FROM unnest(ARRAY[{old}]) p WHERE p <> 'users.manage';
+             INSERT INTO role_permissions (workspace_id, role_id, permission)
+             SELECT '{ws}', '{2}', p FROM unnest(ARRAY[{old}]) p
+             WHERE p NOT IN ('field.view', 'container.status', 'container.manage');",
+            id(10),
+            id(11),
+            id(12)
+        ),
+    )
+    .await?;
+    apply(295, 311).await?;
+
+    for (role, expected) in [(10, 41_i64), (11, 19), (12, 38)] {
+        let n: i64 = sqlx::query_scalar("SELECT count(*) FROM role_permissions WHERE role_id = $1")
+            .bind(id(role))
+            .fetch_one(&pool)
+            .await?;
+        assert_eq!(n, expected, "role {role}");
+    }
+    let forced: bool = sqlx::query_scalar(
+        "SELECT bool_and(relforcerowsecurity) FROM pg_class
+         WHERE oid IN ('roles'::regclass, 'role_permissions'::regclass)",
+    )
+    .fetch_one(&pool)
+    .await?;
+    assert!(forced, "the backfill must turn FORCE on again");
+    Ok(())
+}

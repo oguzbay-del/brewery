@@ -65,10 +65,23 @@ CROSS JOIN unnest(ARRAY[
 WHERE r.template_key = 'admin'
   AND r.deleted_at IS NULL
   AND (
-      SELECT count(*)
-      FROM role_permissions rp
-      WHERE rp.workspace_id = r.workspace_id AND rp.role_id = r.id
-  ) = 28
+      (SELECT count(*)
+       FROM role_permissions rp
+       WHERE rp.workspace_id = r.workspace_id AND rp.role_id = r.id) = 28
+      -- 0252 öncesinden kalan Ev yöneticisi: kap yetkisi yoktur, 0295 sonrası 25 yetkisi vardır.
+      OR (
+          (SELECT count(*)
+           FROM role_permissions rp
+           WHERE rp.workspace_id = r.workspace_id AND rp.role_id = r.id) = 25
+          AND NOT EXISTS (
+              SELECT 1
+              FROM role_permissions rp
+              WHERE rp.workspace_id = r.workspace_id
+                AND rp.role_id = r.id
+                AND rp.permission IN ('field.view', 'container.status', 'container.manage')
+          )
+      )
+  )
 ON CONFLICT DO NOTHING;
 
 RESET ROLE;

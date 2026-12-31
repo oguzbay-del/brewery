@@ -9,6 +9,7 @@ use axum::{
     response::Response,
     routing::{get, post},
 };
+use db::{AuditEvent, NewAuditEntry};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sqlx::{FromRow, PgConnection};
@@ -37,7 +38,7 @@ const WAREHOUSE_READ: &[&str] = &[
 ];
 const WAREHOUSE_MANAGE: &[&str] = &["warehouse.manage"];
 const PRODUCT_READ: &[&str] = &["sales.view", "packaging.view"];
-const PRODUCT_MANAGE: &[&str] = &["sales.manage", "packaging.manage"];
+const PRODUCT_MANAGE: &[&str] = &["packaging.manage"];
 
 fn require_any(ctx: &RequestContext, permissions: &[&str]) -> ApiResult<()> {
     if permissions.iter().any(|p| ctx.has_permission(p)) {
@@ -571,6 +572,40 @@ async fn save_product(
     Ok(())
 }
 
+// --- audit -------------------------------------------------------------------------------
+
+/// Adds the create or change of a card to the audit chain (scope v2 section 2.8).
+async fn audit<T: Serialize>(
+    tx: &mut PgConnection,
+    ctx: &RequestContext,
+    ws: Uuid,
+    kind: &str,
+    id: Uuid,
+    before: Option<&T>,
+    after: &T,
+) -> ApiResult<()> {
+    db::append_audit(
+        tx,
+        ws,
+        &NewAuditEntry {
+            actor_kind: ctx.identity.actor_kind,
+            actor_id: Some(ctx.identity.user_id),
+            event: if before.is_some() {
+                AuditEvent::RecordUpdate
+            } else {
+                AuditEvent::RecordCreate
+            },
+            record_kind: kind.to_owned(),
+            record_id: Some(id),
+            previous_value: before.map(|b| json!(b)),
+            new_value: Some(json!(after)),
+            reason: None,
+        },
+    )
+    .await?;
+    Ok(())
+}
+
 // --- examples ----------------------------------------------------------------------------
 
 fn item_example() -> Value {
@@ -676,6 +711,7 @@ pub async fn purchaseitem_create(
     .map_err(constraint_error)?;
     set_units(&mut tx, ws, user, id, &body.units).await?;
     let row = item(&mut tx, id, false).await?;
+    audit(&mut tx, &ctx, ws, "purchase_item", id, None, &row).await?;
     tx.commit().await?;
     Ok(created_response(
         &format!("/v1/workspaces/{ws}/trade/purchase-items/{id}"),
@@ -760,6 +796,7 @@ pub async fn purchaseitem_update(
         set_units(&mut tx, ws, user, id, &body.units).await?;
     }
     let row = item(&mut tx, id, false).await?;
+    audit(&mut tx, &ctx, ws, "purchase_item", id, Some(&before), &row).await?;
     tx.commit().await?;
     Ok(concurrency::record_response(
         StatusCode::OK,
@@ -844,6 +881,7 @@ pub async fn warehouse_create(
     .await
     .map_err(constraint_error)?;
     let row: Warehouse = card(&mut tx, "warehouses", WAREHOUSE_COLUMNS, id, false).await?;
+    audit(&mut tx, &ctx, ws, "warehouse", id, None, &row).await?;
     tx.commit().await?;
     Ok(created_response(
         &format!("/v1/workspaces/{ws}/trade/warehouses/{id}"),
@@ -900,6 +938,7 @@ pub async fn warehouse_update(
     MergePatch(patch): MergePatch<Value>,
 ) -> ApiResult<Response> {
     require_any(&ctx, WAREHOUSE_MANAGE)?;
+    let ws = workspace(&ctx)?;
     let mut tx = ctx.begin(&state.db).await?;
     let before: Warehouse = card(&mut tx, "warehouses", WAREHOUSE_COLUMNS, id, true).await?;
     check_if_match(Concurrency::FieldLww, &headers, before.version, || {
@@ -913,6 +952,7 @@ pub async fn warehouse_update(
     check_warehouse(&body)?;
     save_warehouse(&mut tx, ctx.identity.user_id, id, &body).await?;
     let row: Warehouse = card(&mut tx, "warehouses", WAREHOUSE_COLUMNS, id, false).await?;
+    audit(&mut tx, &ctx, ws, "warehouse", id, Some(&before), &row).await?;
     tx.commit().await?;
     Ok(concurrency::record_response(
         StatusCode::OK,
@@ -1008,6 +1048,7 @@ pub async fn finishedproduct_create(
     .map_err(constraint_error)?;
     let row: FinishedProduct =
         card(&mut tx, "finished_products", PRODUCT_COLUMNS, id, false).await?;
+    audit(&mut tx, &ctx, ws, "finished_product", id, None, &row).await?;
     tx.commit().await?;
     Ok(created_response(
         &format!("/v1/workspaces/{ws}/trade/finished-products/{id}"),
@@ -1065,6 +1106,7 @@ pub async fn finishedproduct_update(
     MergePatch(patch): MergePatch<Value>,
 ) -> ApiResult<Response> {
     require_any(&ctx, PRODUCT_MANAGE)?;
+    let ws = workspace(&ctx)?;
     let mut tx = ctx.begin(&state.db).await?;
     let before: FinishedProduct =
         card(&mut tx, "finished_products", PRODUCT_COLUMNS, id, true).await?;
@@ -1091,6 +1133,16 @@ pub async fn finishedproduct_update(
     save_product(&mut tx, ctx.identity.user_id, id, &body).await?;
     let row: FinishedProduct =
         card(&mut tx, "finished_products", PRODUCT_COLUMNS, id, false).await?;
+    audit(
+        &mut tx,
+        &ctx,
+        ws,
+        "finished_product",
+        id,
+        Some(&before),
+        &row,
+    )
+    .await?;
     tx.commit().await?;
     Ok(concurrency::record_response(
         StatusCode::OK,
@@ -1210,9 +1262,19 @@ mod spec {
         file_op("warehouse_get", Some("purchasing.view"), None, READ),
         file_op("warehouse_update", Some("warehouse.manage"), LWW, UPDATE),
         file_op("finishedproduct_list", Some("sales.view"), None, READ),
-        file_op("finishedproduct_create", Some("sales.manage"), None, CREATE),
+        file_op(
+            "finishedproduct_create",
+            Some("packaging.manage"),
+            None,
+            CREATE,
+        ),
         file_op("finishedproduct_get", Some("sales.view"), None, READ),
-        file_op("finishedproduct_update", Some("sales.manage"), LWW, UPDATE),
+        file_op(
+            "finishedproduct_update",
+            Some("packaging.manage"),
+            LWW,
+            UPDATE,
+        ),
     ];
 }
 
