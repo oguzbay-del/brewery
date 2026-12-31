@@ -16,6 +16,7 @@ ios/xcuserdata/
 web/node_modules/
 web/dist/
 web/dist-kit/
+web/dist-support/
 web/test-results/
 web/playwright-report/
 web/e2e/visual/**/*-snapshots/
