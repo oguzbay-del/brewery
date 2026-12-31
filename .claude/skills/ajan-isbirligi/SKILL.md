@@ -9,6 +9,7 @@ description: "ChatGPT/Codex, DeepSeek, Kaptan, Copilot ve Claude-2 ile ortak ça
 
 ## ChatGPT ile ortak çalışma (Oğuz, 22.11.2026)
 
+- **ChatGPT ve Codex kapalı (Oğuz, 30.12.2026):** işlerini Claude yapar (pazarlama dahil), gerekirse Claude Code oturumuna verir. `assigned-chatgpt` açma ve ChatGPT bekleme. Aşağıdaki ChatGPT/Codex kuralları yalnız yeniden açılırsa geçerlidir. Tek kaynak: `gelistirme/dongu/README.md` (başlangıç).
 - ChatGPT bağımsız bir katkıcıdır. Kuralları `marketing-site/CHATGPT-SCOPE.md`'de; ChatGPT o dosyayı okur.
 - **Ortak pano GitHub etiketleridir:** `assigned-claude` / `assigned-chatgpt`, `status:ready|in-progress|review|blocked`, `area:product|marketing`. Kapanan issue bitmiş sayılır. Ayrıntılı ürün tanımı ISLER.md'de kalır. Bir ürün işi yalnız "ready" olunca issue'ya çevrilir ve ISLER.md satırı issue numarasını gösterir.
 - **Pazarlama** (`marketing-site/`, `web-stratejisi/`): işler ChatGPT'nindir; PR açar, merge etmez (`gelistirme/dongu/README.md` › 7).

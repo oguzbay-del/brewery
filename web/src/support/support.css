@@ -1,0 +1,66 @@
+.support-shell {
+  display: grid;
+  gap: 1.5rem;
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 1.5rem;
+}
+
+.support-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.support-locale {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.support-main {
+  display: grid;
+  gap: 1rem;
+}
+
+.support-panel {
+  display: grid;
+  gap: 1rem;
+}
+
+.support-section {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.support-field-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem;
+}
+
+.support-inline-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.support-notice {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  border-left-width: 0.25rem;
+  border-left-style: solid;
+}
+
+.support-footer {
+  opacity: 0.8;
+}
+
+.support-message-body {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

@@ -1,5 +1,7 @@
 # ChatGPT work rules — GRISTORA (Claude and ChatGPT on one GitHub record)
 
+**ChatGPT and Codex are off (owner decision, 2026-12-30).** Claude does their work, marketing included (`gelistirme/dongu/README.md`, top). This file stays for the permission classes and for a later restart.
+
 **Owner decision (Oğuz, 22 November 2026).** This replaces the rule of 15 November 2026 ("marketing website only"). ChatGPT is an independent contributor. It works on the marketing website and on product tasks that have the label `assigned-chatgpt`.
 
 Do not restore the agent bridge (Cloudflare Worker `gristora-agent-bridge`), agent runners or automatic merge. The owner cancelled them on 22 November 2026. GitHub Issues, branches and pull requests are the only coordination layer.

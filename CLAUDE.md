@@ -30,7 +30,7 @@ Kararları tek tek sor, bir seferde bir soru; önerilen seçenek birinci ve "(Re
 - Commit ve push'u Claude onay istemeden yönetir: oturum dalına her işten sonra. Kod `main`'e yalnız PR ile girer; doğrudan push yalnız doküman hızlı ileri. Commit mesajı iş numarasıyla başlar (`T0.2: ...`). Geçmiş yeniden yazılmaz: force push yok.
 - Kodlamadan önce değişikliğin planını yaz (`belgeler/sablonlar/plan.md`; dosyalar, sıra, riskler, kanıt testi). Durum ve atama yalnız GitHub etiketlerindedir (`assigned-*`, `status:*`).
 - PR'ları `REVIEW.md` ile incele. Birleştirme kuralının tek kaynağı `gelistirme/dongu/README.md` › 7'dir (Oğuz, 30.12.2026): Claude incelenmiş ve CI'ı yeşil PR'ı sormadan birleştirir; diğer ajanlar birleştirmez. Production yayını, sürüm ve production ayarı sahip onayındadır.
-- Yetki sınıfları (A, B, C), ChatGPT, DeepSeek, Kaptan, Copilot ve Claude-2 kuralları: `ajan-isbirligi` skill'i, `marketing-site/CHATGPT-SCOPE.md`, `gelistirme/dongu/README.md`, `AGENTS.md`. C sınıfı yollar: `.github/korumali-yollar.txt`.
+- ChatGPT ve Codex kapalı (Oğuz, 30.12.2026): işlerini Claude yapar. Yetki sınıfları (A, B, C), DeepSeek, Kaptan, Copilot ve Claude-2 kuralları: `ajan-isbirligi` skill'i, `marketing-site/CHATGPT-SCOPE.md`, `gelistirme/dongu/README.md`, `AGENTS.md`. C sınıfı yollar: `.github/korumali-yollar.txt`.
 
 ## Ürün ekranı uyumu
 
