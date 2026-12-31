@@ -53,7 +53,7 @@ describe('RecipeLineEditor', () => {
     render(<Host initial={{}} onChange={onChange} />);
 
     fireEvent.click(screen.getByRole('button', { name: `${text.addLine}: ${text.fermentables}` }));
-    expect(lastCall(onChange)).toEqual({ fermentables: [{ amount_kg: 0 }] });
+    expect(lastCall(onChange)).toEqual({ fermentables: [{ amount_kg: 0, grain_type: 'grain' }] });
 
     const line = screen.getByRole('group', { name: text.lineLabel(text.fermentables, 1) });
     fireEvent.change(within(line).getByRole('textbox', { name: text.name }), {
@@ -66,7 +66,7 @@ describe('RecipeLineEditor', () => {
       target: { value: 'mash' },
     });
     expect(lastCall(onChange)).toEqual({
-      fermentables: [{ amount_kg: 4.5, name: 'Pale malt', usage: 'mash' }],
+      fermentables: [{ amount_kg: 4.5, grain_type: 'grain', name: 'Pale malt', usage: 'mash' }],
     });
 
     fireEvent.click(
@@ -75,6 +75,32 @@ describe('RecipeLineEditor', () => {
       }),
     );
     expect(lastCall(onChange)).toEqual({ fermentables: [] });
+  });
+
+  it('offers the grain types of the contract and saves the selected one', () => {
+    const onChange = vi.fn();
+    render(<Host initial={{}} onChange={onChange} />);
+
+    fireEvent.click(screen.getByRole('button', { name: `${text.addLine}: ${text.fermentables}` }));
+    const select = screen.getByRole('combobox', { name: text.grainType });
+    expect(select).toHaveValue('grain');
+    expect(
+      within(select)
+        .getAllByRole('option')
+        .map((option) => (option as HTMLOptionElement).value),
+    ).toEqual([
+      'grain',
+      'extract',
+      'sugar',
+      'adjunct',
+      'dry_extract',
+      'fruit',
+      'juice',
+      'honey',
+      'acid',
+    ]);
+    fireEvent.change(select, { target: { value: 'honey' } });
+    expect(lastCall(onChange)).toEqual({ fermentables: [{ amount_kg: 0, grain_type: 'honey' }] });
   });
 
   it('keeps line ids and the properties that the form does not show', () => {
