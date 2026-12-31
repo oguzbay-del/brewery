@@ -53,11 +53,19 @@ struct LivePackagingService: PackagingService {
         let tanks = (try? await LiveTankDetailService(api: api, workspace: workspace).tanks()) ?? []
         let batches = try? await LiveRecipeBatchListService(api: api)
             .batches(workspaceID: id, filters: BatchListFilters(sort: "-id"), cursor: nil)
+        var items: [PurchasingItem] = []
+        var itemsFailure: PurchasingFailure?
+        do {
+            items = try await base.items()
+        } catch {
+            itemsFailure = PurchasingFailure(error)
+        }
         return PackagingChoices(
             products: products.map { PackagingChoice(id: $0.id, name: "\($0.code) · \($0.name)") },
             vessels: tanks.map { PackagingChoice(id: $0.id, name: $0.name ?? $0.code ?? $0.id) },
             batches: (batches?.items ?? []).map { PackagingChoice(id: $0.id, name: "\($0.code) · \($0.name)") },
-            items: (try? await base.items()) ?? []
+            items: items,
+            itemsFailure: itemsFailure
         )
     }
 

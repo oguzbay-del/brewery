@@ -3,7 +3,7 @@ import Testing
 
 @testable import Demleme
 
-private func order(status: String = "open", version: Int = 1) -> PackagingOrder {
+private func makeOrder(status: String = "open", version: Int = 1) -> PackagingOrder {
     PackagingOrder(
         id: "o1", version: version, code: "PK-1", finishedProductId: "p1", productName: "Ale",
         batchId: nil, sourceVesselId: nil, plannedQuantity: 4, plannedVolumeL: nil, plannedOn: nil,
@@ -19,7 +19,7 @@ private func order(status: String = "open", version: Int = 1) -> PackagingOrder 
 private final class FakePackagingService: PackagingService, @unchecked Sendable {
     var stepError: APIError?
     var versions: [Int] = []
-    var current = order()
+    var current = makeOrder()
 
     func orders(status _: String?) async throws -> [PackagingOrder] { [current] }
     func order(id _: String) async throws -> PackagingOrder { current }
@@ -41,9 +41,9 @@ private final class FakePackagingService: PackagingService, @unchecked Sendable 
 struct PackagingTests {
     @Test("A finished order has no step")
     func stepsFollowTheStatus() {
-        #expect(order().actions == [.start, .complete, .cancel])
-        #expect(order(status: "in_progress").actions == [.complete, .cancel])
-        #expect(order(status: "done").actions.isEmpty)
+        #expect(makeOrder().actions == [.start, .complete, .cancel])
+        #expect(makeOrder(status: "in_progress").actions == [.complete, .cancel])
+        #expect(makeOrder(status: "done").actions.isEmpty)
     }
 
     @Test("Only the manage right gives the edit controls", arguments: [true, false])
@@ -54,12 +54,20 @@ struct PackagingTests {
         #expect(store.canEdit == manages)
     }
 
+    @Test("A new order needs the manage right and the products")
+    func createNeedsProducts() async {
+        let store = PackagingListStore(service: FakePackagingService()) { ["packaging.manage"] }
+        await store.load()
+        #expect(store.canEdit)
+        #expect(!store.canCreate)
+    }
+
     @Test("A 412 reads the order again and keeps the typed values")
     func staleStepReadsAgain() async {
         let service = FakePackagingService()
-        let store = PackagingStepStore(service: service, order: order(), action: .complete)
+        let store = PackagingStepStore(service: service, order: makeOrder(), action: .complete)
         store.completion.quantity = "3"
-        service.current = order(status: "in_progress", version: 2)
+        service.current = makeOrder(status: "in_progress", version: 2)
         service.stepError = .unexpected(status: 412)
         #expect(await store.submit() == false)
         #expect(store.order.version == 2)

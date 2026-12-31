@@ -78,6 +78,13 @@ private struct ChecklistRunStepSection: View {
             Text(step.prompt)
             input
                 .disabled(!isEditable || store.isSaving)
+            if step.kind == "number" && DailyInput.isUnreadableAmount(store.draft(step).text) {
+                Text(DailyInput.invalidMessage(ChecklistText.text("kind_number")))
+            }
+            if let note = store.photoNote, note.stepID == step.id {
+                Label(note.message, systemImage: "exclamationmark.triangle")
+                    .accessibilityIdentifier("e89.photo_note")
+            }
             if step.deviationSuggested {
                 Label(ChecklistText.text("deviation"), systemImage: "exclamationmark.triangle")
             }
@@ -153,5 +160,7 @@ private struct ChecklistRunStepSection: View {
         let data = try? await item.loadTransferable(type: Data.self)
         let jpeg = data.flatMap { UIImage(data: $0)?.jpegData(compressionQuality: 0.8) }
         await store.addPhoto(jpeg, to: step)
+        // So that the same photo can be picked again.
+        photo = nil
     }
 }

@@ -17,6 +17,8 @@ enum PackagingText {
 final class PackagingListStore {
     private(set) var phase: PurchasingPhase<[PackagingOrder]> = .loading
     private(set) var canEdit = false
+    /// A new order also needs the right to read the products.
+    private(set) var canCreate = false
     /// Empty: every status.
     var status = ""
 
@@ -29,7 +31,9 @@ final class PackagingListStore {
     }
 
     func load() async {
-        canEdit = await permissions().contains("packaging.manage")
+        let granted = await permissions()
+        canEdit = granted.contains("packaging.manage")
+        canCreate = canEdit && !granted.isDisjoint(with: ["sales.view", "packaging.view"])
         do {
             let list = try await service.orders(status: status.nonEmpty)
             try Task.checkCancellation()

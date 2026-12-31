@@ -72,7 +72,7 @@ struct ChecklistAnswerValue: Equatable, Sendable {
         stepID = step.id
         switch step.kind {
         case "checkbox": checked = draft.checked
-        case "number": number = DailyInput.number(draft.text)
+        case "number": number = DailyInput.amount(draft.text)
         case "photo": attachmentID = draft.attachmentID
         default: text = draft.text.nonEmpty
         }

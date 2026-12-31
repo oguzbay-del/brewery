@@ -19,7 +19,7 @@ struct PackagingOrderFormView: View {
                     PurchasingFailureSection(failure: writer.failure)
                     order(choices)
                     source(choices)
-                    materials(choices.items)
+                    materials(choices)
                 }
             }
             .navigationTitle(PackagingText.text("new"))
@@ -56,8 +56,13 @@ struct PackagingOrderFormView: View {
         }
     }
 
-    private func materials(_ items: [PurchasingItem]) -> some View {
-        Section(PackagingText.text("materials")) {
+    private func materials(_ choices: PackagingChoices) -> some View {
+        let items = choices.items
+        return Section(PackagingText.text("materials")) {
+            if let failure = choices.itemsFailure {
+                Text(failure == .permission ? PackagingText.text("materials_denied") : failure.message)
+                    .accessibilityIdentifier("e77.materials_unavailable")
+            }
             ForEach($draft.materials) { $material in
                 PackagingMaterialRow(material: $material, items: items)
             }

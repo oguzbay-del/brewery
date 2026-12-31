@@ -62,6 +62,8 @@ struct PackagingChoices: Equatable, Sendable {
     var vessels: [PackagingChoice] = []
     var batches: [PackagingChoice] = []
     var items: [PurchasingItem] = []
+    /// Why there is no material to choose.
+    var itemsFailure: PurchasingFailure?
 }
 
 struct PackagingMaterialDraft: Equatable, Identifiable, Sendable {

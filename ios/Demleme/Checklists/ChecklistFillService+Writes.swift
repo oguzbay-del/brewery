@@ -66,6 +66,8 @@ extension LiveChecklistFillService {
             }
         }
         guard case .ok = output else { throw APIError.unexpected(status: 0) }
+        // A kept start key would give back this closed checklist.
+        retryKeys.forget(operation: "checklistrun_create")
         return try base.decode(ChecklistRun.self, from: capture)
     }
 

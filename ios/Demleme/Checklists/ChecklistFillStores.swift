@@ -61,6 +61,12 @@ final class ChecklistFillStore {
     }
 }
 
+/// Why the picked photo of one step was not taken.
+struct ChecklistPhotoNote: Equatable, Sendable {
+    let stepID: String
+    let message: String
+}
+
 /// One checklist. Typed values stay until the server takes them, also after a `412`.
 @MainActor
 @Observable
@@ -68,6 +74,7 @@ final class ChecklistRunStore {
     private(set) var phase: PurchasingPhase<ChecklistRun> = .loading
     private(set) var isSaving = false
     private(set) var failure: PurchasingFailure?
+    private(set) var photoNote: ChecklistPhotoNote?
     private var edits: [String: ChecklistAnswerDraft] = [:]
 
     let service: any ChecklistFillService
@@ -100,7 +107,7 @@ final class ChecklistRunStore {
 
     /// False while a number field holds text that is not a number.
     var isReadable: Bool {
-        !changed.contains { $0.kind == "number" && DailyInput.isUnreadable(draft($0).text) }
+        !changed.contains { $0.kind == "number" && DailyInput.isUnreadableAmount(draft($0).text) }
     }
 
     func load() async {
@@ -136,13 +143,31 @@ final class ChecklistRunStore {
 
     /// `jpeg` is `nil` when the picked photo could not be read.
     func addPhoto(_ jpeg: Data?, to step: ChecklistRunStep) async {
+        photoNote = nil
+        guard let jpeg else {
+            note("photo_unreadable", step)
+            return
+        }
+        // The photo saves all typed values, so each number must be readable.
+        guard isReadable else {
+            note("photo_fix_number", step)
+            return
+        }
+        guard !isSaving else {
+            note("photo_busy", step)
+            return
+        }
         await write {
-            guard let jpeg else { throw PurchasingServiceError.unreadableResponse }
             var value = self.draft(step)
             value.attachmentID = try await self.service.addPhoto(jpeg, runID: self.runID)
             self.edits[step.id] = value
             _ = try await self.sendAnswers()
         }
+        if failure != nil { note("photo_failed", step) }
+    }
+
+    private func note(_ key: String, _ step: ChecklistRunStep) {
+        photoNote = ChecklistPhotoNote(stepID: step.id, message: ChecklistText.text(key))
     }
 
     private func sendAnswers() async throws -> ChecklistRun {

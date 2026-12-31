@@ -64,7 +64,7 @@ struct PackagingOrdersView: View {
                 }
             }
         }
-        if store.canEdit {
+        if store.canCreate {
             ToolbarItem(placement: .primaryAction) {
                 Button {
                     showsForm = true

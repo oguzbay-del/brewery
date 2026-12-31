@@ -3327,6 +3327,11 @@ public enum Katalog {
         "checklists.signature_name": "İmza (ad soyad)",
         "checklists.photo_added": "Fotoğraf eklendi",
         "checklists.add_photo": "Fotoğraf ekle",
+        "packaging_orders.materials_denied": "Malzeme listesi için satın alma görüntüleme yetkisi gerekir.",
+        "checklists.photo_unreadable": "Fotoğraf okunamadı. Başka bir fotoğraf seç.",
+        "checklists.photo_fix_number": "Fotoğraf eklenmedi: önce sayı alanını düzelt.",
+        "checklists.photo_busy": "Fotoğraf eklenmedi: kayıt sürüyor. Yeniden seç.",
+        "checklists.photo_failed": "Fotoğraf kaydedilemedi. Yeniden seç.",
     ]
 
     public static let enQuantities: [String: String] = [
@@ -6363,6 +6368,11 @@ public enum Katalog {
         "checklists.signature_name": "Signature (full name)",
         "checklists.photo_added": "Photo added",
         "checklists.add_photo": "Add photo",
+        "packaging_orders.materials_denied": "The material list needs the right to view purchasing.",
+        "checklists.photo_unreadable": "The photo could not be read. Choose another photo.",
+        "checklists.photo_fix_number": "Photo not added: correct the number field first.",
+        "checklists.photo_busy": "Photo not added: a save is running. Choose it again.",
+        "checklists.photo_failed": "The photo was not saved. Choose it again.",
     ]
 
     // MARK: Gravite formülleri (formuller/01 §1.1-§1.3)

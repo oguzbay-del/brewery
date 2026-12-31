@@ -3,7 +3,7 @@ import Testing
 
 @testable import Demleme
 
-private func template(version: Int = 1, name: String = "Fill") -> ChecklistTemplate {
+private func makeTemplate(version: Int = 1, name: String = "Fill") -> ChecklistTemplate {
     ChecklistTemplate(
         id: "t1", code: "C-1", name: name, description: nil, instructionId: nil, active: true,
         version: version,
@@ -16,9 +16,10 @@ private func template(version: Int = 1, name: String = "Fill") -> ChecklistTempl
 }
 
 private final class FakeTemplateService: ChecklistTemplateService, @unchecked Sendable {
-    var current = template()
+    var current = makeTemplate()
     var updateError: APIError?
     var versions: [Int] = []
+    var triggerError: APIError?
 
     func templates(search _: String, active _: Bool?) async throws -> [ChecklistTemplate] { [current] }
     func template(id _: String) async throws -> ChecklistTemplate { current }
@@ -29,7 +30,10 @@ private final class FakeTemplateService: ChecklistTemplateService, @unchecked Se
         if let updateError { throw updateError }
     }
 
-    func triggers(templateID _: String) async throws -> [ChecklistTrigger] { [] }
+    func triggers(templateID _: String) async throws -> [ChecklistTrigger] {
+        if let triggerError { throw triggerError }
+        return []
+    }
 
     func trigger(id _: String) async throws -> ChecklistTrigger {
         throw PurchasingServiceError.unreadableResponse
@@ -68,13 +72,25 @@ struct ChecklistTemplateTests {
         let store = ChecklistTemplateEditorStore(service: service, templateID: "t1")
         await store.load()
         store.draft.name = "Mine"
-        service.current = template(version: 2, name: "Theirs")
+        service.current = makeTemplate(version: 2, name: "Theirs")
         service.updateError = .unexpected(status: 412)
         #expect(await store.save() == false)
         #expect(store.draft.name == "Theirs")
         service.updateError = nil
         #expect(await store.save())
         #expect(service.versions == [1, 2])
+    }
+
+    @Test("A trigger read error is not an empty list, and a retry clears it")
+    func triggerReadError() async {
+        let service = FakeTemplateService()
+        service.triggerError = .unexpected(status: 500)
+        let store = ChecklistTemplateEditorStore(service: service, templateID: "t1")
+        await store.load()
+        #expect(store.triggerFailure != nil)
+        service.triggerError = nil
+        await store.loadTriggers()
+        #expect(store.triggerFailure == nil)
     }
 
     @Test("An unchanged start time is not in the trigger patch")

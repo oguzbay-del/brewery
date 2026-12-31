@@ -99,19 +99,26 @@ struct LiveIPadE15FollowUpService: IPadE15FollowUpService {
         )
         let signature = try RetryKeys.Signature(operation: "attachment_create", workspaceID: workspaceID, body: body)
         let api = api
-        let data: Data = try await retryKeys.perform(signature) { key in
-            try await PhoneLiveRead.capture {
-                let output = try await APIClient.withHeaders(idempotencyKey: key) {
-                    try await api.client.attachment_create(
-                        .init(
-                            path: .init(workspace_id: workspaceID),
-                            headers: .init(Idempotency_hyphen_Key: key),
-                            body: .json(body)
+        let data: Data
+        do {
+            data = try await retryKeys.perform(signature) { key in
+                try await PhoneLiveRead.capture {
+                    let output = try await APIClient.withHeaders(idempotencyKey: key) {
+                        try await api.client.attachment_create(
+                            .init(
+                                path: .init(workspace_id: workspaceID),
+                                headers: .init(Idempotency_hyphen_Key: key),
+                                body: .json(body)
+                            )
                         )
-                    )
+                    }
+                    guard case .created = output else { throw APIError.unexpected(status: 0) }
                 }
-                guard case .created = output else { throw APIError.unexpected(status: 0) }
             }
+        } catch {
+            // The first answer, with the upload address, is lost. A next try makes a new record.
+            if APIError.isAlreadySaved(error) { retryKeys.finish(signature) }
+            throw error
         }
         let object = try PhoneLiveRead.object(data)
         let upload = object["upload"] as? [String: Any]

@@ -45,6 +45,7 @@ final class ChecklistTemplateListStore {
 final class ChecklistTemplateEditorStore {
     private(set) var phase: PurchasingPhase<Bool> = .loading
     private(set) var triggers: [ChecklistTrigger] = []
+    private(set) var triggerFailure: PurchasingFailure?
     private(set) var isSaving = false
     private(set) var failure: PurchasingFailure?
     var draft = ChecklistTemplateDraft()
@@ -78,7 +79,12 @@ final class ChecklistTemplateEditorStore {
 
     func loadTriggers() async {
         guard let templateID else { return }
-        triggers = (try? await service.triggers(templateID: templateID)) ?? []
+        do {
+            triggers = try await service.triggers(templateID: templateID)
+            triggerFailure = nil
+        } catch {
+            triggerFailure = PurchasingFailure(error)
+        }
     }
 
     /// True when the server took the template.

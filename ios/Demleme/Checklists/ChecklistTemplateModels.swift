@@ -91,13 +91,13 @@ struct ChecklistStepDraft: Equatable, Identifiable, Sendable {
         return options.split(separator: "\n").compactMap { String($0).nonEmpty?.cleaned }
     }
 
-    var minimum: Double? { kind == "number" ? DailyInput.number(minValue) : nil }
-    var maximum: Double? { kind == "number" ? DailyInput.number(maxValue) : nil }
+    var minimum: Double? { kind == "number" ? DailyInput.amount(minValue) : nil }
+    var maximum: Double? { kind == "number" ? DailyInput.amount(maxValue) : nil }
 
     var isComplete: Bool {
         guard !prompt.cleaned.isEmpty else { return false }
         switch kind {
-        case "number": return !DailyInput.isUnreadable(minValue) && !DailyInput.isUnreadable(maxValue)
+        case "number": return !DailyInput.isUnreadableAmount(minValue) && !DailyInput.isUnreadableAmount(maxValue)
         case "choice": return !optionList.isEmpty
         default: return true
         }

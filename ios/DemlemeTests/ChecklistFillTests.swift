@@ -3,7 +3,7 @@ import Testing
 
 @testable import Demleme
 
-private func run(version: Int = 1, status: String = "in_progress") -> ChecklistRun {
+private func makeRun(version: Int = 1, status: String = "in_progress") -> ChecklistRun {
     ChecklistRun(
         id: "r1", templateName: "Fill", status: status, subject: nil, version: version,
         instructionTitle: nil, instructionVersionNo: nil,
@@ -16,7 +16,7 @@ private func run(version: Int = 1, status: String = "in_progress") -> ChecklistR
 }
 
 private final class FakeFillService: ChecklistFillService, @unchecked Sendable {
-    var current = run()
+    var current = makeRun()
     var answerError: APIError?
     var versions: [Int] = []
     var sent: [ChecklistAnswerValue] = []
@@ -57,11 +57,11 @@ struct ChecklistFillTests {
         let service = FakeFillService()
         let store = ChecklistRunStore(service: service, runID: "r1")
         await store.load()
-        let step = try #require(run().steps.first)
+        let step = try #require(makeRun().steps.first)
         var draft = store.draft(step)
         draft.text = "5.2"
         store.set(draft, for: step)
-        service.current = run(version: 2)
+        service.current = makeRun(version: 2)
         service.answerError = .unexpected(status: 412)
         await store.save()
         #expect(store.draft(step).text == "5.2")
@@ -72,12 +72,21 @@ struct ChecklistFillTests {
         #expect(service.sent.first?.number == 5.2)
     }
 
+    @Test("A photo that is not taken gives the reason")
+    func unreadablePhotoGivesReason() async throws {
+        let store = ChecklistRunStore(service: FakeFillService(), runID: "r1")
+        await store.load()
+        let step = try #require(makeRun().steps.first)
+        await store.addPhoto(nil, to: step)
+        #expect(store.photoNote?.stepID == step.id)
+    }
+
     @Test("Text that is not a number is not sent")
     func unreadableNumberBlocksSave() async throws {
         let service = FakeFillService()
         let store = ChecklistRunStore(service: service, runID: "r1")
         await store.load()
-        let step = try #require(run().steps.first)
+        let step = try #require(makeRun().steps.first)
         var draft = store.draft(step)
         draft.text = "abc"
         store.set(draft, for: step)

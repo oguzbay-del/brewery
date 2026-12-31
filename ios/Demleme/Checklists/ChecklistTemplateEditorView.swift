@@ -94,6 +94,11 @@ struct ChecklistTemplateEditorView: View {
 
     private var triggers: some View {
         Section(ChecklistText.text("triggers")) {
+            if let failure = store.triggerFailure {
+                Label(failure.message, systemImage: "exclamationmark.triangle")
+                    .accessibilityIdentifier("e88.trigger_error")
+                Button(PurchasingText.text("retry"), action: reloadTriggers)
+            }
             ForEach(store.triggers) { trigger in
                 Button {
                     sheet = ChecklistTriggerSheet(trigger: trigger)
