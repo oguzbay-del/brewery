@@ -2,7 +2,8 @@
 //! line of the existing packaging record, one time only. Its quantity changes only by a movement:
 //! `produce` at the start, `adjust` for a correction, `destroy` at the end. A wrong filling is not
 //! deleted. A new lot waits in `quarantine`; only a person with `release.approve` makes it
-//! sellable.
+//! sellable, after the batch has a `released` decision. A later `held` or `rejected` decision
+//! blocks the sellable lots (trigger in the migration).
 
 use axum::{
     Json, Router,
@@ -300,7 +301,8 @@ pub async fn finishedlot_create(
          FROM packaging_run_lines l JOIN packaging_runs r ON r.id = l.run_id \
          JOIN batches b ON b.id = l.batch_id \
          JOIN recipe_versions v ON v.id = b.recipe_version_id \
-         WHERE l.id = $1 AND l.deleted_at IS NULL AND r.deleted_at IS NULL",
+         WHERE l.id = $1 AND l.deleted_at IS NULL AND r.deleted_at IS NULL \
+           AND b.deleted_at IS NULL",
     )
     .bind(body.packaging_run_line_id)
     .fetch_optional(&mut *tx)
@@ -421,9 +423,12 @@ pub async fn finishedlot_status(
     headers: HeaderMap,
     ApiJson(body): ApiJson<FinishedLotStatus>,
 ) -> ApiResult<Response> {
-    ctx.require(MANAGE_PERMISSION)?;
-    if body.status == "sellable" {
-        ctx.require(RELEASE_PERMISSION)?;
+    ctx.require(VIEW_PERMISSION)?;
+    match body.status.as_str() {
+        // Quality releases and blocks without the right to manage packaging.
+        "sellable" => ctx.require(RELEASE_PERMISSION)?,
+        "blocked" if ctx.has_permission(RELEASE_PERMISSION) => {}
+        _ => ctx.require(MANAGE_PERMISSION)?,
     }
     let ws = workspace(&ctx)?;
     let reason = body.reason.as_deref().map(str::trim).unwrap_or_default();
@@ -437,6 +442,17 @@ pub async fn finishedlot_status(
     done(issues)?;
     let user = ctx.identity.user_id;
     let mut tx = ctx.begin(&state.db).await?;
+    if body.status == "sellable" {
+        // The batch first, as a quality decision does. A decision that runs now waits or is seen.
+        sqlx::query(
+            "SELECT b.id FROM batches b WHERE b.id = (SELECT l.batch_id \
+                 FROM packaging_run_lines l JOIN finished_goods_lots f \
+                     ON f.packaging_run_line_id = l.id WHERE f.id = $1) FOR UPDATE",
+        )
+        .bind(id)
+        .execute(&mut *tx)
+        .await?;
+    }
     let before = lot(&mut tx, id, true).await?;
     check_if_match(Concurrency::Optimistic, &headers, before.version, || {
         json!(before)
@@ -455,7 +471,7 @@ pub async fn finishedlot_status(
         .bind(before.packaging_run_line_id)
         .fetch_optional(&mut *tx)
         .await?;
-        if decision.is_some_and(|d| d != "released") {
+        if decision.as_deref() != Some("released") {
             return Err(conflict("/status", "batch_not_released"));
         }
     }
@@ -683,7 +699,7 @@ mod spec {
         file_op("finishedlot_get", Some("packaging.view"), None, READ),
         file_op(
             "finishedlot_status",
-            Some("packaging.manage"),
+            Some("packaging.view"),
             Some(Concurrency::Optimistic),
             STEP,
         ),

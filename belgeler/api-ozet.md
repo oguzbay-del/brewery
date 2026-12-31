@@ -559,7 +559,7 @@ Trade master data: items, warehouses, finished products
 | POST | `/v1/workspaces/{workspace_id}/trade/finished-lots` |  | packaging.manage |  |  |
 | GET | `/v1/workspaces/{workspace_id}/trade/finished-lots/{id}` |  | packaging.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/trade/finished-lots/{id}/adjustments` |  | packaging.manage |  |  |
-| POST | `/v1/workspaces/{workspace_id}/trade/finished-lots/{id}/status` |  | packaging.manage |  | required |
+| POST | `/v1/workspaces/{workspace_id}/trade/finished-lots/{id}/status` |  | packaging.view |  | required |
 | GET | `/v1/workspaces/{workspace_id}/trade/finished-products` |  | sales.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/trade/finished-products` |  | packaging.manage |  |  |
 | GET | `/v1/workspaces/{workspace_id}/trade/finished-products/{id}` |  | sales.view |  |  |

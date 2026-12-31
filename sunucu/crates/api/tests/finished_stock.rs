@@ -178,6 +178,10 @@ async fn a_lot_is_made_one_time_and_waits_for_a_release(pool: PgPool) {
     let r = post(&s.w, "/trade/finished-lots", s.lot_body(), &[]).await;
     assert_eq!(r.status, StatusCode::UNPROCESSABLE_ENTITY, "{}", r.body);
 
+    // Without a quality decision the lot stays in quarantine.
+    let r = s.status(&lot, "sellable").await;
+    assert_eq!(r.status, StatusCode::CONFLICT, "{}", r.body);
+
     // A held batch cannot go on sale.
     sqlx::query(
         "INSERT INTO releases (id, workspace_id, batch_id, decision, decided_by, reason) \
@@ -209,13 +213,12 @@ async fn a_lot_is_made_one_time_and_waits_for_a_release(pool: PgPool) {
         .add(s.w.admin, s.w.ws, &["packaging.view", "packaging.manage"]);
     let r = s.status(&lot, "sellable").await;
     assert_eq!(r.status, StatusCode::FORBIDDEN, "{}", r.body);
-    s.w.auth.add(
-        s.w.admin,
-        s.w.ws,
-        &["packaging.view", "packaging.manage", "release.approve"],
-    );
+    // The quality role releases without the right to manage packaging.
+    s.w.auth
+        .add(s.w.admin, s.w.ws, &["packaging.view", "release.approve"]);
     let r = s.status(&lot, "sellable").await;
     assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    let sellable = r.body;
     let stock = get(&s.w, "/trade/finished-stock").await.body;
     assert_eq!(stock[0]["sellable"], 4, "{stock}");
     assert_eq!(stock[0]["quarantine"], 0);
@@ -223,6 +226,22 @@ async fn a_lot_is_made_one_time_and_waits_for_a_release(pool: PgPool) {
     // The old version is refused.
     let r = s.status(&lot, "blocked").await;
     assert_eq!(r.status, StatusCode::PRECONDITION_FAILED, "{}", r.body);
+
+    // A later hold blocks the lot.
+    sqlx::query(
+        "INSERT INTO releases (id, workspace_id, batch_id, decision, decided_by, reason) \
+         VALUES ($1, $2, $3, 'held', $4, 'lab')",
+    )
+    .bind(Uuid::now_v7())
+    .bind(s.w.ws)
+    .bind(s.batch)
+    .bind(s.w.admin)
+    .execute(&pool)
+    .await
+    .unwrap();
+    let path = format!("/trade/finished-lots/{}", sellable["id"].as_str().unwrap());
+    let now = get(&s.w, &path).await.body;
+    assert_eq!(now["status"], "blocked", "{now}");
 }
 
 #[sqlx::test(migrations = "../../migrations")]

@@ -45,19 +45,21 @@ CREATE INDEX finished_goods_lots_warehouse_idx
 CREATE INDEX finished_goods_lots_status_idx
     ON finished_goods_lots (workspace_id, status) WHERE deleted_at IS NULL;
 
--- `quantity` yalnız hareket tetikleyicisiyle değişir (iç içe tetikleyici derinliği >= 2).
+-- `quantity` sıfır doğar ve yalnız hareket tetikleyicisiyle değişir (derinlik >= 2).
 CREATE FUNCTION finished_goods_lots_guard_quantity() RETURNS trigger
     LANGUAGE plpgsql
     AS $$
 BEGIN
-    IF NEW.quantity IS DISTINCT FROM OLD.quantity AND pg_trigger_depth() < 2 THEN
+    IF (TG_OP = 'INSERT' AND NEW.quantity <> 0)
+       OR (TG_OP = 'UPDATE' AND NEW.quantity IS DISTINCT FROM OLD.quantity
+           AND pg_trigger_depth() < 2) THEN
         RAISE EXCEPTION 'finished_goods_lots.quantity changes only through finished_goods_movements'
             USING ERRCODE = 'integrity_constraint_violation';
     END IF;
     RETURN NEW;
 END
 $$;
-CREATE TRIGGER a_guard_quantity BEFORE UPDATE ON finished_goods_lots
+CREATE TRIGGER a_guard_quantity BEFORE INSERT OR UPDATE ON finished_goods_lots
     FOR EACH ROW EXECUTE FUNCTION finished_goods_lots_guard_quantity();
 
 -- finished_goods_movements -----------------------------------------------------------------
@@ -103,7 +105,27 @@ $$;
 CREATE TRIGGER apply AFTER INSERT ON finished_goods_movements
     FOR EACH ROW EXECUTE FUNCTION finished_goods_movements_apply();
 
-SELECT secure_workspace_table('finished_goods_lots');
+-- Kalite kararı sonradan "beklet" ya da "red" olursa satıştaki lotlar aynı işlemde bloke olur.
+CREATE FUNCTION releases_block_finished_lots() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+    UPDATE finished_goods_lots f
+       SET status = 'blocked', updated_by = NEW.created_by
+      FROM packaging_run_lines l
+     WHERE l.workspace_id = f.workspace_id AND l.id = f.packaging_run_line_id
+       AND f.workspace_id = NEW.workspace_id AND f.status = 'sellable'
+       AND l.batch_id = NEW.batch_id
+       AND (NEW.packaging_run_id IS NULL OR l.run_id = NEW.packaging_run_id);
+    RETURN NULL;
+END
+$$;
+CREATE TRIGGER block_finished_lots AFTER INSERT ON releases
+    FOR EACH ROW WHEN (NEW.decision <> 'released')
+    EXECUTE FUNCTION releases_block_finished_lots();
+
+-- Lot silinmez: silme, yalnız eklenen defteri de silerdi.
+SELECT secure_workspace_table('finished_goods_lots', 'standard', 'SELECT, INSERT, UPDATE');
 SELECT secure_workspace_table('finished_goods_movements', 'append', 'SELECT, INSERT');
 
 RESET ROLE;

@@ -126808,7 +126808,7 @@
         ],
         "x-concurrency": "optimistic",
         "x-module": "production",
-        "x-permission": "packaging.manage"
+        "x-permission": "packaging.view"
       }
     },
     "/v1/workspaces/{workspace_id}/trade/finished-products": {
