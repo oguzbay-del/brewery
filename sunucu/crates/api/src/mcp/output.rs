@@ -118,7 +118,7 @@ fn is_cursor(key: &str, text: &str) -> bool {
 }
 
 fn string(text: &str, key: &str, free: bool) -> Value {
-    let clean = clean(text);
+    let clean = visible_text(text);
     if clean.is_empty()
         || is_data(&clean)
         || is_cursor(key, &clean)
@@ -141,9 +141,9 @@ fn string(text: &str, key: &str, free: bool) -> Value {
 }
 
 /// Removes control, direction, invisible and tag characters. Variation selectors and blank
-/// letters are here too: they can carry text that a person does not see but a model reads. Line breaks and tabs become
-/// spaces.
-fn clean(text: &str) -> String {
+/// letters are here too: they can carry text that a person does not see but a model reads.
+/// Line breaks and tabs become spaces.
+pub(crate) fn visible_text(text: &str) -> String {
     text.chars()
         .filter_map(|c| match c {
             '\n' | '\r' | '\t' | '\u{2028}' | '\u{2029}' => Some(' '),
