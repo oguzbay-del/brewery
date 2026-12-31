@@ -187,7 +187,8 @@ struct IPadRouteDestination: View {
         default:
             TankListView(
                 service: LiveTankDetailService(api: api, workspace: workspace),
-                creator: LiveVesselCreateService(api: api, workspace: workspace)
+                creator: LiveVesselCreateService(api: api, workspace: workspace),
+                editor: .vessels(api: api, workspace: workspace)
             )
         }
     }
@@ -232,12 +233,17 @@ struct IPadRouteDestination: View {
         case .alertRules:
             IPadE28AlertRulesView(service: LiveAlertRulesService(api: api, workspace: workspace))
         case .equipment:
-            IPadE29EquipmentWizardView(service: LiveIPadE29EquipmentWizardService(api: api, workspace: workspace))
+            EquipmentProfilesView(
+                service: LiveEquipmentProfilesService(api: api, workspace: workspace),
+                editor: .equipment(api: api, workspace: workspace),
+                wizard: LiveIPadE29EquipmentWizardService(api: api, workspace: workspace)
+            )
         case .devices:
             IPadE30DevicesView(
                 listService: LiveDeviceListService(api: api, workspace: workspace),
                 createService: LiveDeviceCreateService(api: api, workspace: workspace),
-                deleteService: LiveDeviceDeleteService(api: api, workspace: workspace)
+                deleteService: LiveDeviceDeleteService(api: api, workspace: workspace),
+                pairing: LiveDevicePairingService(api: api, workspace: workspace)
             )
         case .invitations:
             IPadE41InvitationView(service: LiveIPadE41InvitationService(api: api, workspace: workspace))

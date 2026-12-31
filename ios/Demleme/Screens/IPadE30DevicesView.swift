@@ -25,7 +25,12 @@ struct IPadE30DevicesView: View {
     let listService: DeviceListService
     let createService: DeviceCreateService
     let deleteService: DeviceDeleteService
+    /// Changes the name and the pairing. `nil` shows no edit action.
+    var pairing: (any DevicePairingService)?
 
+    @State private var canManage = false
+    @State private var editing: DeviceSummary?
+    @State private var removing: DeviceSummary?
     @State private var store = IPadE30DevicesStore()
     @State private var isAdding = false
     @State private var newKind = E30DeviceKind.ispindel
@@ -44,6 +49,24 @@ struct IPadE30DevicesView: View {
         }
         .task {
             await store.load(using: listService)
+        }
+        .task { canManage = await pairing?.canManage() ?? false }
+        .sheet(item: $editing) { device in
+            if let pairing {
+                IPadE30DeviceEditSheet(device: device, service: pairing) {
+                    Task { await store.load(using: listService) }
+                }
+            }
+        }
+        .alert(
+            RecordText.text("record.delete_title", ["name": removing?.name ?? ""]),
+            isPresented: isRemoving,
+            presenting: removing
+        ) { device in
+            Button(text("e30.remove", "Remove"), role: .destructive) { remove(device) }
+            Button(text("e30.add.cancel", "Cancel"), role: .cancel) {}
+        } message: { _ in
+            Text(RecordText.text("device_edit.remove_message"))
         }
     }
 
@@ -129,14 +152,13 @@ struct IPadE30DevicesView: View {
                 metadata(device)
             }
             Spacer(minLength: 0)
+            if canManage {
+                Button(RecordText.text("record.edit")) { editing = device }
+                    .buttonStyle(.bordered)
+                    .accessibilityIdentifier("screen.e30.edit.\(device.id)")
+            }
             Button(role: .destructive) {
-                Task {
-                    await store.remove(
-                        deviceID: device.id,
-                        delete: deleteService,
-                        list: listService
-                    )
-                }
+                removing = device
             } label: {
                 Text(text("e30.remove", "Remove"))
             }
@@ -147,10 +169,28 @@ struct IPadE30DevicesView: View {
         .accessibilityIdentifier("screen.e30.device.\(device.id)")
     }
 
+    private var isRemoving: Binding<Bool> {
+        Binding(
+            get: { removing != nil },
+            set: { if !$0 { removing = nil } }
+        )
+    }
+
+    private func remove(_ device: DeviceSummary) {
+        Task {
+            await store.remove(deviceID: device.id, delete: deleteService, list: listService)
+        }
+    }
+
     @ViewBuilder
     private func metadata(_ device: DeviceSummary) -> some View {
         VStack(alignment: .leading, spacing: DemlemeMetric.space1) {
             Text("\(text("e30.field.kind", "Kind")): \(device.kind)")
+            if device.batchID != nil {
+                Text(RecordText.text("device_pairing.unknown_batch"))
+            } else if device.vesselID != nil {
+                Text(RecordText.text("device_pairing.unknown_tank"))
+            }
             if let lastData = device.lastDataAt {
                 Text("\(text("e30.field.lastData", "Last data")): \(lastData)")
             }

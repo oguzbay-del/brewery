@@ -19,6 +19,8 @@ enum RecordText {
     static let tables: [Table] = [
         correction,
         record,
+        recordFields,
+        devices,
     ]
 
     private static let correction: Table = [
@@ -67,6 +69,48 @@ enum RecordText {
         "record.stale": (
             "Kayıt değişti. Bu formu kapatıp yeniden açın.",
             "The record changed. Close this form and open it again."
+        ),
+    ]
+
+    private static let recordFields: Table = [
+        "tank_edit.capacity": ("Kapasite (L)", "Capacity (L)"),
+        "tank_edit.pressure": ("En yüksek basınç (bar)", "Maximum pressure (bar)"),
+        "equipment_edit.name": ("Ad", "Name"),
+        "equipment_edit.batch_volume": ("Parti hacmi (L)", "Batch volume (L)"),
+        "equipment_edit.efficiency": ("Verim (%)", "Efficiency (%)"),
+        "equipment_edit.boil_time": ("Kaynatma süresi (dk)", "Boil time (min)"),
+        "equipment_edit.boil_off": ("Buharlaşma (L/sa)", "Boil-off (L/h)"),
+        "equipment_edit.trub_loss": ("Tortu kaybı (L)", "Trub loss (L)"),
+        "equipment_edit.fermenter_loss": ("Fermantör kaybı (L)", "Fermenter loss (L)"),
+        "equipment_edit.mash_tun_volume": ("Mayşe kazanı hacmi (L)", "Mash tun volume (L)"),
+        "equipment_edit.is_default": ("Varsayılan profil", "Default profile"),
+        "equipment_edit.notes": ("Notlar", "Notes"),
+    ]
+
+    private static let devices: Table = [
+        "device_pairing.none": ("Eşleştirilmedi", "Not paired"),
+        "device_pairing.batch": ("Parti: {name}", "Batch: {name}"),
+        "device_pairing.tank": ("Tank: {name}", "Tank: {name}"),
+        "device_pairing.unknown_batch": ("Bir partiyle eşleştirildi", "Paired with a batch"),
+        "device_pairing.unknown_tank": ("Bir tankla eşleştirildi", "Paired with a tank"),
+        "device_pairing.target": ("Tank veya parti", "Tank or batch"),
+        "device_pairing.loading": ("Tanklar ve partiler yükleniyor…", "Loading tanks and batches…"),
+        "device_pairing.load_error": ("Tanklar ve partiler yüklenemedi.", "The tanks and batches could not be loaded."),
+        "device_pairing.stale": (
+            "Cihaza yeni veri geldi. Eşleştirmeyi yeniden kaydedin.",
+            "The device got new data. Save the pairing again."
+        ),
+        "device_pairing.closed": (
+            "Bu parti kapalı. Başka bir parti seçin.",
+            "This batch is closed. Select another one."
+        ),
+        "device_pairing.gone": (
+            "Bu tank veya parti artık yok. Başka birini seçin.",
+            "This tank or batch no longer exists. Select another one."
+        ),
+        "device_edit.remove_message": (
+            "Cihazın veri adresi hemen durur.",
+            "The data address of the device stops at once."
         ),
     ]
 }

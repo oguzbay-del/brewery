@@ -6,6 +6,8 @@ struct TankListView: View {
     let service: any TankDetailService
     /// Adds a vessel (E08). `nil` shows the list only.
     var creator: (any VesselCreateService)?
+    /// Changes and deletes a vessel. `nil` shows the values only.
+    var editor: RecordEditor?
 
     @State private var store = ProductScreenStore<[TankSummary]>()
     @State private var canCreate = false
@@ -51,7 +53,7 @@ struct TankListView: View {
             } else {
                 List(tanks) { tank in
                     NavigationLink {
-                        TankDetailView(tank: tank, service: service)
+                        TankDetailView(tank: tank, service: service, editor: editor)
                     } label: {
                         LabeledContent(TankDisplay.name(tank), value: TankDisplay.status(tank.cleaningStatus))
                     }
@@ -73,13 +75,37 @@ struct TankListView: View {
 struct TankDetailView: View {
     let tank: TankSummary
     let service: any TankDetailService
+    var editor: RecordEditor?
 
+    @Environment(\.dismiss) private var dismiss
     @State private var store = ProductScreenStore<TankDetail>()
+    @State private var canEdit = false
+    @State private var editing: RecordEditTarget?
+    @State private var isDeleted = false
 
     var body: some View {
         content
             .navigationTitle(TankDisplay.name(tank))
             .task { await load() }
+            .task { canEdit = await editor?.canEdit() ?? false }
+            .toolbar {
+                if canEdit, let target = editTarget {
+                    ToolbarItem(placement: .primaryAction) {
+                        Button(RecordText.text("record.edit")) { editing = target }
+                            .accessibilityIdentifier("screen.e49.edit")
+                    }
+                }
+            }
+            .sheet(item: $editing, onDismiss: closeAfterDelete) { target in
+                if let editor {
+                    RecordEditSheet(
+                        target: target,
+                        editor: editor,
+                        onSaved: { Task { await load() } },
+                        onDeleted: { isDeleted = true }
+                    )
+                }
+            }
             .accessibilityIdentifier("screen.e49.detail")
     }
 
@@ -95,6 +121,16 @@ struct TankDetailView: View {
                 Task { await load() }
             }
         }
+    }
+
+    /// The form needs the version of the loaded record.
+    private var editTarget: RecordEditTarget? {
+        guard case let .ready(detail) = store.phase else { return nil }
+        return TankEdit.target(detail.tank)
+    }
+
+    private func closeAfterDelete() {
+        if isDeleted { dismiss() }
     }
 
     private func detailList(_ detail: TankDetail) -> some View {

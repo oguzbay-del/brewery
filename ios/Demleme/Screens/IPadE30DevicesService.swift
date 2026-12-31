@@ -6,6 +6,11 @@ struct DeviceSummary: Equatable, Identifiable, Sendable {
     let name: String
     let createdAt: String
     let lastDataAt: String?
+    /// The paired batch or vessel. A device has one of them, not both.
+    var batchID: String?
+    var vesselID: String?
+    /// The record version, for `If-Match`.
+    var version: Int?
 }
 
 struct DevicePairingRequest: Sendable {
@@ -148,6 +153,9 @@ private struct DeviceDTO: Decodable {
     let name: String
     let createdAt: String
     let lastDataAt: String?
+    let batchId: String?
+    let vesselId: String?
+    let version: Int?
 
     var summary: DeviceSummary {
         DeviceSummary(
@@ -155,7 +163,10 @@ private struct DeviceDTO: Decodable {
             kind: kind,
             name: name,
             createdAt: createdAt,
-            lastDataAt: lastDataAt
+            lastDataAt: lastDataAt,
+            batchID: batchId,
+            vesselID: vesselId,
+            version: version
         )
     }
 }
