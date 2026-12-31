@@ -556,9 +556,9 @@ Trade master data: items, warehouses, finished products
 | Yöntem | Yol | Açıklama | Yetki / ek adım | Idempotency-Key | If-Match |
 |---|---|---|---|---|---|
 | GET | `/v1/workspaces/{workspace_id}/trade/finished-products` |  | sales.view |  |  |
-| POST | `/v1/workspaces/{workspace_id}/trade/finished-products` |  | sales.manage |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/finished-products` |  | packaging.manage |  |  |
 | GET | `/v1/workspaces/{workspace_id}/trade/finished-products/{id}` |  | sales.view |  |  |
-| PATCH | `/v1/workspaces/{workspace_id}/trade/finished-products/{id}` |  | sales.manage |  |  |
+| PATCH | `/v1/workspaces/{workspace_id}/trade/finished-products/{id}` |  | packaging.manage |  |  |
 | GET | `/v1/workspaces/{workspace_id}/trade/purchase-items` |  | purchasing.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/trade/purchase-items` |  | purchasing.manage |  |  |
 | GET | `/v1/workspaces/{workspace_id}/trade/purchase-items/{id}` |  | purchasing.view |  |  |

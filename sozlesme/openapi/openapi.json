@@ -123890,7 +123890,7 @@
         ],
         "x-concurrency": "none",
         "x-module": "production",
-        "x-permission": "sales.manage"
+        "x-permission": "packaging.manage"
       }
     },
     "/v1/workspaces/{workspace_id}/trade/finished-products/{id}": {
@@ -124623,7 +124623,7 @@
         ],
         "x-concurrency": "field_lww",
         "x-module": "production",
-        "x-permission": "sales.manage"
+        "x-permission": "packaging.manage"
       }
     },
     "/v1/workspaces/{workspace_id}/trade/purchase-items": {
