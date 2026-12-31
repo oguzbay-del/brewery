@@ -91,6 +91,7 @@ struct SupplierDetailView: View {
     private func prices(_ record: SupplierRecord) -> some View {
         Section(PurchasingText.text("prices")) {
             PurchasingLoadFailureRows(failure: record.pricesFailure, retry: reload)
+            PurchasingLoadFailureRows(failure: record.itemsFailure, retry: reload)
             ForEach(record.prices.items) { price in
                 LabeledContent(record.itemName(price.itemId)) {
                     VStack(alignment: .trailing) {

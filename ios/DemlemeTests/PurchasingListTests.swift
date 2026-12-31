@@ -6,6 +6,7 @@ import Testing
 private struct FakePurchasingService: PurchasingService {
     var pricesError: APIError?
     var documentsError: APIError?
+    var itemsError: APIError?
     var hasMore = false
 
     func suppliers(search: String, status: String?) async throws -> PurchasingList<PurchasingSupplier> {
@@ -24,7 +25,10 @@ private struct FakePurchasingService: PurchasingService {
         return []
     }
     func addDocument(supplierID: String, draft: PurchasingDocumentDraft) async throws {}
-    func items() async throws -> PurchasingList<PurchasingItem> { PurchasingList(hasMore: hasMore) }
+    func items() async throws -> PurchasingList<PurchasingItem> {
+        if let itemsError { throw itemsError }
+        return PurchasingList(hasMore: hasMore)
+    }
     func warehouses() async throws -> [PurchasingWarehouse] { [] }
     func orders(status: String?) async throws -> PurchasingList<PurchasingOrder> {
         PurchasingList(hasMore: hasMore)
@@ -103,6 +107,20 @@ struct PurchasingListTests {
         }
         #expect(record.pricesFailure == .permission)
         #expect(record.documentsFailure != nil)
+    }
+
+    @Test("The supplier card shows why the items did not load")
+    @MainActor
+    func cardKeepsItemFailure() async {
+        let service = FakePurchasingService(itemsError: .unexpected(status: 403))
+        let store = SupplierDetailStore(service: service, supplierID: "s1")
+        await store.load()
+        guard case let .loaded(record) = store.phase else {
+            Issue.record("not loaded")
+            return
+        }
+        #expect(record.itemsFailure == .permission)
+        #expect(record.pricesFailure == nil)
     }
 
     @Test("An unknown item does not show its id")

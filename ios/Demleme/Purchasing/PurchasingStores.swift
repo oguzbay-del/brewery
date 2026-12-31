@@ -64,6 +64,7 @@ struct SupplierRecord: Equatable, Sendable {
     var documentsFailure: PurchasingFailure?
     /// Item names for the price rows. Empty when the role cannot read the items.
     var items = PurchasingList<PurchasingItem>()
+    var itemsFailure: PurchasingFailure?
 
     /// The name of an item. An inactive or unreadable item has no name here.
     func itemName(_ id: String) -> String {
@@ -98,7 +99,11 @@ final class SupplierDetailStore {
             } catch {
                 record.documentsFailure = PurchasingFailure(error)
             }
-            record.items = (try? await service.items()) ?? PurchasingList()
+            do {
+                record.items = try await service.items()
+            } catch {
+                record.itemsFailure = PurchasingFailure(error)
+            }
             try Task.checkCancellation()
             phase = .loaded(record)
         } catch {
