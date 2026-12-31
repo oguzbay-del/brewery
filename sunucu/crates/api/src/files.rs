@@ -30,6 +30,7 @@ use crate::{
     AppState, checklists, complaints,
     concurrency::{self, Concurrency},
     context::RequestContext,
+    equipment_service,
     error::{ApiError, ApiJson, ApiQuery, ApiResult, ErrorCode, FieldIssue},
     pagination::{Cursor, ListParams, Page, SortSpec},
     purchase_requests, shipments,
@@ -75,7 +76,8 @@ struct Spec {
     /// everybody, `$10`: the caller, `$11`: reads complaint files, `$12`: only those of this user,
     /// `$13`: manages checklists, `$14`: reads the files of shipment stops, `$15`: only those of
     /// this driver, `$16`: only those of the customers of this user,
-    /// `$17`: reads every purchase request, `$18`: the own ones.
+    /// `$17`: reads every purchase request, `$18`: the own ones, `$19`: reads service files,
+    /// `$20`: only those of the customers of this user.
     read_filter: &'static str,
 }
 
@@ -88,7 +90,7 @@ const ATTACHMENTS: Spec = Spec {
     text_filter: "record_kind",
     uuid_filter: "record_id",
     read_filter: "(record_kind NOT IN ('work_instruction_version', 'checklist_run', 'complaint', \
-                  'shipment_stop', 'purchase_request') \
+                  'shipment_stop', 'purchase_request', 'customer_equipment', 'service_visit') \
               OR (record_kind = 'shipment_stop' AND $14 AND EXISTS ( \
                   SELECT 1 FROM shipment_stops t JOIN shipments s ON s.id = t.shipment_id \
                       JOIN sales_orders o ON o.id = t.order_id \
@@ -96,6 +98,16 @@ const ATTACHMENTS: Spec = Spec {
                   WHERE t.id = record_id AND t.deleted_at IS NULL \
                       AND ($15::uuid IS NULL OR s.driver_id = $15) \
                       AND ($16::uuid IS NULL OR k.sales_rep_id = $16))) \
+              OR (record_kind = 'customer_equipment' AND $19 AND NOT EXISTS ( \
+                  SELECT 1 FROM customer_equipment_handovers h \
+                      JOIN customer_equipment_assignments a ON a.id = h.assignment_id \
+                      JOIN customers k ON k.id = a.customer_id \
+                  WHERE attachments.id IN (h.signature_file_id, h.photo_file_id) \
+                      AND $20::uuid IS NOT NULL AND k.sales_rep_id IS DISTINCT FROM $20)) \
+              OR (record_kind = 'service_visit' AND $19 AND EXISTS ( \
+                  SELECT 1 FROM service_visits v JOIN customers k ON k.id = v.customer_id \
+                  WHERE v.id = record_id AND v.deleted_at IS NULL \
+                      AND ($20::uuid IS NULL OR k.sales_rep_id = $20))) \
               OR (record_kind = 'purchase_request' AND ($17 OR ($18 AND EXISTS ( \
                   SELECT 1 FROM purchase_requests q WHERE q.id = record_id \
                       AND q.deleted_at IS NULL AND q.requested_by = $10)))) \
@@ -132,7 +144,7 @@ pub struct Attachment {
     pub id: Uuid,
     /// `photo`, `note` or `file`.
     pub kind: String,
-    /// `batch`, `tasting_note`, `support_message`, `work_instruction_version`, `checklist_run`, `complaint`, `shipment_stop` or `purchase_request`.
+    /// `batch`, `tasting_note`, `support_message`, `work_instruction_version`, `checklist_run`, `complaint`, `shipment_stop`, `purchase_request`, `customer_equipment` or `service_visit`.
     pub record_kind: String,
     /// The record it belongs to.
     pub record_id: Uuid,
@@ -272,7 +284,7 @@ pub struct DownloadLink {
 pub struct NewAttachment {
     /// `photo`, `note` or `file`.
     pub kind: String,
-    /// `batch`, `tasting_note`, `support_message`, `work_instruction_version`, `checklist_run`, `complaint`, `shipment_stop` or `purchase_request`.
+    /// `batch`, `tasting_note`, `support_message`, `work_instruction_version`, `checklist_run`, `complaint`, `shipment_stop`, `purchase_request`, `customer_equipment` or `service_visit`.
     pub record_kind: String,
     /// The record it belongs to.
     pub record_id: Uuid,
@@ -308,7 +320,7 @@ pub struct NewScannedDocument {
 /// Filters of `GET .../attachments`.
 #[derive(Debug, Default, Deserialize)]
 pub struct AttachmentFilter {
-    /// `batch`, `tasting_note`, `support_message`, `work_instruction_version`, `checklist_run`, `complaint`, `shipment_stop` or `purchase_request`.
+    /// `batch`, `tasting_note`, `support_message`, `work_instruction_version`, `checklist_run`, `complaint`, `shipment_stop`, `purchase_request`, `customer_equipment` or `service_visit`.
     pub record_kind: Option<String>,
     /// The record.
     pub record_id: Option<Uuid>,
@@ -554,6 +566,7 @@ async fn list_rows<T: FileRow>(
     let (complaint_files, own_complaints) = complaints::file_access(ctx);
     let (stop_files, own_trips, own_customers) = shipments::file_access(ctx);
     let (all_requests, own_requests) = purchase_requests::file_access(ctx);
+    let (service_files, own_service) = equipment_service::file_access(ctx);
     let rows: Vec<T> = sqlx::query_as(sqlx::AssertSqlSafe(sql))
         .bind(text)
         .bind(id_filter)
@@ -573,6 +586,8 @@ async fn list_rows<T: FileRow>(
         .bind(own_customers)
         .bind(all_requests)
         .bind(own_requests)
+        .bind(service_files)
+        .bind(own_service)
         .fetch_all(&mut *tx)
         .await?;
     Ok(Json(Page::from_rows(rows, limit, &sort, |r| Cursor {
@@ -591,6 +606,8 @@ fn has_own_rule(record_kind: &str) -> bool {
         checklists::VERSION_FILES
             | checklists::RUN_FILES
             | complaints::FILES
+            | equipment_service::EQUIPMENT_FILES
+            | equipment_service::VISIT_FILES
             | purchase_requests::FILES
             | shipments::FILES
     )
@@ -632,19 +649,29 @@ async fn check_read(
         Some((kind, record_id)) if kind == purchase_requests::FILES => {
             purchase_requests::check_file_read(tx, ctx, record_id).await
         }
+        Some((kind, record_id)) if is_service(&kind) => {
+            equipment_service::check_file_read(tx, ctx, &kind, record_id, id).await
+        }
         Some((kind, record_id)) => checklists::check_file_read(tx, ctx, &kind, record_id).await,
         None => Ok(()),
     }
 }
 
-/// The right to change the files of a record that has its own rules.
+fn is_service(kind: &str) -> bool {
+    kind == equipment_service::EQUIPMENT_FILES || kind == equipment_service::VISIT_FILES
+}
+
+/// The right to change the files of a record that has its own rules. `file` is `None` for a new
+/// one.
 async fn check_record_change(
     tx: &mut Transaction<'static, Postgres>,
     ctx: &RequestContext,
-    kind: &str,
-    record_id: Uuid,
+    (kind, record_id): (&str, Uuid),
+    file: Option<Uuid>,
 ) -> ApiResult<()> {
-    if kind == complaints::FILES {
+    if is_service(kind) {
+        equipment_service::check_file_change(tx, ctx, kind, record_id, file).await
+    } else if kind == complaints::FILES {
         complaints::check_file_change(tx, ctx, record_id).await
     } else if kind == shipments::FILES {
         shipments::check_file_change(tx, ctx, record_id).await
@@ -655,11 +682,29 @@ async fn check_record_change(
     }
 }
 
+/// The table of a record kind.
+fn record_table(kind: &str) -> Option<&'static str> {
+    match kind {
+        "batch" => Some("batches"),
+        "tasting_note" => Some("tasting_notes"),
+        "support_message" => Some("support_messages"),
+        checklists::VERSION_FILES => Some("work_instruction_versions"),
+        checklists::RUN_FILES => Some("checklist_runs"),
+        complaints::FILES => Some("complaints"),
+        shipments::FILES => Some("shipment_stops"),
+        purchase_requests::FILES => Some("purchase_requests"),
+        equipment_service::EQUIPMENT_FILES => Some("customer_equipment"),
+        equipment_service::VISIT_FILES => Some("service_visits"),
+        _ => None,
+    }
+}
+
 /// The first check of a new file, before its record is read.
 fn require_new_file(ctx: &RequestContext, record_kind: &str) -> ApiResult<()> {
     match record_kind {
         // `check_record_change` asks for the rights of the record.
         complaints::FILES | purchase_requests::FILES | shipments::FILES => Ok(()),
+        kind if is_service(kind) => Ok(()),
         kind if has_own_rule(kind) => ctx.require("checklists.view"),
         _ => ctx.require(WRITE_PERMISSION),
     }
@@ -673,7 +718,7 @@ async fn check_write(
     id: Uuid,
 ) -> ApiResult<()> {
     match ruling_record(tx, spec, id).await? {
-        Some((kind, record_id)) => check_record_change(tx, ctx, &kind, record_id).await,
+        Some((kind, record_id)) => check_record_change(tx, ctx, (&kind, record_id), Some(id)).await,
         None => ctx.require(WRITE_PERMISSION),
     }
 }
@@ -880,17 +925,7 @@ pub async fn attachment_create(
     if !["photo", "note", "file"].contains(&new.kind.as_str()) {
         issues.push(FieldIssue::new("/kind", "invalid_value"));
     }
-    let record_table = match new.record_kind.as_str() {
-        "batch" => Some("batches"),
-        "tasting_note" => Some("tasting_notes"),
-        "support_message" => Some("support_messages"),
-        checklists::VERSION_FILES => Some("work_instruction_versions"),
-        checklists::RUN_FILES => Some("checklist_runs"),
-        complaints::FILES => Some("complaints"),
-        shipments::FILES => Some("shipment_stops"),
-        purchase_requests::FILES => Some("purchase_requests"),
-        _ => None,
-    };
+    let record_table = record_table(&new.record_kind);
     if record_table.is_none() {
         issues.push(FieldIssue::new("/record_kind", "invalid_value"));
     }
@@ -922,7 +957,7 @@ pub async fn attachment_create(
     let key = object_key(&ATTACHMENTS, ws, id);
     let mut tx = ctx.begin(&state.db).await?;
     if own_rule {
-        check_record_change(&mut tx, &ctx, &new.record_kind, new.record_id).await?;
+        check_record_change(&mut tx, &ctx, (&new.record_kind, new.record_id), None).await?;
     }
     let target_exists: Option<i32> = sqlx::query_scalar(dyn_sql!(
         "SELECT 1 FROM {record_table} WHERE id = $1 AND deleted_at IS NULL"
@@ -1012,7 +1047,7 @@ pub async fn attachment_complete(
     operation_id = "attachment_list",
     params(
         ("workspace_id" = Uuid, Path, description = "Workspace"),
-        ("record_kind" = Option<String>, Query, description = "`batch`, `tasting_note`, `support_message`, `work_instruction_version`, `checklist_run`, `complaint`, `shipment_stop` or `purchase_request`"),
+        ("record_kind" = Option<String>, Query, description = "`batch`, `tasting_note`, `support_message`, `work_instruction_version`, `checklist_run`, `complaint`, `shipment_stop`, `purchase_request`, `customer_equipment` or `service_visit`"),
         ("record_id" = Option<Uuid>, Query, description = "Record the files belong to"),
         ("limit" = Option<u32>, Query, description = "Page size, 1..=200 (default 50)"),
         ("cursor" = Option<String>, Query, description = "`next_cursor` of the previous page"),

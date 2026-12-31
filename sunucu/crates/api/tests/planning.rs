@@ -83,7 +83,7 @@ async fn brewery(pool: &PgPool) -> Brewery {
     b.keg = b.product("KEG", true).await;
     let bar = json!({"code": "C-1", "kind": "bar", "legal_name": "Secret Bar", "status": "active",
                      "alcohol_licence_no": "L-1"});
-    b.customer = id(&b.ok("/trade/customers", bar).await).to_owned();
+    id(&b.ok("/trade/customers", bar).await).clone_into(&mut b.customer);
     b
 }
 
