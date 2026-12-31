@@ -53,7 +53,7 @@ struct LivePurchasingService: PurchasingService {
     }
 
     /// Reads the pages of a list. `call` sends one request for one cursor.
-    private func pages<Item: Decodable & Equatable & Sendable>(
+    func pages<Item: Decodable & Equatable & Sendable>(
         _ type: Item.Type,
         call: @escaping @Sendable (_ cursor: String?) async throws -> Void
     ) async throws -> PurchasingList<Item> {

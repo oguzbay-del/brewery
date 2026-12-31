@@ -102,19 +102,23 @@ struct IPadRouteDestination: View {
         case .approvals:
             IPadE20ApprovalView(service: LiveIPadE20ApprovalService(api: api, workspace: workspace))
                 .purchaseApprovalsLink(api: api, workspace: workspace)
-        case .suppliers, .purchaseOrders, .finishedStock, .expectedDeliveries:
+        case .suppliers, .purchaseOrders, .finishedStock, .expectedDeliveries, .customers:
             tradeScreen(live)
         default:
             otherProductionScreen(live)
         }
     }
 
-    /// Purchasing, finished stock and expected deliveries (E68, E73, E75, E76).
+    /// Purchasing, finished stock and expected deliveries (E65, E68, E73, E75, E76).
     @ViewBuilder
     private func tradeScreen(_ live: AppLive) -> some View {
         let api = live.api
         let workspace = live.workspace
         switch route {
+        case .customers:
+            CustomersView(service: LiveCustomerService(api: api, workspace: workspace)) {
+                (try? await workspace.context())?.permissions ?? []
+            }
         case .suppliers:
             SuppliersView(service: LivePurchasingService(api: api, workspace: workspace), canEdit: true)
         case .purchaseOrders:
