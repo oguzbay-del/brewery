@@ -5,7 +5,7 @@
   "n-db": "pass",
   "p-db": "pass",
   "r-authz": "pass",
-  "r-review": 0,
+  "r-review": "pass",
   "s6-db": "pass"
  },
  "round": 0
