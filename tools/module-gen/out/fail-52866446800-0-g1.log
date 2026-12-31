@@ -1,0 +1,281 @@
+--- s1-api kaptan turn 0
+['/dev/null: this path is not writable']
+, `crate::library::name_cursor`, `crate::library::not_found`, `crate::library::paging`, `crate::library::workspace`
+  --> crates/api/src/recipe_templates.rs:30:15
+   |
+30 |     library::{created_response, issue, name_cursor, not_found, paging, workspace},
+   |               ^^^^^^^^^^^^^^^^  ^^^^^  ^^^^^^^^^^^  ^^^^^^^^^  ^^^^^^  ^^^^^^^^^ no `workspace` in `library`
+   |               |                 |      |            |          |
+   |               |                 |      |            |          no `paging` in `library`
+   |               |                 |      |            no `not_found` in `library`
+   |               |                 |      no `name_cursor` in `library`
+   |               |                 no `issue` in `library`
+   |               no `created_response` in `library`
+
+error[E0432]: unresolved imports `crate::library::created_response`, `crate::library::issue`, `crate::library::merge`, `crate::library::name_cursor`, `crate::library::not_found`, `crate::library::paging`, `crate::library::workspace`
+  --> crates/api/src/recipes.rs:45:15
+   |
+45 |     library::{created_response, issue, merge, name_cursor, not_found, paging, workspace},
+   |               ^^^^^^^^^^^^^^^^  ^^^^^  ^^^^^  ^^^^^^^^^^^  ^^^^^^^^^  ^^^^^^  ^^^^^^^^^ no `workspace` in `library`
+   |               |                 |      |      |            |          |
+   |               |                 |      |      |            |          no `paging` in `library`
+   |               |                 |      |      |            no `not_found` in `library`
+   |               |                 |      |      no `name_cursor` in `library`
+   |               |                 |      no `merge` in `library`
+   |               |                 no `issue` in `library`
+   |               no `created_response` in `library`
+
+error[E0432]: unresolved imports `crate::library::issue`, `crate::library::workspace`
+  --> crates/api/src/search.rs:20:15
+   |
+20 |     library::{issue, workspace},
+
+--- s1-api kaptan turn 2
+[]
+json::Value`
+ --> crates/api/src/pagination.rs:8:5
+  |
+8 | use serde_json::Value;
+  |     ^^^^^^^^^^^^^^^^^
+  |
+  = note: `-D unused-imports` implied by `-D warnings`
+  = help: to override `-D warnings` add `#[allow(unused_imports)]`
+
+error: unused import: `post`
+  --> crates/api/src/stock.rs:15:20
+   |
+15 |     routing::{get, post},
+   |                    ^^^^
+
+error: unused import: `types::chrono::Utc as _`
+  --> crates/api/src/stock.rs:21:40
+   |
+21 | use sqlx::{FromRow, PgConnection, Row, types::chrono::Utc as _};
+   |                                        ^^^^^^^^^^^^^^^^^^^^^^^
+
+error[E0609]: no field `key` on type `library::PageInfo`
+    --> crates/api/src/batches.rs:1779:23
+     |
+1779 |         .bind(&paging.key)
+     |                       ^^^ unknown field
+     |
+     = note: available fields are: `limit`, `id`, `sort`
+
+error[E0599]: no method named `limit` found for reference `&pagination::ListParams` in the current scope
+   --> crates/api/src/files.rs:485:24
+    |
+485 |     let limit = params.limit()?;
+    |                        ^^^^^-- help: remove the arguments
+    |                        |
+    |                        field, not a method
+    |
+    = help: items from traits can only be used if the trait is implemented and in scope
+    = note: the following trait defines an item `limit`, perhaps you need to implement it:
+            candidate #1: `prost::bytes::BufMut`
+
+error[E0599]: no method named `cursor` found for reference `&pagination::ListParams` in the current scope
+   --> crates/api/src/files.rs:487:25
+    |
+487 |     let cursor = params.cursor(&sort)?;
+    |                         ^^^^^^------- help: remove the arguments
+    |                         |
+    |                         field, not a method
+
+error[E0609]: no field `include_deleted` on type `&pagination::ListParams`
+   --> crates/api/src/files.rs:522:22
+    |
+522 |         .bind(params.include_deleted.unwrap_or(false))
+    |                      ^^^^^^^^^^^^^^^ unknown field
+
+--- s1-api kaptan turn 3
+['sunucu/crates/api/src/library.rs: SEARCH found 0 times: /// Resolved keyset paging parameters.\npub struct PageInfo {\n    /// Page size (clamped to 1..=200).\n    pub limit: u32,\n    /// Cursor UUID.\n    pub id: Option<Uuid>,\n    /// Sort field name.\n    pub']
+ate #4: `base64ct::encoding::Encoding`
+             candidate #5: `der::decode::Decode`
+             candidate #6: `der::reader::Reader`
+             candidate #7: `pkcs1::der::Decode`
+             candidate #8: `pkcs1::der::Reader`
+             candidate #9: `prost::Message`
+             candidate #10: `sqlx::Decode`
+             candidate #11: `sqlx::Value`
+             candidate #12: `sqlx_core::io::decode::ProtocolDecode`
+             candidate #13: `tokio_util::codec::decoder::Decoder`
+             candidate #14: `tonic::codec::Decoder`
+             candidate #15: `tonic::metadata::encoding::value_encoding::Sealed`
+
+error[E0599]: no method named `encode` found for struct `pagination::Cursor` in the current scope
+    --> crates/api/src/api_gaps.rs:1104:14
+     |
+1100 | /             Cursor {
+1101 | |                 key: serde_json::json!(last.created_at),
+1102 | |                 id: last.id,
+1103 | |             }
+1104 | |             .encode(&AUDIT_SORT)
+     | |             -^^^^^^ method not found in `pagination::Cursor`
+     | |_____________|
+     |
+     |
+    ::: crates/api/src/pagination.rs:37:1
+     |
+  37 |   pub struct Cursor {
+     |   ----------------- method `encode` not found for this struct
+     |
+     = help: items from traits can only be used if the trait is implemented and in scope
+     = note: the following traits define an item `encode`, perhaps you need to implement one of them:
+             candidate #1: `base64::Engine`
+             candidate #2: `base64::engine::Engine`
+             candidate #3: `base64::engine::Engine`
+             candidate #4: `base64ct::encoding::Encoding`
+             candidate #5: `der::encode::Encode`
+             candidate #6: `pkcs1::der::Encode`
+             candidate #7: `prost::Message`
+             candidate #8: `ring::signature::RsaEncoding`
+             candidate #9: `rustls::msgs::codec::Codec`
+             candidate #10: `sqlx::Encode`
+             candidate #11: `sqlx_core::io::encode::ProtocolEncode`
+
+--- s1-api kaptan turn 4
+[]
+nd in `pagination::SortSpec`
+    |
+   ::: crates/api/src/pagination.rs:109:1
+    |
+109 | pub struct SortSpec {
+    | ------------------- associated function or constant `parse` not found for this struct
+    |
+note: if you're trying to build a new `pagination::SortSpec`, consider using `pagination::SortSpec::new` which returns `pagination::SortSpec`
+   --> crates/api/src/pagination.rs:119:5
+    |
+119 |     pub fn new(field: &str, desc: bool) -> Self {
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    = help: items from traits can only be used if the trait is implemented and in scope
+    = note: the following traits define an item `parse`, perhaps you need to implement one of them:
+            candidate #1: `combine::parser::ParseMode`
+            candidate #2: `combine::parser::Parser`
+            candidate #3: `nom::internal::Parser`
+            candidate #4: `nom::sequence::Tuple`
+            candidate #5: `time::parsing::parsable::sealed::Sealed`
+            candidate #6: `webauthn_rs_core::attestation::AttestationX509Extension`
+
+error[E0599]: no method named `as_str` found for enum `std::option::Option<T>` in the current scope
+   --> crates/api/src/files.rs:491:23
+    |
+491 |                 c.key.as_str().and_then(|s| s.parse().ok()).ok_or_else(|| {
+    |                       ^^^^^^ method not found in `std::option::Option<serde_json::Value>`
+    |
+note: the method `as_str` exists on the type `serde_json::Value`
+   --> /cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde_json-1.0.154/src/value/mod.rs:492:5
+    |
+492 |     pub fn as_str(&self) -> Option<&str> {
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+help: consider using `Option::expect` to unwrap the `serde_json::Value` value, panicking if the value is an `Option::None`
+    |
+491 |                 c.key.expect("REASON").as_str().and_then(|s| s.parse().ok()).ok_or_else(|| {
+    |                      +++++++++++++++++
+
+error[E0609]: no field `updated_since` on type `&pagination::ListParams`
+
+--- s1-api kaptan turn 5
+[]
+ound enum `std::option::Option<_>`
+
+error[E0308]: mismatched types
+   --> crates/api/src/notifications.rs:364:13
+    |
+364 |         |r| id_cursor(r.id),
+    |             ^^^^^^^^^^^^^^^ expected `Cursor`, found `String`
+
+error[E0308]: mismatched types
+   --> crates/api/src/recipe_org.rs:240:13
+    |
+240 |         |r| name_cursor(&r.name, r.id),
+    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^ expected `Cursor`, found `String`
+
+error[E0308]: mismatched types
+   --> crates/api/src/recipe_org.rs:465:13
+    |
+465 |         |r| name_cursor(&r.name, r.id),
+    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^ expected `Cursor`, found `String`
+
+error[E0308]: mismatched types
+   --> crates/api/src/recipe_templates.rs:185:13
+    |
+185 |         |r| name_cursor(&r.name, r.id),
+    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^ expected `Cursor`, found `String`
+
+error[E0308]: mismatched types
+    --> crates/api/src/recipes.rs:2162:13
+     |
+2162 |         |r| name_cursor(&r.name, r.id),
+     |             ^^^^^^^^^^^^^^^^^^^^^^^^^^ expected `Cursor`, found `String`
+
+error[E0308]: mismatched types
+    --> crates/api/src/recipes.rs:2280:13
+     |
+2280 |         |r| name_cursor(&r.name, r.recipe_id),
+     |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ expected `Cursor`, found `String`
+
+error[E0277]: the `?` operator can only be applied to values that implement `std::ops::Try`
+   --> crates/api/src/settings/mod.rs:381:17
+    |
+381 |     let limit = params.limit()?;
+    |                 ^^^^^^^^^^^^^^^ the `?` operator cannot be applied to type `u32`
+    |
+    = help: the nightly-only, unstable trait `std::ops::Try` is not implemented for `u32`
+
+error[E0609]: no field `descending` on type `pagination::SortSpec`
+   --> crates/api/src/settings/mod.rs:391:30
+    |
+391 |     let (cmp, dir) = if sort.descending {
+    |                              ^^^^^^^^^^ unknown field
+    |
+    = note: available fields are: `field`, `desc`
+
+error[E0063]: missing field `name` in initializer of `pagination::Cursor`
+
+--- s1-api kaptan turn 6
+[]
+crates/api/src/error.rs:246:1
+    |
+246 | pub struct ApiError {
+    | ^^^^^^^^^^^^^^^^^^^
+    = note: the question mark operation (`?`) implicitly performs a conversion on the error value using the `From` trait
+help: `error::ApiError` implements trait `std::convert::From<T>`
+   --> crates/api/src/error.rs:342:1
+    |
+342 | impl From<ErrorCode> for ApiError {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `std::convert::From<error::ErrorCode>`
+...
+348 | impl From<db::Error> for ApiError {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `std::convert::From<db::Error>`
+...
+360 | impl From<sqlx::Error> for ApiError {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `std::convert::From<sqlx::Error>`
+    |
+   ::: crates/api/src/files.rs:297:1
+    |
+297 | impl From<StorageError> for ApiError {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `std::convert::From<storage::StorageError>`
+
+error[E0063]: missing field `name` in initializer of `pagination::Cursor`
+   --> crates/api/src/settings/mod.rs:876:58
+    |
+876 |     let page = Page::from_rows(rows, limit, &sort, |row| Cursor {
+    |                                                          ^^^^^^ missing `name`
+
+error[E0599]: no variant, associated function, or constant named `StockMovementCreated` found for enum `db::AuditEvent` in the current scope
+   --> crates/api/src/stock.rs:292:21
+    |
+292 |         AuditEvent::StockMovementCreated,
+    |                     ^^^^^^^^^^^^^^^^^^^^ variant, associated function, or constant not found in `db::AuditEvent`
+
+error[E0599]: no variant, associated function, or constant named `StockMovementUpdated` found for enum `db::AuditEvent` in the current scope
+   --> crates/api/src/stock.rs:394:21
+    |
+394 |         AuditEvent::StockMovementUpdated,
+    |                     ^^^^^^^^^^^^^^^^^^^^ variant, associated function, or constant not found in `db::AuditEvent`
+
+error[E0277]: `?` couldn't convert the error to `error::ApiError`
+   --> crates/api/src/trash.rs:150:29
+    |
+150 |     let limit = page.limit()?;
+
