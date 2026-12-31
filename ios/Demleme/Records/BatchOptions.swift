@@ -22,7 +22,7 @@ typealias BatchOptionsLoad = @Sendable () async throws -> [BatchOption]
 extension BatchOption {
     /// `batch_list`, newest first.
     static func loader(api: APIClient, workspace: WorkspaceResolver) -> BatchOptionsLoad {
-        {
+        return {
             let workspaceID = try await PhoneLiveRead.workspaceID(workspace)
             return try await RecordPages.all(BatchOption.self) { cursor in
                 let output = try await api.client.batch_list(

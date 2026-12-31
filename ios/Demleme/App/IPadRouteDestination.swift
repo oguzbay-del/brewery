@@ -176,6 +176,14 @@ struct IPadRouteDestination: View {
                 key: .e44,
                 service: LiveScanResolveService(api: api, workspace: workspace)
             )
+            .toolbar {
+                ToolbarItem(placement: .primaryAction) {
+                    NavigationLink(RecordText.text("label_sheet.title")) {
+                        LabelSheetView(service: LiveLabelSheetService(api: api, workspace: workspace))
+                    }
+                    .accessibilityIdentifier("e44.sheet.open")
+                }
+            }
         case .cipPackaging:
             IPadE22CipPackagingView(service: LiveIPadE22CipPackagingService(api: api, workspace: workspace))
         case .todayLayout:
