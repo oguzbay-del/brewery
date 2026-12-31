@@ -2,9 +2,11 @@ import SwiftUI
 
 struct IPadE21QualityView: View {
     @State private var store: IPadE21QualityStore
+    @State private var specs: IPadE21SpecStore
 
-    init(batchID: String, service: any IPadE21QualityService) {
+    init(batchID: String, service: any IPadE21QualityService, specService: any IPadE21SpecService) {
         _store = State(initialValue: IPadE21QualityStore(batchID: batchID, service: service))
+        _specs = State(initialValue: IPadE21SpecStore(batchID: batchID, service: specService))
     }
 
     var body: some View {
@@ -14,6 +16,7 @@ struct IPadE21QualityView: View {
             .navigationTitle(qualityText("e21.quality.title"))
             .accessibilityIdentifier("e21.quality")
             .task { await store.load() }
+            .task { await specs.load() }
         .newRetryDraft("batchquality_release")
     }
 
@@ -30,13 +33,18 @@ struct IPadE21QualityView: View {
             case .loading:
                 StateView(kind: .loading, title: qualityText("e21.quality.loading"))
             case .empty:
-                StateView(
-                    kind: .empty,
-                    title: qualityText("e21.quality.empty.title"),
-                    message: qualityText("e21.quality.empty.message"),
-                    actionTitle: qualityText("e21.quality.action.retry"),
-                    action: { Task { await store.load() } }
-                )
+                // A recipe without ranges and results still takes its first target range.
+                if specs.ranges != nil, let overview = store.emptyOverview {
+                    QualityDetail(store: store, specs: specs, overview: overview)
+                } else {
+                    StateView(
+                        kind: .empty,
+                        title: qualityText("e21.quality.empty.title"),
+                        message: qualityText("e21.quality.empty.message"),
+                        actionTitle: qualityText("e21.quality.action.retry"),
+                        action: { Task { await store.load() } }
+                    )
+                }
             case let .failed(requestID):
                 StateView(
                     kind: .error,
@@ -46,7 +54,7 @@ struct IPadE21QualityView: View {
                     action: { Task { await store.load() } }
                 )
             case let .ready(overview):
-                QualityDetail(store: store, overview: overview)
+                QualityDetail(store: store, specs: specs, overview: overview)
             }
         }
     }
@@ -60,6 +68,7 @@ struct IPadE21QualityView: View {
 
 private struct QualityDetail: View {
     let store: IPadE21QualityStore
+    let specs: IPadE21SpecStore
     let overview: QualityOverview
 
     @State private var resultFields: [DeliveryEditableField] = []
@@ -69,7 +78,14 @@ private struct QualityDetail: View {
         ScrollView {
             VStack(alignment: .leading, spacing: DemlemeMetric.space4) {
                 releaseSummary
-                if !overview.limits.isEmpty {
+                if let key = specs.noticeKey {
+                    Callout(tone: .warning, title: UiText.text(key))
+                }
+                if let ranges = specs.ranges {
+                    section(title: qualityText("e21.quality.specification.title")) {
+                        IPadE21SpecSection(store: specs, specs: ranges.specs) { await store.refresh() }
+                    }
+                } else if !overview.limits.isEmpty {
                     section(title: qualityText("e21.quality.specification.title")) {
                         DeliveryFieldGrid(fields: specificationFields)
                     }
@@ -95,8 +111,8 @@ private struct QualityDetail: View {
             .frame(maxWidth: DemlemeMetric.contentMax, alignment: .leading)
             .frame(maxWidth: .infinity, alignment: .center)
         }
-        .onAppear(perform: syncFields)
-        .onChange(of: overview) { _, _ in syncFields() }
+        .onAppear { syncFields() }
+        .onChange(of: overview) { old, _ in syncFields(previous: old) }
     }
 
     private var releaseSummary: some View {
@@ -168,13 +184,18 @@ private struct QualityDetail: View {
         return all.filter { seen.insert($0.0).inserted }
     }
 
-    private func syncFields() {
+    /// A value that the user typed and did not save stays after a reload, for example after a
+    /// change of a target range.
+    private func syncFields(previous: QualityOverview? = nil) {
         resultFields = parameters.map { item in
             let current = overview.results.first { $0.parameter == item.parameter }
+            let old = previous?.results.first { $0.parameter == item.parameter }
+            let typed = resultFields.first { $0.id == item.parameter }?.value
+            let edited = previous != nil && typed != nil && typed != (old.map { formatDecimal($0.value) } ?? "")
             return DeliveryEditableField(
                 id: item.parameter,
                 label: DeliveryText(key: "e21.quality.metric.\(item.parameter)", fallback: ""),
-                value: current.map { formatDecimal($0.value) } ?? "",
+                value: edited ? typed ?? "" : current.map { formatDecimal($0.value) } ?? "",
                 unit: item.unit
             )
         }

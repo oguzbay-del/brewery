@@ -136,7 +136,8 @@ struct RecipeBatchRoute: View {
         NavigationLink {
             IPadE21QualityView(
                 batchID: batchID,
-                service: LiveIPadE21QualityService(api: live.api, workspace: live.workspace)
+                service: LiveIPadE21QualityService(api: live.api, workspace: live.workspace),
+                specService: LiveIPadE21SpecService(api: live.api, workspace: live.workspace)
             )
         } label: {
             Label(RecipeBatchRouteText.quality(), systemImage: "checkmark.seal")

@@ -6,6 +6,8 @@ import Observation
 final class IPadE21QualityStore {
     private(set) var state: DeliveryScreenState<QualityOverview> = .loading
     private(set) var permissionDenied = false
+    /// The answer behind the `empty` state.
+    private(set) var emptyOverview: QualityOverview?
 
     private let batchID: String
     private let service: any IPadE21QualityService
@@ -18,6 +20,15 @@ final class IPadE21QualityStore {
     func load() async {
         permissionDenied = false
         state = .loading
+        do {
+            apply(try await service.load(batchID: batchID))
+        } catch {
+            mapError(error)
+        }
+    }
+
+    /// Reads the record again and keeps the screen: no loading state.
+    func refresh() async {
         do {
             apply(try await service.load(batchID: batchID))
         } catch {
@@ -45,6 +56,7 @@ final class IPadE21QualityStore {
 
     private func apply(_ overview: QualityOverview) {
         permissionDenied = false
+        emptyOverview = overview.isEmpty ? overview : nil
         state = overview.isEmpty ? .empty : .ready(overview)
     }
 
