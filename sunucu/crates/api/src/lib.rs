@@ -29,6 +29,8 @@ pub mod finished_stock;
 pub mod idempotency;
 pub mod import_export;
 pub mod internal;
+pub mod keg_statement;
+pub mod keg_tracking;
 pub mod library;
 pub mod mcp;
 pub mod modules;
