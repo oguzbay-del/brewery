@@ -85,6 +85,9 @@ const scan = {
   batch_id: BATCH_ID,
   form_type: 'brew_log',
   content_type: 'application/pdf',
+  size_bytes: 120_000,
+  sha256: '0'.repeat(64),
+  legal_hold: false,
   ...STAMPS,
 };
 

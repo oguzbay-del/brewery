@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ApiError } from '../../api/errors';
 import { Button, Callout, SelectField, StateView } from '../../kit';
+import { Heading } from '../../kit/Elements/Elements';
 import { listFermentationProfiles, type FermentationProfile } from './api';
 import { E27Route } from './E27Route';
 import { e27Text } from './text';
@@ -69,6 +70,8 @@ export function E27ProfilesRoute({
 
   return (
     <>
+      {/* The editor brings the page heading; without it this route needs its own. */}
+      {!canWrite && !openId && <Heading level={1}>{text.listTitle}</Heading>}
       {load.kind === 'loading' && <p role="status">{text.listLoading}</p>}
       {load.kind === 'denied' && <Callout tone="warning" title={text.listForbidden} />}
       {load.kind === 'error' && (

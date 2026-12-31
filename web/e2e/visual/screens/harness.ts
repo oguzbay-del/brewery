@@ -66,6 +66,8 @@ export interface Screen {
   session?: Answers;
   /** The variant name when one screen has more than one ready state. */
   variant?: string;
+  /** Extra permissions of the member for this screen. */
+  permissions?: string[];
 }
 
 export interface Case {
@@ -99,7 +101,7 @@ export interface Mock {
   violations: string[];
 }
 
-function sessionAnswers(mode: Mode): Answers {
+function sessionAnswers(mode: Mode, extra: string[] = []): Answers {
   return {
     'GET /v1/me/session': {
       session: {
@@ -117,7 +119,7 @@ function sessionAnswers(mode: Mode): Answers {
           mode,
           region: 'eu',
           status: 'active',
-          permissions: PERMISSIONS,
+          permissions: [...PERMISSIONS, ...extra],
         },
       ],
     },
@@ -130,7 +132,7 @@ function sessionAnswers(mode: Mode): Answers {
 /** The answers of the case: session, screen, and the changes of the state. */
 export function caseAnswers({ screen, state, mode }: Case): Answers {
   return {
-    ...sessionAnswers(mode),
+    ...sessionAnswers(mode, screen.permissions),
     ...screen.answers,
     ...screen.session,
     ...(state === 'empty' ? screen.empty?.answers : {}),

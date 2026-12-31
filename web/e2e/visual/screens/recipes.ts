@@ -217,6 +217,7 @@ export const RECIPE_SCREENS: Screen[] = [
       ]),
     },
     heading: { en: 'New fermentation profile', tr: 'Yeni fermantasyon profili' },
+    permissions: ['settings.equipment'],
     see: [],
     empty: null,
     error: null,

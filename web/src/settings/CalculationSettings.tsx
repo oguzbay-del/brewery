@@ -110,7 +110,11 @@ function CalculationForm({ workspaceId, canManage }: { workspaceId: string; canM
       <StateView
         kind="error"
         title={text.loadError}
-        action={<Button onPress={reload}>{text.retry}</Button>}
+        action={
+          <Button variant="secondary" onPress={reload}>
+            {text.retry}
+          </Button>
+        }
       />
     );
   }
@@ -208,7 +212,11 @@ function CalculationForm({ workspaceId, canManage }: { workspaceId: string; canM
       {notice && <p role={failed ? 'alert' : 'status'}>{text[notice]}</p>}
       {canManage && (
         <div>
-          <Button type="submit" isDisabled={isDisabled || Object.keys(changes).length === 0}>
+          <Button
+            type="submit"
+            variant="secondary"
+            isDisabled={isDisabled || Object.keys(changes).length === 0}
+          >
             {text.save}
           </Button>
         </div>
