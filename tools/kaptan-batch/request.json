@@ -1,3 +1,1 @@
-{"phase":"review","minutes":330,"workers":4,"start":4,"refine":false,"extra_md":{"max_tokens":20000},
- "ref":"origin/claude/ps7-satis-siparisi",
- "paths":["sunucu/crates/api/src/sales_orders.rs","sunucu/crates/api/src/complaints.rs","sunucu/crates/api/src/purchase_orders.rs","sunucu/crates/api/src/receiving.rs","sunucu/crates/api/src/finished_stock.rs","sunucu/crates/api/src/customers.rs","sunucu/crates/api/src/packaging_orders.rs","sunucu/crates/api/src/checklists.rs","sunucu/crates/api/src/suppliers.rs","sunucu/crates/api/src/trade_master.rs","sunucu/migrations/0301_satis_siparisi.sql","sunucu/migrations/0306_sikayet_iade.sql","sunucu/migrations/0314_sikayet_fotograflari.sql","web/src/trade","ios/Demleme/Purchasing","ios/Demleme/Trade"]}
+{"phase":"tools","minutes":60,"workers":4,"start":4,"refine":false,"ref":"origin/main"}
