@@ -52,11 +52,12 @@ Date: 2026-12-31. Scope: web only. iPad and iPhone are the work of a different s
 
 ## Test results
 
-The results before the merge of `origin/main`:
+The results after the merge of `origin/main` (`dfeaeb67`):
 
 - `npm run typecheck`, `lint`, `format:check`, `check:tokens`: pass.
-- `npm test`: 331 files, 2618 tests pass.
-- Visual report, `screen-report` cases for E22, E26, E47, E58 and the coverage index: 29 pass.
+- `npm test`: 338 files, 2647 tests pass.
+- Product e2e on port 4591: 424 tests pass, 2 fail. The 2 `consent-route` cases use the fixed port 4173. They pass on port 4173.
+- Visual report, `screen-report` cases for the screens of this report: 51 pass.
 
 ## Proposed matrix text
 
