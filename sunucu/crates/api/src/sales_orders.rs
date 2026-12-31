@@ -1,11 +1,12 @@
 //! Sales orders (PS7, #2269, migration 0301): draft, submit, approval, stock reservation,
 //! revision, cancellation, closing and repeat. Picking, shipping and delivery are in
-//! `shipments.rs`; the keg limit comes with the kegs at the customer.
+//! `shipments.rs`.
 //!
 //! Prices: the server takes the price from the price lists of the customer on the day of the
 //! draft. A person may type another price or a discount, but the order then needs an approval when
 //! the net price goes under the list price less the discount limit of the list. The submit step
-//! reads the lists again, so an old draft does not keep an old limit.
+//! reads the lists again, so an old draft does not keep an old limit. An order that brings the
+//! customer over its keg limit needs an approval too.
 //!
 //! Stock: an approved order holds packages of sellable lots, first the lot that expires first.
 //! Row locks always go in this order: order, customer, lots by id, reservations.
@@ -811,6 +812,30 @@ pub(crate) async fn on_shipment(tx: &mut PgConnection, order: Uuid) -> ApiResult
     .await?)
 }
 
+/// Whether the kegs at the customer, the open kegs of its other orders and this order are more than
+/// the keg limit of the customer.
+async fn over_keg_limit(tx: &mut PgConnection, order: &SalesOrder) -> ApiResult<bool> {
+    Ok(sqlx::query_scalar(
+        "SELECT coalesce(k.wanted > 0 AND k.wanted + k.open + (SELECT count(*) \
+             FROM customer_container_positions p WHERE p.customer_id = c.id \
+               AND p.status = 'with_customer') > c.keg_limit, false) \
+         FROM customers c CROSS JOIN LATERAL (SELECT \
+             coalesce(sum(l.quantity - l.delivered_quantity) FILTER (WHERE o.id = $2), 0) AS wanted, \
+             coalesce(sum(l.quantity - l.delivered_quantity) FILTER (WHERE o.id <> $2 \
+                 AND o.status IN ('approved', 'picking', 'loaded', 'in_transit', \
+                     'partially_delivered')), 0) AS open \
+             FROM sales_orders o JOIN sales_order_lines l ON l.order_id = o.id \
+             JOIN finished_products f ON f.id = l.product_id \
+             JOIN package_types t ON t.id = f.package_type_id \
+             WHERE o.customer_id = c.id AND o.deleted_at IS NULL AND l.deleted_at IS NULL \
+               AND t.kind IN ('keg', 'cask')) k WHERE c.id = $1",
+    )
+    .bind(order.customer_id)
+    .bind(order.id)
+    .fetch_one(tx)
+    .await?)
+}
+
 /// Reads the price lists again and says why the order needs an approval.
 async fn approval_reasons(
     tx: &mut PgConnection,
@@ -844,12 +869,14 @@ async fn approval_reasons(
          FROM sales_order_lines WHERE order_id = $1 AND deleted_at IS NULL",
     )
     .bind(order.id)
-    .fetch_one(tx)
+    .fetch_one(&mut *tx)
     .await?;
+    let over_kegs = over_keg_limit(tx, order).await?;
     Ok([
         (blocked, "customer_blocked"),
         (too_low, "discount_over_limit"),
         (unlisted, "no_list_price"),
+        (over_kegs, "keg_limit"),
     ]
     .into_iter()
     .filter_map(|(applies, reason)| applies.then_some(reason))
