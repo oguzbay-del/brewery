@@ -245,3 +245,29 @@
   margin: 0;
   color: var(--label2);
 }
+
+.fermentation-screen,
+.fermentation-package,
+.fermentation-package__form {
+  display: grid;
+  gap: var(--space-3);
+  min-inline-size: 0;
+}
+
+.fermentation-package {
+  justify-items: start;
+  color: var(--label);
+}
+
+.fermentation-package p,
+.fermentation-package__form p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.fermentation-package__form input,
+.fermentation-package__form select {
+  min-inline-size: 0;
+  min-block-size: var(--tap-min);
+  font: inherit;
+}
