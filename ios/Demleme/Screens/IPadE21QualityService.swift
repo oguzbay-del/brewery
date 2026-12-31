@@ -58,6 +58,12 @@ protocol IPadE21QualityService: Sendable {
     func load(batchID: String) async throws -> QualityOverview
     func saveResults(batchID: String, results: [QualityResultInput]) async throws
     func release(batchID: String) async throws
+    /// The writes of the target ranges. `nil`: the screen does not offer them.
+    var specs: (any QualitySpecsService)? { get }
+}
+
+extension IPadE21QualityService {
+    var specs: (any QualitySpecsService)? { nil }
 }
 
 struct LiveIPadE21QualityService: IPadE21QualityService {
@@ -69,6 +75,10 @@ struct LiveIPadE21QualityService: IPadE21QualityService {
         self.api = api
         self.workspace = workspace ?? WorkspaceResolver(api: api)
         self.retryKeys = retryKeys
+    }
+
+    var specs: (any QualitySpecsService)? {
+        LiveQualitySpecsService(api: api, workspace: workspace, retryKeys: retryKeys)
     }
 
     func load(batchID: String) async throws -> QualityOverview {
