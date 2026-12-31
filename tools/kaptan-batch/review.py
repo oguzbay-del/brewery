@@ -88,6 +88,63 @@ def tool_jobs(config):
     return made
 
 
+DRAFT_SYSTEM = """You are a senior SwiftUI developer. You get one issue and one Swift file.
+If the file needs no change for the issue, answer only NOCHANGE.
+Else answer with the changes: for each, a short Turkish line, then the complete new version of
+the changed function or view in a code block. Do not invent API fields or types that you do not
+see. Keep each file under 500 lines. Do not add features that the issue does not ask for."""
+
+ISSUES = {
+    "2311": "Purchasing screens: (1) show an error when the price list or document list of a supplier "
+            "does not load, today an empty list shows. (2) do not show an item id when the item name "
+            "is not available. (3) lists stop at 10 pages of 100 records: show that there are more, or "
+            "load on demand. (4) a cleared payment term or exchange rate keeps the old value in forms.",
+    "2324": "Add: unit conversions of a purchase item; link from a purchase item to an ingredient; "
+            "link from a finished product to a recipe.",
+}
+
+
+def draft_jobs(source):
+    made = []
+    files = sorted(source.glob("ios/Demleme/Purchasing/**/*.swift")) + \
+        sorted(source.glob("ios/Demleme/Trade/**/*.swift"))
+    for number, text in ISSUES.items():
+        for path in files:
+            name = str(path.relative_to(source))
+            made.append({"id": f"taslak/{number}/" + name.replace("/", "__"), "ext": "md",
+                         "system": DRAFT_SYSTEM,
+                         "user": f"Issue #{number}: {text}\n\nFile: {name}\n\n"
+                                 + path.read_text(errors="replace")[:30000]})
+    return made
+
+
+def queue_jobs(config):
+    source = run.WORK / "src"
+    run.WORK.mkdir(parents=True, exist_ok=True)
+    subprocess.run(["git", "worktree", "add", "-q", "--detach", str(source), config["ref"]],
+                   cwd=run.ROOT, check=True)
+    home, run.ROOT = run.ROOT, source
+    drafts = draft_jobs(source)
+    areas = (("sunucu", "sunucu/crates", (".rs",), 1), ("web", "web/src", (".tsx", ".ts"), 2),
+             ("ios", "ios/Demleme", (".swift",), 3), ("db", "sunucu/migrations", (".sql",), 4))
+    run.AREAS = areas
+    base = list({job["id"]: job for job in run.review_jobs()}.values())
+    run.ROOT = home
+    lenses = dict(ROLE)
+    lenses.update({key: run.LENSES[key] for key in ("erisilebilirlik", "ux", "performans")})
+    order = {"sunucu": 0, "db": 1, "web": 2, "ios": 3}
+    made = list(drafts)
+    for key, brief in lenses.items():
+        for job in sorted(base, key=lambda j: order[j["area"]]):
+            if key in ("erisilebilirlik", "ux") and job["area"] not in ("web", "ios"):
+                continue
+            made.append({**job, "id": job["id"].replace("inceleme/", f"genel-{key}/", 1),
+                         "system": job["system"] + "\nBU TURDA " + brief})
+    for rank, job in enumerate(made):
+        job["prio"] = rank
+    return made
+
+
 def main():
     config = json.loads((run.HERE / "request.json").read_text())
     run.OUT.mkdir(parents=True, exist_ok=True)
@@ -97,7 +154,7 @@ def main():
     skip = set()
     for done in (run.HERE / "out").glob("done-*.txt"):
         skip |= set(done.read_text().split())
-    for job in (tool_jobs if config["phase"] == "tools" else jobs)(config):
+    for job in {"tools": tool_jobs, "queue": queue_jobs}.get(config["phase"], jobs)(config):
         if job["id"] not in skip:
             batch.add(job)
     print("queued", batch.queue.qsize(), flush=True)
