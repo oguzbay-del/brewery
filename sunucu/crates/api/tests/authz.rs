@@ -363,7 +363,7 @@ async fn audit_actions(pool: &PgPool, ws: Uuid) -> Vec<String> {
 
 // --- the matrix -----------------------------------------------------------------------------
 
-/// The plan's matrix (plan > Yetki matrisi), written out independently of the code: rows are
+/// The plan matrix with the v2 changes (belgeler/urun-kapsami-v2.md section 7); rows are
 /// permissions, the string says which roles have it. a admin, b brewmaster, o operator,
 /// q quality, d warehouse, v viewer, s saha.
 const MATRIX: [(&str, &str); 20] = [
@@ -376,7 +376,7 @@ const MATRIX: [(&str, &str); 20] = [
     ("quality.record", "aboq"),
     ("release.approve", "aq"),
     ("stock.move", "abd"),
-    ("cost.view", "abd"),
+    ("cost.view", "ab"),
     ("reports.export", "abqdv"),
     ("settings.equipment", "ab"),
     ("users.manage", "a"),
@@ -385,9 +385,9 @@ const MATRIX: [(&str, &str); 20] = [
     ("billing.manage", "a"),
     ("support.grant", "a"),
     ("devices.manage", "a"),
-    ("field.view", "abosqd"),
-    ("container.status", "abosd"),
-    ("container.manage", "abd"),
+    ("field.view", "abosqdv"),
+    ("container.status", "aosd"),
+    ("container.manage", "aod"),
 ];
 
 const MATRIX_ROLES: [(char, &str); 7] = [
@@ -406,7 +406,7 @@ async fn every_cell_of_the_matrix_holds_for_every_preset_role(pool: PgPool) {
     let owner = login(&w).await;
     let ws = workspace(&w, &owner, "business").await;
     let all = roles(&w, ws, &owner).await;
-    assert_eq!(all.len(), 7);
+    assert_eq!(all.len(), 13);
 
     for (letter, key) in MATRIX_ROLES {
         let (member, _) = join(&w, ws, &owner, json!({"role_id": role_id(&all, key)})).await;
@@ -438,7 +438,7 @@ async fn every_cell_of_the_matrix_holds_for_every_preset_role(pool: PgPool) {
         // Cost fields are in the response only with `cost.view` (absent, never null).
         let costs = get_as(&w, &format!("/v1/workspaces/{ws}/costs"), &member).await;
         let has = costs.body.get("unit_cost").is_some();
-        assert_eq!(has, "abd".contains(letter), "{key} cost field");
+        assert_eq!(has, "ab".contains(letter), "{key} cost field");
         assert_eq!(costs.body["lines"][0].get("price").is_some(), has);
         assert_eq!(costs.body["name"], "Malt");
     }
@@ -573,7 +573,7 @@ async fn missing_permission_is_403_and_foreign_workspace_records_are_404(pool: P
     .await;
     assert_eq!(r.status, StatusCode::UNPROCESSABLE_ENTITY);
     // And the other workspace is untouched.
-    assert_eq!(roles(&w, other_ws, &other_owner).await.len(), 7);
+    assert_eq!(roles(&w, other_ws, &other_owner).await.len(), 13);
 }
 
 #[sqlx::test(migrations = "../../migrations")]
@@ -783,10 +783,16 @@ async fn roles_can_be_created_copied_edited_and_deleted_and_changes_apply_at_onc
         r.body["permissions"],
         json!([
             "batch.record",
+            "checklists.view",
+            "container.manage",
             "container.status",
             "field.view",
+            "packaging.manage",
+            "packaging.view",
+            "planning.view",
+            "purchasing.request",
             "quality.record",
-            "recipe.view"
+            "recipe.view",
         ])
     );
     let copy = r.body["id"].as_str().unwrap().to_owned();
@@ -921,7 +927,7 @@ async fn roles_can_be_created_copied_edited_and_deleted_and_changes_apply_at_onc
             .body["items"],
         json!([])
     );
-    assert_eq!(roles(&w, ws, &owner).await.len(), 7);
+    assert_eq!(roles(&w, ws, &owner).await.len(), 13);
 
     // Role, assignment and invitation changes are in the audit chain.
     let actions = audit_actions(&pool, ws).await;
@@ -1173,7 +1179,7 @@ async fn an_invitation_works_once_for_seven_days_and_can_be_revoked(pool: PgPool
         StatusCode::NOT_FOUND
     );
     assert_eq!(probe(&w, ws, &second).await.status, StatusCode::NOT_FOUND);
-    assert_eq!(perms_of(&probe(&w, ws, &guest).await).len(), 5);
+    assert_eq!(perms_of(&probe(&w, ws, &guest).await).len(), 11);
     assert!(
         get_as(&w, &format!("{base}/invitations"), &owner)
             .await
@@ -1405,6 +1411,22 @@ async fn invitation_mail_reaches_mailpit(pool: PgPool) {
     let ws = workspace(&w, &owner, "business").await;
     let all = roles(&w, ws, &owner).await;
     let to = unique_email();
+    // The relay is a separate service of the local stack. When its SMTP port does not answer,
+    // the delivery cannot be checked in this environment.
+    let addr = std::net::SocketAddr::from(([127, 0, 0, 1], 1025));
+    let mut relay_up = false;
+    for _ in 0..20 {
+        if std::net::TcpStream::connect_timeout(&addr, std::time::Duration::from_millis(200))
+            .is_ok()
+        {
+            relay_up = true;
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+    }
+    if !relay_up {
+        return;
+    }
     let r = post_as(
         &w,
         &format!("/v1/workspaces/{ws}/invitations"),
