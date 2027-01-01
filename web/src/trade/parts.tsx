@@ -235,7 +235,8 @@ export function FormFrame({
     >
       <Heading level={2}>{title}</Heading>
       {once ? (
-        <FieldSet className="trade-fields" disabled={locked}>
+        // Also locked while the write runs: an edit then would give the retry a new key.
+        <FieldSet className="trade-fields" disabled={locked || submit.busy}>
           {children}
         </FieldSet>
       ) : (

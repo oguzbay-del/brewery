@@ -262,15 +262,19 @@ describe('sales orders', () => {
 
   it('keeps the values and the key of a new order after a lost answer', async () => {
     let tries = 0;
+    let lose: (error: unknown) => void = () => undefined;
     answers(() => {
       tries += 1;
-      if (tries === 1) throw new TypeError('network');
+      if (tries === 1) return new Promise((_, reject) => (lose = reject));
       return order;
     });
     const go = show({ screen: 'E67N', permissions: OFFICE, params: { customer: 'c1' } });
     await choose(/Product/, 'P-1 · IPA keg');
     type('Packages', '2');
     await press('Save');
+    // No edit while the write runs: other content would get a new key.
+    await waitFor(() => expect(screen.getByLabelText('Packages')).toBeDisabled());
+    lose(new TypeError('network'));
     await press('Try again');
     await waitFor(() => expect(go).toHaveBeenCalledWith('#/sales/orders/o1'));
     const [first, second] = writes();
