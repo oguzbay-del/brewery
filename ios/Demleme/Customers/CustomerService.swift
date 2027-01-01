@@ -33,7 +33,7 @@ struct LiveCustomerService: CustomerService {
         let id = try await base.workspaceID()
         let api = base.api
         let query = search.nonEmpty
-        return try await base.pages(Customer.self) { cursor in
+        return try await base.allPages(Customer.self) { cursor in
             let output = try await api.client.customer_list(
                 .init(
                     path: .init(workspace_id: id),
@@ -41,7 +41,7 @@ struct LiveCustomerService: CustomerService {
                 )
             )
             guard case .ok = output else { throw APIError.unexpected(status: 0) }
-        }.items
+        }
     }
 
     func customer(id customerID: String) async throws -> Customer {
@@ -84,7 +84,7 @@ struct LiveCustomerService: CustomerService {
     func visits(customerID: String) async throws -> [CustomerVisitRecord] {
         let id = try await base.workspaceID()
         let api = base.api
-        return try await base.pages(CustomerVisitRecord.self) { cursor in
+        return try await base.allPages(CustomerVisitRecord.self) { cursor in
             let output = try await api.client.customervisit_list(
                 .init(
                     path: .init(workspace_id: id),
@@ -92,6 +92,6 @@ struct LiveCustomerService: CustomerService {
                 )
             )
             guard case .ok = output else { throw APIError.unexpected(status: 0) }
-        }.items
+        }
     }
 }

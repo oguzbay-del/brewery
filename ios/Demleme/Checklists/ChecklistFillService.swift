@@ -25,18 +25,18 @@ struct LiveChecklistFillService: ChecklistFillService {
     func work() async throws -> ChecklistWork {
         let id = try await base.workspaceID()
         let api = api
-        let tasks = try await base.pages(ChecklistTask.self) { cursor in
+        let tasks = try await base.allPages(ChecklistTask.self) { cursor in
             let output = try await api.client.checklisttask_list(
                 .init(path: .init(workspace_id: id), query: .init(status: "open", limit: 100, cursor: cursor))
             )
             guard case .ok = output else { throw APIError.unexpected(status: 0) }
-        }.items
-        let runs = try await base.pages(ChecklistRun.self) { cursor in
+        }
+        let runs = try await base.allPages(ChecklistRun.self) { cursor in
             let output = try await api.client.checklistrun_list(
                 .init(path: .init(workspace_id: id), query: .init(status: "in_progress", limit: 100, cursor: cursor))
             )
             guard case .ok = output else { throw APIError.unexpected(status: 0) }
-        }.items
+        }
         let templates = LiveChecklistTemplateService(api: api, workspace: workspace)
         let active = (try? await templates.templates(search: "", active: true)) ?? []
         return ChecklistWork(tasks: tasks, runs: runs, templates: active)
