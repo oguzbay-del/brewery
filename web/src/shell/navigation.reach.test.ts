@@ -34,6 +34,7 @@ const OPENED_FROM_ANOTHER_SCREEN: Partial<Record<ScreenRouteId, string>> = {
   E82: 'The service calendar has the link to the equipment (ServiceCalendarScreen).',
   E83P: 'The service calendar has the link to the cleaning plans (ServiceCalendarScreen).',
   E83T: 'The service calendar has the link to the tickets (ServiceCalendarScreen).',
+  E65I: 'The customer list has the import link (CustomersScreen).',
   E67N: 'A create action: the sales order list has the "New order" link.',
   E85R: 'The complaint list has the report link (ComplaintsScreen).',
   E87: 'The complaint list has the link to the returns (ComplaintsScreen).',

@@ -468,3 +468,56 @@ describe('packaging orders', () => {
     expect(screen.queryByRole('button', { name: 'Complete' })).toBeNull();
   });
 });
+
+describe('the import of customers (E65)', () => {
+  const choose = async () => {
+    const file = new File(['code;kind;legal_name\nC-1;bar;Harbour'], 'customers.csv');
+    fireEvent.change(screen.getByLabelText('CSV file'), { target: { files: [file] } });
+    fireEvent.click(await screen.findByRole('button', { name: 'Check the file' }));
+  };
+
+  it('checks the file first and then saves it', async () => {
+    answers((_path, call) => ({ rows: 1, created: call.body?.dry_run ? 0 : 1 }));
+    show({ screen: 'E65I', permissions: FIELD });
+    await choose();
+    fireEvent.click(await screen.findByRole('button', { name: 'Save the customers' }));
+    expect(await screen.findByText('1 customers saved.')).toBeInTheDocument();
+    const csv = 'code;kind;legal_name\nC-1;bar;Harbour';
+    expect(writes()).toMatchObject([
+      { path: `${T}/customers/import`, body: { csv, dry_run: true } },
+      { path: `${T}/customers/import`, body: { csv, dry_run: false } },
+    ]);
+    expect(writes()[1]?.idempotencyKey).toBeTruthy();
+    expect(writes()[1]?.idempotencyKey).not.toBe(writes()[0]?.idempotencyKey);
+  });
+
+  it('names the cell that the server refused and offers no save', async () => {
+    answers(() => {
+      throw problem(422, '/csv/2/kind', 'invalid_value');
+    });
+    show({ screen: 'E65I', permissions: FIELD });
+    await choose();
+    expect(
+      await screen.findByText('Nothing was saved. Check: line 2, column kind.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Save the customers' })).toBeNull();
+  });
+
+  it('is for the roles that manage customers only', async () => {
+    answers();
+    show({ screen: 'E65I', permissions: ['sales.view'] });
+    expect(screen.getByText('You do not have permission for this.')).toBeInTheDocument();
+    cleanup();
+    show({ screen: 'E65I', permissions: FIELD, canWrite: false });
+    expect(screen.getByText('You do not have permission for this.')).toBeInTheDocument();
+    cleanup();
+    show({ screen: 'E65', permissions: FIELD });
+    expect(await screen.findByRole('link', { name: 'Import customers' })).toHaveAttribute(
+      'href',
+      '#/sales/customers/import',
+    );
+    cleanup();
+    show({ screen: 'E65', permissions: ['sales.view'] });
+    expect(screen.queryByRole('link', { name: 'Import customers' })).toBeNull();
+  });
+});

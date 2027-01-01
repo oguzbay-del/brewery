@@ -173,6 +173,7 @@ export function receivingHash(orderId?: string): string {
 }
 
 export const CUSTOMERS_HASH = '#/sales/customers';
+export const CUSTOMER_IMPORT_HASH = '#/sales/customers/import';
 export const FINISHED_STOCK_HASH = '#/sales/finished-stock';
 export const PACKAGING_ORDERS_HASH = '#/production/packaging-orders';
 export const PACKAGING_RECORD_HASH = '#/production/cip';

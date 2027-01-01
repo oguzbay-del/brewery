@@ -4,7 +4,7 @@ import { useLocale } from '../i18n/locale';
 import { useTranslate } from '../i18n/useText';
 import { Button, DataTable, SearchField, SelectField, StateView } from '../kit';
 import { Heading, List, ListItem, TextLink } from '../kit/Elements/Elements';
-import { customerHash } from '../shell/screenLinks';
+import { CUSTOMER_IMPORT_HASH, customerHash } from '../shell/screenLinks';
 import { listCustomers, listVisits } from './api';
 import { CustomerForm } from './CustomerForm';
 import { usePages } from './hooks';
@@ -99,7 +99,12 @@ export function CustomersScreen({
       description={ownOnly(access) ? t('ui.customer.own_only') : undefined}
       actions={
         canManage &&
-        !creating && <Button onPress={() => setCreating(true)}>{t('ui.customer.new')}</Button>
+        !creating && (
+          <>
+            <TextLink href={CUSTOMER_IMPORT_HASH}>{t('ui.customer.import')}</TextLink>
+            <Button onPress={() => setCreating(true)}>{t('ui.customer.new')}</Button>
+          </>
+        )
       }
     >
       {creating && (

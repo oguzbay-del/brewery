@@ -27,6 +27,7 @@ import { ComplaintReportScreen } from './ComplaintReportScreen';
 import { ComplaintScreen } from './ComplaintScreen';
 import { ComplaintsScreen } from './ComplaintsScreen';
 import { CustomerDetailScreen } from './CustomerDetailScreen';
+import { CustomerImportScreen } from './CustomerImportScreen';
 import { CustomersScreen } from './CustomersScreen';
 import { EquipmentListScreen } from './EquipmentListScreen';
 import { EquipmentScreen } from './EquipmentScreen';
@@ -112,7 +113,7 @@ export function TradeRoute({
     navGateAllows(TRADE_GATES[screen], profile) &&
     (screen !== 'E75N' || (canWrite && access.can('purchasing.manage'))) &&
     (screen !== 'E70N' || (canWrite && plansTrips(access))) &&
-    (!['E67N', 'E74N'].includes(screen) || canWrite);
+    (!['E65I', 'E67N', 'E74N'].includes(screen) || canWrite);
   if (!allowed) {
     return (
       <StateView
@@ -127,6 +128,8 @@ export function TradeRoute({
   switch (screen) {
     case 'E65':
       return <CustomersScreen {...common} onOpen={(id) => go(customerHash(id))} />;
+    case 'E65I':
+      return <CustomerImportScreen workspaceId={workspaceId} />;
     case 'E65D':
       return params.customerId ? (
         <CustomerDetailScreen

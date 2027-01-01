@@ -331,6 +331,10 @@ export function createCustomer(ws: string, body: NewCustomer, key: string) {
   return create<Customer>(path(ws, 'customers'), body, key);
 }
 
+export function importCustomers(ws: string, body: Schemas['CustomerImport'], key: string) {
+  return create<Schemas['CustomerImportResult']>(path(ws, 'customers', 'import'), body, key);
+}
+
 export function updateCustomer(ws: string, before: Customer, body: Partial<NewCustomer>) {
   return patch<Customer>(path(ws, 'customers', before.id), body, before.version);
 }
