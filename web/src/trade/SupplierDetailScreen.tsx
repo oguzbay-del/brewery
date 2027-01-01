@@ -16,6 +16,7 @@ import { useLoad } from './hooks';
 import { LoadState, StaleDraft, SupplierStatus, TradePage } from './parts';
 import { SupplierDocuments } from './SupplierDocuments';
 import { SupplierForm } from './SupplierForm';
+import { SupplierPerformance } from './SupplierPerformance';
 import { SupplierPrices } from './SupplierPrices';
 import type { TradeAccess } from './support';
 
@@ -76,7 +77,7 @@ function SupplierSummary({ supplier }: { supplier: Supplier }) {
   );
 }
 
-/** E73: one supplier with contacts, prices and documents. */
+/** E73: one supplier with contacts, performance, prices and documents. */
 export function SupplierDetailScreen({
   workspaceId,
   supplierId,
@@ -148,6 +149,11 @@ export function SupplierDetailScreen({
       ) : (
         <SupplierSummary supplier={supplier.data} />
       )}
+      <SupplierPerformance
+        workspaceId={workspaceId}
+        supplierId={supplierId}
+        showsPrices={access.can('cost.view')}
+      />
       {access.can('cost.view') && (
         <SupplierPrices workspaceId={workspaceId} supplier={supplier.data} canManage={canManage} />
       )}

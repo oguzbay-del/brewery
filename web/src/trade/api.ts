@@ -4,6 +4,7 @@ import { apiFetch, apiFetchBlob } from '../api/client';
 export type Schemas = components['schemas'];
 export type Supplier = Schemas['Supplier'];
 export type NewSupplier = Schemas['NewSupplier'];
+export type SupplierPerformance = Schemas['SupplierPerformance'];
 export type SupplierPrice = Schemas['SupplierPrice'];
 export type NewSupplierPrice = Schemas['NewSupplierPrice'];
 export type SupplierDocument = Schemas['SupplierDocument'];
@@ -140,6 +141,10 @@ export function listSuppliers(ws: string, query: SupplierQuery, signal?: AbortSi
 
 export function getSupplier(ws: string, id: string, signal?: AbortSignal) {
   return apiFetch<Supplier>(path(ws, 'suppliers', id), { signal });
+}
+
+export function getSupplierPerformance(ws: string, id: string, signal?: AbortSignal) {
+  return apiFetch<SupplierPerformance>(path(ws, 'suppliers', id, 'performance'), { signal });
 }
 
 export function createSupplier(ws: string, body: NewSupplier, key: string) {
