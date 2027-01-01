@@ -376,6 +376,11 @@ pub fn module_for_path(path: &str) -> Option<&'static str> {
     if path == "/v1/invitations/accept" || path == "/v1/invitations/preview" {
         return Some("core");
     }
+    // Sharing one recipe or batch is a core feature of Home (owner decision 2026-12-31). The
+    // handler answers `409 home_mode_only` in Business. Members, roles and invitations stay Team.
+    if path_matches("/v1/workspaces/{workspace_id}/shares", path) {
+        return Some("core");
+    }
     // Vessel/tank endpoints currently live in the mixed settings API module.
     // Keep general settings free; gate the vessel resource as Production.
     if path.split('/').any(|segment| segment == "vessels") {

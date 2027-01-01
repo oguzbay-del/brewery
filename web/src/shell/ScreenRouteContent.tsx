@@ -73,6 +73,7 @@ const ToolsScreen = lazy(() =>
 );
 const NewRecipeRoute = lazy(() => import('../recipes/wizard/NewRecipeRoute'));
 const AlternativeRecipeRoute = lazy(() => import('../recipes/alternative/AlternativeRecipeRoute'));
+const BatchSummaryRoute = lazy(() => import('../batches/BatchSummaryRoute'));
 const BrewDayRoute = lazy(() => import('../batches/BrewDayRoute'));
 const E06Route = lazy(() =>
   import('../batches/fermentation/E06Route').then((m) => ({ default: m.E06Route })),
@@ -138,6 +139,16 @@ export function ScreenRouteContent({ match }: { match: ScreenRouteMatch }) {
           batchId={params.batchId}
           canRecord={workspace.permissions?.includes('batch.record') === true}
           onBack={() => go(BATCHES_HASH)}
+        />
+      );
+    case 'E15':
+      if (!params.batchId) return null;
+      return (
+        <BatchSummaryRoute
+          key={params.batchId}
+          workspaceId={workspaceId}
+          batchId={params.batchId}
+          onClose={() => go(BATCHES_HASH)}
         />
       );
     case 'E06':

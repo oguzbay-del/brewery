@@ -1,0 +1,4 @@
+.share-action__form {
+  display: grid;
+  gap: var(--space-3);
+}

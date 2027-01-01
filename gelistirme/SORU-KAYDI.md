@@ -210,9 +210,15 @@ Her konuda birinci seçenek önerilendir. Hiçbiri henüz uygulanmadı.
 - **#2285 (otomatik kabul):** destek panelinde müşteriye yanıt onay ister, iç not istemez. GitHub bağlantısı yalnız derlemede `VITE_SUPPORT_GITHUB_REPO` verilince link olur. Giriş kurulumu ve yayın sahibindir.
 - **#2284 (açık):** E65–E90 matrise eklendi. Claude Docs planının ekran listesine eklemek sahibin onayını bekliyor.
 
+## 2026-12-31: Owner decision (Oğuz): Sharing in Home mode
+
+- **Question:** `POST /shares` answered `403 module_disabled` in Home, because the `access` routes belong to the `team` module. Is sharing a core feature in Home?
+- **Answer (`cevap`, option 1, 2026-12-31):** Yes. Sharing one recipe or batch is a core feature in Home. Members, roles and invitations stay in the `team` module.
+- **Effect:** `/shares` is `core` (`modules.rs`). In Home, a friend can open only the shared record (`home_share.rs`). All other routes are closed by default. Business still answers `409 home_mode_only`.
+
 ## 2026-12-31: web and MCP gaps (Claude)
 
-- **Sharing in Home mode (open, security decision, no automatic acceptance):** `POST /shares` fails in Home mode, because `modules.rs` puts the `access` routes in the `team` module. The plan and ADR-0009 say that Home sharing works. Option 1 (recommended): make sharing `core` and change the authz test. Option 2: keep the block, correct the plan. The share screen (T3.26) is not merged; its commit is `19367356`.
+- **Sharing in Home mode (closed: option 1, see the owner decision above):** `POST /shares` fails in Home mode, because `modules.rs` puts the `access` routes in the `team` module. The plan and ADR-0009 say that Home sharing works. Option 1 (recommended): make sharing `core` and change the authz test. Option 2: keep the block, correct the plan. The share screen (T3.26) is not merged; its commit is `19367356`.
 - **ADR-0015 rules 6.4 and 7 (automatic acceptance):** the M5 review changed `destructiveHint` to `true` for two tools and the token rate limit to client plus IP. The proposed ADR text is in `gelistirme/raporlar/M5-mcp-guvenlik.md`. The ADR is not changed.
 - **T3.19 count in Home mode (open):** no Home operation stores the bottle or keg count.
 
@@ -224,6 +230,11 @@ Her konuda birinci seçenek önerilendir. Hiçbiri henüz uygulanmadı.
 - **Seçenek 3:** Bloke olur ve sonuç düzeltilince kendiliğinden açılır.
 - **Gerekçe:** Gıda güvenliği için güvenli taraf. Geri alınabilir: göç ve sözleşme değişikliği yok.
 - **Açık kalan:** Kural yalnız sonuç girişinde çalışır. Kalite limiti sonradan daraltılırsa (#2305, PR #2315) satıştaki lot kendiliğinden bloke olmaz.
+
+## 2026-12-31: Ev paylaşımı, açık iki karar (Claude)
+
+1. **Sahibin paylaşımları görüp kaldırması.** Silme API'de çalışıyor ama Ev'de liste yok, kimlik bulunamıyor. Seçenekler: (1, önerilen) `GET /shares` ve `DELETE /shares/{id}` ile bir "Paylaştıklarım" ekranı; (2) liste açmadan bırak.
+2. **Ev çalışma alanı İşletme'ye dönerse.** Arkadaşlar kayıt kapsamlı İşletme üyesi olur; yetki denetimi olmayan uçlar (malzeme ve fiyatları, olay akışı) onlara açılır. Seçenekler: (1, önerilen) dönüşümde arkadaş paylaşımları kaldırılır, sahip isterse yeniden davet eder; (2) kayıt kapsamlı üyelerde aynı süzgeç İşletme'de de uygulanır; (3) olduğu gibi kalır. **Karar (Oğuz, 2026-12-31): seçenek 1, "Kaldırılsın".** Uygulandı: Ev'e geçişten sonra verilen tarif ve parti paylaşımları İşletme'ye dönüşte sona erer.
 
 ## 2027-01-01: fiyat listesini kim değiştirir
 

@@ -118,6 +118,7 @@ function sessionAnswers(mode: Mode): Answers {
           region: 'eu',
           status: 'active',
           permissions: PERMISSIONS,
+          shares: [],
         },
       ],
     },

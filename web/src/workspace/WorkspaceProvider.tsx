@@ -7,13 +7,18 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import type { components } from '../../../sozlesme/istemci/typescript/src/schema';
 import { apiFetch } from '../api/client';
+
+/** A recipe or batch that a friend shared with the user, with the permissions inside it. */
+export type SharedRecord = components['schemas']['SharedRecord'];
 
 interface WorkspaceSummary {
   id: string;
   name?: unknown;
   mode?: string;
   permissions?: unknown;
+  shares?: SharedRecord[];
 }
 interface SessionInfo {
   user?: { id: string };
@@ -35,6 +40,8 @@ export type WorkspaceState =
       mode?: WorkspaceMode;
       /** Permission keys of the user in this workspace. Missing when the session had none. */
       permissions?: readonly string[];
+      /** Records shared with the user in a Home workspace. Missing when there are none. */
+      shares?: readonly SharedRecord[];
       /** All workspaces of the user, for the workspace switcher. */
       workspaces?: readonly { id: string; name?: string }[];
     }
@@ -110,6 +117,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         if (mode) ready.mode = mode;
         if (typeof selected.name === 'string' && selected.name) ready.name = selected.name;
         if (permissions) ready.permissions = permissions;
+        if (selected.shares?.length) ready.shares = selected.shares;
         setState(ready);
       },
       (error: unknown) => {
