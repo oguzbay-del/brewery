@@ -12,7 +12,7 @@ private let lost = QueuedTransport.Reply(
 private let createdContainers = """
 {"items":[{"scan_token":"token","container":{"id":"c-1","serial_number":"KEG-1",\
 "package_type_id":"type-1","package_type_name":"Keg 30 L","package_kind":"keg","volume_l":30,\
-"status":"clean","created_at":"2026-12-22T10:00:00Z","updated_at":"2026-12-22T10:00:00Z",\
+"status":"clean","ownership":"own","created_at":"2026-12-22T10:00:00Z","updated_at":"2026-12-22T10:00:00Z",\
 "version":1}}]}
 """
 
