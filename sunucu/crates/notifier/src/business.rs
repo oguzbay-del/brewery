@@ -22,7 +22,7 @@ use crate::{
 };
 
 /// How often the worker looks for new alerts.
-pub const INTERVAL: Duration = Duration::from_secs(300);
+pub const INTERVAL: Duration = Duration::from_mins(5);
 /// A supplier document or a lot is near its last day from this number of days.
 pub const EXPIRY_DAYS: i32 = 30;
 /// Days at a customer when the workspace has no keg settings (the last step of the aging).
