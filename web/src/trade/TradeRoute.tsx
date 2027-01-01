@@ -2,8 +2,11 @@ import { useTranslate } from '../i18n/useText';
 import { StateView } from '../kit';
 import { navGateAllows, TRADE_GATES, type TradeScreenKey } from '../shell/navigation';
 import {
+  CHECKLIST_TEMPLATES_HASH,
+  checklistTemplateHash,
   complaintHash,
   customerHash,
+  instructionHash,
   packagingOrderHash,
   PURCHASE_REQUESTS_HASH,
   purchaseOrderHash,
@@ -22,6 +25,12 @@ import type { WorkspaceMode } from '../workspace/useWorkspace';
 import { AccountingScreen } from './AccountingScreen';
 import { AffectedOrdersScreen } from './AffectedOrdersScreen';
 import { ApprovalSettingsScreen } from './ApprovalSettingsScreen';
+import { ChecklistHistoryScreen } from './ChecklistHistoryScreen';
+import { ChecklistRunScreen } from './ChecklistRunScreen';
+import { ChecklistTasksScreen } from './ChecklistTasksScreen';
+import { ChecklistTemplateForm } from './ChecklistTemplateForm';
+import { ChecklistTemplateScreen } from './ChecklistTemplateScreen';
+import { ChecklistTemplatesScreen } from './ChecklistTemplatesScreen';
 import { CleaningPlansScreen } from './CleaningPlansScreen';
 import { ComplaintReportScreen } from './ComplaintReportScreen';
 import { ComplaintScreen } from './ComplaintScreen';
@@ -33,6 +42,8 @@ import { EquipmentListScreen } from './EquipmentListScreen';
 import { EquipmentScreen } from './EquipmentScreen';
 import { FinishedLotScreen } from './FinishedLotScreen';
 import { FinishedStockScreen } from './FinishedStockScreen';
+import { InstructionScreen } from './InstructionScreen';
+import { InstructionsScreen } from './InstructionsScreen';
 import { ItemsScreen } from './ItemsScreen';
 import { KegsScreen } from './KegsScreen';
 import { OrderDetailScreen } from './OrderDetailScreen';
@@ -81,7 +92,7 @@ export interface TradeRouteProps {
   go: (hash: string) => void;
 }
 
-/** The sales, delivery, planning, service, packaging and purchasing screens (E65-E87) and their settings. Business mode only. */
+/** The sales, delivery, planning, service, packaging, purchasing and checklist screens (E65-E90) and their settings. Business mode only. */
 export function TradeRoute({
   screen,
   params,
@@ -113,12 +124,18 @@ export function TradeRoute({
     navGateAllows(TRADE_GATES[screen], profile) &&
     (screen !== 'E75N' || (canWrite && access.can('purchasing.manage'))) &&
     (screen !== 'E70N' || (canWrite && plansTrips(access))) &&
-    (!['E65I', 'E67N', 'E74N'].includes(screen) || canWrite);
+    (!['E65I', 'E67N', 'E74N', 'E88N'].includes(screen) || canWrite);
   if (!allowed) {
     return (
       <StateView
         kind="error"
-        title={t(purchasing ? 'ui.purchasing.section' : 'ui.sales.nav_group')}
+        title={t(
+          purchasing
+            ? 'ui.purchasing.section'
+            : /^E(88|90)/.test(screen)
+              ? 'ui.checklists.section'
+              : 'ui.sales.nav_group',
+        )}
         description={t('ui.purchasing.error_permission')}
       />
     );
@@ -306,6 +323,46 @@ export function TradeRoute({
     case 'E83D':
       return params.ticketId ? (
         <TicketScreen key={params.ticketId} {...common} ticketId={params.ticketId} />
+      ) : null;
+    case 'E88':
+      return <ChecklistTemplatesScreen {...common} />;
+    case 'E88N':
+      return (
+        <TradePage title={t('ui.checklists.new_template')}>
+          <ChecklistTemplateForm
+            workspaceId={workspaceId}
+            template={null}
+            onSaved={(template) => go(checklistTemplateHash(template.id))}
+            onCancel={() => go(CHECKLIST_TEMPLATES_HASH)}
+            onStale={() => go(CHECKLIST_TEMPLATES_HASH)}
+          />
+        </TradePage>
+      );
+    case 'E88D':
+      return params.templateId ? (
+        <ChecklistTemplateScreen
+          key={params.templateId}
+          {...common}
+          templateId={params.templateId}
+        />
+      ) : null;
+    case 'E88I':
+      return <InstructionsScreen {...common} onOpen={(id) => go(instructionHash(id))} />;
+    case 'E88V':
+      return params.instructionId ? (
+        <InstructionScreen
+          key={params.instructionId}
+          {...common}
+          instructionId={params.instructionId}
+        />
+      ) : null;
+    case 'E90T':
+      return <ChecklistTasksScreen {...common} />;
+    case 'E90':
+      return <ChecklistHistoryScreen {...common} />;
+    case 'E90D':
+      return params.runId ? (
+        <ChecklistRunScreen key={params.runId} {...common} runId={params.runId} />
       ) : null;
     case 'E08V':
       return <VehiclesScreen {...common} />;

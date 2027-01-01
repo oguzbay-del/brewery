@@ -9,6 +9,9 @@ export interface E19RouteText extends E19ScreenText {
   nextStepPrefix: string;
   /** Status label of a due step. */
   dueStatus: string;
+  /** Status labels of a checklist task. */
+  checklistLate: string;
+  checklistStarted: string;
   /** Prefix of the time when the next step of an active batch is due. */
   nextDuePrefix: string;
   stages: Record<string, string>;
@@ -24,6 +27,11 @@ const text: Record<'tr' | 'en', E19RouteText> = {
     activeBatchesHeading: 'Active batches',
     dueStepsHeading: 'Due steps',
     openStepLabel: 'Open batches',
+    checklistsHeading: 'Checklists',
+    checklistsHint: 'Lists are filled on the iPad or iPhone.',
+    openChecklistsLabel: 'Open the checklist tasks',
+    checklistLate: 'Overdue',
+    checklistStarted: 'Started',
     retryLabel: 'Try again',
     loadingTitle: 'Loading today…',
     loadingDescription: 'The server prepares the plan of the day.',
@@ -70,6 +78,11 @@ const text: Record<'tr' | 'en', E19RouteText> = {
     activeBatchesHeading: 'Aktif partiler',
     dueStepsHeading: 'Zamanı gelen adımlar',
     openStepLabel: 'Partileri aç',
+    checklistsHeading: 'Kontrol listeleri',
+    checklistsHint: "Listeler iPad veya iPhone'da doldurulur.",
+    openChecklistsLabel: 'Kontrol listesi görevlerini aç',
+    checklistLate: 'Gecikti',
+    checklistStarted: 'Başlandı',
     retryLabel: 'Tekrar dene',
     loadingTitle: 'Bugün yükleniyor…',
     loadingDescription: 'Sunucu günün planını hazırlıyor.',

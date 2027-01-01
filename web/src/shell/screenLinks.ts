@@ -234,6 +234,26 @@ export const SERVICE_CALENDAR_HASH = '#/service/calendar';
 export const SERVICE_EQUIPMENT_HASH = '#/service/equipment';
 export const CLEANING_PLANS_HASH = '#/service/cleaning-plans';
 export const SERVICE_TICKETS_HASH = '#/service/tickets';
+export const CHECKLIST_TEMPLATES_HASH = '#/checklists/templates';
+export const NEW_CHECKLIST_TEMPLATE_HASH = '#/checklists/templates/new';
+export const INSTRUCTIONS_HASH = '#/checklists/instructions';
+export const CHECKLIST_TASKS_HASH = '#/checklists/tasks';
+export const CHECKLIST_HISTORY_HASH = '#/checklists/history';
+
+/** The hash route of one checklist template (E88). */
+export function checklistTemplateHash(templateId: string): string {
+  return `${CHECKLIST_TEMPLATES_HASH}/${encodeURIComponent(templateId)}`;
+}
+
+/** The hash route of one work instruction (E88). */
+export function instructionHash(instructionId: string): string {
+  return `${INSTRUCTIONS_HASH}/${encodeURIComponent(instructionId)}`;
+}
+
+/** The hash route of one filled checklist (E90). */
+export function checklistRunHash(runId: string): string {
+  return `${CHECKLIST_HISTORY_HASH}/${encodeURIComponent(runId)}`;
+}
 
 /** The hash route of one purchase request (E74). */
 export function purchaseRequestHash(requestId: string): string {

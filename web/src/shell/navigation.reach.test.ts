@@ -35,6 +35,10 @@ const OPENED_FROM_ANOTHER_SCREEN: Partial<Record<ScreenRouteId, string>> = {
   E83P: 'The service calendar has the link to the cleaning plans (ServiceCalendarScreen).',
   E83T: 'The service calendar has the link to the tickets (ServiceCalendarScreen).',
   E65I: 'The customer list has the import link (CustomersScreen).',
+  E88N: 'A create action: the checklist template list has the "New template" link.',
+  E88I: 'The links of the checklist screens (ChecklistLinks).',
+  E90: 'The links of the checklist screens (ChecklistLinks).',
+  E90T: 'The links of the checklist screens (ChecklistLinks), and the Today screen.',
   E67N: 'A create action: the sales order list has the "New order" link.',
   E85R: 'The complaint list has the report link (ComplaintsScreen).',
   E87: 'The complaint list has the link to the returns (ComplaintsScreen).',
@@ -66,6 +70,9 @@ const PARENT_LINKS: Partial<Record<ScreenRouteId, string>> = {
   E80: 'Product name on the plan board (PlanBoardScreen).',
   E82D: 'Equipment code in the equipment list (EquipmentListScreen).',
   E83D: 'Ticket number in the ticket list (TicketsScreen).',
+  E88D: 'Template name in the template list (ChecklistTemplatesScreen).',
+  E88V: 'Instruction title in the instruction list (InstructionsScreen).',
+  E90D: 'List name in the checklist history (ChecklistHistoryScreen).',
   E75D: 'Order number in the order list (OrdersScreen).',
 };
 

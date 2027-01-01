@@ -61,6 +61,30 @@ describe('E19Route', () => {
     expect(open).toHaveBeenCalledTimes(1);
   });
 
+  it('shows the checklist tasks with a link, also on a day with nothing else', async () => {
+    const task = {
+      id: 'ct1',
+      template_id: 'tp1',
+      template_name: 'Keg washing check',
+      trigger_id: 'tr1',
+      subject: 'Van 2',
+      due_at: '2026-12-03T08:00:00Z',
+      status: 'open',
+      overdue: true,
+      version: 1,
+    };
+    api.getOperatorToday.mockResolvedValue({ ...empty, checklist_tasks: [task] });
+    batches.listBatches.mockResolvedValue({ items: [], next_cursor: null });
+    render(<E19Route workspaceId="w" locale="en" />);
+    expect(await screen.findByText('Keg washing check · Van 2')).toBeInTheDocument();
+    expect(screen.getByText(text.checklistLate)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: text.openChecklistsLabel })).toHaveAttribute(
+      'href',
+      '#/checklists/tasks',
+    );
+    expect(screen.queryByText(text.emptyTitle)).toBeNull();
+  });
+
   it('keeps working when the batch list fails', async () => {
     api.getOperatorToday.mockResolvedValue(today);
     batches.listBatches.mockRejectedValue(new ApiError(500, null));

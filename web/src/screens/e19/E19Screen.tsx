@@ -1,6 +1,17 @@
 import { Button, Callout, StateView, StatusBadge } from '../../kit';
 import './E19Screen.css';
-import { Heading, List, ListItem } from '../../kit/Elements/Elements';
+import { Heading, List, ListItem, TextLink } from '../../kit/Elements/Elements';
+
+/** One open checklist task that is due today or late (API: today_get, `checklist_tasks`). */
+export interface E19ChecklistTask {
+  id: string;
+  /** The list, and its subject when it has one. */
+  name: string;
+  /** Preformatted due time. */
+  dueLabel: string;
+  overdue: boolean;
+  statusLabel: string;
+}
 
 export type E19ScreenState = 'ready' | 'loading' | 'error' | 'permission';
 
@@ -43,6 +54,9 @@ export interface E19ScreenText {
   activeBatchesHeading: string;
   dueStepsHeading: string;
   openStepLabel: string;
+  checklistsHeading: string;
+  checklistsHint: string;
+  openChecklistsLabel: string;
   retryLabel: string;
   loadingTitle: string;
   loadingDescription: string;
@@ -62,6 +76,9 @@ export interface E19ScreenProps {
   brewDays: readonly E19BrewDay[];
   activeBatches: readonly E19ActiveBatch[];
   dueSteps: readonly E19Step[];
+  checklistTasks?: readonly E19ChecklistTask[];
+  /** The route of the checklist tasks. */
+  checklistsHref?: string;
   onOpenStep?: (step: E19Step) => void;
   onRetry?: () => void;
 }
@@ -73,10 +90,14 @@ export function E19Screen({
   brewDays,
   activeBatches,
   dueSteps,
+  checklistTasks = [],
+  checklistsHref,
   onOpenStep,
   onRetry,
 }: E19ScreenProps) {
-  const isEmpty = brewDays.length === 0 && activeBatches.length === 0 && dueSteps.length === 0;
+  const isEmpty = [brewDays, activeBatches, dueSteps, checklistTasks].every(
+    (rows) => rows.length === 0,
+  );
 
   return (
     <div className="e19-screen" data-screen="E19">
@@ -177,6 +198,28 @@ export function E19Screen({
               </ListItem>
             ))}
           </List>
+        </section>
+      )}
+      {state === 'ready' && checklistTasks.length > 0 && (
+        <section className="e19-section" aria-labelledby="e19-checklists">
+          <Heading level={2} id="e19-checklists">
+            {text.checklistsHeading}
+          </Heading>
+          <p>{text.checklistsHint}</p>
+          <List className="e19-list">
+            {checklistTasks.map((task) => (
+              <ListItem key={task.id} className="e19-step">
+                <div className="e19-step-main">
+                  <strong>{task.name}</strong>
+                  <span>{task.dueLabel}</span>
+                </div>
+                <div className="e19-step-side">
+                  <StatusBadge tone={task.overdue ? 'error' : 'neutral'} label={task.statusLabel} />
+                </div>
+              </ListItem>
+            ))}
+          </List>
+          {checklistsHref && <TextLink href={checklistsHref}>{text.openChecklistsLabel}</TextLink>}
         </section>
       )}
     </div>
