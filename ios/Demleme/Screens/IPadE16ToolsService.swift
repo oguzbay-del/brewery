@@ -322,22 +322,9 @@ private extension LiveIPadE16ToolsService {
         return IPadE16Text.known("result.\(key)")
     }
 
-    /// Server field name to catalog unit symbol. The client does not convert a value.
     private static func unit(for key: String) -> String? {
         unitCodes[key].map { UiText.unitSymbol($0) }
     }
-
-    private static let unitCodes: [String: String] = [
-        "og_sg": "sg", "fg_sg": "sg", "sg": "sg", "corrected_sg": "sg",
-        "abv_pct": "pct", "abw_pct": "pct", "headspace_share_pct": "pct",
-        "priming_g": "g", "corn_sugar_g": "g", "dme_g": "g", "table_sugar_g": "g",
-        "sugar_g": "g", "bottle_equivalent_g": "g",
-        "keg_pressure_bar": "bar", "serving_bar": "bar", "peak_bar": "bar",
-        "peak_total_gauge_bar": "bar", "co2_topup_bar": "bar",
-        "residual_co2_volumes": "vol", "peak_co2_vol": "vol",
-        "total_volume_l": "l", "added_l": "l",
-        "strike_c": "c", "infusion_c": "c",
-    ]
 
     /// Puts known fields first. The other fields follow in name order.
     private static let order = [
@@ -355,4 +342,19 @@ private extension LiveIPadE16ToolsService {
             return left < right
         }
     }
+}
+
+extension LiveIPadE16ToolsService {
+    /// Server field name to catalog unit symbol. The client does not convert a value.
+    static let unitCodes: [String: String] = [
+        "og_sg": "sg", "fg_sg": "sg", "sg": "sg", "corrected_sg": "sg",
+        "abv_pct": "pct", "abw_pct": "pct", "headspace_share_pct": "pct",
+        "priming_g": "g", "corn_sugar_g": "g", "dme_g": "g", "table_sugar_g": "g",
+        "sugar_g": "g", "bottle_equivalent_g": "g",
+        "keg_pressure_bar": "bar", "serving_bar": "bar", "peak_bar": "bar",
+        "peak_total_gauge_bar": "bar", "co2_topup_bar": "bar",
+        "residual_co2_volumes": "vol", "peak_co2_vol": "vol",
+        "total_volume_l": "l", "added_l": "l",
+        "strike_c": "c", "infusion_c": "c",
+    ]
 }

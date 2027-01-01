@@ -56,7 +56,7 @@ struct LivePackagingService: PackagingService {
         var items: [PurchasingItem] = []
         var itemsFailure: PurchasingFailure?
         do {
-            items = try await base.items().items
+            items = try await base.allItems()
         } catch {
             itemsFailure = PurchasingFailure(error)
         }

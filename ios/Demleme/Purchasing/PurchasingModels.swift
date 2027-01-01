@@ -146,6 +146,24 @@ struct PurchasingList<Item: Equatable & Sendable>: Equatable, Sendable {
         list.hasMore = cursor != nil
         return list
     }
+
+    /// Reads every page, for a list that has no more-records mark. Same rule as `readAll` of the web.
+    static func collectAll(
+        page: (_ cursor: String?) async throws -> PurchasingPage<Item>
+    ) async throws -> [Item] where Item: Decodable {
+        var items: [Item] = []
+        var seen: Set<String> = []
+        var cursor: String?
+        repeat {
+            try Task.checkCancellation()
+            let next = try await page(cursor)
+            items += next.items
+            cursor = next.nextCursor
+            // A cursor that comes again would never end the list.
+            if let cursor, !seen.insert(cursor).inserted { throw PurchasingServiceError.unreadableResponse }
+        } while cursor != nil
+        return items
+    }
 }
 
 /// Status codes of a purchase order, in the order of the work flow.

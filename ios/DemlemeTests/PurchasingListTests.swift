@@ -78,6 +78,26 @@ struct PurchasingListTests {
         #expect(!list.hasMore)
     }
 
+    @Test("A read of all pages does not stop at the page limit")
+    func allPages() async throws {
+        let last = PurchasingList<String>.maxPages + 2
+        let items = try await PurchasingList<String>.collectAll { cursor in
+            let page = cursor.flatMap { Int($0) } ?? 1
+            return PurchasingPage(items: ["a\(page)"], nextCursor: page < last ? String(page + 1) : nil)
+        }
+        #expect(items.count == last)
+        #expect(items.last == "a\(last)")
+    }
+
+    @Test("A read of all pages fails when a cursor comes again")
+    func repeatedCursor() async {
+        await #expect(throws: PurchasingServiceError.unreadableResponse) {
+            _ = try await PurchasingList<String>.collectAll { _ in
+                PurchasingPage(items: ["a"], nextCursor: "next")
+            }
+        }
+    }
+
     @Test("The list screens keep the more-records mark")
     @MainActor
     func storesKeepMore() async {

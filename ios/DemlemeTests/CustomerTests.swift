@@ -215,6 +215,18 @@ struct CustomerTests {
         #expect(try sent[0].json()["status"] as? String == "done")
     }
 
+    @Test("The customer list reads the records after page 10")
+    func listReadsEveryPage() async throws {
+        let pages = PurchasingList<Customer>.maxPages + 1
+        let replies = (1 ... pages).map { page in
+            let next = page < pages ? #","next_cursor":"c\#(page)""# : ""
+            return QueuedTransport.Reply(body: #"{"items":[\#(customerJSON(version: page))]\#(next)}"#)
+        }
+        let transport = QueuedTransport([QueuedTransport.session(mode: "business")] + replies)
+        let customers = try await liveService(transport).customers(search: "", status: nil)
+        #expect(customers.map(\.version) == Array(1 ... pages))
+    }
+
     @Test("A reading role reads no visit and no price")
     func cardReadsOnlyTheAllowedParts() async {
         let transport = QueuedTransport([
