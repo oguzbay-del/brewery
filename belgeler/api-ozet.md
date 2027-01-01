@@ -2,7 +2,7 @@
 
 Bu dosya sozlesme/openapi/openapi.json kaynağından belgeler/uret-api-ozet.py ile üretilir. Kaynak sözleşmeyi değiştirin; bu dosyayı elle düzenlemeyin.
 
-Toplam **558** operasyon. Yetki ve adım bilgisi yalnız OpenAPI operasyon alanlarından alınır. Boş hücre, sözleşmede ilgili bilgi bulunmadığını gösterir.
+Toplam **572** operasyon. Yetki ve adım bilgisi yalnız OpenAPI operasyon alanlarından alınır. Boş hücre, sözleşmede ilgili bilgi bulunmadığını gösterir.
 
 ## access
 
@@ -89,16 +89,20 @@ Batches, steps, actual amounts, measurements, the brew day package and the calen
 | POST | `/v1/workspaces/{workspace_id}/batches/{id}/brew-day-package` | Creates a signed brew day package for a batch. | batch.plan | required |  |
 | GET | `/v1/workspaces/{workspace_id}/batches/{id}/calibration-suggestion` | Reads the calibration suggestion for the equipment of a batch, from the last 3 completed batches of that equipment. Less data gives `can_suggest` false with a reason, not an error. | recipe.view |  |  |
 | GET | `/v1/workspaces/{workspace_id}/batches/{id}/deviations` | Lists the deviation records of a batch. Business mode only. | recipe.view |  |  |
-| PATCH | `/v1/workspaces/{workspace_id}/batches/{id}/deviations/{deviation_id}` | Changes the status or the note of a deviation record. A resolved record cannot be reopened. Business mode only. | batch.record |  |  |
+| POST | `/v1/workspaces/{workspace_id}/batches/{id}/deviations` | Opens a manual deviation and puts the batch on hold. A closed batch answers `409`. Business mode only. | batch.record | required |  |
+| PATCH | `/v1/workspaces/{workspace_id}/batches/{id}/deviations/{deviation_id}` | Changes the status or the note of a deviation record. A resolved record cannot be reopened. A record that holds the batch closes only with a decision (`batchdeviation_decide`). Business mode only. | batch.record |  |  |
+| POST | `/v1/workspaces/{workspace_id}/batches/{id}/deviations/{deviation_id}/decision` | Decides a deviation that holds the batch. `return` ends the hold: the batch continues at its stage, when no other open deviation holds it. `dispose` cancels the batch and empties its vessels; a batch with finished goods lots answers `409`. A decision is final. Business mode only. | release.approve |  |  |
 | GET | `/v1/workspaces/{workspace_id}/batches/{id}/measurements` | Lists the measurements of a batch in time order. | recipe.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/batches/{id}/measurements` | Sends measurements. An item with a known `id` is not stored again, so the client can repeat the request after a lost answer. An item that names a package is checked against the package. | batch.record |  |  |
 | GET | `/v1/workspaces/{workspace_id}/batches/{id}/quality` | Reads the quality specification, laboratory results and release state of a batch. | recipe.view |  |  |
-| POST | `/v1/workspaces/{workspace_id}/batches/{id}/quality/release` | Records the release decision of a batch. `held` and `rejected` need a reason. A current result with outcome `fail` blocks `released` (`409`). | batch.record | required |  |
+| POST | `/v1/workspaces/{workspace_id}/batches/{id}/quality/release` | Records the release decision of a batch. `held` and `rejected` need a reason. A current result with outcome `fail` blocks `released` (`409`), and so does a batch on hold. | batch.record | required |  |
 | PUT | `/v1/workspaces/{workspace_id}/batches/{id}/quality/results/{parameter}` | Records a laboratory result. A new result for the same parameter supersedes the current one; the old result stays for audit. `outcome` compares the value with the recipe limit. The unit must be the unit of the parameter (`sg`, `%`, `IBU`, `SRM`, `pH`); the server does not convert it. `method` is `lab`, `in_house` (default) or `tasting`. | batch.record |  |  |
 | GET | `/v1/workspaces/{workspace_id}/batches/{id}/steps` | Lists the steps of a batch in order. | recipe.view |  |  |
+| POST | `/v1/workspaces/{workspace_id}/batches/{id}/steps` | Adds a step to the brew day of a batch. The recipe does not change. The later steps move one place and their planned times shift; a later step that already started answers `409`, and so does a closed batch. | batch.record | required |  |
+| PUT | `/v1/workspaces/{workspace_id}/batches/{id}/steps/order` | Changes the order of the steps of a batch. The body names all steps. A list that does not match the steps of the batch answers `409` (`steps_changed`): read the steps again. A step that started keeps its place (`step_started`). The planned times follow the new order. | batch.record |  |  |
 | PATCH | `/v1/workspaces/{workspace_id}/batches/{id}/steps/{step_id}` | Records a step: start, end, status and input source. The newest write wins for each field. | batch.record |  | optional |
 | GET | `/v1/workspaces/{workspace_id}/batches/{id}/summary` | Plan against actual for a batch: gravities, volume, alcohol, ingredient deviations, step times and the stage history. | recipe.view |  |  |
-| POST | `/v1/workspaces/{workspace_id}/batches/{id}/transitions` | Moves a batch to its next stage, or cancels it. Other moves answer `409`. | batch.record |  | required |
+| POST | `/v1/workspaces/{workspace_id}/batches/{id}/transitions` | Moves a batch to its next stage, or cancels it. Other moves answer `409`. A batch on hold (`on_hold`) does not move: decide its deviation first (`batchdeviation_decide`). | batch.record |  | required |
 | GET | `/v1/workspaces/{workspace_id}/brew-day-packages/{id}` | Reads one package. | recipe.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/brew-day-packages/{id}/revoke` | Revokes a package. The server then rejects measurements that name it. The call is safe to repeat. | batch.plan |  |  |
 | GET | `/v1/workspaces/{workspace_id}/calendar` | The calendar: batches with a planned brew day in a date range, and their steps. | recipe.view |  |  |
@@ -108,8 +112,8 @@ Batches, steps, actual amounts, measurements, the brew day package and the calen
 | GET | `/v1/workspaces/{workspace_id}/production/today` | Lists open steps for batches planned on the selected production date. | recipe.view |  |  |
 | GET | `/v1/workspaces/{workspace_id}/recipes/{recipe_id}/quality-specs` | Lists the target ranges of a recipe, by parameter. All ranges are on one page. | recipe.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/recipes/{recipe_id}/quality-specs` | Adds the target range of a parameter to a recipe. A second range for the same parameter is `409`. The range applies at once to all batches of the recipe. | release.approve | required |  |
-| DELETE | `/v1/workspaces/{workspace_id}/recipes/{recipe_id}/quality-specs/{id}` | Deletes a target range (soft delete). Results of the parameter then have the outcome `unknown` and do not block a release. | release.approve |  | required |
-| PATCH | `/v1/workspaces/{workspace_id}/recipes/{recipe_id}/quality-specs/{id}` | Changes the limits or the notes of a target range. The parameter does not change. The new range applies at once to all batches of the recipe; recorded release decisions stay. | release.approve |  | required |
+| DELETE | `/v1/workspaces/{workspace_id}/recipes/{recipe_id}/quality-specs/{id}` | Deletes a target range (soft delete). Results of the parameter then have the outcome `unknown` and do not block a release. While an open batch has a current result outside the range, the delete needs a `reason`. | release.approve |  | required |
+| PATCH | `/v1/workspaces/{workspace_id}/recipes/{recipe_id}/quality-specs/{id}` | Changes the limits or the notes of a target range. The parameter does not change. The new range applies at once to all batches of the recipe; recorded release decisions stay. While an open batch has a current result outside the range, a change of a limit needs a `reason`. | release.approve |  | required |
 | GET | `/v1/workspaces/{workspace_id}/tank-tour` | Reads the daily tank tour: for each vessel, the batch in it, its latest measurement, days in vessel and alerts. | recipe.view |  |  |
 | GET | `/v1/workspaces/{workspace_id}/today` | Reads the operator Today view: brew days, active batches, due tasks and unread notifications. | recipe.view |  |  |
 | GET | `/v1/workspaces/{workspace_id}/yeast-harvests` | Lists yeast harvests with their lineage. | recipe.view |  |  |
@@ -146,6 +150,8 @@ Containers, scan codes, status changes, fills, recall and labels
 | POST | `/v1/workspaces/{workspace_id}/labels` | Prints labels. Each target gets a new scan code whose token is in the QR code. The answer is one PDF with 24 labels on a page (A4 or US Letter by `paper`). Every call issues new codes. A reprint does not revoke earlier codes: retire a container to revoke its codes. | container.manage |  |  |
 | GET | `/v1/workspaces/{workspace_id}/package-types` | Lists the system package types and the package types of the workspace. | field.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/package-types` | Creates a package type in the workspace. | container.manage | required |  |
+| DELETE | `/v1/workspaces/{workspace_id}/package-types/{id}` | Deletes a package type of the workspace (soft delete). Old packaging records keep it. A row with a container that is not retired, with a product card or with an open packaging run stays (`409`). | container.manage |  | required |
+| PATCH | `/v1/workspaces/{workspace_id}/package-types/{id}` | Changes a package type of the workspace. A system row is read-only. The type and the volume of a row that a container, a packaging record or a product card uses do not change (`409`). | container.manage |  | required |
 | POST | `/v1/workspaces/{workspace_id}/packaging-runs` | Opens a packaging run for a batch. `container_fill` then attaches to a run line. | container.status | required |  |
 | GET | `/v1/workspaces/{workspace_id}/packaging-runs/{id}` | Reads a packaging run with its totals. | field.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/packaging-runs/{id}/lines` | Adds a line to a packaging run. The batch and the package type come from the run. | container.status | required |  |
@@ -233,11 +239,18 @@ Ingredient library, style guides, styles and mappings between guides
 | PATCH | `/v1/workspaces/{workspace_id}/ingredients/{id}` | Changes an ingredient of the workspace. A shared library ingredient answers `403`. | recipe.edit |  | required |
 | GET | `/v1/workspaces/{workspace_id}/ingredients/{id}/substitutes` | Lists the hops that the data source of the library names as substitutes of an ingredient. A workspace ingredient has none. |  |  |  |
 | GET | `/v1/workspaces/{workspace_id}/style-guides` | Lists the style guides. |  |  |  |
+| POST | `/v1/workspaces/{workspace_id}/style-guides` | Creates an own style guide without styles. | recipe.edit |  |  |
+| POST | `/v1/workspaces/{workspace_id}/style-guides/import` | Creates an own style guide from a `BeerJSON` file with `styles`. The names, the codes and the number ranges are kept. The description texts of the file are not stored. One bad style stops the full import (`422`, with the index of the style in the field path). | recipe.edit |  |  |
+| DELETE | `/v1/workspaces/{workspace_id}/style-guides/{id}` | Deletes an own style guide and its styles (soft delete). A guide with a style that the draft or the approved version of a recipe uses stays (`409`). | recipe.edit |  | required |
 | GET | `/v1/workspaces/{workspace_id}/style-guides/{id}` | Reads one style guide. |  |  |  |
+| PATCH | `/v1/workspaces/{workspace_id}/style-guides/{id}` | Changes the name or the year of an own style guide. A shared guide answers `403`. | recipe.edit |  | required |
 | GET | `/v1/workspaces/{workspace_id}/style-guides/{id}/styles` | Lists the styles of one guide. |  |  |  |
+| POST | `/v1/workspaces/{workspace_id}/style-guides/{id}/styles` | Adds a style to an own guide. A shared guide answers `403`. | recipe.edit |  |  |
 | GET | `/v1/workspaces/{workspace_id}/style-mappings` | Lists the mappings between the styles of two guides. |  |  |  |
 | GET | `/v1/workspaces/{workspace_id}/styles` | Lists styles of all guides. |  |  |  |
+| DELETE | `/v1/workspaces/{workspace_id}/styles/{id}` | Deletes a style of an own guide (soft delete). A style that the draft or the approved version of a recipe uses stays (`409`). | recipe.edit |  | required |
 | GET | `/v1/workspaces/{workspace_id}/styles/{id}` | Reads one style. |  |  |  |
+| PATCH | `/v1/workspaces/{workspace_id}/styles/{id}` | Changes a style of an own guide. A shared style answers `403`. | recipe.edit |  | required |
 
 ## me
 
@@ -339,6 +352,7 @@ Recipes, versions, folders, tags, favorites and the edit session
 | GET | `/v1/workspaces/{workspace_id}/recipe-versions/{id}/calculation-explanation` | Explains how the calculated values of a recipe version were derived. A published version returns the stored explanation; a draft is recalculated, as in `recipe_version_calculate`. | recipe.view |  |  |
 | GET | `/v1/workspaces/{workspace_id}/recipe-versions/{id}/compare/{other_id}` | Compares two versions (of the same recipe or of two recipes): header fields, lines by name, and the calculation summaries. | recipe.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/recipe-versions/{id}/cost` | Calculates the cost of a recipe version with the engine batch cost: FIFO stock lots, the last purchase price for the part that the stock does not cover, cost per litre of the batch volume. | cost.view |  |  |
+| PUT | `/v1/workspaces/{workspace_id}/recipe-versions/{id}/fermentation-profile` | Copies a saved fermentation profile into a recipe draft, or removes it (`profile_id: null`). The step times are stored in days. A profile without steps answers `422`. A version that is not a draft answers `409`. The calculation summary of the draft is made again. | recipe.edit |  | required |
 | POST | `/v1/workspaces/{workspace_id}/recipe-versions/{id}/publish` | Publishes a draft: refreshes the equipment snapshot, calculates, stores the summary and makes the version immutable. Home mode needs `recipe.edit`; Business mode needs `recipe.approve`. TODO: the review steps of Business mode (submit, review, reject) come in stage 6. | recipe.edit | required | required |
 | POST | `/v1/workspaces/{workspace_id}/recipe-versions/{id}/reject` | Rejects a version in review with a reason (Business mode). TODO: state machine and storage (contract only). An invalid transition gives 409. | recipe.approve |  | required |
 | POST | `/v1/workspaces/{workspace_id}/recipe-versions/{id}/release` | Releases an approved version (Business mode). TODO: state machine and storage (contract only). An invalid transition gives 409. | recipe.approve |  | required |

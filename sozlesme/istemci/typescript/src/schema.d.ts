@@ -1162,7 +1162,11 @@ export interface paths {
         /** Lists the deviation records of a batch. Business mode only. */
         get: operations["batchdeviation_list"];
         put?: never;
-        post?: never;
+        /**
+         * Opens a manual deviation and puts the batch on hold. A closed batch answers `409`. Business
+         *     mode only.
+         */
+        post: operations["batchdeviation_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1183,10 +1187,33 @@ export interface paths {
         options?: never;
         head?: never;
         /**
-         * Changes the status or the note of a deviation record. A resolved record cannot be reopened.
-         *     Business mode only.
+         * Changes the status or the note of a deviation record. A resolved record cannot be reopened. A
+         *     record that holds the batch closes only with a decision (`batchdeviation_decide`). Business
+         *     mode only.
          */
         patch: operations["batchdeviation_update"];
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/batches/{id}/deviations/{deviation_id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Decides a deviation that holds the batch. `return` ends the hold: the batch continues at its
+         *     stage, when no other open deviation holds it. `dispose` cancels the batch and empties its
+         *     vessels; a batch with finished goods lots answers `409`. A decision is final. Business mode
+         *     only.
+         */
+        post: operations["batchdeviation_decide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/v1/workspaces/{workspace_id}/batches/{id}/measurements": {
@@ -1238,7 +1265,7 @@ export interface paths {
         put?: never;
         /**
          * Records the release decision of a batch. `held` and `rejected` need a reason. A current
-         *     result with outcome `fail` blocks `released` (`409`).
+         *     result with outcome `fail` blocks `released` (`409`), and so does a batch on hold.
          */
         post: operations["batchquality_release"];
         delete?: never;
@@ -1380,7 +1407,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Moves a batch to its next stage, or cancels it. Other moves answer `409`. */
+        /**
+         * Moves a batch to its next stage, or cancels it. Other moves answer `409`. A batch on hold
+         *     (`on_hold`) does not move: decide its deviation first (`batchdeviation_decide`).
+         */
         post: operations["batch_transition"];
         delete?: never;
         options?: never;
@@ -2579,6 +2609,31 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/package-types/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Deletes a package type of the workspace (soft delete). Old packaging records keep it. A row
+         *     with a container that is not retired, with a product card or with an open packaging run stays
+         *     (`409`).
+         */
+        delete: operations["package_type_delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Changes a package type of the workspace. A system row is read-only. The type and the volume of
+         *     a row that a container, a packaging record or a product card uses do not change (`409`).
+         */
+        patch: operations["package_type_update"];
         trace?: never;
     };
     "/v1/workspaces/{workspace_id}/packaging-runs": {
@@ -8215,6 +8270,11 @@ export interface components {
             /** @description Notes. */
             notes?: string | null;
             /**
+             * @description The batch is on hold: an open deviation waits for a decision. The stage stays the stage
+             *     before the hold and does not change until the decision.
+             */
+            on_hold?: boolean;
+            /**
              * Format: date
              * @description Planned brew day.
              */
@@ -8353,12 +8413,18 @@ export interface components {
              * @description Actual value.
              */
             actual?: number | null;
+            /** @description The decision that ended the hold: `return` or `dispose`. */
+            decision?: string | null;
+            /** @description The problem in the words of the member who opened the record (`manual`). */
+            description?: string | null;
+            /** @description The open record keeps the batch on hold. `batchdeviation_decide` closes it. */
+            holds_batch?: boolean;
             /**
              * Format: uuid
              * @description Identifier.
              */
             id: string;
-            /** @description Kind, for example `ingredient_amount`. */
+            /** @description Kind: `ingredient_amount` (the server opens it) or `manual`. */
             kind: string;
             /** @description The plan line that the record refers to. */
             line_ref?: string | null;
@@ -8389,6 +8455,8 @@ export interface components {
              * @description The member who resolved the record.
              */
             resolved_by?: string | null;
+            /** @description `info`, `minor`, `major` or `critical`. */
+            severity?: string;
             /** @description `open` or `resolved`. */
             status: components["schemas"]["DeviationStatus"];
         };
@@ -8598,6 +8666,8 @@ export interface components {
             last_temperature_c?: number | null;
             /** @description Name of the next step. */
             next_step?: string | null;
+            /** @description The batch is on hold: an open deviation waits for a decision. */
+            on_hold?: boolean;
             /**
              * @description True when the batch has a measurement and the last one is older than 24 hours (the
              *     `stale_measurement` rule of the tank tour). The card then shows "data is old" with the
@@ -10518,6 +10588,18 @@ export interface components {
             amount: number;
             /** @description ISO currency. */
             currency: string;
+        };
+        /** @description Body of the decision on a deviation that holds the batch. */
+        DeviationDecision: {
+            /** @description `return`: the batch continues at its stage. `dispose`: the batch is cancelled. */
+            decision: string;
+            /**
+             * Format: date-time
+             * @description When the vessel became empty; only with `dispose`. Default: now.
+             */
+            emptied_at?: string | null;
+            /** @description Reason of the decision (1 to 4000 characters). */
+            note: string;
         };
         /**
          * @description State of a deviation record.
@@ -13179,6 +13261,28 @@ export interface components {
              */
             target_volume_l?: number | null;
         };
+        /** @description Body of a manual deviation. */
+        NewBatchDeviation: {
+            /** @description What is wrong (1 to 4000 characters). */
+            description: string;
+            /** @description `info`, `minor` (default), `major` or `critical`. */
+            severity?: string | null;
+        };
+        /** @description Body of an added step. */
+        NewBatchStep: {
+            /**
+             * Format: uuid
+             * @description The new step comes after this step. Null or absent: it becomes the first step.
+             */
+            after_step_id?: string | null;
+            /**
+             * Format: double
+             * @description Planned duration, minutes (more than 0, at most 43200).
+             */
+            duration_min?: number | null;
+            /** @description What to do (1 to 200 characters). */
+            name: string;
+        };
         /** @description Starts a checklist from a task or, without a task, from a template. */
         NewChecklistRun: {
             /** @description What it is about; up to 200 characters. */
@@ -13480,21 +13584,6 @@ export interface components {
              * @description Default for `done`: now. Another status removes it.
              */
             visited_at?: string | null;
-        };
-        /** @description Body of an added step. */
-        NewBatchStep: {
-            /**
-             * Format: uuid
-             * @description The new step comes after this step. Null or absent: it becomes the first step.
-             */
-            after_step_id?: string | null;
-            /**
-             * Format: double
-             * @description Planned duration, minutes (more than 0, at most 43200).
-             */
-            duration_min?: number | null;
-            /** @description What to do (1 to 200 characters). */
-            name: string;
         };
         /** @description Body of `dashboardview_create`. */
         NewDashboardView: {
@@ -15090,6 +15179,11 @@ export interface components {
              */
             tare_kg?: number | null;
             /**
+             * Format: int64
+             * @description Version (`ETag`). `package_type_update` and `package_type_delete` need it in `If-Match`.
+             */
+            version?: number;
+            /**
              * Format: double
              * @description Volume in litres.
              */
@@ -15099,6 +15193,27 @@ export interface components {
         PackageTypeList: {
             /** @description The rows. */
             items: components["schemas"]["PackageType"][];
+        };
+        /** @description Merge patch of a package type. A `null` clears `material` or `tare_kg`. */
+        PackageTypePatch: {
+            /** @description `bottle`, `can`, `keg` or `cask`. Fixed while the row is used. */
+            kind?: string | null;
+            /** @description Material (at most 100 characters). */
+            material?: string | null;
+            /** @description Name (1 to 200 characters). */
+            name?: string | null;
+            /** @description The package is not reused. */
+            single_use?: boolean | null;
+            /**
+             * Format: double
+             * @description Empty weight in kg (0 or more).
+             */
+            tare_kg?: number | null;
+            /**
+             * Format: double
+             * @description Volume in litres (more than 0). Fixed while the row is used.
+             */
+            volume_l?: number | null;
         };
         /** @description A packaging work order. */
         PackagingOrder: {
@@ -15428,6 +15543,11 @@ export interface components {
                 name: string;
                 /** @description Notes. */
                 notes?: string | null;
+                /**
+                 * @description The batch is on hold: an open deviation waits for a decision. The stage stays the stage
+                 *     before the hold and does not change until the decision.
+                 */
+                on_hold?: boolean;
                 /**
                  * Format: date
                  * @description Planned brew day.
@@ -30448,6 +30568,7 @@ export interface operations {
                      *           "merged_into_batch_id": null,
                      *           "name": "House IPA",
                      *           "notes": null,
+                     *           "on_hold": false,
                      *           "planned_date": "2026-11-28",
                      *           "recipe_id": "0192f1c07a3b7000800000000000000d",
                      *           "recipe_version_id": "0192f1c07a3b7000800000000000000c",
@@ -30911,6 +31032,7 @@ export interface operations {
                      *       "merged_into_batch_id": null,
                      *       "name": "House IPA",
                      *       "notes": null,
+                     *       "on_hold": false,
                      *       "planned_date": "2026-11-28",
                      *       "recipe_id": "0192f1c07a3b7000800000000000000d",
                      *       "recipe_version_id": "0192f1c07a3b7000800000000000000c",
@@ -31207,6 +31329,7 @@ export interface operations {
                      *       "merged_into_batch_id": null,
                      *       "name": "House IPA",
                      *       "notes": null,
+                     *       "on_hold": false,
                      *       "planned_date": "2026-11-28",
                      *       "recipe_id": "0192f1c07a3b7000800000000000000d",
                      *       "recipe_version_id": "0192f1c07a3b7000800000000000000c",
@@ -32225,6 +32348,9 @@ export interface operations {
                      *       "items": [
                      *         {
                      *           "actual": 5.4,
+                     *           "decision": null,
+                     *           "description": null,
+                     *           "holds_batch": false,
                      *           "id": "0192f1c07a3b7000800000000000000b",
                      *           "kind": "ingredient_amount",
                      *           "line_ref": "fermentable:0192f1c07a3b7000800000000000000f",
@@ -32234,6 +32360,7 @@ export interface operations {
                      *           "planned": 5,
                      *           "resolved_at": null,
                      *           "resolved_by": null,
+                     *           "severity": "info",
                      *           "status": "open"
                      *         }
                      *       ]
@@ -32320,6 +32447,180 @@ export interface operations {
             };
         };
     };
+    batchdeviation_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client generated key (ADR-0008 rule 6) */
+                "Idempotency-Key": string;
+            };
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+                /** @description Batch */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewBatchDeviation"];
+            };
+        };
+        responses: {
+            /** @description The open deviation */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "actual": null,
+                     *       "decision": null,
+                     *       "description": "Dissolved oxygen 62 ppb, limit 50 ppb",
+                     *       "holds_batch": true,
+                     *       "id": "0192f1c07a3b7000800000000000000b",
+                     *       "kind": "manual",
+                     *       "line_ref": null,
+                     *       "note": null,
+                     *       "opened_at": "2026-11-28T12:00:00Z",
+                     *       "percent": null,
+                     *       "planned": null,
+                     *       "resolved_at": null,
+                     *       "resolved_by": null,
+                     *       "severity": "major",
+                     *       "status": "open"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["BatchDeviation"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict; Request with this idempotency key is in progress */
+            409: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed; Idempotency key reused with a different request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Precondition required */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     batchdeviation_update: {
         parameters: {
             query?: never;
@@ -32349,6 +32650,9 @@ export interface operations {
                     /**
                      * @example {
                      *       "actual": 1.046,
+                     *       "decision": null,
+                     *       "description": null,
+                     *       "holds_batch": false,
                      *       "id": "0192f1c07a3b7000800000000000000b",
                      *       "kind": "gravity_miss",
                      *       "line_ref": null,
@@ -32358,6 +32662,7 @@ export interface operations {
                      *       "planned": 1.052,
                      *       "resolved_at": "2026-11-29T09:00:00Z",
                      *       "resolved_by": "0192f1c07a3b70008000000000000010",
+                     *       "severity": "info",
                      *       "status": "resolved"
                      *     }
                      */
@@ -32456,6 +32761,168 @@ export interface operations {
             };
             /** @description Precondition required */
             428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    batchdeviation_decide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+                /** @description Batch */
+                id: string;
+                /** @description Deviation record */
+                deviation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeviationDecision"];
+            };
+        };
+        responses: {
+            /** @description The closed deviation */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "actual": null,
+                     *       "decision": "return",
+                     *       "description": "Dissolved oxygen 62 ppb, limit 50 ppb",
+                     *       "holds_batch": true,
+                     *       "id": "0192f1c07a3b7000800000000000000b",
+                     *       "kind": "manual",
+                     *       "line_ref": null,
+                     *       "note": "Second sample is in range",
+                     *       "opened_at": "2026-11-28T12:00:00Z",
+                     *       "percent": null,
+                     *       "planned": null,
+                     *       "resolved_at": "2026-11-29T09:00:00Z",
+                     *       "resolved_by": "0192f1c07a3b70008000000000000010",
+                     *       "severity": "major",
+                     *       "status": "resolved"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["BatchDeviation"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -34204,6 +34671,7 @@ export interface operations {
                      *       "merged_into_batch_id": null,
                      *       "name": "House IPA",
                      *       "notes": null,
+                     *       "on_hold": false,
                      *       "planned_date": "2026-11-28",
                      *       "recipe_id": "0192f1c07a3b7000800000000000000d",
                      *       "recipe_version_id": "0192f1c07a3b7000800000000000000c",
@@ -48312,6 +48780,7 @@ export interface operations {
                      *           "single_use": false,
                      *           "system": false,
                      *           "tare_kg": 9.5,
+                     *           "version": 1,
                      *           "volume_l": 30
                      *         }
                      *       ]
@@ -48441,6 +48910,7 @@ export interface operations {
                      *       "single_use": false,
                      *       "system": false,
                      *       "tare_kg": 9.5,
+                     *       "version": 1,
                      *       "volume_l": 30
                      *     }
                      */
@@ -48523,6 +48993,310 @@ export interface operations {
             };
             /** @description Upgrade required */
             426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    package_type_delete: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Version `ETag` of the package type */
+                "If-Match": string;
+            };
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+                /** @description Package type */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden; Module disabled; Subscription required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Version mismatch */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Precondition required */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    package_type_update: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Version `ETag` of the package type */
+                "If-Match": string;
+            };
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+                /** @description Package type */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/merge-patch+json": components["schemas"]["PackageTypePatch"];
+            };
+        };
+        responses: {
+            /** @description The updated package type */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "id": "0190b6a0-7c1e-7a52-8d5e-3f2a9c4b1d10",
+                     *       "kind": "keg",
+                     *       "material": "stainless steel",
+                     *       "name": "Keg 30 L",
+                     *       "single_use": false,
+                     *       "system": false,
+                     *       "tare_kg": 9.5,
+                     *       "version": 1,
+                     *       "volume_l": 30
+                     *     }
+                     */
+                    "application/json": components["schemas"]["PackageType"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden; Module disabled; Subscription required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Version mismatch */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Precondition required */
+            428: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -49042,6 +49816,7 @@ export interface operations {
                      *               "last_reading_at": "2026-11-29T08:20:00Z",
                      *               "last_temperature_c": 19.5,
                      *               "next_step": "Dry hop",
+                     *               "on_hold": false,
                      *               "reading_stale": true,
                      *               "recipe_name": "Pale Ale",
                      *               "vessel": {
@@ -84757,6 +85532,7 @@ export interface operations {
                      *         "merged_into_batch_id": null,
                      *         "name": "House IPA",
                      *         "notes": null,
+                     *         "on_hold": false,
                      *         "planned_date": "2026-11-28",
                      *         "recipe_id": "0192f1c07a3b7000800000000000000d",
                      *         "recipe_version_id": "0192f1c07a3b7000800000000000000c",
