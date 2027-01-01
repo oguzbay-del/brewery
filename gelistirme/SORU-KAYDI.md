@@ -224,7 +224,7 @@ Her konuda birinci seçenek önerilendir. Hiçbiri henüz uygulanmadı.
 
 ## 2026-12-31: #2322 hesap araçlarının ekranları (Claude, otomatik kabul)
 
-#2286 ile API ucu alan 26 hesap için karar (önerilen seçenek). Web ekranı `#/tools` (E16). iPad ve iPhone ekranları bu işte yapılmadı.
+#2286 ile API ucu alan 26 hesap için karar (önerilen seçenek). Web ekranı `#/tools` (E16). iPad ve iPhone ekranları aynı 24 hesabı aynı alanlarla gösterir (E16).
 
 | Hesap (`tools/...`) | Karar |
 | --- | --- |

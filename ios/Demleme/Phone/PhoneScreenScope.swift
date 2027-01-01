@@ -161,7 +161,7 @@ private enum PhoneScreenDefinitions {
             "tool_carbonation",
             "tool_dilution",
             "tool_gravity_convert"
-        ])
+        ] + E16EngineTool.allCases.map(\.operationID))
     )
 
     static let e17 = PhoneScreenDefinition(

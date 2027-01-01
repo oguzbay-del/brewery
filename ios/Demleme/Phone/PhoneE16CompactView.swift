@@ -82,6 +82,8 @@ struct PhoneE16ToolResult: Identifiable, Equatable, Sendable {
 /// caller and shows the server result. The view does not calculate.
 struct PhoneE16CompactView: View {
     let results: [PhoneE16ToolResult]
+    /// Runs the tools with a generic form. Nil hides their list.
+    var engine: (any E16EngineService)?
     let perform: (PhoneE16ToolRequest) -> Void
 
     @State private var refractometerMode: PhoneE16RefractometerMode = .unfermented
@@ -106,6 +108,9 @@ struct PhoneE16CompactView: View {
                 dilutionForm
                 gravityForm
                 resultSection
+                if let engine {
+                    PhoneE16EngineList(service: engine)
+                }
             }
             .padding(DemlemeMetric.space4)
         }
