@@ -15,6 +15,7 @@ import {
   type NewSalesOrderLine,
   type SalesOrder,
 } from './api';
+import { EarliestDelivery } from './EarliestDelivery';
 import { useLoad, useSubmit } from './hooks';
 import { CurrencyField, DayField, FormFrame, LoadState } from './parts';
 import { NONE, PointField } from './references';
@@ -91,6 +92,7 @@ function bodyOf(order: SalesOrder): NewSalesOrder {
 }
 
 function LineFields({
+  workspaceId,
   line,
   index,
   products,
@@ -99,6 +101,7 @@ function LineFields({
   onChange,
   onRemove,
 }: {
+  workspaceId: string;
   line: LineDraft;
   index: number;
   products: FinishedProduct[];
@@ -137,6 +140,11 @@ function LineFields({
         onChange={(quantity) => onChange({ quantity })}
         formatOptions={{ maximumFractionDigits: 0 }}
         {...field('quantity')}
+      />
+      <EarliestDelivery
+        workspaceId={workspaceId}
+        productId={line.product}
+        quantity={line.quantity}
       />
       <SelectField
         label={t('ui.sales_order.kind')}
@@ -324,6 +332,7 @@ function SalesOrderFields({
       {lines.map((line, index) => (
         <LineFields
           key={line.key}
+          workspaceId={workspaceId}
           line={line}
           index={index}
           products={products}
