@@ -114,7 +114,12 @@ export const SCREEN_COVERAGE: ScreenCoverageEntry[] = [
     ['business'],
     'No web route: `SharedDeviceSwitch` is not bound to a route (#1529).',
   ),
-  reported('E41', 'pane-us', ['business'], '#/settings/invite; ready, empty, error'),
+  reported(
+    'E41',
+    'pane-us',
+    ['home', 'business'],
+    '#/settings/invite (business), #/settings/shares (home); ready, empty, error',
+  ),
   reported('E42', 'pane-au', ['business'], '#/settings/audit; ready, empty, error'),
   reported('E43', 'pane-dvx', ['business'], '#/batches/:batchId/deviations; ready, empty, error'),
   reported('E44', 'pane-lb', ['business'], '#/containers/:containerId/label; ready, error'),

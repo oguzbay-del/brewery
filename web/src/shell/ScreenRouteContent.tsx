@@ -74,6 +74,7 @@ const ToolsScreen = lazy(() =>
 const NewRecipeRoute = lazy(() => import('../recipes/wizard/NewRecipeRoute'));
 const AlternativeRecipeRoute = lazy(() => import('../recipes/alternative/AlternativeRecipeRoute'));
 const BatchSummaryRoute = lazy(() => import('../batches/BatchSummaryRoute'));
+const MySharesScreen = lazy(() => import('../sharing/MySharesScreen'));
 const BrewDayRoute = lazy(() => import('../batches/BrewDayRoute'));
 const E06Route = lazy(() =>
   import('../batches/fermentation/E06Route').then((m) => ({ default: m.E06Route })),
@@ -365,6 +366,15 @@ export function ScreenRouteContent({ match }: { match: ScreenRouteMatch }) {
           workspaceId={workspaceId}
           canWrite={canWrite}
           userId={workspace.userId ?? null}
+        />
+      );
+    case 'E41S':
+      return (
+        <MySharesScreen
+          key={workspaceId}
+          workspaceId={workspaceId}
+          mode={workspace.mode}
+          canWrite={canWrite}
         />
       );
     case 'E42':

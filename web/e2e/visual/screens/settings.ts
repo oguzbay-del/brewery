@@ -157,6 +157,47 @@ export const SETTINGS_SCREENS: Screen[] = [
     error: { request: `GET ${WS}/invitations` },
   },
   {
+    key: 'E41',
+    variant: 'shares',
+    hash: '/settings/shares',
+    modes: ['home'],
+    answers: {
+      [`GET ${WS}/shares`]: {
+        items: [
+          {
+            id: uid(845),
+            kind: 'recipe',
+            record_id: uid(101),
+            record_name: 'Riverside pale ale with a long recipe name',
+            access: 'editor',
+            status: 'accepted',
+            friend_name: 'Sam Brewer',
+            created_at: AT,
+            expires_at: null,
+          },
+          {
+            id: uid(846),
+            kind: 'batch',
+            record_id: uid(102),
+            record_name: 'B-7',
+            access: 'viewer',
+            status: 'pending',
+            friend_name: null,
+            created_at: AT,
+            expires_at: '2027-01-01T09:00:00.000Z',
+          },
+        ],
+      },
+    },
+    heading: { en: 'Shared by me', tr: 'Paylaştıklarım' },
+    see: ['Sam Brewer'],
+    empty: {
+      answers: { [`GET ${WS}/shares`]: { items: [] } },
+      see: [{ en: 'Nothing shared yet', tr: 'Henüz paylaşım yok' }],
+    },
+    error: { request: `GET ${WS}/shares` },
+  },
+  {
     key: 'E42',
     hash: '/settings/audit',
     modes: ['business'],
