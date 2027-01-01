@@ -52,6 +52,7 @@ export type ScreenRouteId =
   | 'E38'
   | 'E41'
   | 'E41M'
+  | 'E41S'
   | 'E42'
   | 'E44'
   | 'E44L'
@@ -173,6 +174,8 @@ export const SCREEN_ROUTES: readonly ScreenRoute[] = [
   { key: 'E41', pattern: '/settings/invite', moduleId: 'team' },
   // The members and the roles are a part of E41 with their own route.
   { key: 'E41M', pattern: '/settings/members', moduleId: 'team' },
+  // The Home owner's list of shares is a part of E41. Home has no Team module, so it is `core`.
+  { key: 'E41S', pattern: '/settings/shares', moduleId: 'core' },
   { key: 'E42', pattern: '/settings/audit', moduleId: 'core' },
   { key: 'E44', pattern: '/containers/:containerId/label', moduleId: 'production' },
   // The label sheet for tanks and stock lots is a part of E44 with its own route.
@@ -470,6 +473,7 @@ export const SETTINGS_ENTRIES: readonly NavEntry[] = [
   screen('E08L', 'ui.purchasing.title_approval_settings', TRADE_GATES.E08L),
   screen('E41', 'ui.nav.settings_users', { permission: 'users.manage' }),
   screen('E41M', 'ui.members.title', { mode: 'business', permission: 'users.manage' }),
+  screen('E41S', 'ui.nav.my_shares', { mode: 'home', permission: 'users.manage' }),
   screen('E62', 'ui.nav.settings_security'),
   screen('E35', 'ui.nav.subscription'),
   screen('E42', 'ui.nav.settings_audit', { mode: 'business', permission: 'workspace.manage' }),

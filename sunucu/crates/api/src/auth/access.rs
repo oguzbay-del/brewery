@@ -80,6 +80,8 @@ pub fn routes(state: &AppState) -> Router<AppState> {
             &format!("{WS}/invitations/{{id}}"),
             delete(invitations_revoke),
         )
+        .route(&format!("{WS}/shares"), get(shares_list))
+        .route(&format!("{WS}/shares/{{id}}"), delete(shares_delete))
         .route("/v1/invitations/accept", post(invitations_accept));
     let creates = idempotent(
         state,
@@ -1899,6 +1901,229 @@ pub async fn shares_create(
     .await
 }
 
+/// One share of a recipe or batch: a friend who accepted it, or an open invitation. The
+/// answer holds no e-mail address and no user id.
+#[derive(Debug, Serialize, ToSchema, sqlx::FromRow)]
+pub struct Share {
+    /// Id for `DELETE /shares/{id}`.
+    pub id: Uuid,
+    /// `recipe` or `batch`.
+    pub kind: String,
+    /// The recipe or batch.
+    pub record_id: Uuid,
+    /// Name of the recipe; name of the batch, or its code when it has no name.
+    pub record_name: Option<String>,
+    /// `editor` or `viewer`.
+    pub access: String,
+    /// `accepted`, or `pending` while the invitation is open.
+    pub status: String,
+    /// Display name of the friend. `null` while pending, and for a friend without a name.
+    pub friend_name: Option<String>,
+    /// Shared (accepted) or invited (pending) at.
+    pub created_at: DateTime<Utc>,
+    /// End of an open invitation; `null` for an accepted share.
+    pub expires_at: Option<DateTime<Utc>>,
+}
+
+/// List of shares.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct ShareList {
+    /// The shares, oldest first.
+    pub items: Vec<Share>,
+}
+
+/// Home only: a Business workspace manages access with members and invitations (Team module),
+/// and `/shares` must not be a way around the limits of that module.
+async fn require_home(tx: &mut PgConnection, ws: Uuid) -> ApiResult<()> {
+    let mode: String = sqlx::query_scalar("SELECT mode FROM workspaces WHERE id = $1")
+        .bind(ws)
+        .fetch_one(tx)
+        .await?;
+    if mode == "home" {
+        Ok(())
+    } else {
+        Err(conflict("/", "home_mode_only"))
+    }
+}
+
+/// Lists the shares of a Home workspace: every recipe or batch scope of a member and every
+/// open share invitation. Only a member with `users.manage` can read it.
+#[utoipa::path(
+    get,
+    path = "/v1/workspaces/{workspace_id}/shares",
+    tag = "access",
+    operation_id = "shares_list",
+    params(("workspace_id" = Uuid, Path, description = "Workspace")),
+    responses((
+        status = 200,
+        description = "Shares",
+        body = ShareList,
+        example = json!({"items": [{
+            "id": "0192f1c07a3b70008000000000000012", "kind": "recipe",
+            "record_id": "0192f1c07a3b70008000000000000013", "record_name": "Pale Ale",
+            "access": "viewer", "status": "accepted", "friend_name": "Sam Brewer",
+            "created_at": "2026-11-14T10:00:00Z", "expires_at": null
+        }]})
+    ))
+)]
+pub async fn shares_list(
+    State(state): State<AppState>,
+    ctx: RequestContext,
+) -> ApiResult<Json<ShareList>> {
+    ctx.require_permission(Permission::UsersManage)?;
+    let ws = ws_of(&ctx)?;
+    let mut tx = ctx.begin(&state.db).await?;
+    require_home(&mut tx, ws).await?;
+    // A scope is a share in Home whatever its role is: it opens the record (`home_share`).
+    let items = sqlx::query_as(
+        "WITH shares AS ( \
+             SELECT a.id, a.role_id, a.scope_kind, a.scope_id, a.created_at, \
+                    'accepted' AS status, m.user_id, NULL::timestamptz AS expires_at \
+             FROM role_assignments a \
+             JOIN workspace_members m \
+               ON m.workspace_id = a.workspace_id AND m.id = a.member_id AND m.deleted_at IS NULL \
+             WHERE a.workspace_id = $1 AND a.deleted_at IS NULL \
+               AND a.scope_kind IN ('recipe', 'batch') \
+             UNION ALL \
+             SELECT i.id, i.role_id, i.scope_kind, i.scope_id, i.created_at, \
+                    'pending', NULL::uuid, i.expires_at \
+             FROM invitations i \
+             WHERE i.workspace_id = $1 AND i.deleted_at IS NULL AND i.accepted_at IS NULL \
+               AND i.revoked_at IS NULL AND i.expires_at > now() \
+               AND i.scope_kind IN ('recipe', 'batch') \
+         ) \
+         SELECT s.id, s.scope_kind AS kind, s.scope_id AS record_id, \
+                COALESCE(r.name, NULLIF(b.name, ''), b.code) AS record_name, \
+                CASE WHEN EXISTS (SELECT 1 FROM role_permissions p \
+                                  WHERE p.workspace_id = $1 AND p.role_id = s.role_id \
+                                    AND p.permission IN ('recipe.edit', 'batch.record')) \
+                     THEN 'editor' ELSE 'viewer' END AS access, \
+                s.status, n.display_name AS friend_name, s.created_at, s.expires_at \
+         FROM shares s \
+         LEFT JOIN recipes r \
+           ON r.workspace_id = $1 AND s.scope_kind = 'recipe' AND r.id = s.scope_id \
+         LEFT JOIN batches b \
+           ON b.workspace_id = $1 AND s.scope_kind = 'batch' AND b.id = s.scope_id \
+         LEFT JOIN workspace_member_names($1) n ON n.user_id = s.user_id \
+         ORDER BY s.created_at, s.id",
+    )
+    .bind(ws)
+    .fetch_all(&mut *tx)
+    .await?;
+    tx.commit().await?;
+    Ok(Json(ShareList { items }))
+}
+
+/// Ends one share: removes the scope of the friend, or revokes the open invitation. A friend
+/// who then holds no assignment also leaves the workspace. Only a recipe or batch scope can go
+/// this way; a role for the whole workspace stays with the member routes.
+#[utoipa::path(
+    delete,
+    path = "/v1/workspaces/{workspace_id}/shares/{id}",
+    tag = "access",
+    operation_id = "shares_delete",
+    params(
+        ("workspace_id" = Uuid, Path, description = "Workspace"),
+        ("id" = Uuid, Path, description = "Share, from `shares_list`")
+    ),
+    responses((status = 204, description = "Removed"))
+)]
+pub async fn shares_delete(
+    State(state): State<AppState>,
+    ctx: RequestContext,
+    Path((_ws, id)): Path<(Uuid, Uuid)>,
+) -> ApiResult<Response> {
+    admin_step_up(&state, &ctx, ProtectedAction::UserChange).await?;
+    let (mut tx, ws, caller) = begin_admin(&state, &ctx).await?;
+    require_home(&mut tx, ws).await?;
+    let user = ctx.identity.user_id;
+    let assignment: Option<(Uuid, Uuid, String, Uuid)> = sqlx::query_as(
+        "UPDATE role_assignments SET deleted_at = now(), updated_by = $3 \
+         WHERE workspace_id = $1 AND id = $2 AND deleted_at IS NULL \
+           AND scope_kind IN ('recipe', 'batch') \
+         RETURNING member_id, role_id, scope_kind, scope_id",
+    )
+    .bind(ws)
+    .bind(id)
+    .bind(user)
+    .fetch_optional(&mut *tx)
+    .await?;
+    if let Some((member, role_id, scope_kind, scope_id)) = assignment {
+        // A disabled member keeps the membership, so that a new share cannot enable it again.
+        let left = sqlx::query(
+            "UPDATE workspace_members m SET deleted_at = now(), updated_by = $3 \
+             WHERE m.workspace_id = $1 AND m.id = $2 AND m.deleted_at IS NULL \
+               AND m.status = 'active' \
+               AND NOT EXISTS (SELECT 1 FROM role_assignments a \
+                               WHERE a.workspace_id = $1 AND a.member_id = m.id \
+                                 AND a.deleted_at IS NULL)",
+        )
+        .bind(ws)
+        .bind(member)
+        .bind(user)
+        .execute(&mut *tx)
+        .await?
+        .rows_affected();
+        bump_authz(&mut tx, ws, user).await?;
+        guard(&mut tx, ws, caller).await?;
+        audit(
+            &mut tx,
+            &ctx,
+            ws,
+            AuditEvent::RoleUnassign,
+            "role_assignment",
+            id,
+            Some(json!({
+                "member_id": member, "role_id": role_id,
+                "scope_kind": scope_kind, "scope_id": scope_id
+            })),
+            None,
+        )
+        .await?;
+        if left > 0 {
+            audit(
+                &mut tx,
+                &ctx,
+                ws,
+                AuditEvent::MemberRemove,
+                "workspace_member",
+                member,
+                Some(json!({"status": "active", "via": "share_removed"})),
+                None,
+            )
+            .await?;
+        }
+    } else {
+        let revoked = sqlx::query(
+            "UPDATE invitations SET revoked_at = now(), updated_by = $3 \
+             WHERE workspace_id = $1 AND id = $2 AND accepted_at IS NULL AND revoked_at IS NULL \
+               AND deleted_at IS NULL AND scope_kind IN ('recipe', 'batch')",
+        )
+        .bind(ws)
+        .bind(id)
+        .bind(user)
+        .execute(&mut *tx)
+        .await?
+        .rows_affected();
+        if revoked == 0 {
+            return Err(not_found());
+        }
+        audit(
+            &mut tx,
+            &ctx,
+            ws,
+            AuditEvent::InvitationRevoke,
+            "invitation",
+            id,
+            None,
+            None,
+        )
+        .await?;
+    }
+    tx.commit().await?;
+    Ok(StatusCode::NO_CONTENT.into_response())
+}
+
 // --- registry entry ----------------------------------------------------------------------
 
 /// Operation specs of this module (rows for `crate::openapi`).
@@ -1989,6 +2214,29 @@ mod spec {
     ];
 
     const ACCESS_DELETE: &[ErrorCode] = &[
+        MalformedRequest,
+        Unauthenticated,
+        Forbidden,
+        NotFound,
+        Conflict,
+        RateLimited,
+        UpgradeRequired,
+        Internal,
+    ];
+
+    const ACCESS_SHARE_DELETE: &[ErrorCode] = &[
+        MalformedRequest,
+        Unauthenticated,
+        Forbidden,
+        StepUpRequired,
+        NotFound,
+        Conflict,
+        RateLimited,
+        UpgradeRequired,
+        Internal,
+    ];
+
+    const ACCESS_SHARE_LIST: &[ErrorCode] = &[
         MalformedRequest,
         Unauthenticated,
         Forbidden,
@@ -2131,6 +2379,20 @@ mod spec {
             concurrency: Some(Concurrency::Append),
             errors: ACCESS_CREATE_STEP_UP,
         },
+        OperationSpec {
+            operation_id: "shares_list",
+            public: false,
+            permission: Some("users.manage"),
+            concurrency: None,
+            errors: ACCESS_SHARE_LIST,
+        },
+        OperationSpec {
+            operation_id: "shares_delete",
+            public: false,
+            permission: Some("users.manage"),
+            concurrency: Some(Concurrency::FieldLww),
+            errors: ACCESS_SHARE_DELETE,
+        },
     ];
 }
 
@@ -2153,7 +2415,9 @@ mod spec {
         invitations_revoke,
         invitations_accept,
         invitations_preview,
-        shares_create
+        shares_create,
+        shares_list,
+        shares_delete
     ),
     components(schemas(
         RoleResponse,
@@ -2174,7 +2438,9 @@ mod spec {
         InvitationAccepted,
         PreviewInvitation,
         InvitationPreview,
-        NewShare
+        NewShare,
+        Share,
+        ShareList
     )),
     tags(
         (name = "access", description = "Roles, members, assignments, invitations and sharing")
