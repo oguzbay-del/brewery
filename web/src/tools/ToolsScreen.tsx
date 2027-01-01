@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useWorkspace } from '../workspace/useWorkspace';
 import { runTool } from './api';
 import { GROUP_ORDER, TOOLS } from './definitions';
-import type { GroupId, ToolDef } from './definitions';
+import type { GroupId, ToolFieldDef } from './definitions';
 import { ToolForm } from './ToolForm';
 import type { ToolField } from './ToolForm';
 import { getMessages } from './text';
@@ -13,19 +13,25 @@ import { Tabs } from '../kit/Tabs/Tabs';
 
 // The browser never converts or calculates values. Inputs are sent in SI units
 // and the server is the only place where calculations run.
-function formFields(tool: ToolDef, text: Messages): ToolField[] {
-  return tool.fields.map((field) => ({
+function formField(field: ToolFieldDef, text: Messages): ToolField {
+  const key = field.text ?? field.name;
+  const label = text.fields[key] ?? key;
+  return {
     kind: field.kind,
     name: field.name,
-    label: text.fields[field.name] ?? field.name,
+    label: field.section ? `${text.sections[field.section] ?? field.section} · ${label}` : label,
     unit: field.unit ? text.units[field.unit] : undefined,
     step: field.step,
     optional: field.optional,
     options: field.options?.map((value) => ({
       value,
-      label: text.options[field.name]?.[value] ?? value,
+      label: text.options[key]?.[value] ?? value,
     })),
-  }));
+    columns: field.columns?.map((column) => formField(column, text)),
+    scalar: field.scalar,
+    initialRows: field.initialRows,
+    rowLabel: text.rows[field.name],
+  };
 }
 
 export function ToolsScreen() {
@@ -97,7 +103,7 @@ export function ToolsScreen() {
         onSelectionChange={(id) => setActiveGroup(id as GroupId)}
         tabs={GROUP_ORDER.map((group) => ({
           id: group,
-          label: text.groups[group],
+          label: text.groups[group] ?? group,
           content: (
             <div className="tools-panel">
               {TOOLS.filter((tool) => tool.group === group).map((tool) => (
@@ -107,13 +113,14 @@ export function ToolsScreen() {
                   aria-labelledby={`tools-title-${tool.id}`}
                 >
                   <Heading level={3} id={`tools-title-${tool.id}`}>
-                    {text.tools[tool.id]}
+                    {text.tools[tool.id] ?? tool.id}
                   </Heading>
                   <ToolForm
-                    fields={formFields(tool, text)}
+                    fields={tool.fields.map((field) => formField(field, text))}
                     text={text}
                     resultKeys={tool.resultKeys}
-                    resultLabel={(key) => text.results[key]}
+                    resultLabel={(key) => text.results[`${tool.id}.${key}`] ?? text.results[key]}
+                    valueLabel={(key, value) => text.values[key]?.[value]}
                     warningLabel={(code) => text.warnings[code]}
                     onSubmit={(values) =>
                       runTool(workspaceId, tool.endpoint, { ...values, ...tool.fixed })

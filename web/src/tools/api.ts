@@ -9,8 +9,13 @@ import { ApiError } from '../api/errors';
 /** A tool answer: numbers, flags, text, `null` or a list of warnings. */
 export type ToolResult = Record<string, unknown>;
 
+/** A value of a tool body: a scalar, a nested object or a list. */
+export type ToolValue = number | string | boolean | ToolValue[] | ToolBody;
+
 /** The body of a tool call. */
-export type ToolBody = Record<string, number | string | boolean>;
+export interface ToolBody {
+  [field: string]: ToolValue;
+}
 
 /** The path segment of each tool operation (`/v1/workspaces/{ws}/tools/<endpoint>`). */
 export type ToolEndpoint =
@@ -24,7 +29,31 @@ export type ToolEndpoint =
   | 'strike-temp'
   | 'infusion-temp'
   | 'infusion-amount'
-  | 'gravity-convert';
+  | 'gravity-convert'
+  | 'mash-schedule'
+  | 'decoction-volume'
+  | 'sparge-plan'
+  | 'total-water'
+  | 'cask-conditioning'
+  | 'fermentation-schedule'
+  | 'spunding'
+  | 'no-chill-ibu'
+  | 'blend'
+  | 'blend-to-target'
+  | 'yeast-reuse'
+  | 'profile-tool'
+  | 'profile-describe'
+  | 'malt-analysis'
+  | 'diastatic-check'
+  | 'mead-nutrients'
+  | 'wine-stabilizers'
+  | 'backsweeten'
+  | 'ispindel-calibrate'
+  | 'ispindel-convert'
+  | 'tilt-calibrate'
+  | 'tilt-convert'
+  | 'label-energy'
+  | 'landed-price';
 
 export type FieldErrors = Record<string, string>;
 
@@ -48,10 +77,9 @@ export function runTool(
   );
 }
 
-/** Last segment of a JSON Pointer (`/brix` gives `brix`). */
-function lastSegment(pointer: string): string {
-  const parts = pointer.split('/');
-  return parts[parts.length - 1] ?? '';
+/** A JSON Pointer as the field key of the form (`/points/1/sg` gives `points.1.sg`). */
+function fieldKey(pointer: string): string {
+  return pointer.split('/').filter(Boolean).join('.');
 }
 
 /**
@@ -67,7 +95,7 @@ export function extractFieldErrors(error: unknown, message: string): FieldErrors
   }
 
   for (const issue of error.errors) {
-    const field = lastSegment(issue.field);
+    const field = fieldKey(issue.field);
     if (field !== '') {
       result[field] = message;
     }

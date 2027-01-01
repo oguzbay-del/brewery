@@ -1,4 +1,5 @@
 import type { ToolBody, ToolEndpoint } from './api';
+import { ENGINE_TOOLS } from './engineTools';
 
 // Tool list of the concept pane `pane-tools` (E16). Each tool is one server
 // operation; the field names are the request field names of that operation.
@@ -12,35 +13,62 @@ export type GroupId =
   | 'kegPressure'
   | 'dilution'
   | 'mash'
-  | 'converter';
+  | 'converter'
+  | 'fermentation'
+  | 'yeast'
+  | 'water'
+  | 'malt'
+  | 'mead'
+  | 'sensors'
+  | 'label_cost';
 
-export type ToolId =
-  | 'refractometer-unfermented'
-  | 'refractometer-fermenting'
-  | 'hydrometer-correct'
-  | 'alcohol'
-  | 'bottle-priming'
-  | 'keg-priming'
-  | 'keg-pressure'
-  | 'dilution'
-  | 'strike-temp'
-  | 'infusion-temp'
-  | 'infusion-amount'
-  | 'gravity-convert';
+/** A card of the screen: an operation, or one of the two cards of `carbonation`. */
+export type ToolId = ToolEndpoint | 'bottle-priming' | 'keg-pressure';
 
 export type UnitKey =
-  'brix' | 'gravity' | 'celsius' | 'liter' | 'kilogram' | 'volumes' | 'bar' | 'fraction';
+  | 'brix'
+  | 'gravity'
+  | 'celsius'
+  | 'liter'
+  | 'kilogram'
+  | 'volumes'
+  | 'bar'
+  | 'fraction'
+  | 'gram'
+  | 'percent'
+  | 'ppm'
+  | 'degrees'
+  | 'lintner'
+  | 'ebc'
+  | 'minutes'
+  | 'days'
+  | 'ibu'
+  | 'plato'
+  | 'cellrate'
+  | 'cellsml'
+  | 'celsius_per_day';
 
 export type ToolFieldDef = {
-  kind: 'number' | 'select' | 'checkbox';
-  /** Request field name of the server operation. */
+  /** `decimal` sends the number as text (money); `rows` is a list of inputs. */
+  kind: 'number' | 'decimal' | 'select' | 'checkbox' | 'rows';
+  /** Request field name of the server operation. A dot makes a nested object. */
   name: string;
+  /** Text key of the label and of the option labels; without it the field name. */
+  text?: string;
+  /** Text key of the group that the label starts with (one of several equal objects). */
+  section?: string;
   unit?: UnitKey;
   step?: string;
   /** An empty optional number is not sent; the server uses its default. */
   optional?: boolean;
   /** Values of a select field (the server enum names). */
   options?: readonly string[];
+  /** Fields of one row of a `rows` field. */
+  columns?: readonly ToolFieldDef[];
+  /** A `rows` field with one column that sends a list of numbers, not of objects. */
+  scalar?: boolean;
+  /** Number of rows at the start (default 1). */
+  initialRows?: number;
 };
 
 export type ToolDef = {
@@ -63,11 +91,18 @@ export const GROUP_ORDER: readonly GroupId[] = [
   'dilution',
   'mash',
   'converter',
+  'fermentation',
+  'yeast',
+  'water',
+  'malt',
+  'mead',
+  'sensors',
+  'label_cost',
 ];
 
 const GRAVITY_UNITS = ['sg', 'plato', 'brix'] as const;
 
-export const TOOLS: readonly ToolDef[] = [
+const BASE_TOOLS: readonly ToolDef[] = [
   {
     id: 'refractometer-unfermented',
     group: 'refractometer',
@@ -208,3 +243,5 @@ export const TOOLS: readonly ToolDef[] = [
     ],
   },
 ];
+
+export const TOOLS: readonly ToolDef[] = [...BASE_TOOLS, ...ENGINE_TOOLS];

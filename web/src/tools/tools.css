@@ -174,11 +174,12 @@
 
 .tool-result__row dt {
   color: var(--label2);
-  text-transform: capitalize;
 }
 
 .tool-result__row dd {
   margin: 0;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
   font-variant-numeric: tabular-nums;
   font-weight: 600;
 }
@@ -186,4 +187,36 @@
 .tool-result__empty {
   margin: 0;
   color: var(--label2);
+}
+
+.tool-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  grid-column: 1 / -1;
+  min-inline-size: 0;
+}
+
+.tool-rows__row {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  align-items: end;
+  min-inline-size: 0;
+  margin: 0;
+  border: 1px solid var(--sep);
+  border-radius: 0.5rem;
+  padding: 0.75rem;
+}
+
+.tool-rows__button {
+  align-self: flex-start;
+  justify-self: start;
+  min-block-size: var(--tap-min);
+  min-inline-size: var(--tap-min);
+}
+
+/* Fifteen groups do not fit on one line; all of them stay in view. */
+.tools-screen .kit-tab-list {
+  flex-wrap: wrap;
 }
