@@ -148,7 +148,8 @@ export function takeReturnHash(
 
 /**
  * Opens the remembered page after a sign-in. A full reload makes every provider
- * read the new session.
+ * read the new session. Without a remembered page the address has no route, so that the landing
+ * screen of the role opens.
  */
 export function continueAfterSignIn(
   location: Pick<Location, 'replace' | 'reload' | 'pathname'> = window.location,
@@ -156,6 +157,6 @@ export function continueAfterSignIn(
 ): void {
   const target = takeReturnHash(storage);
   // `replace` changes only the hash, which does not load the page; `reload` does.
-  location.replace(`${location.pathname}${target}`);
+  location.replace(`${location.pathname}${target === '#/' ? '#' : target}`);
   location.reload();
 }

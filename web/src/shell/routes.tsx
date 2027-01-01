@@ -1,4 +1,4 @@
-import { lazy, Suspense, useSyncExternalStore, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useSyncExternalStore, type ReactNode } from 'react';
 import { StateView } from '../kit/StateView/StateView';
 import { useText, useTranslate } from '../i18n/useText';
 import { PageHeader } from '../kit/PageHeader/PageHeader';
@@ -24,6 +24,7 @@ import {
   type AppRoute,
   type NavEntry,
 } from './navigation';
+import { useLandingHash } from './landing';
 import { DATA_HASH } from './screenLinks';
 import { ScreenRouteContent } from './ScreenRouteContent';
 import { matchSignInHash, SIGNIN_HASH } from './signInLink';
@@ -207,11 +208,30 @@ function RouteHeader({ title, route }: { title: string; route: AppRoute }) {
 
 /**
  * Home. A user without a workspace gets the workspace setup (E10) here, because each new user
- * starts on this route. The setup draws its own heading.
+ * starts on this route. The setup draws its own heading. An address without a route (the app was
+ * opened, or a sign-in ended) opens the landing screen of the role; `#/` always shows Home.
  */
 function HomeRoute({ title }: { title: string }) {
   const workspace = useWorkspace();
+  const opened = useHashLocation() === '';
+  const landing = useLandingHash();
+  const target = opened && landing !== 'loading' ? landing : null;
+  const loading = useText('ui.shell.loading');
+  useEffect(() => {
+    // `replace`: Back must not return to the address that redirects.
+    if (target) window.location.replace(target);
+  }, [target]);
   if (workspace.status === 'empty') return <WorkspaceStatus />;
+  if (opened && landing) {
+    return (
+      <section className="app-shell__home" aria-labelledby="app-route-heading">
+        <Heading level={1} id="app-route-heading">
+          {title}
+        </Heading>
+        <StateView kind="loading" title={loading} />
+      </section>
+    );
+  }
   return (
     <section className="app-shell__home" aria-labelledby="app-route-heading">
       <SignedOutRedirect />
