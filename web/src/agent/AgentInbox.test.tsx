@@ -52,6 +52,29 @@ describe('AgentInbox', () => {
     expect(list).toHaveBeenCalledWith('ws-1', expect.any(AbortSignal));
   });
 
+  it('links the trade drafts that have a screen', async () => {
+    list.mockResolvedValue({
+      items: [
+        { ...draft, kind: 'draft_sales_order', record_id: 's-1', title: 'SS-1' },
+        { ...draft, kind: 'draft_purchase_order', record_id: 'p-1', title: 'SA-1' },
+        { ...draft, kind: 'visit_note', record_id: 'c-1', title: 'Corner Bar' },
+        { ...draft, kind: 'production_proposal', record_id: 'b-1', title: 'Pale' },
+        { ...draft, kind: 'draft_purchase_request', record_id: 'q-1', title: 'Caps' },
+      ],
+    });
+    render(<AgentInbox />);
+
+    const href = async (name: string) =>
+      (await screen.findByRole('link', { name })).getAttribute('href');
+    expect(await href('SS-1')).toBe('#/sales/orders/s-1');
+    expect(await href('SA-1')).toBe('#/purchasing/orders/p-1');
+    expect(await href('Corner Bar')).toBe('#/sales/customers/c-1');
+    expect(await href('Pale')).toBe('#/batches');
+    expect(screen.queryByRole('link', { name: 'Caps' })).toBeNull();
+    expect(screen.getByText('Draft purchase request')).toBeTruthy();
+    expect(screen.getByText('Visit note')).toBeTruthy();
+  });
+
   it('shows nothing when the agent added nothing', async () => {
     list.mockResolvedValue({ items: [] });
     const { container } = render(<AgentInbox />);

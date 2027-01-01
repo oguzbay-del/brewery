@@ -1,13 +1,41 @@
 import { useEffect, useState } from 'react';
 import { useLocale, useTranslate } from '../i18n/useText';
 import { Button } from '../kit/Button/Button';
-import { CONNECTED_APPS_HASH, fermentationHash, recipeHash } from '../shell/screenLinks';
+import {
+  BATCHES_HASH,
+  CONNECTED_APPS_HASH,
+  customerHash,
+  fermentationHash,
+  purchaseOrderHash,
+  recipeHash,
+  salesOrderHash,
+} from '../shell/screenLinks';
 import { useWorkspace } from '../workspace/useWorkspace';
 import { listAgentRecords, type AgentRecord } from './api';
 import './agent.css';
 import { Heading, List, ListItem, TextLink } from '../kit/Elements/Elements';
 
 type State = { kind: 'hidden' } | { kind: 'error' } | { kind: 'ready'; items: AgentRecord[] };
+
+/** The screen of a record. A purchase request has no web screen yet, so it has no link. */
+function hrefOf({ kind, record_id: id }: AgentRecord): string | null {
+  switch (kind) {
+    case 'draft_recipe':
+      return recipeHash(id);
+    case 'measurements':
+      return fermentationHash(id);
+    case 'draft_sales_order':
+      return salesOrderHash(id);
+    case 'draft_purchase_order':
+      return purchaseOrderHash(id);
+    case 'visit_note':
+      return customerHash(id);
+    case 'production_proposal':
+      return BATCHES_HASH;
+    default:
+      return null;
+  }
+}
 
 /** The "From your agent" box of Home. */
 export function AgentInbox() {
@@ -56,19 +84,25 @@ function Inbox({ workspaceId }: { workspaceId: string }) {
           <p className="agent-inbox__muted">{t('ui.agent_records.intro')}</p>
           <List>
             {state.items.map((item) => {
-              const draft = item.kind === 'draft_recipe';
+              const href = hrefOf(item);
               const plural = item.write_count === 1 ? 'one' : 'other';
               return (
                 <ListItem key={`${item.kind}-${item.record_id}`}>
-                  <TextLink
-                    href={draft ? recipeHash(item.record_id) : fermentationHash(item.record_id)}
-                  >
+                  {href ? (
+                    <TextLink href={href}>
+                      <bdi>{item.title}</bdi>
+                    </TextLink>
+                  ) : (
                     <bdi>{item.title}</bdi>
-                  </TextLink>
+                  )}
                   <span>
-                    {draft
-                      ? t('ui.agent_records.draft')
-                      : t(`ui.agent_records.measurements_${plural}`, { count: item.write_count })}
+                    {item.kind === 'measurements'
+                      ? t(`ui.agent_records.measurements_${plural}`, { count: item.write_count })
+                      : t(
+                          item.kind === 'draft_recipe'
+                            ? 'ui.agent_records.draft'
+                            : `ui.agent_records.${item.kind}`,
+                        )}
                   </span>
                   <span className="agent-inbox__muted">
                     <bdi>
