@@ -112,7 +112,6 @@ export const RECIPE_SCREENS: Screen[] = [
       [`DELETE ${WS}/recipes/${RECIPE_ID}/edit-session`]: undefined,
       // The draft editor offers the saved mash and fermentation profiles.
       [`GET ${WS}/mash-profiles`]: page([]),
-      [`GET ${WS}/fermentation-profiles`]: page([]),
     },
     heading: RECIPE_NAME,
     see: [RECIPE_NAME],
