@@ -246,7 +246,7 @@ fn pdf(s: &KegStatement, seller: &str, lang: Lang) -> Vec<u8> {
 // --- Excel -------------------------------------------------------------------------------
 
 /// The text for XML, without the control characters that XML does not have.
-fn xml(text: &str) -> String {
+pub(crate) fn xml(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     for c in text.chars() {
         match c {
@@ -347,7 +347,8 @@ fn zip(files: &[(&str, &str)]) -> Vec<u8> {
     out
 }
 
-fn xlsx(s: &KegStatement, seller: &str, lang: Lang) -> Vec<u8> {
+/// A workbook with one sheet. `sheet` is the XML of the sheet.
+pub(crate) fn workbook(name: &str, sheet: &str) -> Vec<u8> {
     const HEAD: &str = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n";
     const PACKAGE: &str = "http://schemas.openxmlformats.org/package/2006";
     const OFFICE: &str = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
@@ -371,7 +372,7 @@ fn xlsx(s: &KegStatement, seller: &str, lang: Lang) -> Vec<u8> {
         "{HEAD}<workbook xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" \
          xmlns:r=\"{OFFICE}\"><sheets><sheet name=\"{}\" sheetId=\"1\" r:id=\"rId1\"/></sheets>\
          </workbook>",
-        lang.pick("Kegs", "Fıçılar")
+        xml(name)
     );
     zip(&[
         ("[Content_Types].xml", &types),
@@ -381,7 +382,7 @@ fn xlsx(s: &KegStatement, seller: &str, lang: Lang) -> Vec<u8> {
             "xl/_rels/workbook.xml.rels",
             &link("worksheet", "worksheets/sheet1.xml"),
         ),
-        ("xl/worksheets/sheet1.xml", &sheet(s, seller, lang)),
+        ("xl/worksheets/sheet1.xml", sheet),
     ])
 }
 
@@ -408,10 +409,15 @@ async fn for_file(
 }
 
 fn file(body: Vec<u8>, kind: &'static str, (to, extension): (NaiveDate, &str)) -> Response {
+    attachment(body, kind, &format!("kegs-{to}.{extension}"))
+}
+
+/// A download that no cache keeps.
+pub(crate) fn attachment(body: Vec<u8>, kind: &'static str, name: &str) -> Response {
     let mut response = (StatusCode::OK, body).into_response();
     let headers = response.headers_mut();
     headers.insert(header::CONTENT_TYPE, HeaderValue::from_static(kind));
-    if let Ok(name) = format!("attachment; filename=\"kegs-{to}.{extension}\"").parse() {
+    if let Ok(name) = format!("attachment; filename=\"{name}\"").parse() {
         headers.insert(header::CONTENT_DISPOSITION, name);
     }
     headers.insert(
@@ -509,7 +515,7 @@ pub async fn kegstatement_xlsx(
     const KIND: &str = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
     let lang = language(&query)?;
     let (row, seller) = for_file(&state, &ctx, id, &period).await?;
-    let body = xlsx(&row, &seller, lang);
+    let body = workbook(lang.pick("Kegs", "Fıçılar"), &sheet(&row, &seller, lang));
     Ok(file(body, KIND, (row.to, "xlsx")))
 }
 

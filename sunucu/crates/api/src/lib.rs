@@ -3,6 +3,7 @@
 //! endpoints come in later jobs and use these building blocks.
 
 pub mod account_deletion;
+pub mod accounting_export;
 pub mod api_gaps;
 pub mod app_version;
 pub mod auth;
@@ -75,6 +76,7 @@ pub mod tools_sensor;
 pub mod tools_water;
 pub mod tools_yeast;
 pub mod trade_master;
+pub mod trade_reports;
 pub mod trash;
 
 use std::sync::Arc;

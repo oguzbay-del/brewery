@@ -2,7 +2,7 @@
 
 Bu dosya sozlesme/openapi/openapi.json kaynağından belgeler/uret-api-ozet.py ile üretilir. Kaynak sözleşmeyi değiştirin; bu dosyayı elle düzenlemeyin.
 
-Toplam **544** operasyon. Yetki ve adım bilgisi yalnız OpenAPI operasyon alanlarından alınır. Boş hücre, sözleşmede ilgili bilgi bulunmadığını gösterir.
+Toplam **553** operasyon. Yetki ve adım bilgisi yalnız OpenAPI operasyon alanlarından alınır. Boş hücre, sözleşmede ilgili bilgi bulunmadığını gösterir.
 
 ## access
 
@@ -559,6 +559,12 @@ Trade master data: items, warehouses, finished products
 
 | Yöntem | Yol | Açıklama | Yetki / ek adım | Idempotency-Key | If-Match |
 |---|---|---|---|---|---|
+| GET | `/v1/workspaces/{workspace_id}/trade/accounting/exports` |  | accounting.export |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/accounting/exports` |  | accounting.export |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/accounting/exports/{id}` |  | accounting.export |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/accounting/exports/{id}/file` |  | accounting.export |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/accounting/mappings/{kind}` |  | accounting.export |  |  |
+| PUT | `/v1/workspaces/{workspace_id}/trade/accounting/mappings/{kind}` |  | accounting.export |  |  |
 | POST | `/v1/workspaces/{workspace_id}/trade/checklist-events` | Reports an event and opens the tasks of its triggers. The server reports `keg_wash` itself when a CIP run on containers is saved. | checklists.view | required |  |
 | GET | `/v1/workspaces/{workspace_id}/trade/checklist-runs` | Lists the filled checklists. Without the manage right: the own ones. | checklists.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/trade/checklist-runs` | Starts a checklist. It keeps the instruction version that is approved now. | checklists.view | required |  |
@@ -678,6 +684,9 @@ Trade master data: items, warehouses, finished products
 | POST | `/v1/workspaces/{workspace_id}/trade/receipts/{id}/reversals` |  | stock.move |  |  |
 | GET | `/v1/workspaces/{workspace_id}/trade/receiving/open-orders` |  | purchasing.view |  |  |
 | GET | `/v1/workspaces/{workspace_id}/trade/reorder-suggestions` |  | purchasing.view |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/reports/deliveries` |  | sales.view |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/reports/dormant-customers` |  | sales.view |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/reports/sales` |  | sales.view |  |  |
 | GET | `/v1/workspaces/{workspace_id}/trade/sales-orders` |  | sales.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/trade/sales-orders` |  | sales.manage |  |  |
 | GET | `/v1/workspaces/{workspace_id}/trade/sales-orders/{id}` |  | sales.view |  |  |

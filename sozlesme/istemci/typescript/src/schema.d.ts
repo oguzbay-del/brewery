@@ -4665,6 +4665,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/workspaces/{workspace_id}/trade/accounting/exports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["accountingexport_list"];
+        put?: never;
+        post: operations["accountingexport_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/trade/accounting/exports/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["accountingexport_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/trade/accounting/exports/{id}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["accountingexport_file"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/trade/accounting/mappings/{kind}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["accountingmapping_get"];
+        put: operations["accountingmapping_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/workspaces/{workspace_id}/trade/checklist-events": {
         parameters: {
             query?: never;
@@ -6090,6 +6154,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/workspaces/{workspace_id}/trade/reports/deliveries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["deliveryreport_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/trade/reports/dormant-customers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["dormantcustomer_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/trade/reports/sales": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["salesreport_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/workspaces/{workspace_id}/trade/sales-orders": {
         parameters: {
             query?: never;
@@ -7345,6 +7457,58 @@ export interface components {
         AccountHint: {
             /** @description Providers (`apple`, `google`, `email`) the other account signs in with. */
             providers: string[];
+        };
+        /** @description One export. */
+        AccountingExport: {
+            /**
+             * Format: int64
+             * @description Correction rows: reversals and replacements.
+             */
+            corrections: number;
+            /**
+             * Format: date-time
+             * @description When.
+             */
+            created_at: string;
+            /**
+             * Format: uuid
+             * @description Who.
+             */
+            created_by?: string | null;
+            /**
+             * Format: uuid
+             * @description The customer of the filter.
+             */
+            customer_id?: string | null;
+            /**
+             * Format: date
+             * @description First day.
+             */
+            from: string;
+            /**
+             * Format: uuid
+             * @description Identifier.
+             */
+            id: string;
+            /** @description `delivery`, `return`, `deposit` or `purchase`. */
+            kind: string;
+            /** @description Name of the customer or the supplier of the filter. */
+            party_name?: string | null;
+            /**
+             * Format: int64
+             * @description Records that went out for the first time.
+             */
+            records: number;
+            /**
+             * Format: uuid
+             * @description The supplier of the filter.
+             */
+            supplier_id?: string | null;
+            /**
+             * Format: date
+             * @description Last day.
+             */
+            to: string;
         };
         /** @description An action on a notification. */
         ActionBody: {
@@ -10062,6 +10226,41 @@ export interface components {
             /** @description End of the delivery hours, `HH:MM`. */
             window_to?: string | null;
         };
+        /** @description How the orders of a period were delivered. */
+        DeliveryReport: {
+            /**
+             * Format: int64
+             * @description Packages that arrived.
+             */
+            delivered_packages: number;
+            /**
+             * Format: double
+             * @description Delivered of ordered packages in percent; `null` without orders.
+             */
+            fulfilment_pct?: number | null;
+            /**
+             * Format: int64
+             * @description Orders that arrived complete and not later than the requested day.
+             */
+            on_time_in_full: number;
+            /**
+             * Format: double
+             * @description Those orders in percent; `null` without orders.
+             */
+            on_time_in_full_pct?: number | null;
+            /**
+             * Format: int64
+             * @description Packages that were ordered.
+             */
+            ordered_packages: number;
+            /**
+             * Format: int64
+             * @description Approved orders with a requested day in the period that is not after today.
+             */
+            orders: number;
+            /** @description Reasons of the deliveries in the period that were refused or not complete. */
+            reasons: components["schemas"]["RefusalReason"][];
+        };
         /** @description A row of the demand list. */
         DemandItem: {
             /** @description Name of the customer. */
@@ -10182,6 +10381,31 @@ export interface components {
             ingest_path: string;
             /** @description Full data address, when the server knows its public URL (`INGEST_PUBLIC_URL`). */
             ingest_url?: string | null;
+        };
+        /** @description A customer that did not order for a long time. */
+        DormantCustomer: {
+            /**
+             * Format: uuid
+             * @description Customer.
+             */
+            customer_id: string;
+            /** @description Name. */
+            customer_name: string;
+            /**
+             * Format: int32
+             * @description Days since then.
+             */
+            days?: number | null;
+            /**
+             * Format: date
+             * @description Day of the last order; `null` when there is none.
+             */
+            last_order_on?: string | null;
+            /**
+             * Format: uuid
+             * @description Sales person.
+             */
+            sales_rep_id?: string | null;
         };
         /** @description A short lived download link. */
         DownloadLink: {
@@ -10691,6 +10915,15 @@ export interface components {
          * @enum {string}
          */
         ExplainMetric: "ibu" | "og" | "fg" | "abv" | "color" | "all";
+        /** @description A column of the file: give `field` or `constant`. */
+        ExportColumn: {
+            /** @description A text that is the same in every row, such as an account code; up to 200 characters. */
+            constant?: string | null;
+            /** @description The field that the column shows, one of `fields`. */
+            field?: string | null;
+            /** @description Head of the column, 1 to 64 characters. */
+            header: string;
+        };
         /**
          * @description The download link of a finished export job or report run.
          *
@@ -10741,6 +10974,21 @@ export interface components {
             size_bytes?: number | null;
             /** @description `queued`, `running`, `done`, `failed` or `expired`. */
             status: string;
+        };
+        /** @description The columns of the files of one kind. */
+        ExportMapping: {
+            /** @description The columns in the order of the file. */
+            columns: components["schemas"]["ExportColumn"][];
+            /** @description `iso`, `dmy` or `mdy`. */
+            date_format: string;
+            /** @description `dot` or `comma`. */
+            decimal_separator: string;
+            /** @description The fields that a column can show. */
+            fields: string[];
+            /** @description `delivery`, `return`, `deposit` or `purchase`. */
+            kind: string;
+            /** @description `false` while the kind has the default columns. */
+            saved: boolean;
         };
         /** @description Detail of a fermentable. */
         FermentableDetail: {
@@ -12610,6 +12858,31 @@ export interface components {
             /** @description `negative_stock` when the lot is below zero. */
             warnings: components["schemas"]["StockWarning"][];
         };
+        /** @description Body of an export. */
+        NewAccountingExport: {
+            /**
+             * Format: uuid
+             * @description Only this customer. Not for `purchase`.
+             */
+            customer_id?: string | null;
+            /**
+             * Format: date
+             * @description First day, in the time zone of the workspace.
+             */
+            from: string;
+            /** @description `delivery`, `return`, `deposit` or `purchase`. */
+            kind: string;
+            /**
+             * Format: uuid
+             * @description Only this supplier. Only for `purchase`.
+             */
+            supplier_id?: string | null;
+            /**
+             * Format: date
+             * @description Last day; at most 366 days after the first.
+             */
+            to: string;
+        };
         /** @description A new alert rule. */
         NewAlertRule: {
             /** @description Condition. */
@@ -13135,6 +13408,15 @@ export interface components {
              * @description Batch only: last measurement time.
              */
             to?: string | null;
+        };
+        /** @description Body of a mapping. */
+        NewExportMapping: {
+            /** @description 1 to 60 columns, in the order of the file. */
+            columns: components["schemas"]["ExportColumn"][];
+            /** @description `iso` (2027-01-31, default), `dmy` (31.01.2027) or `mdy` (01/31/2027). */
+            date_format?: string;
+            /** @description `dot` (default) or `comma`. An Excel file has real numbers and does not use it. */
+            decimal_separator?: string;
         };
         /** @description Body of a correction. */
         NewFinishedAdjustment: {
@@ -14745,6 +15027,63 @@ export interface components {
              *     10 percent more than that.
              */
             volume_l?: number | null;
+        };
+        /** @description A page of a list endpoint: `{ "items": [...], "next_cursor": "..." | null }`. */
+        Page_AccountingExport: {
+            /** @description The rows of this page. */
+            items: {
+                /**
+                 * Format: int64
+                 * @description Correction rows: reversals and replacements.
+                 */
+                corrections: number;
+                /**
+                 * Format: date-time
+                 * @description When.
+                 */
+                created_at: string;
+                /**
+                 * Format: uuid
+                 * @description Who.
+                 */
+                created_by?: string | null;
+                /**
+                 * Format: uuid
+                 * @description The customer of the filter.
+                 */
+                customer_id?: string | null;
+                /**
+                 * Format: date
+                 * @description First day.
+                 */
+                from: string;
+                /**
+                 * Format: uuid
+                 * @description Identifier.
+                 */
+                id: string;
+                /** @description `delivery`, `return`, `deposit` or `purchase`. */
+                kind: string;
+                /** @description Name of the customer or the supplier of the filter. */
+                party_name?: string | null;
+                /**
+                 * Format: int64
+                 * @description Records that went out for the first time.
+                 */
+                records: number;
+                /**
+                 * Format: uuid
+                 * @description The supplier of the filter.
+                 */
+                supplier_id?: string | null;
+                /**
+                 * Format: date
+                 * @description Last day.
+                 */
+                to: string;
+            }[];
+            /** @description Cursor of the next page; `null` on the last page. */
+            next_cursor?: string | null;
         };
         /** @description A page of a list endpoint: `{ "items": [...], "next_cursor": "..." | null }`. */
         Page_Attachment: {
@@ -18625,6 +18964,16 @@ export interface components {
             /** @description One line about the beer. */
             summary?: string | null;
         };
+        /** @description Deliveries that were refused or not complete, by reason. */
+        RefusalReason: {
+            /**
+             * Format: int64
+             * @description Deliveries.
+             */
+            deliveries: number;
+            /** @description `refused`, `customer_closed`, `not_visited`, `damaged`, `wrong_goods` or `other`. */
+            reason_code: string;
+        };
         /** @description Response of a successful registration. */
         RegistrationDone: {
             /** @description The new passkey. */
@@ -19319,6 +19668,40 @@ export interface components {
              *     characters.
              */
             reason?: string | null;
+        };
+        /** @description The sales in a period. */
+        SalesReport: {
+            /** @description `customer`, `product` or `sales_rep`. */
+            group_by: string;
+            /** @description The rows, the most litres first; at most 1000. */
+            rows: components["schemas"]["SalesReportRow"][];
+        };
+        /** @description The sales of one customer, product or sales person in one currency. */
+        SalesReportRow: {
+            /** @description Currency; `null` for a role that does not see amounts. */
+            currency?: string | null;
+            /**
+             * Format: uuid
+             * @description Customer, product or sales person; `null` for customers without a sales person.
+             */
+            id?: string | null;
+            /** @description Name. */
+            name?: string | null;
+            /**
+             * Format: double
+             * @description Amount before tax; `null` for a role that does not see amounts.
+             */
+            net_amount?: number | null;
+            /**
+             * Format: int64
+             * @description Packages that arrived, with free goods and samples.
+             */
+            packages: number;
+            /**
+             * Format: double
+             * @description Litres.
+             */
+            volume_l: number;
         };
         /** @description Body of a scaling preview. */
         ScaleBody: {
@@ -67828,6 +68211,864 @@ export interface operations {
             };
         };
     };
+    accountingexport_list: {
+        parameters: {
+            query?: {
+                /** @description `delivery`, `return`, `deposit` or `purchase`. */
+                kind?: string;
+                /** @description Page size, 1..=200 (default 50) */
+                limit?: number;
+                /** @description `next_cursor` of the previous page */
+                cursor?: string;
+                /** @description `-id` (default, newest first) or `id` */
+                sort?: string;
+            };
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The exports that the caller can read, the newest first */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "items": [
+                     *         {
+                     *           "corrections": 2,
+                     *           "created_at": "2027-02-01T08:00:00Z",
+                     *           "created_by": "0192f1c07a3b7000800000000000000b",
+                     *           "customer_id": null,
+                     *           "from": "2027-01-01",
+                     *           "id": "0192f1c07a3b7000800000000000000a",
+                     *           "kind": "delivery",
+                     *           "party_name": null,
+                     *           "records": 12,
+                     *           "supplier_id": null,
+                     *           "to": "2027-01-31"
+                     *         }
+                     *       ],
+                     *       "next_cursor": null
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Page_AccountingExport"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden; Module disabled; Subscription required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    accountingexport_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewAccountingExport"];
+            };
+        };
+        responses: {
+            /** @description The export. It has the records of the period that no export had before, and corrections of records that changed after their export, from any period. `409 nothing_to_export` when there are none */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "corrections": 2,
+                     *       "created_at": "2027-02-01T08:00:00Z",
+                     *       "created_by": "0192f1c07a3b7000800000000000000b",
+                     *       "customer_id": null,
+                     *       "from": "2027-01-01",
+                     *       "id": "0192f1c07a3b7000800000000000000a",
+                     *       "kind": "delivery",
+                     *       "party_name": null,
+                     *       "records": 12,
+                     *       "supplier_id": null,
+                     *       "to": "2027-01-31"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["AccountingExport"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden; Module disabled; Subscription required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict; Request with this idempotency key is in progress */
+            409: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed; Idempotency key reused with a different request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    accountingexport_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+                /** @description Export */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The export */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "corrections": 2,
+                     *       "created_at": "2027-02-01T08:00:00Z",
+                     *       "created_by": "0192f1c07a3b7000800000000000000b",
+                     *       "customer_id": null,
+                     *       "from": "2027-01-01",
+                     *       "id": "0192f1c07a3b7000800000000000000a",
+                     *       "kind": "delivery",
+                     *       "party_name": null,
+                     *       "records": 12,
+                     *       "supplier_id": null,
+                     *       "to": "2027-01-31"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["AccountingExport"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden; Module disabled; Subscription required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    accountingexport_file: {
+        parameters: {
+            query?: {
+                /** @description `xlsx` (default) or `csv`. */
+                format?: string;
+            };
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+                /** @description Export */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The file of the export, as an Excel workbook or as CSV (UTF-8, comma between the cells). It marks nothing, so it can be read again */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /** @example PK */
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": components["schemas"]["XlsxFile"];
+                    /**
+                     * @example date,net_amount
+                     *     2027-01-12,95
+                     */
+                    "text/csv": string;
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden; Module disabled; Subscription required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    accountingmapping_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+                /** @description `delivery`, `return`, `deposit` or `purchase` */
+                kind: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The columns of the files of the kind */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "columns": [
+                     *         {
+                     *           "field": "date",
+                     *           "header": "Date"
+                     *         },
+                     *         {
+                     *           "constant": "600.01",
+                     *           "header": "Account"
+                     *         },
+                     *         {
+                     *           "field": "net_amount",
+                     *           "header": "Net"
+                     *         }
+                     *       ],
+                     *       "date_format": "iso",
+                     *       "decimal_separator": "dot",
+                     *       "fields": [
+                     *         "date",
+                     *         "net_amount"
+                     *       ],
+                     *       "kind": "delivery",
+                     *       "saved": true
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ExportMapping"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden; Module disabled; Subscription required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    accountingmapping_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+                /** @description `delivery`, `return`, `deposit` or `purchase` */
+                kind: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewExportMapping"];
+            };
+        };
+        responses: {
+            /** @description The new columns. They also apply to the files of older exports */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "columns": [
+                     *         {
+                     *           "field": "date",
+                     *           "header": "Date"
+                     *         },
+                     *         {
+                     *           "constant": "600.01",
+                     *           "header": "Account"
+                     *         },
+                     *         {
+                     *           "field": "net_amount",
+                     *           "header": "Net"
+                     *         }
+                     *       ],
+                     *       "date_format": "iso",
+                     *       "decimal_separator": "dot",
+                     *       "fields": [
+                     *         "date",
+                     *         "net_amount"
+                     *       ],
+                     *       "kind": "delivery",
+                     *       "saved": true
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ExportMapping"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden; Module disabled; Subscription required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Version mismatch */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Precondition required */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     checklistevent_create: {
         parameters: {
             query?: never;
@@ -86917,6 +88158,391 @@ export interface operations {
                      *     ]
                      */
                     "application/json": components["schemas"]["ReorderSuggestion"][];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden; Module disabled; Subscription required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    deliveryreport_get: {
+        parameters: {
+            query: {
+                /** @description First day, in the time zone of the workspace. */
+                from: string;
+                /** @description Last day; at most 366 days after the first. */
+                to: string;
+                /** @description Only this customer. */
+                customer_id?: string;
+            };
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Order fulfilment, on time in full and the reasons of refused deliveries */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "delivered_packages": 76,
+                     *       "fulfilment_pct": 95,
+                     *       "on_time_in_full": 6,
+                     *       "on_time_in_full_pct": 75,
+                     *       "ordered_packages": 80,
+                     *       "orders": 8,
+                     *       "reasons": [
+                     *         {
+                     *           "deliveries": 1,
+                     *           "reason_code": "customer_closed"
+                     *         }
+                     *       ]
+                     *     }
+                     */
+                    "application/json": components["schemas"]["DeliveryReport"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden; Module disabled; Subscription required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    dormantcustomer_list: {
+        parameters: {
+            query?: {
+                /** @description Days without an order, 1 to 3650. Default 60. */
+                days?: number;
+            };
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Active customers without an order for the given days, the longest first; at most 1000 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example [
+                     *       {
+                     *         "customer_id": "0192f1c07a3b7000800000000000000c",
+                     *         "customer_name": "The Example",
+                     *         "days": 92,
+                     *         "last_order_on": "2026-10-01",
+                     *         "sales_rep_id": null
+                     *       }
+                     *     ]
+                     */
+                    "application/json": components["schemas"]["DormantCustomer"][];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden; Module disabled; Subscription required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    salesreport_get: {
+        parameters: {
+            query: {
+                /** @description First day, in the time zone of the workspace. */
+                from: string;
+                /** @description Last day; at most 366 days after the first. */
+                to: string;
+                /** @description Only this customer. */
+                customer_id?: string;
+                /** @description `customer` (default), `product` or `sales_rep`. */
+                group_by?: string;
+            };
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Packages, litres and amounts that arrived in the period */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "group_by": "customer",
+                     *       "rows": [
+                     *         {
+                     *           "currency": "GBP",
+                     *           "id": "0192f1c07a3b7000800000000000000c",
+                     *           "name": "The Example",
+                     *           "net_amount": 902.5,
+                     *           "packages": 10,
+                     *           "volume_l": 300
+                     *         }
+                     *       ]
+                     *     }
+                     */
+                    "application/json": components["schemas"]["SalesReport"];
                 };
             };
             /** @description Malformed request */
