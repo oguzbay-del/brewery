@@ -128,9 +128,9 @@ const ALL_SCOPES: &str = "recipes:read batches:read stock:read calc recipes:draf
                           measurements:write shopping:write";
 
 const TRADE_SCOPES: &str = "sales:read finished_stock:read purchasing:read planning:read \
-                            costs:read sales:draft purchasing:draft planning:draft";
+                            costs:read sales:draft purchasing:draft";
 
-const TOOL_NAMES: [&str; 35] = [
+const TOOL_NAMES: [&str; 34] = [
     "search",
     "list_recipes",
     "get_recipe",
@@ -165,7 +165,6 @@ const TOOL_NAMES: [&str; 35] = [
     "create_visit_note",
     "create_draft_purchase_request",
     "create_draft_purchase_order",
-    "propose_production",
 ];
 
 fn next_id() -> u64 {
@@ -1586,7 +1585,7 @@ async fn trade(w: &World, pool: &PgPool, b: &Brewery) -> Trade {
         "contacts": contact});
     let customer = str_of(&api_post(w, b, "/trade/customers", customer).await["id"]);
     let supplier = json!({"code": "S-1", "legal_name": "Malt Ltd", "currency": "GBP",
-        "status": "approved", "phone": "Secret 3", "address": "Secret road",
+        "status": "approved", "phone": "Secret 3", "website": "https://secret.example", "address": "Secret road",
         "contacts": contact});
     let supplier = str_of(&api_post(w, b, "/trade/suppliers", supplier).await["id"]);
     let day = chrono::Utc::now().date_naive() + chrono::Days::new(40);
@@ -1701,7 +1700,6 @@ async fn each_trade_draft_is_made_once_and_waits_for_a_person(pool: PgPool) {
     let w = world(&pool).await;
     let b = brewery(&w, "kim", TRADE_SCOPES).await;
     let t = trade(&w, &pool, &b).await;
-    let brew_on = chrono::Utc::now().date_naive() + chrono::Days::new(20);
     let calls = [
         (
             "create_draft_sales_order",
@@ -1732,12 +1730,6 @@ async fn each_trade_draft_is_made_once_and_waits_for_a_person(pool: PgPool) {
             "purchase_orders",
             "draft_purchase_order",
         ),
-        (
-            "propose_production",
-            json!({"product_id": t.product, "quantity": 6, "brew_on": brew_on}),
-            "batches",
-            "production_proposal",
-        ),
     ];
     for (name, args, table, _) in &calls {
         let before = count(&pool, table).await;
@@ -1747,10 +1739,6 @@ async fn each_trade_draft_is_made_once_and_waits_for_a_person(pool: PgPool) {
         let draft = &first["draft"];
         match *name {
             "create_visit_note" => assert_eq!(draft["status"], "done", "{first}"),
-            "propose_production" => {
-                assert_eq!(draft["batch"]["stage"], "planned", "{first}");
-                assert_eq!(draft["vessel_id"], Value::Null, "{first}");
-            }
             _ => assert_eq!(draft["status"], "draft", "{first}"),
         }
         let (error, again) = tool_id(&w, &b.token, id, name, args.clone()).await;
@@ -1768,7 +1756,6 @@ async fn each_trade_draft_is_made_once_and_waits_for_a_person(pool: PgPool) {
         "sales:draft",
         "purchasing:draft",
         "purchasing:draft",
-        "planning:draft",
     ];
     assert_eq!(scopes, expected.map(|s| Some(s.to_owned())));
 
@@ -1782,7 +1769,7 @@ async fn each_trade_draft_is_made_once_and_waits_for_a_person(pool: PgPool) {
     let mut all: Vec<&str> = calls.iter().map(|c| c.3).collect();
     all.reverse();
     assert_eq!(kinds(&r), all, "{}", r.body);
-    let request = str_of(&r.body["items"][2]["record_id"]);
+    let request = str_of(&r.body["items"][1]["record_id"]);
     let record = format!("purchase-requests/{request}");
     step(&w, &b, &record, "status", json!({"action": "submit"})).await;
     let r = call(&w, "GET", &path, Some(&b.session), None).await;

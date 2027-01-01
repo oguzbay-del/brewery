@@ -34,6 +34,7 @@ const PERSONAL: &[&str] = &[
     "signature_file_id",
     "tax_number",
     "tax_office",
+    "website",
 ];
 /// Keys whose value is a word of the server.
 const VOCABULARY: &[&str] = &[

@@ -199,16 +199,6 @@ pub(super) const TOOLS: &[Tool] = &[
         true,
         ["purchaseorder_create"]
     ),
-    tool!(
-        "propose_production",
-        "Propose a production",
-        "Adds a planned batch for a product that get_production_plan suggests to brew. It reserves no fermenter and no material, and nothing starts; a person places the batch, starts it or removes it.",
-        "planning:draft",
-        "production",
-        "planning.manage",
-        true,
-        ["brewsuggestion_accept"]
-    ),
 ];
 
 /// A second scope that a tool needs: purchase orders are all prices.
@@ -357,15 +347,6 @@ pub(super) fn input_schema(name: &str) -> Option<Value> {
                 ),
             ],
             &["supplier_id", "currency", "lines"],
-        ),
-        "propose_production" => object(
-            vec![
-                ("product_id", id()),
-                ("quantity", integer()),
-                ("brew_on", date()),
-                ("volume_l", number()),
-            ],
-            &["product_id", "quantity", "brew_on"],
         ),
         _ => return None,
     })
@@ -540,23 +521,20 @@ impl Call<'_> {
             .await?;
         let scope = match self.tool.scope {
             "sales:draft" => "sales:read",
-            "purchasing:draft" => "purchasing:read",
-            _ => "planning:read",
+            _ => "purchasing:read",
         };
         if self.has_scope(scope) {
             return Ok(json!({ "draft": draft }));
         }
-        let record = draft.get("batch").unwrap_or(&draft);
         let keys = [
             "id",
             "code",
             "order_number",
             "request_number",
             "status",
-            "stage",
             "version",
         ];
-        Ok(json!({"draft": pick(record, &keys)}))
+        Ok(json!({"draft": pick(&draft, &keys)}))
     }
 }
 

@@ -1234,7 +1234,7 @@ mod tests {
 
     #[test]
     fn each_tool_uses_only_listed_operations_with_a_matching_scope() {
-        assert_eq!(all().count(), 35);
+        assert_eq!(all().count(), 34);
         for tool in all() {
             let info = scopes::info(tool.scope).unwrap();
             assert_eq!(info.write, tool.write, "{}", tool.name);

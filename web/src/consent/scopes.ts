@@ -17,7 +17,6 @@ const KNOWN_SCOPES = new Set([
   'planning:read',
   'sales:draft',
   'purchasing:draft',
-  'planning:draft',
   COSTS_SCOPE,
 ]);
 

@@ -141,12 +141,11 @@ Hâlâ `to be verified`: Claude ve ChatGPT istemcilerinin bugün CIMD mi DCR mi 
 | `planning:read` | okuma | `get_production_plan` |
 | `sales:draft` | yazma | `create_draft_sales_order`, `create_visit_note` |
 | `purchasing:draft` | yazma | `create_draft_purchase_request`, `create_draft_purchase_order` (+ `costs:read`) |
-| `planning:draft` | yazma | `propose_production` |
 
 - Bu kapsamlar varsayılan istekte yoktur; araç çağrısı kapsamı ister. Açık API (`/v1` kaynağı) bu kapsamları vermez; ticaret modüllerinin açık API'si ve webhook'ları ileri sürümdedir.
 - Kapsam, rolün hangi kayıtları göreceğini belirleyen izinleri de korur (`ScopeInfo::role`). Böylece saha satışı ve şoför, ajanla da yalnız kendi kayıtlarını görür.
 - İletişim kişisi, telefon, e-posta, adres, konum, giriş notu, vergi ve ruhsat bilgisi hiçbir rolde ajana gitmez. Bunu açan bir ayar yoktur. Serbest metin (not, açıklama) süzülmez.
-- Taslaklar mevcut `/v1` oluşturma işlemlerinden geçer. `propose_production`, plandaki demleme önerisinden `planned` aşamasında parti açar; tank ayırmaz, demlemeyi başlatmaz. Bu parti planda beklenen üretim olarak sayılır.
+- Taslaklar mevcut `/v1` oluşturma işlemlerinden geçer. Üretim planı önerisi aracı yoktur: bugün bir öneri kaydı yok, öneriyi kabul etmek gerçek parti açar ve planı değiştirir. Araç, kişinin onayını bekleyen bir öneri kaydı eklendiğinde gelir.
 
 Notlar:
 - `costs:read` tek başına araç eklemez; okuma araçlarının çıktısına maliyet alanlarını ekler (madde 3.4). Onay ekranında kendi satırıyla ve vurgulu gösterilir.

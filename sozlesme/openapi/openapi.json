@@ -515,7 +515,6 @@
           "draft_sales_order",
           "draft_purchase_request",
           "draft_purchase_order",
-          "production_proposal",
           "visit_note"
         ],
         "type": "string"

@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { useLocale, useTranslate } from '../i18n/useText';
 import { Button } from '../kit/Button/Button';
 import {
-  BATCHES_HASH,
   CONNECTED_APPS_HASH,
   customerHash,
   fermentationHash,
@@ -30,8 +29,6 @@ function hrefOf({ kind, record_id: id }: AgentRecord): string | null {
       return purchaseOrderHash(id);
     case 'visit_note':
       return customerHash(id);
-    case 'production_proposal':
-      return BATCHES_HASH;
     default:
       return null;
   }

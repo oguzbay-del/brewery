@@ -20,7 +20,7 @@ const MAX_LIMIT: i64 = 50;
 /// Older writes are not news.
 const DAYS: i32 = 30;
 
-/// `$5` to `$9`: which kinds the role reads; `$10`: [`crate::customers::own_only`]. A `recipe` row
+/// `$5` to `$8`: which kinds the role reads; `$9`: [`crate::customers::own_only`]. A `recipe` row
 /// is the creation, which makes version 1.
 const RECORDS: &str = "WITH writes AS (
              SELECT record_kind, record_id, oauth_client_id, created_at
@@ -57,7 +57,7 @@ const RECORDS: &str = "WITH writes AS (
              JOIN customer_visits v ON v.workspace_id = $1 AND v.id = w.record_id
                   AND v.deleted_at IS NULL
              JOIN customers c ON c.workspace_id = $1 AND c.id = v.customer_id
-                  AND c.deleted_at IS NULL AND ($10::uuid IS NULL OR c.sales_rep_id = $10)
+                  AND c.deleted_at IS NULL AND ($9::uuid IS NULL OR c.sales_rep_id = $9)
              WHERE w.record_kind = 'customer_visit' AND $6
              UNION ALL
              SELECT 'draft_purchase_request', q.id, q.title, w.oauth_client_id, w.created_at
@@ -71,14 +71,6 @@ const RECORDS: &str = "WITH writes AS (
              JOIN purchase_orders o ON o.workspace_id = $1 AND o.id = w.record_id
                   AND o.deleted_at IS NULL AND o.status = 'draft'
              WHERE w.record_kind = 'purchase_order' AND $8
-             UNION ALL
-             SELECT 'production_proposal', b.id, COALESCE(NULLIF(b.name, ''), b.code),
-                    w.oauth_client_id, w.created_at
-             FROM writes w
-             JOIN plan_accepted_suggestions s ON s.workspace_id = $1 AND s.id = w.record_id
-             JOIN batches b ON b.workspace_id = $1 AND b.id = s.batch_id
-                  AND b.deleted_at IS NULL AND b.stage = 'planned'
-             WHERE w.record_kind = 'brew_suggestion' AND $9
          ), grouped AS (
              SELECT kind, record_id, title, count(*) AS write_count,
                     max(created_at) AS last_write_at,
@@ -114,8 +106,6 @@ pub enum AgentRecordKind {
     DraftPurchaseRequest,
     /// It made a purchase order that is still a draft.
     DraftPurchaseOrder,
-    /// It proposed a batch that is still planned.
-    ProductionProposal,
     /// It added a visit note to a customer.
     VisitNote,
 }
@@ -173,8 +163,7 @@ pub async fn agent_record_list(
     let sales = sees(&["sales.manage"]);
     let requests = sees(&["purchasing.request", "purchasing.view"]);
     let orders = sees(&["purchasing.view"]) && sees(&["cost.view"]);
-    let plans = sees(&["planning.view"]);
-    if !(recipes || sales || requests || orders || plans) {
+    if !(recipes || sales || requests || orders) {
         return Err(ApiError::new(ErrorCode::Forbidden));
     }
     let ws = ctx.workspace_id.ok_or_else(not_found)?;
@@ -193,7 +182,6 @@ pub async fn agent_record_list(
         .bind(sales)
         .bind(requests)
         .bind(orders)
-        .bind(plans)
         .bind(crate::customers::own_only(&ctx))
         .fetch_all(&mut *tx)
         .await?;

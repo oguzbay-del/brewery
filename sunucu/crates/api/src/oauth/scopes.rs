@@ -147,13 +147,6 @@ pub const SCOPES: &[ScopeInfo] = &[
         role: &[],
         trade: true,
     },
-    ScopeInfo {
-        name: "planning:draft",
-        write: true,
-        permissions: &["planning.manage"],
-        role: &["batch.plan"],
-        trade: true,
-    },
 ];
 
 /// The catalog entry of `scope`.
@@ -270,7 +263,6 @@ pub const OPERATION_SCOPES: &[(&str, &str)] = &[
     ("customervisit_create", "sales:draft"),
     ("purchaserequest_create", "purchasing:draft"),
     ("purchaseorder_create", "purchasing:draft"),
-    ("brewsuggestion_accept", "planning:draft"),
 ];
 
 /// The scope an operation needs; `None` when OAuth tokens may not call it.

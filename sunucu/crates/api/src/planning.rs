@@ -1743,7 +1743,6 @@ pub async fn brewsuggestion_accept(
         "quantity": body.quantity, "volume_l": volume_l, "brew_on": body.brew_on,
         "ready_on": ready_on, "vessel_id": body.vessel_id});
     audit(&mut tx, &ctx, ws, "brew_suggestion", id, None, &value).await?;
-    crate::oauth::verify::audit_write(&mut tx, &ctx.identity, ws, "brew_suggestion", id).await?;
     tx.commit().await?;
     let (batch_id, version) = (batch.id, batch.version);
     Ok(created_response(

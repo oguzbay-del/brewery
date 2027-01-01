@@ -7662,7 +7662,7 @@ export interface components {
          * @description What the agent did.
          * @enum {string}
          */
-        AgentRecordKind: "draft_recipe" | "measurements" | "draft_sales_order" | "draft_purchase_request" | "draft_purchase_order" | "production_proposal" | "visit_note";
+        AgentRecordKind: "draft_recipe" | "measurements" | "draft_sales_order" | "draft_purchase_request" | "draft_purchase_order" | "visit_note";
         /** @description The list, newest first. */
         AgentRecords: {
             /** @description Records of the last 30 days. */

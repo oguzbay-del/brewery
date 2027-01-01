@@ -221,6 +221,7 @@ mod tests {
             "purchaseorder_status",
             "purchaseorder_decide",
             "planminimum_put",
+            "brewsuggestion_accept",
         ] {
             assert!(scopes::route_of(id).is_some(), "{id} is not an operation");
             assert_eq!(route(id, ws, &[ws]), None, "{id}");
