@@ -29,6 +29,7 @@ Update this section after each important merge and each stage change. The live t
 
 ## Current work
 
+- 2027-01-01, #2280 and #2281: business alerts, approval box, search, members and roles, price lists and new agent tools are in one PR. Not built: document number format, agent production-plan proposal, webhooks (later version).
 - 2027-01-01, v2 modules (#2263-#2281): the server work is on `main` through PR #2342. The web screens for sales, complaints and returns are on `main` (PR #2343). The web screens for purchase requests, shipments, kegs, planning, equipment service and accounting export are in the next PR. Not tested in a browser against a real server.
 
 **Stage:** 3, web (Home MVP screens). Stage 2 is closed (ADR-0014, 2026-11-27).
