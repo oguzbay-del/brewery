@@ -44,6 +44,10 @@ describe('matchScreenRoute', () => {
       route: expect.objectContaining({ key: 'E46', moduleId: 'core' }),
       params: { recipeId: 'r 1' },
     });
+    expect(matchScreenRoute('#/batches/b-1')).toEqual({
+      route: expect.objectContaining({ key: 'E15', moduleId: 'core' }),
+      params: { batchId: 'b-1' },
+    });
     expect(matchScreenRoute('#/batches/b-1/fermentation')).toEqual({
       route: expect.objectContaining({ key: 'E06', moduleId: 'core' }),
       params: { batchId: 'b-1' },
@@ -100,7 +104,7 @@ describe('matchScreenRoute', () => {
   });
 
   it('does not capture a batch path that has no screen', () => {
-    expect(matchScreenRoute('#/batches/b-1')).toBeNull();
+    expect(matchScreenRoute('#/batches/b-1/unknown')).toBeNull();
     expect(matchScreenRoute('#/batches/b-1/fermentation/extra')).toBeNull();
   });
 

@@ -198,9 +198,23 @@ pub struct WorkspaceSummary {
     /// membership is not active. Permissions limited to one recipe, batch, vessel or area are
     /// not listed.
     pub permissions: Vec<String>,
+    /// Records shared with the caller in a Home workspace, with the permissions inside each one.
+    /// Always empty in a Business workspace.
+    pub shares: Vec<SharedRecord>,
     /// Landing screen key of the caller's role in this workspace. The server picks the value
     /// of the oldest role (by `created_at`) that has one; `null` when no role has a value.
     pub landing_screen: Option<String>,
+}
+
+/// One record that a friend shared with the caller (Home sharing).
+#[derive(Debug, Serialize, ToSchema)]
+pub struct SharedRecord {
+    /// `recipe` or `batch`.
+    pub kind: String,
+    /// The recipe or batch.
+    pub id: Uuid,
+    /// Permission codes inside this record, sorted.
+    pub permissions: Vec<String>,
 }
 
 /// Picks the landing screen from `(landing_screen, role created_at)` pairs: the value of the
@@ -1000,6 +1014,7 @@ pub(super) async fn current_record(
             "workspaces": [{"id": "0192f1c0-7a3b-7000-8000-00000000000c", "name": "Home brewery",
                             "mode": "home", "region": "us", "status": "active",
                             "permissions": ["cost.view", "recipe.edit"],
+                            "shares": [],
                             "landing_screen": "today"}]
         })
     ))
@@ -1043,9 +1058,19 @@ pub async fn session_get(Extension(svc): Svc, ctx: RequestContext) -> ApiResult<
         .await?;
         tx.commit().await?;
         if let Some((name, mode, region)) = row {
-            let permissions = membership
-                .map(|m| m.permissions.into_iter().collect())
-                .unwrap_or_default();
+            let membership = membership.unwrap_or_default();
+            // Only Home applies a scoped grant to the record endpoints (`home_share`).
+            let shares = membership
+                .scoped
+                .into_iter()
+                .filter(|_| mode == "home")
+                .map(|g| SharedRecord {
+                    kind: g.kind.as_str().to_owned(),
+                    id: g.id,
+                    permissions: g.permissions.into_iter().collect(),
+                })
+                .collect();
+            let permissions = membership.permissions.into_iter().collect();
             let mut tx =
                 db::begin(&svc.db, &db::DbContext::user(user_id, Some(workspace_id))).await?;
             let role_rows: Vec<(Option<String>, DateTime<Utc>)> = sqlx::query_as(
@@ -1068,6 +1093,7 @@ pub async fn session_get(Extension(svc): Svc, ctx: RequestContext) -> ApiResult<
                 region,
                 status,
                 permissions,
+                shares,
                 landing_screen,
             });
         }

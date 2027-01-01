@@ -11,7 +11,8 @@ vi.mock('../workspace/useWorkspace', () => ({
   useWorkspace: () => workspaceState.value,
 }));
 
-vi.mock('../i18n/catalog', () => ({
+vi.mock('../i18n/catalog', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../i18n/catalog')>()),
   resolveLocale: () => 'tr',
 }));
 
@@ -79,7 +80,7 @@ afterEach(() => {
 });
 
 describe('ToolsScreen', () => {
-  it('renders the eight groups of the concept with the refractometer selected', () => {
+  it('renders the concept groups and the engine tool groups with the refractometer selected', () => {
     render(<ToolsScreen />);
 
     expect(screen.getByRole('heading', { name: 'Araçlar' })).toBeTruthy();
@@ -92,6 +93,13 @@ describe('ToolsScreen', () => {
       'Seyreltme',
       'Strike ve infüzyon',
       'Birim çevirici',
+      'Fermantasyon',
+      'Maya',
+      'Su profili',
+      'Malt',
+      'Bal şarabı ve şarap',
+      'Sensör kalibrasyonu',
+      'Etiket ve maliyet',
     ]);
     expect(screen.getByRole('tab', { name: 'Refraktometre' }).getAttribute('aria-selected')).toBe(
       'true',

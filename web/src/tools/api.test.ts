@@ -83,6 +83,11 @@ function exampleKeys(endpoint: string): string[] {
   return Object.keys(example);
 }
 
+/** The request field of a form field (`lab.moisture_pct` is part of `lab`). */
+function root(name: string): string {
+  return name.split('.')[0] ?? name;
+}
+
 /**
  * Optional server fields that the screen does not offer: the tun data (mass and
  * heat capacity), the refractometer zero reading and the sugar of a forced keg.
@@ -93,6 +98,8 @@ const NOT_OFFERED: Partial<Record<ToolId, string[]>> = {
   'strike-temp': ['tun'],
   'infusion-temp': ['tun'],
   'infusion-amount': ['tun'],
+  // The salt exclusion list is not on the screen; the server then uses all salts.
+  'profile-tool': ['excluded'],
 };
 
 describe('tool definitions against the contract', () => {
@@ -100,7 +107,7 @@ describe('tool definitions against the contract', () => {
     '%s offers every field of the contract example',
     (_id, tool) => {
       const sent = new Set([
-        ...tool.fields.map((field) => field.name),
+        ...tool.fields.map((field) => root(field.name)),
         ...Object.keys(tool.fixed ?? {}),
         ...(NOT_OFFERED[tool.id] ?? []),
       ]);
@@ -115,8 +122,9 @@ describe('tool definitions against the contract', () => {
     (_id, tool) => {
       const known = new Set(exampleKeys(tool.endpoint));
       for (const field of tool.fields) {
-        if (!field.optional) {
-          expect(known, `${tool.id} sends ${field.name}`).toContain(field.name);
+        // An unset checkbox is `false`, the default of the server.
+        if (!field.optional && field.kind !== 'checkbox') {
+          expect(known, `${tool.id} sends ${field.name}`).toContain(root(field.name));
         }
       }
     },

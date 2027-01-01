@@ -505,6 +505,38 @@ describe('E02 tabs', () => {
   });
 });
 
+describe('E02 of a shared recipe', () => {
+  function friend(shares: unknown[]) {
+    mocks.workspace = {
+      status: 'ready',
+      workspaceId: 'ws-1',
+      mode: 'home',
+      permissions: [],
+      shares,
+    };
+    vi.mocked(getRecipe).mockResolvedValue(recipe('version-1'));
+    vi.mocked(getVersionWithEtag).mockResolvedValue({ version: draftVersion, etag: '"3"' });
+    renderRoute();
+  }
+  const addLine = `${lines.addLine}: ${lines.fermentables}`;
+
+  it('lets an editor change the draft and hides the steps of the owner', async () => {
+    friend([{ kind: 'recipe', id: 'recipe-1', permissions: ['recipe.edit', 'recipe.view'] }]);
+    expect(await screen.findByRole('button', { name: addLine })).toBeEnabled();
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([text.tabRecipe]);
+  });
+
+  it.each([
+    ['a viewer', { kind: 'recipe', id: 'recipe-1', permissions: ['recipe.view'] }],
+    ['an editor of another recipe', { kind: 'recipe', id: 'r-2', permissions: ['recipe.edit'] }],
+    ['an editor of a batch', { kind: 'batch', id: 'recipe-1', permissions: ['recipe.edit'] }],
+  ])('keeps the draft read-only for %s', async (_name, share) => {
+    friend([share]);
+    const add = await screen.findByRole('button', { name: addLine });
+    expect(add).toBeDisabled();
+  });
+});
+
 describe('E02 tabs without a draft', () => {
   it('explains the adjust and approval tabs and still offers the export', async () => {
     vi.mocked(getRecipe).mockResolvedValue(recipe(null));

@@ -1,4 +1,4 @@
-import { resolveLocale } from '../i18n/catalog';
+import { getTextKeys, resolveLocale, translate } from '../i18n/catalog';
 
 const tr = {
   title: 'Araçlar',
@@ -29,7 +29,7 @@ const tr = {
     dilution: 'Seyreltme',
     mash: 'Strike ve infüzyon',
     converter: 'Birim çevirici',
-  },
+  } as Record<string, string>,
   tools: {
     'refractometer-unfermented': 'Fermantasyon öncesi',
     'refractometer-fermenting': 'Fermantasyon sırasında',
@@ -43,7 +43,7 @@ const tr = {
     'infusion-temp': 'İnfüzyon suyu sıcaklığı',
     'infusion-amount': 'İnfüzyon suyu miktarı',
     'gravity-convert': 'Yoğunluk birimi',
-  },
+  } as Record<string, string>,
   fields: {
     brix: 'Brix',
     wort_correction_factor: 'Düzeltme faktörü',
@@ -106,7 +106,7 @@ const tr = {
     volumes: 'hacim',
     bar: 'bar',
     fraction: '0–1',
-  },
+  } as Record<string, string>,
   results: {
     og_sg: 'OG (SG)',
     fg_sg: 'Şimdiki yoğunluk (SG)',
@@ -143,6 +143,12 @@ const tr = {
     peak_volume_saturated: 'Toplam CO₂ 10 hacmin üstünde.',
     peak_above_limit: 'En yüksek basınç fıçı sınırının üstünde.',
   } as Record<string, string>,
+  // Filled from the text catalog (`ui.tools_calc.*`).
+  addRow: '',
+  removeRow: '',
+  sections: {} as Record<string, string>,
+  rows: {} as Record<string, string>,
+  values: {} as Record<string, Record<string, string>>,
 };
 
 const en: typeof tr = {
@@ -288,6 +294,11 @@ const en: typeof tr = {
     peak_volume_saturated: 'The total CO₂ is above 10 volumes.',
     peak_above_limit: 'The peak pressure is above the keg limit.',
   },
+  addRow: '',
+  removeRow: '',
+  sections: {},
+  rows: {},
+  values: {},
 };
 
 export const messages = { tr, en };
@@ -295,8 +306,72 @@ export const messages = { tr, en };
 export type Locale = keyof typeof messages;
 export type Messages = typeof tr;
 
+const PREFIX = 'ui.tools_calc.';
+
+/** The texts of one section of the catalog (`ui.tools_calc.<section>.<name>`). */
+function section(locale: Locale, name: string): Record<string, string> {
+  const prefix = `${PREFIX}${name}.`;
+  return Object.fromEntries(
+    getTextKeys(locale)
+      .filter((key) => key.startsWith(prefix))
+      .map((key) => [key.slice(prefix.length), translate(key, locale)]),
+  );
+}
+
+/** Groups `<field>.<value>` names by the field. */
+function grouped(flat: Record<string, string>): Record<string, Record<string, string>> {
+  const out: Record<string, Record<string, string>> = {};
+  for (const [name, value] of Object.entries(flat)) {
+    const [field = '', option = ''] = name.split('.');
+    (out[field] ??= {})[option] = value;
+  }
+  return out;
+}
+
+/** Result texts of one tool: the catalog key has `_` where the tool id has `-`. */
+function toolResults(flat: Record<string, string>): Record<string, string> {
+  return Object.fromEntries(
+    Object.entries(flat).map(([name, value]) => {
+      const dot = name.indexOf('.');
+      const id = dot < 0 ? name : `${name.slice(0, dot).replace(/_/g, '-')}${name.slice(dot)}`;
+      return [id, value];
+    }),
+  );
+}
+
+const cache = new Map<Locale, Messages>();
+
 export function getMessages(): Messages {
   const raw = String(resolveLocale()).toLowerCase();
   const locale: Locale = raw.startsWith('en') ? 'en' : 'tr';
-  return messages[locale];
+  const cached = cache.get(locale);
+  if (cached) return cached;
+
+  const base = messages[locale];
+  const rowActions = section(locale, 'row_action');
+  const merged: Messages = {
+    ...base,
+    addRow: rowActions.add ?? '',
+    removeRow: rowActions.remove ?? '',
+    groups: { ...base.groups, ...section(locale, 'group') },
+    tools: {
+      ...base.tools,
+      ...Object.fromEntries(
+        Object.entries(section(locale, 'tool')).map(([id, value]) => [
+          id.replace(/_/g, '-'),
+          value,
+        ]),
+      ),
+    },
+    fields: { ...base.fields, ...section(locale, 'field') },
+    options: { ...base.options, ...grouped(section(locale, 'option')) },
+    units: { ...base.units, ...section(locale, 'unit') },
+    results: { ...base.results, ...toolResults(section(locale, 'result')) },
+    warnings: { ...base.warnings, ...section(locale, 'warning') },
+    sections: section(locale, 'section'),
+    rows: section(locale, 'rows'),
+    values: grouped(section(locale, 'value')),
+  };
+  cache.set(locale, merged);
+  return merged;
 }

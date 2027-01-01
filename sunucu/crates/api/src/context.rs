@@ -115,6 +115,9 @@ pub struct RequestContext {
     pub permissions: BTreeSet<String>,
     /// Scoped grants (see [`crate::authz`]).
     pub scoped: Vec<crate::authz::ScopedGrant>,
+    /// A share of the record in the path gave the permission of this request
+    /// (`home_share::apply`). The caller does not hold it for other records.
+    pub via_share: bool,
 }
 
 impl RequestContext {
@@ -237,6 +240,7 @@ async fn resolve(
         workspace_id,
         permissions: membership.permissions,
         scoped: membership.scoped,
+        via_share: false,
     })
 }
 
@@ -290,7 +294,7 @@ fn allows_method(access: modules::ModuleAccess, method: &Method, path: &str) -> 
     match access {
         // Requests that end access pass even when the module is off (Home has no Team
         // module, but old shares and invitations must still be removable).
-        modules::ModuleAccess::Disabled => ends_access(method, path),
+        modules::ModuleAccess::Disabled => ends_access(method, path) || ends_share(method, path),
         modules::ModuleAccess::ReadOnly => {
             method == Method::GET || method == Method::HEAD || ends_access(method, path)
         }
@@ -311,6 +315,17 @@ fn ends_access(method: &Method, path: &str) -> bool {
         }
         _ => false,
     }
+}
+
+/// Removes one role or share of a member. Home has no Team module, but the owner must be able to
+/// end a share there. A read-only Team module (Business) keeps this closed, as before.
+fn ends_share(method: &Method, path: &str) -> bool {
+    let segments: Vec<&str> = path.trim_start_matches('/').split('/').collect();
+    method == Method::DELETE
+        && matches!(
+            segments.as_slice(),
+            ["v1", "workspaces", _, "members", _, "assignments", _]
+        )
 }
 
 /// A device id never needs percent-encoding. The handler decodes the path segment, so an
@@ -388,7 +403,11 @@ pub async fn layer(State(state): State<AppState>, mut req: Request, next: Next) 
     let in_process = req.extensions().get::<InProcessCall>().cloned();
     let headers = req.headers().clone();
     match resolve(&state, &method, &path, &headers, &slot, in_process.as_ref()).await {
-        Ok(ctx) => {
+        Ok(mut ctx) => {
+            if let Err(error) = crate::home_share::apply(&state.db, &mut ctx, &method, &path).await
+            {
+                return error.into_response();
+            }
             if let Some(workspace_id) = ctx.workspace_id
                 && !modules::is_export_path(&path)
                 && let Some(module_id) = modules::module_for_path(&path)
@@ -437,6 +456,14 @@ mod tests {
         let disabled = modules::ModuleAccess::Disabled;
         assert!(allows_method(disabled, &Method::POST, &lock));
         assert!(!allows_method(disabled, &Method::POST, &switch));
+        let assignment = format!("{member}/assignments/{device}");
+        assert!(allows_method(disabled, &Method::DELETE, &assignment));
+        assert!(!allows_method(read_only, &Method::DELETE, &assignment));
+        assert!(!allows_method(
+            disabled,
+            &Method::POST,
+            &format!("{member}/assignments")
+        ));
         let invitation = format!("/v1/workspaces/{ws}/invitations/{device}");
         assert!(ends_access(&Method::DELETE, &invitation));
         assert!(!ends_access(

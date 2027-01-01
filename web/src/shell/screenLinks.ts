@@ -51,6 +51,11 @@ export function fermentationProfileHash(profileId?: string): string {
   return profileId ? `${path}?${new URLSearchParams({ profileId }).toString()}` : path;
 }
 
+/** The hash route of one batch (E15 summary). */
+export function batchHash(batchId: string): string {
+  return `#/batches/${encodeURIComponent(batchId)}`;
+}
+
 /** E04: the brew day of one batch. */
 export function brewDayHash(batchId: string): string {
   return `#/batches/${encodeURIComponent(batchId)}/brew-day`;

@@ -1478,6 +1478,7 @@ async fn audit_rows_carry_the_channel_and_the_chain_verifies(pool: PgPool) {
         workspace_id: Some(ws),
         permissions: std::collections::BTreeSet::new(),
         scoped: Vec::new(),
+        via_share: false,
     };
     let app = app_pool(&pool).await;
     let mut tx = ctx.begin(&app).await.unwrap();

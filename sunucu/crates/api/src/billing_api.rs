@@ -218,6 +218,7 @@ async fn member_context(
         workspace_id: Some(ws),
         permissions: membership.permissions,
         scoped: membership.scoped,
+        via_share: false,
     })
 }
 

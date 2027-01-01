@@ -120,6 +120,7 @@ function sessionAnswers(mode: Mode, extra: string[] = []): Answers {
           region: 'eu',
           status: 'active',
           permissions: [...PERMISSIONS, ...extra],
+          shares: [],
         },
       ],
     },

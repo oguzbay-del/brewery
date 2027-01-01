@@ -2443,6 +2443,10 @@ pub async fn recipe_update(
             FieldIssue::new("/", "invalid").with_params(json!({"reason": e.to_string()})),
         ])
     })?;
+    // The folders are a list of the workspace, not a part of the shared recipe.
+    if ctx.via_share && input.folder_id != before.folder_id {
+        return Err(ApiError::new(ErrorCode::Forbidden));
+    }
     // The lock stops an accidental change. A request that releases it can change other fields also.
     if before.is_locked && input.is_locked.unwrap_or(false) {
         return Err(conflict("/", "recipe_locked"));
@@ -2752,6 +2756,7 @@ pub async fn recipe_version_update(
     }
     let mut merged = Value::Object(base);
     merge(&mut merged, &patch);
+    crate::home_share::check_references(&mut tx, &ctx, &current, &merged).await?;
     let input: VersionInput = serde_json::from_value(merged).map_err(|e| {
         ApiError::validation(vec![
             FieldIssue::new("/", "invalid").with_params(json!({"reason": e.to_string()})),

@@ -8,6 +8,8 @@ export interface InviteText {
   missingTitle: string;
   missing: string;
   accepted: string;
+  openRecipe: string;
+  openBatch: string;
   signIn: string;
   expired: string;
   error: string;
@@ -38,6 +40,8 @@ const en: InviteText = {
   missingTitle: 'Invitation unavailable',
   missing: 'Open a complete invitation link.',
   accepted: 'Invitation accepted.',
+  openRecipe: 'Open the shared recipe',
+  openBatch: 'Open the shared batch',
   signIn: 'Sign in, then open the invitation link again.',
   expired: 'This invitation is expired or already used. Request a new invitation.',
   error: 'The invitation could not be accepted.',
@@ -68,6 +72,8 @@ const tr: InviteText = {
   missingTitle: 'Davet kullanılamıyor',
   missing: 'Eksiksiz bir davet bağlantısı aç.',
   accepted: 'Davet kabul edildi.',
+  openRecipe: 'Paylaşılan tarifi aç',
+  openBatch: 'Paylaşılan partiyi aç',
   signIn: 'Giriş yap, sonra davet bağlantısını yeniden aç.',
   expired: 'Bu davetin süresi dolmuş veya daha önce kullanılmış. Yeni davet iste.',
   error: 'Davet kabul edilemedi.',

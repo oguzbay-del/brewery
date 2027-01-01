@@ -210,11 +210,36 @@ Her konuda birinci seçenek önerilendir. Hiçbiri henüz uygulanmadı.
 - **#2285 (otomatik kabul):** destek panelinde müşteriye yanıt onay ister, iç not istemez. GitHub bağlantısı yalnız derlemede `VITE_SUPPORT_GITHUB_REPO` verilince link olur. Giriş kurulumu ve yayın sahibindir.
 - **#2284 (açık):** E65–E90 matrise eklendi. Claude Docs planının ekran listesine eklemek sahibin onayını bekliyor.
 
+## 2026-12-31: Owner decision (Oğuz): Sharing in Home mode
+
+- **Question:** `POST /shares` answered `403 module_disabled` in Home, because the `access` routes belong to the `team` module. Is sharing a core feature in Home?
+- **Answer (`cevap`, option 1, 2026-12-31):** Yes. Sharing one recipe or batch is a core feature in Home. Members, roles and invitations stay in the `team` module.
+- **Effect:** `/shares` is `core` (`modules.rs`). In Home, a friend can open only the shared record (`home_share.rs`). All other routes are closed by default. Business still answers `409 home_mode_only`.
+
 ## 2026-12-31: web and MCP gaps (Claude)
 
-- **Sharing in Home mode (open, security decision, no automatic acceptance):** `POST /shares` fails in Home mode, because `modules.rs` puts the `access` routes in the `team` module. The plan and ADR-0009 say that Home sharing works. Option 1 (recommended): make sharing `core` and change the authz test. Option 2: keep the block, correct the plan. The share screen (T3.26) is not merged; its commit is `19367356`.
+- **Sharing in Home mode (closed: option 1, see the owner decision above):** `POST /shares` fails in Home mode, because `modules.rs` puts the `access` routes in the `team` module. The plan and ADR-0009 say that Home sharing works. Option 1 (recommended): make sharing `core` and change the authz test. Option 2: keep the block, correct the plan. The share screen (T3.26) is not merged; its commit is `19367356`.
 - **ADR-0015 rules 6.4 and 7 (automatic acceptance):** the M5 review changed `destructiveHint` to `true` for two tools and the token rate limit to client plus IP. The proposed ADR text is in `gelistirme/raporlar/M5-mcp-guvenlik.md`. The ADR is not changed.
 - **T3.19 count in Home mode (open):** no Home operation stores the bottle or keg count.
+
+## 2026-12-31: #2322 hesap araçlarının ekranları (Claude, otomatik kabul)
+
+#2286 ile API ucu alan 26 hesap için karar (önerilen seçenek). Web ekranı `#/tools` (E16). iPad ve iPhone ekranları bu işte yapılmadı.
+
+| Hesap (`tools/...`) | Karar |
+| --- | --- |
+| `mash-schedule`, `decoction-volume`, `sparge-plan`, `total-water` | Ekran: Strike ve infüzyon sekmesi |
+| `cask-conditioning` | Ekran: Priming şekeri sekmesi |
+| `fermentation-schedule`, `spunding`, `no-chill-ibu` | Ekran: Fermantasyon sekmesi |
+| `blend`, `blend-to-target` | Ekran: Seyreltme sekmesi |
+| `yeast-reuse` | Ekran: Maya sekmesi |
+| `profile-describe`, `profile-tool` | Ekran: Su profili sekmesi. Tuz dışlama listesi ekranda yok; sunucu bütün tuzları kullanır. |
+| `malt-analysis`, `diastatic-check` | Ekran: Malt sekmesi |
+| `mead-nutrients`, `wine-stabilizers`, `backsweeten` | Ekran: Bal şarabı ve şarap sekmesi |
+| `ispindel-calibrate`, `ispindel-convert`, `tilt-calibrate`, `tilt-convert` | Ekran: Sensör kalibrasyonu sekmesi. Kalibrasyonu saklayan bir operasyon yok; katsayılar elle girilir. |
+| `label-energy`, `landed-price` | Ekran: Etiket ve maliyet sekmesi |
+| `fermentation-track` | Ekran yok. Girdisi bir partinin ölçüm serisidir; elle yeniden girmek kayıtlı veriyi tekrarlar. Yeri parti fermantasyon ekranıdır (ayrı iş). |
+| `tax-report` | Ekran yok. Girdisi vergi oranı satırı (mevzuat verisi) ve dönemin üretim olaylarıdır; elle girilen yanlış satır yanlış vergi verir. Yeri, kayıtlı olayları ve doğrulanmış oran tablosunu okuyan bir rapor ekranıdır; ikisi de henüz yok. |
 
 ## 2026-12-31: #2325, başarısız test sonucu ve mamul lot (otomatik kabul)
 
@@ -224,6 +249,11 @@ Her konuda birinci seçenek önerilendir. Hiçbiri henüz uygulanmadı.
 - **Seçenek 3:** Bloke olur ve sonuç düzeltilince kendiliğinden açılır.
 - **Gerekçe:** Gıda güvenliği için güvenli taraf. Geri alınabilir: göç ve sözleşme değişikliği yok.
 - **Açık kalan:** Kural yalnız sonuç girişinde çalışır. Kalite limiti sonradan daraltılırsa (#2305, PR #2315) satıştaki lot kendiliğinden bloke olmaz.
+
+## 2026-12-31: Ev paylaşımı, açık iki karar (Claude)
+
+1. **Sahibin paylaşımları görüp kaldırması.** Silme API'de çalışıyor ama Ev'de liste yok, kimlik bulunamıyor. Seçenekler: (1, önerilen) `GET /shares` ve `DELETE /shares/{id}` ile bir "Paylaştıklarım" ekranı; (2) liste açmadan bırak.
+2. **Ev çalışma alanı İşletme'ye dönerse.** Arkadaşlar kayıt kapsamlı İşletme üyesi olur; yetki denetimi olmayan uçlar (malzeme ve fiyatları, olay akışı) onlara açılır. Seçenekler: (1, önerilen) dönüşümde arkadaş paylaşımları kaldırılır, sahip isterse yeniden davet eder; (2) kayıt kapsamlı üyelerde aynı süzgeç İşletme'de de uygulanır; (3) olduğu gibi kalır. **Karar (Oğuz, 2026-12-31): seçenek 1, "Kaldırılsın".** Uygulandı: Ev'e geçişten sonra verilen tarif ve parti paylaşımları İşletme'ye dönüşte sona erer.
 
 ## 2027-01-01: fiyat listesini kim değiştirir
 

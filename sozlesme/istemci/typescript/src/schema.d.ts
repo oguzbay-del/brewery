@@ -20425,6 +20425,18 @@ export interface components {
              */
             revoked_at?: string | null;
         };
+        /** @description One record that a friend shared with the caller (Home sharing). */
+        SharedRecord: {
+            /**
+             * Format: uuid
+             * @description The recipe or batch.
+             */
+            id: string;
+            /** @description `recipe` or `batch`. */
+            kind: string;
+            /** @description Permission codes inside this record, sorted. */
+            permissions: string[];
+        };
         /** @description A trip. */
         Shipment: {
             /** @description Why the trip was cancelled. */
@@ -22929,6 +22941,11 @@ export interface components {
             permissions: string[];
             /** @description `us` or `uk`. */
             region: string;
+            /**
+             * @description Records shared with the caller in a Home workspace, with the permissions inside each one.
+             *     Always empty in a Business workspace.
+             */
+            shares: components["schemas"]["SharedRecord"][];
             /** @description Membership status (`active` or `disabled`). */
             status: string;
         };
@@ -26806,6 +26823,7 @@ export interface operations {
                      *             "recipe.edit"
                      *           ],
                      *           "region": "us",
+                     *           "shares": [],
                      *           "status": "active"
                      *         }
                      *       ]
@@ -57298,7 +57316,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Forbidden; Second factor required; Module disabled; Subscription required */
+            /** @description Forbidden; Second factor required */
             403: {
                 headers: {
                     [name: string]: unknown;

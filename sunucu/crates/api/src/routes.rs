@@ -226,6 +226,7 @@ pub async fn meta_modules(
         workspace_id: Some(query.workspace_id),
         permissions: membership.permissions,
         scoped: membership.scoped,
+        via_share: false,
     };
     let (mode, has_paid_feature, plan_key) = workspace_mode_and_paid(
         &state.db,

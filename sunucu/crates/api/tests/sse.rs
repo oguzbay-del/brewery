@@ -315,3 +315,26 @@ async fn without_nats_the_endpoint_answers_503(pool: PgPool) {
         .unwrap();
     assert_eq!(r.status(), StatusCode::SERVICE_UNAVAILABLE);
 }
+
+/// A Home member whose workspace-wide role ended loses the open stream at the next check, also
+/// when the membership itself stays (ADR-0009 rule 8.3).
+#[sqlx::test(migrations = "../../migrations")]
+async fn a_home_member_without_a_role_loses_the_open_stream(pool: PgPool) {
+    let w = world(&pool).await;
+    let home = Uuid::now_v7();
+    support::insert_workspace_in(&pool, home, "home").await;
+    w.auth.add(w.member, home, &["recipe.view"]);
+    let mut stream = Sse::open(&w, get(&w, home, "", w.member, None)).await;
+    w.auth.add(w.member, home, &[]);
+
+    let wait = api::events::REVALIDATE_INTERVAL + Duration::from_secs(10);
+    let end = tokio::time::timeout(wait, async {
+        while let Some(frame) = stream.body.frame().await {
+            frame.unwrap();
+        }
+    });
+    end.await.expect("the server closes the stream");
+    // The client cannot open it again.
+    let again = w.app.clone().oneshot(get(&w, home, "", w.member, None));
+    assert_eq!(again.await.unwrap().status(), StatusCode::FORBIDDEN);
+}
