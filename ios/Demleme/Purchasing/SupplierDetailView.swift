@@ -90,7 +90,9 @@ struct SupplierDetailView: View {
 
     private func prices(_ record: SupplierRecord) -> some View {
         Section(PurchasingText.text("prices")) {
-            ForEach(record.prices) { price in
+            PurchasingLoadFailureRows(failure: record.pricesFailure, retry: reload)
+            PurchasingLoadFailureRows(failure: record.itemsFailure, retry: reload)
+            ForEach(record.prices.items) { price in
                 LabeledContent(record.itemName(price.itemId)) {
                     VStack(alignment: .trailing) {
                         Text(PurchasingFormat.money(price.price, price.currency))
@@ -100,7 +102,8 @@ struct SupplierDetailView: View {
                     }
                 }
             }
-            if canEdit && !record.items.isEmpty {
+            PurchasingMoreNotice(hasMore: record.prices.hasMore)
+            if canEdit && !record.items.items.isEmpty {
                 Button(PurchasingText.text("add_price")) { sheet = .price }
             }
         }
@@ -108,6 +111,7 @@ struct SupplierDetailView: View {
 
     private func documents(_ record: SupplierRecord) -> some View {
         Section(PurchasingText.text("documents")) {
+            PurchasingLoadFailureRows(failure: record.documentsFailure, retry: reload)
             ForEach(record.documents) { document in
                 LabeledContent(document.title) {
                     VStack(alignment: .trailing) {

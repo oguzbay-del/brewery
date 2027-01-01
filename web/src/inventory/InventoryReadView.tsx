@@ -20,6 +20,7 @@ import {
   type LotQuery,
   type Totals,
 } from './api';
+import { LotIngredientFilter } from './LotIngredientFilter';
 import { HopProfile } from './HopProfile';
 import { IngredientEdit } from './IngredientEdit';
 import { IngredientUsage } from './IngredientUsage';
@@ -335,10 +336,7 @@ function LotsView({
           {labels.search}
           <Input name="q" />
         </Label>
-        <Label>
-          {labels.ingredientId}
-          <Input name="ingredient_id" />
-        </Label>
+        <LotIngredientFilter workspaceId={workspaceId} allLabel={labels.all} />
         <Label>
           <Input name="negative" type="checkbox" />
           {labels.negativeOnly}

@@ -138,9 +138,29 @@ describe('E47Route', () => {
     await setFactor('2');
     fireEvent.click(screen.getByRole('button', { name: text.preview }));
     expect(await screen.findByText('8 kg')).toBeInTheDocument();
-    expect(screen.getByText('0.06 kg')).toBeInTheDocument();
+    expect(screen.getByText('60 g')).toBeInTheDocument();
     expect(screen.getByText('40')).toBeInTheDocument();
     expect(api.scaleRecipeVersion.mock.calls[0]?.[2]).toEqual({ factor: 2 });
+  });
+
+  it('compares the recipe values before and after the scaling', async () => {
+    api.getRecipeVersion.mockResolvedValue({
+      ...version,
+      calc_summary: { og_sg: 1.052, ibu: 38, color_srm: 7, water: { total_water_l: 35 } },
+    });
+    api.scaleRecipeVersion.mockResolvedValue({
+      ...scaled,
+      summary: { og_sg: 1.053, ibu: 39, color_srm: 7.2, water: { total_water_l: 58.6 } },
+    });
+    view();
+    await setFactor('2');
+    fireEvent.click(screen.getByRole('button', { name: text.preview }));
+    const totals = await screen.findByRole('grid', { name: text.totals });
+    expect(within(totals).getByRole('row', { name: /OG/ })).toHaveTextContent('1.0521.053');
+    expect(within(totals).getByRole('row', { name: /IBU/ })).toHaveTextContent('3839');
+    expect(
+      within(totals).getByRole('row', { name: new RegExp(text.totalWater) }),
+    ).toHaveTextContent(/35.L58\.6.L/);
   });
 
   it('sends batch_volume_l in volume mode', async () => {

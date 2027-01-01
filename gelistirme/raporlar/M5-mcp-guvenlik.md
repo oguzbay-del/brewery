@@ -7,7 +7,7 @@
 
 ## Sonuç
 
-Kritik bulgu yok. Altı önemli bulgu var; altısı da bu dalda düzeltildi. Yedi orta ve düşük bulgu açık kaldı. Çalışma alanları arasında veri sızması bulunmadı.
+Kritik bulgu yok. Altı önemli bulgu var; altısı da bu dalda düzeltildi. Yedi orta ve düşük bulgudan ikisi (M5-10, M5-11) sonraki turda düzeltildi, ikisi (M5-8, M5-13) kısmen düzeltildi, üçü (M5-7, M5-9, M5-12) karar bekliyor. Çalışma alanları arasında veri sızması bulunmadı.
 
 | id | önem | alan | başlık | durum |
 | --- | --- | --- | --- | --- |
@@ -17,13 +17,13 @@ Kritik bulgu yok. Altı önemli bulgu var; altısı da bu dalda düzeltildi. Yed
 | M5-4 | önemli | Belirteç ucu | Herkes, bir istemcinin bütün kullanıcılarının yenilemesini durdurabiliyor | düzeltildi |
 | M5-5 | önemli | Belirteç ve iptal | İstemci belgesine ulaşılamayınca yenileme ve iptal çalışmıyor | düzeltildi |
 | M5-6 | önemli | CIMD önbelleği | Kısa önbellekli istemci her beş dakikanın dördünde bağlanamıyor | düzeltildi |
-| M5-7 | orta | Denetim | Ajanın ezdiği eski değer hiçbir yerde kalmıyor | açık |
-| M5-8 | orta | Kapsam | Yazma kapsamı, okuma kapsamı olmadan veri döndürüyor | açık |
-| M5-9 | orta | `/authorize` | Kayıtlı herhangi bir adrese onaysız yönlendirme | açık |
-| M5-10 | orta | Hız sınırı | OAuth'a özel sınırlar açık API'de uygulanmıyor | açık |
-| M5-11 | düşük | SSRF | Bazı IPv6 aralıkları özel sayılmıyor | açık |
-| M5-12 | düşük | Tekrar anahtarı | Yeni oturumdaki aynı çağrı eskisinin tekrarı sayılabiliyor | açık |
-| M5-13 | düşük | Çeşitli | Aşağıdaki küçük maddeler | açık |
+| M5-7 | orta | Denetim | Ajanın ezdiği eski değer hiçbir yerde kalmıyor | açık (karar) |
+| M5-8 | orta | Kapsam | Yazma kapsamı, okuma kapsamı olmadan veri döndürüyor | kısmen düzeltildi (açık API açık) |
+| M5-9 | orta | `/authorize` | Kayıtlı herhangi bir adrese onaysız yönlendirme | açık (karar) |
+| M5-10 | orta | Hız sınırı | OAuth'a özel sınırlar açık API'de uygulanmıyor | düzeltildi |
+| M5-11 | düşük | SSRF | Bazı IPv6 aralıkları özel sayılmıyor | düzeltildi |
+| M5-12 | düşük | Tekrar anahtarı | Yeni oturumdaki aynı çağrı eskisinin tekrarı sayılabiliyor | açık (karar) |
+| M5-13 | düşük | Çeşitli | Aşağıdaki küçük maddeler | kısmen düzeltildi |
 
 ## Düzeltilen bulgular
 
@@ -78,21 +78,54 @@ Test: `refresh_and_revoke_do_not_need_the_client_document`.
 
 Test: `cache_time_is_bounded`. Bu testteki eski beklenti (`no-store` için 60) hatalı davranışı sabitliyordu ve değiştirildi.
 
+### M5-8: yazma yanıtı okuma verisi taşıyordu (MCP)
+
+ADR 4'e göre kapsamlar birbirini içermez. Yalnız `shopping:write` veren belirteç `covered` satırlarında eldeki stok miktarını, yalnız `recipes:draft` veren belirteç taslağın tam içeriğini görüyordu.
+
+- `recipes:read` yoksa sürüm yazan araçlar yalnız `revision` ile sürümün `id`, `recipe_id`, `number` ve `status` alanlarını döndürür.
+- `stock:read` yoksa alışveriş aracı yalnız satırların `id` ve `version` alanlarını, bir de `covered_count` ve `unlinked_count` sayılarını döndürür. Sayı, bir malzemenin stokta yettiğini hâlâ belli eder; miktarı ve adı vermez.
+- Yeni tarif açma yanıtı değişmedi: içeriğini ajan kendisi göndermiştir.
+
+Test: `a_write_scope_alone_returns_no_stored_data`. `/v1` yanıtı değişmedi (aşağıda, Açık bulgular).
+
+### M5-10: açık API'de OAuth sınırları
+
+ADR 7'deki istemci, günlük yazma, çalışma alanı ve kullanıcı sınırları artık `oauth::limits` içindedir. MCP araç çağrısında ve `/v1`'e OAuth ile gelen istekte aynı sayaçlar çalışır; iki belirteç alan istemci iki kat sınır kazanmaz.
+
+Bilinen eksik: `/v1`'deki `429` yanıtında `Retry-After` doğrudur, ama `RateLimit` başlığı genel sınırlardan birini gösterir. Düzeltmek `context.rs` değişikliği ister; o dosya bu işin dışındaydı.
+
+Testler: `the_open_api_has_the_limits_of_oauth_clients`, `each_scope_has_the_limit_of_its_kind`.
+
+### M5-11: SSRF aralıkları
+
+`client::private` artık `::/96`, `64:ff9b:1::/48`, `fec0::/10` ve `2001::/32` aralıklarını da reddeder.
+
+Test: `private_and_local_addresses_are_refused`.
+
+### M5-13: düzeltilen küçük maddeler
+
+- `client_name` içindeki görünmez ve yön karakterleri silinir (araç çıktısıyla aynı liste). Önceden kaydedilmiş DCR adları değişmez. Test: `a_client_name_has_no_hidden_characters`.
+- `OAUTH_CIMD_ALLOW_INSECURE` açıksa sunucu açılışta uyarı yazar. Test: `from_lookup_allow_insecure_one_gives_true` uyarı metnini denetler; günlüğe yazıldığını denetlemez.
+- Denetim kanalı kaynağın adresine değil, belirteci kabul eden sunucuya bakar. Test: `the_audit_channel_does_not_depend_on_the_address`.
+
+### Ek: E42 geçmişi yenileme tekrarını göstermiyordu
+
+`oauth.refresh_reuse` satırı yazılıyordu ama E42 listesinde yoktu; yönetici, bağlantının çalınmış olabilecek bir belirteç yüzünden kapandığını göremiyordu. Olay listeye eklendi. Web metni (TR ve EN) zaten vardı.
+
+Test: `audit_shows_channel_and_client_of_connected_apps`.
+
 ## Açık bulgular
 
-- **M5-7 (orta): eski değer kaybolur.** ADR 6.1 yazmaların geri alınabilir olduğunu söyler. `verify::audit_write` ise `previous_value` ve `new_value` alanlarını boş yazar, taslağın da geçmişi yoktur. Enjeksiyonla ezilen taslak geri getirilemez. Öneri: denetim satırına eski değeri ya da en az değişen alanları yaz. Kişisel veri ve satır boyutu kararı gerekir.
-- **M5-8 (orta): yazma yanıtı okuma verisi taşır.** ADR 4'e göre kapsamlar birbirini içermez. `shopping:write` tek başına `covered` satırlarında eldeki stok miktarını (`on_hand`) görür. `recipes:draft` tek başına taslağın tam içeriğini geri alır. Kaydın kimliğini bilmek gerekir. Öneri: okuma kapsamı yoksa yanıtı kimlik ve sürümle sınırla.
-- **M5-9 (orta): açık yönlendirme.** Kayıt herkese açıktır. Hatalı bir `/authorize` isteği, kullanıcıya bir şey sormadan `auth.gristora.com`'dan istemcinin adresine yönlendirir; kimlik avında güvenilir alan adı olarak kullanılabilir (RFC 9700, 4.11.2). Öneri: doğrulanmamış istemcide hatayı bizim sayfamızda göster. Bu, istemcinin gördüğü davranışı değiştirir.
-- **M5-10 (orta): açık API sınırları.** ADR 7'deki istemci, günlük yazma ve toplam OAuth sınırları yalnız `mcp::limit` içindedir. `/v1`'e OAuth ile gelen istekte yalnız genel kullanıcı ve çalışma alanı sınırı çalışır. Açık API yayımlanmadan önce kapatılmalıdır.
-- **M5-11 (düşük): SSRF aralıkları.** `client::private` IPv4 uyumlu `::/96`, `64:ff9b:1::/48`, `fec0::/10` ve Teredo `2001::/32` aralıklarını tanımaz. Sömürü, kümede bu yolları çeviren bir ağ ister.
-- **M5-12 (düşük): tekrar anahtarı.** Anahtar onay, JSON-RPC kimliği, araç ve argümanlardan türer. Çoğu istemci kimliği her oturumda baştan sayar. Aynı kimlik ve aynı argümanla gelen yeni bir çağrı eski yanıtı alır ve iş yapılmaz.
-- **M5-13 (düşük): küçük maddeler.**
-  - `client_name` görünmez ve yön karakterlerini kabul eder.
-  - `OAUTH_CIMD_ALLOW_INSECURE` üretimde açılırsa sunucu uyarmaz.
-  - `OAuthBinding::via` kaynağın `/mcp` ile bitmesine bakar; başka bir adres denetim kanalını yanlış yazar.
-  - OAuth denetim satırı yazılamazsa yalnız günlüğe hata düşer.
-  - 64 KiB sınırı tek kopyayı sayar; yanıt aynı JSON'u iki kez taşır.
-  - Belge ilk çekişte alınamazsa istemci beş dakika bekler.
+Her maddede önerilen seçenek yazılıdır; karar verilmeden kod değiştirilmedi.
+
+- **M5-7 (orta): eski değer kaybolur.** ADR 6.1 yazmaların geri alınabilir olduğunu söyler. `verify::audit_write` ise `previous_value` ve `new_value` alanlarını boş yazar, taslağın da geçmişi yoktur. Enjeksiyonla ezilen taslak geri getirilemez. Karar: denetim zinciri silinmez, bu yüzden kişisel veri ve satır boyutu önemlidir. **Öneri:** ajanın ilk ezişinden önce taslağın kopyasını, süreli ve silinebilir ayrı bir tabloya yaz; denetim satırına yalnız değişen alanların adını koy. Yeni göç ister.
+- **M5-8 (orta), kalan bölüm: açık API.** `/v1` yazma yanıtları okuma kapsamı olmadan da tam kaydı döndürür. Karar: yayımlanmış yanıt şemasını değiştirir. **Öneri:** açık API yayımlanmadan önce, okuma kapsamı yoksa `/v1` de yalnız kimlik ve sürüm döndürsün; şema buna göre ayrılsın.
+- **M5-9 (orta): açık yönlendirme.** Kayıt herkese açıktır. Hatalı bir `/authorize` isteği, kullanıcıya bir şey sormadan `auth.gristora.com`'dan istemcinin adresine yönlendirir; kimlik avında güvenilir alan adı olarak kullanılabilir (RFC 9700, 4.11.2). Karar: düzeltme, istemcinin RFC 6749'a göre beklediği hata dönüşünü değiştirir. **Öneri:** doğrulanmamış istemcide hatayı kendi sayfamızda göster, istemciye dönüş için kullanıcının bir düğmeye basmasını iste.
+- **M5-12 (düşük): tekrar anahtarı.** Anahtar onay, JSON-RPC kimliği, araç ve argümanlardan türer. Çoğu istemci kimliği her oturumda baştan sayar. Aynı kimlik ve aynı argümanla gelen yeni bir çağrı eski yanıtı alır ve iş yapılmaz. Karar: sunucu oturumsuzdur, yeni çağrıyı ağ tekrarından kesin ayıramaz; ADR 4 ise tekrarda ikinci kayıt oluşmayacağını söyler. **Öneri:** şimdilik böyle kalsın (kayıp iş, çift kayıttan daha az zararlıdır); beta'da gerçek istemcilerin kimlik düzenine bakılıp anahtara kısa bir zaman penceresi eklensin.
+- **M5-13 (düşük): kalan küçük maddeler.**
+  - OAuth denetim satırı yazılamazsa yalnız günlüğe hata düşer. **Öneri:** iptal yine geçerli kalsın, bu günlük hatasına alarm bağlansın.
+  - 64 KiB sınırı tek kopyayı sayar; yanıt aynı JSON'u iki kez taşır. İki kopyayı saymak, sayfası olmayan araçların sınırını yarıya indirir. **Öneri:** ADR 6.3'e sınırın tek kopya için olduğu yazılsın.
+  - Belge ilk çekişte alınamazsa istemci beş dakika bekler. ADR 7'deki "5 dakikada 1" değeri bunu ister. **Öneri:** yalnız ağ hatasında bekleme 30 saniyeye insin; IP başına saatte 30 çekme sınırı kalsın.
 
 ## Denetlenen ve sorun bulunmayan konular
 
@@ -105,10 +138,11 @@ Test: `cache_time_is_bounded`. Bu testteki eski beklenti (`no-store` için 60) h
 
 ## ADR-0015 için öneri
 
-Kabul edilmiş karar kaydı bu işte değiştirilmedi. İki madde artık koddan farklıdır:
+Kabul edilmiş karar kaydı bu işte değiştirilmedi. Üç madde artık koddan farklıdır:
 
 1. Madde 6.4: "yazma araçları `destructiveHint: false`" yerine "yalnız ekleyen yazma araçları `false`, değer değiştirenler `true`".
 2. Madde 7: "Belirteç ucu, istemci" yerine "Belirteç ucu, istemci ve IP". Barındırılan bir ajan bütün kullanıcılarını az sayıda IP'den yenilerse dakikada 30 yine dar gelebilir; değer beta öncesi gözden geçirilmelidir.
+3. Madde 4 notu: "Taslak sürüm hesap motorundan geçer; yanıt motorun ürettiği değerleri döndürür" cümlesine "sürüm yazan araçlarda `recipes:read` varsa" eklensin (M5-8).
 
 ## Doğrulama
 
@@ -120,3 +154,10 @@ Kabul edilmiş karar kaydı bu işte değiştirilmedi. İki madde artık koddan 
 - `gen-openapi` sözleşmede fark üretmedi.
 
 Çalıştırılmadı: `api` crate'inin öteki uçtan uca testleri, öteki crate'ler, web ve iOS testleri, kind duman testi. Testler PostgreSQL 17 ister; göçler 16'da çalışmaz.
+
+İkinci tur (M5-8, M5-10, M5-11, M5-13 ve E42), `origin/main` yeniden birleştirildikten sonra:
+
+- `cargo fmt --all -- --check` ve `cargo clippy -p api --all-targets -- -D warnings`: temiz.
+- `api` birim testleri (185) ve `mcp` (13), `oauth` (21), `authz` (20), `audit_read` (8): 247 test geçti.
+- Yeni testlerin düzeltmeden önce düştüğü ayrıca denenmedi.
+- `gen-openapi` sözleşmede fark üretmedi. Öteki testler, web, iOS ve kind bu turda çalıştırılmadı.

@@ -28,6 +28,8 @@ const texts: Record<Locale, EditSessionText> = {
       yeasts: 'Yeast',
       miscs: 'Other ingredients',
       water_additions: 'Water additions',
+      mash_snapshot: 'Mash profile',
+      fermentation_snapshot: 'Fermentation profile',
     },
   },
   tr: {
@@ -45,6 +47,8 @@ const texts: Record<Locale, EditSessionText> = {
       yeasts: 'Maya',
       miscs: 'Diğer malzemeler',
       water_additions: 'Su katkıları',
+      mash_snapshot: 'Mash profili',
+      fermentation_snapshot: 'Fermantasyon profili',
     },
   },
 };

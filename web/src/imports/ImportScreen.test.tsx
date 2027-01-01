@@ -14,7 +14,10 @@ const api = vi.hoisted(() => ({
     error instanceof Error ? error.message : typeof error === 'string' ? error : '',
 }));
 
+const listEquipment = vi.hoisted(() => vi.fn());
+
 vi.mock('./api', () => api);
+vi.mock('../equipment/api', () => ({ listEquipment }));
 vi.mock('../i18n/catalog', () => ({ resolveLocale: () => 'en' }));
 
 import ImportScreen from './ImportScreen';
@@ -60,6 +63,8 @@ function screenState() {
 }
 
 beforeEach(() => {
+  listEquipment.mockReset();
+  listEquipment.mockResolvedValue({ items: [] });
   api.createImport.mockReset();
   api.getImport.mockReset();
   api.applyImport.mockReset();
@@ -195,6 +200,30 @@ describe('ImportScreen', () => {
 
     await waitFor(() => expect(screenState()).toBe('applying'));
     expect(screen.getByRole('status').textContent).toBe('Applying…');
+  });
+
+  it('applies with the chosen equipment and shows the figures of the file', async () => {
+    listEquipment.mockResolvedValue({ items: [{ id: 'eq-1', name: 'Grainfather G30' }] });
+    api.createImport.mockResolvedValue({
+      ...preview,
+      recipes: [{ ...preview.recipes[0]!, source: { og_sg: 1.065, ibu: 45 } }],
+    });
+    api.applyImport.mockResolvedValue({ recipes: [] });
+    renderScreen();
+
+    chooseFile();
+    submit();
+    fireEvent.change(await screen.findByLabelText('Target equipment'), {
+      target: { value: 'eq-1' },
+    });
+    expect(screen.getByText('Source file: OG 1.065 · IBU 45')).toBeTruthy();
+    expect(screen.getByText(/They are not scaled/)).toBeTruthy();
+    fireEvent.click(screen.getByTestId('import-apply'));
+
+    await waitFor(() => expect(api.applyImport).toHaveBeenCalled());
+    expect(api.applyImport.mock.calls[0]?.[3]).toEqual({
+      recipes: [{ index: 0, equipment_id: 'eq-1', ingredients: [] }],
+    });
   });
 
   it('shows the error state when applying fails and keeps the preview', async () => {

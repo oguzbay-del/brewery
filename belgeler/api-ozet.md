@@ -2,7 +2,7 @@
 
 Bu dosya sozlesme/openapi/openapi.json kaynağından belgeler/uret-api-ozet.py ile üretilir. Kaynak sözleşmeyi değiştirin; bu dosyayı elle düzenlemeyin.
 
-Toplam **473** operasyon. Yetki ve adım bilgisi yalnız OpenAPI operasyon alanlarından alınır. Boş hücre, sözleşmede ilgili bilgi bulunmadığını gösterir.
+Toplam **558** operasyon. Yetki ve adım bilgisi yalnız OpenAPI operasyon alanlarından alınır. Boş hücre, sözleşmede ilgili bilgi bulunmadığını gösterir.
 
 ## access
 
@@ -45,6 +45,14 @@ Contract-only operations for screen gaps
 |---|---|---|---|---|---|
 | GET | `/v1/workspaces/{workspace_id}/audit-entries` | Lists the audit entries of the workspace. The list is read-only. | workspace.manage |  |  |
 | GET | `/v1/workspaces/{workspace_id}/recipes/{recipe_id}/style-fit` | Compares the stored results of a recipe with the ranges of a style. Uses the published version, or the draft if there is no published version. `style_id` must be the style declared on that recipe version; another style returns `404`. A missing stored calculation returns `404`. | recipe.view |  |  |
+
+## approvals
+
+Purchasing and sales documents that wait for a decision
+
+| Yöntem | Yol | Açıklama | Yetki / ek adım | Idempotency-Key | If-Match |
+|---|---|---|---|---|---|
+| GET | `/v1/workspaces/{workspace_id}/trade/approvals` | Lists the purchasing and sales documents that the caller can decide. |  |  |  |
 
 ## auth
 
@@ -129,6 +137,10 @@ Containers, scan codes, status changes, fills, recall and labels
 | POST | `/v1/workspaces/{workspace_id}/containers` | Creates many containers with serial numbers. Each container gets a scan code. The tokens are in the answer only. | container.manage | required |  |
 | POST | `/v1/workspaces/{workspace_id}/containers/fill` | Fills containers from a packaging run line. The whole request fails with `409` when one container is dirty, in maintenance, retired, already filled or of another package type. | container.status | required |  |
 | GET | `/v1/workspaces/{workspace_id}/containers/{id}` | Reads one container with its latest history. | field.view |  |  |
+| PATCH | `/v1/workspaces/{workspace_id}/containers/{id}` | Changes the card of a container: coupler, owner and day of purchase. The serial number and the size do not change. Fields: `connection_type`, `ownership`, `purchased_on`. | container.manage |  |  |
+| GET | `/v1/workspaces/{workspace_id}/containers/{id}/maintenance` |  | field.view |  |  |
+| POST | `/v1/workspaces/{workspace_id}/containers/{id}/maintenance` |  | container.manage |  |  |
+| POST | `/v1/workspaces/{workspace_id}/containers/{id}/maintenance/close` |  | container.manage |  |  |
 | POST | `/v1/workspaces/{workspace_id}/containers/{id}/retire` | Retires a container for good. A retired container cannot be filled or changed. Repeat is safe. | container.manage |  |  |
 | POST | `/v1/workspaces/{workspace_id}/containers/{id}/status` | Changes the status of one container from its detail page, without a scan. The same rules as a scan apply: the same status is a no-op, and a retired container does not change. | container.status |  |  |
 | POST | `/v1/workspaces/{workspace_id}/labels` | Prints labels. Each target gets a new scan code whose token is in the QR code. The answer is one PDF with 24 labels on a page (A4 or US Letter by `paper`). Every call issues new codes. A reprint does not revoke earlier codes: retire a container to revoke its codes. | container.manage |  |  |
@@ -293,7 +305,7 @@ OAuth 2.1 authorization server, consent, connected apps (ADR-0015)
 | DELETE | `/v1/me/connected-apps/{grant_id}` | `DELETE /v1/me/connected-apps/{grant_id}`. |  |  |  |
 | GET | `/v1/me/oauth/requests/{request}` | `GET /v1/me/oauth/requests/{request}`. |  |  |  |
 | POST | `/v1/me/oauth/requests/{request}/decision` | `POST /v1/me/oauth/requests/{request}/decision`. |  |  |  |
-| GET | `/v1/workspaces/{workspace_id}/agent-records` | `GET /v1/workspaces/{ws}/agent-records`: what the agents of the caller added through MCP in the last 30 days. A member sees only the records of their own agents. A draft leaves the list when it is no longer a draft. | recipe.view |  |  |
+| GET | `/v1/workspaces/{workspace_id}/agent-records` | `GET /v1/workspaces/{ws}/agent-records`: what the agents of the caller added through MCP in the last 30 days. A member sees only the records of their own agents. A draft leaves the list when it is no longer a draft. Each kind needs the read permission of its records. `403` when the caller has none of them. |  |  |  |
 | GET | `/v1/workspaces/{workspace_id}/mcp` | `GET /v1/workspaces/{ws}/mcp`. | workspace.manage |  |  |
 | PUT | `/v1/workspaces/{workspace_id}/mcp` | `PUT /v1/workspaces/{ws}/mcp`: an administrator of a Business workspace turns MCP on or off. Off closes every MCP grant of the workspace; on does not bring them back. | workspace.manage |  |  |
 
@@ -354,11 +366,11 @@ Recipes, versions, folders, tags, favorites and the edit session
 
 ## search
 
-Global search over recipes, batches, ingredients and stock
+Global search over the records of a workspace
 
 | Yöntem | Yol | Açıklama | Yetki / ek adım | Idempotency-Key | If-Match |
 |---|---|---|---|---|---|
-| GET | `/v1/workspaces/{workspace_id}/search` | Searches recipes, batches, ingredients and stock of the workspace. | recipe.view |  |  |
+| GET | `/v1/workspaces/{workspace_id}/search` | Searches the records of the workspace that the caller may read. A type without the right gives no hits; a caller who may read no type at all gets 403. |  |  |  |
 
 ## settings
 
@@ -559,6 +571,12 @@ Trade master data: items, warehouses, finished products
 
 | Yöntem | Yol | Açıklama | Yetki / ek adım | Idempotency-Key | If-Match |
 |---|---|---|---|---|---|
+| GET | `/v1/workspaces/{workspace_id}/trade/accounting/exports` |  | accounting.export |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/accounting/exports` |  | accounting.export |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/accounting/exports/{id}` |  | accounting.export |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/accounting/exports/{id}/file` |  | accounting.export |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/accounting/mappings/{kind}` |  | accounting.export |  |  |
+| PUT | `/v1/workspaces/{workspace_id}/trade/accounting/mappings/{kind}` |  | accounting.export |  |  |
 | POST | `/v1/workspaces/{workspace_id}/trade/checklist-events` | Reports an event and opens the tasks of its triggers. The server reports `keg_wash` itself when a CIP run on containers is saved. | checklists.view | required |  |
 | GET | `/v1/workspaces/{workspace_id}/trade/checklist-runs` | Lists the filled checklists. Without the manage right: the own ones. | checklists.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/trade/checklist-runs` | Starts a checklist. It keeps the instruction version that is approved now. | checklists.view | required |  |
@@ -602,6 +620,9 @@ Trade master data: items, warehouses, finished products
 | GET | `/v1/workspaces/{workspace_id}/trade/customers/{id}/delivery-points` |  | sales.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/trade/customers/{id}/delivery-points` |  | sales.manage |  |  |
 | PATCH | `/v1/workspaces/{workspace_id}/trade/customers/{id}/delivery-points/{point_id}` |  | sales.manage |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/customers/{id}/keg-statement` |  | field.view |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/customers/{id}/keg-statement/pdf` |  | field.view |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/customers/{id}/keg-statement/xlsx` |  | field.view |  |  |
 | GET | `/v1/workspaces/{workspace_id}/trade/customers/{id}/order-templates` |  | sales.manage |  |  |
 | POST | `/v1/workspaces/{workspace_id}/trade/customers/{id}/order-templates` |  | sales.manage |  |  |
 | GET | `/v1/workspaces/{workspace_id}/trade/customers/{id}/prices` |  | sales.manage |  |  |
@@ -617,16 +638,37 @@ Trade master data: items, warehouses, finished products
 | GET | `/v1/workspaces/{workspace_id}/trade/finished-products/{id}` |  | sales.view |  |  |
 | PATCH | `/v1/workspaces/{workspace_id}/trade/finished-products/{id}` |  | packaging.manage |  |  |
 | GET | `/v1/workspaces/{workspace_id}/trade/finished-stock` |  | packaging.view |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/keg-balances` |  | field.view |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/keg-losses` |  | field.view |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/keg-losses` |  | container.status |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/keg-losses/{id}/decision` |  | workspace.manage |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/keg-positions` |  | field.view |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/keg-returns` |  | container.manage |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/keg-settings` |  | field.view |  |  |
+| PUT | `/v1/workspaces/{workspace_id}/trade/keg-settings` |  | workspace.manage |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/kegs/import` |  | container.manage |  |  |
 | PATCH | `/v1/workspaces/{workspace_id}/trade/order-templates/{id}` |  | sales.manage |  |  |
 | POST | `/v1/workspaces/{workspace_id}/trade/order-templates/{id}/orders` |  | sales.manage |  |  |
 | GET | `/v1/workspaces/{workspace_id}/trade/packaging-orders` |  | packaging.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/trade/packaging-orders` |  | packaging.manage |  |  |
 | GET | `/v1/workspaces/{workspace_id}/trade/packaging-orders/{id}` |  | packaging.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/trade/packaging-orders/{id}/status` |  | packaging.manage |  | required |
+| GET | `/v1/workspaces/{workspace_id}/trade/planning/affected-orders` |  | planning.view |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/planning/board` |  | planning.view |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/planning/brew-suggestions` |  | planning.view |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/planning/brew-suggestions/accept` |  | planning.manage |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/planning/demand` |  | planning.view |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/planning/earliest-delivery` |  | planning.view |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/planning/products/{product_id}` |  | planning.view |  |  |
+| PUT | `/v1/workspaces/{workspace_id}/trade/planning/products/{product_id}/minimum` |  | planning.manage |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/planning/purchase-request` |  | planning.manage |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/planning/standing-orders` |  | planning.view |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/planning/standing-orders` |  | planning.manage |  |  |
+| PATCH | `/v1/workspaces/{workspace_id}/trade/planning/standing-orders/{id}` |  | planning.manage |  |  |
 | GET | `/v1/workspaces/{workspace_id}/trade/price-lists` |  | sales.manage |  |  |
-| POST | `/v1/workspaces/{workspace_id}/trade/price-lists` |  | sales.approve |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/price-lists` |  | workspace.manage |  |  |
 | GET | `/v1/workspaces/{workspace_id}/trade/price-lists/{id}` |  | sales.manage |  |  |
-| PATCH | `/v1/workspaces/{workspace_id}/trade/price-lists/{id}` |  | sales.approve |  |  |
+| PATCH | `/v1/workspaces/{workspace_id}/trade/price-lists/{id}` |  | workspace.manage |  |  |
 | GET | `/v1/workspaces/{workspace_id}/trade/purchase-approval-settings` |  | purchasing.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/trade/purchase-approval-settings` |  | workspace.manage |  |  |
 | GET | `/v1/workspaces/{workspace_id}/trade/purchase-items` |  | purchasing.view |  |  |
@@ -639,12 +681,24 @@ Trade master data: items, warehouses, finished products
 | GET | `/v1/workspaces/{workspace_id}/trade/purchase-orders/{id}` |  | purchasing.view |  |  |
 | PATCH | `/v1/workspaces/{workspace_id}/trade/purchase-orders/{id}` |  | purchasing.manage |  |  |
 | POST | `/v1/workspaces/{workspace_id}/trade/purchase-orders/{id}/decision` |  | purchasing.approve |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/purchase-orders/{id}/pdf` |  | purchasing.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/trade/purchase-orders/{id}/status` |  | purchasing.manage |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/purchase-requests` |  | purchasing.request |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/purchase-requests` |  | purchasing.request |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/purchase-requests/{id}` |  | purchasing.request |  |  |
+| PATCH | `/v1/workspaces/{workspace_id}/trade/purchase-requests/{id}` |  | purchasing.request |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/purchase-requests/{id}/decision` |  | purchasing.approve |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/purchase-requests/{id}/orders` |  | purchasing.manage |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/purchase-requests/{id}/status` |  | purchasing.request |  |  |
 | GET | `/v1/workspaces/{workspace_id}/trade/receipts` |  | purchasing.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/trade/receipts` |  | stock.move |  |  |
 | GET | `/v1/workspaces/{workspace_id}/trade/receipts/{id}` |  | purchasing.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/trade/receipts/{id}/reversals` |  | stock.move |  |  |
 | GET | `/v1/workspaces/{workspace_id}/trade/receiving/open-orders` |  | purchasing.view |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/reorder-suggestions` |  | purchasing.view |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/reports/deliveries` |  | sales.view |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/reports/dormant-customers` |  | sales.view |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/reports/sales` |  | sales.view |  |  |
 | GET | `/v1/workspaces/{workspace_id}/trade/sales-orders` |  | sales.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/trade/sales-orders` |  | sales.manage |  |  |
 | GET | `/v1/workspaces/{workspace_id}/trade/sales-orders/{id}` |  | sales.view |  |  |
@@ -652,6 +706,40 @@ Trade master data: items, warehouses, finished products
 | POST | `/v1/workspaces/{workspace_id}/trade/sales-orders/{id}/decision` |  | sales.approve |  |  |
 | POST | `/v1/workspaces/{workspace_id}/trade/sales-orders/{id}/repeat` |  | sales.manage |  |  |
 | POST | `/v1/workspaces/{workspace_id}/trade/sales-orders/{id}/status` |  | sales.manage |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/service/calendar` |  | service.view |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/service/cleaning-plans` |  | service.view |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/service/cleaning-plans` |  | service.manage |  |  |
+| PATCH | `/v1/workspaces/{workspace_id}/trade/service/cleaning-plans/{id}` |  | service.manage |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/service/cleaning-plans/{id}/cleanings` |  | service.manage |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/service/customers/{customer_id}/history` |  | service.view |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/service/equipment` |  | service.view |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/service/equipment` |  | service.manage |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/service/equipment/{id}` |  | service.view |  |  |
+| PATCH | `/v1/workspaces/{workspace_id}/trade/service/equipment/{id}` |  | service.manage |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/service/equipment/{id}/assign` |  | service.manage |  | required |
+| POST | `/v1/workspaces/{workspace_id}/trade/service/equipment/{id}/return` |  | service.manage |  | required |
+| GET | `/v1/workspaces/{workspace_id}/trade/service/tickets` |  | service.view |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/service/tickets` |  | service.manage |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/service/tickets/{id}` |  | service.view |  |  |
+| PATCH | `/v1/workspaces/{workspace_id}/trade/service/tickets/{id}` |  | service.manage |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/service/tickets/{id}/status` |  | service.manage |  | required |
+| GET | `/v1/workspaces/{workspace_id}/trade/service/visits` |  | service.view |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/service/visits` |  | service.manage |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/service/visits/{id}` |  | service.view |  |  |
+| PATCH | `/v1/workspaces/{workspace_id}/trade/service/visits/{id}` |  | service.manage |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/service/visits/{id}/signature` |  | service.manage |  | required |
+| GET | `/v1/workspaces/{workspace_id}/trade/shipments` |  | sales.view |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/shipments` |  | delivery.perform |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/shipments/{id}` |  | sales.view |  |  |
+| PATCH | `/v1/workspaces/{workspace_id}/trade/shipments/{id}` |  | delivery.perform |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/shipments/{id}/close` |  | delivery.perform |  |  |
+| DELETE | `/v1/workspaces/{workspace_id}/trade/shipments/{id}/kegs/{container_id}` |  | delivery.perform |  |  |
+| DELETE | `/v1/workspaces/{workspace_id}/trade/shipments/{id}/loads/{load_id}` |  | delivery.perform |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/shipments/{id}/status` |  | delivery.perform |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/shipments/{id}/stops/{stop_id}/delivery` |  | delivery.perform |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/shipments/{id}/stops/{stop_id}/kegs` |  | delivery.perform |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/shipments/{id}/stops/{stop_id}/loads` |  | delivery.perform |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/shippable-orders` |  | delivery.perform |  |  |
 | GET | `/v1/workspaces/{workspace_id}/trade/supplier-documents` |  | purchasing.view |  |  |
 | GET | `/v1/workspaces/{workspace_id}/trade/suppliers` |  | purchasing.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/trade/suppliers` |  | purchasing.manage |  |  |
@@ -659,8 +747,12 @@ Trade master data: items, warehouses, finished products
 | PATCH | `/v1/workspaces/{workspace_id}/trade/suppliers/{id}` |  | purchasing.manage |  |  |
 | GET | `/v1/workspaces/{workspace_id}/trade/suppliers/{id}/documents` |  | purchasing.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/trade/suppliers/{id}/documents` |  | purchasing.manage |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/suppliers/{id}/performance` |  | purchasing.view |  |  |
 | GET | `/v1/workspaces/{workspace_id}/trade/suppliers/{id}/prices` |  | cost.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/trade/suppliers/{id}/prices` |  | purchasing.manage |  |  |
+| GET | `/v1/workspaces/{workspace_id}/trade/vehicles` |  | sales.view |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/vehicles` |  | delivery.perform |  |  |
+| PATCH | `/v1/workspaces/{workspace_id}/trade/vehicles/{id}` |  | delivery.perform |  |  |
 | GET | `/v1/workspaces/{workspace_id}/trade/warehouses` |  | purchasing.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/trade/warehouses` |  | warehouse.manage |  |  |
 | GET | `/v1/workspaces/{workspace_id}/trade/warehouses/{id}` |  | purchasing.view |  |  |

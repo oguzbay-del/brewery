@@ -13,6 +13,7 @@ import {
   type StockWarning,
   type StockWriteResult,
 } from './api';
+import { NO_RECEIPT_DETAILS, ReceiptDetails, receiptDetails } from './ReceiptDetails';
 import { submitBlocked, useStockSubmit, type SubmitState } from './useStockSubmit';
 import './receiving.css';
 import {
@@ -229,7 +230,7 @@ function ReceiptForm({
   const [ingredientId, setIngredientId] = useState('');
   const [quantity, setQuantity] = useState('');
   const [unit, setUnit] = useState<StockUnit>('kg');
-  const [lotCode, setLotCode] = useState('');
+  const [details, setDetails] = useState(NO_RECEIPT_DETAILS);
   const { state, issues, invalidQuantity, result, submit, changed, reset } = useStockSubmit<
     Parameters<typeof receiveStock>[1]
   >((body, key) => receiveStock(workspaceId, body, key), onSaved);
@@ -244,7 +245,8 @@ function ReceiptForm({
         ingredient_id: ingredientId,
         quantity: amount,
         unit,
-        lot_code: lotCode.trim() || null,
+        lot_code: details.lotCode.trim() || null,
+        ...receiptDetails(details),
       };
     });
   }
@@ -254,7 +256,7 @@ function ReceiptForm({
     setIngredientId('');
     setQuantity('');
     setUnit('kg');
-    setLotCode('');
+    setDetails(NO_RECEIPT_DETAILS);
     onRefresh();
   }
 
@@ -322,13 +324,12 @@ function ReceiptForm({
               </Option>
             ))}
           </SelectBox>
-          <Label htmlFor={`${id}-lot-code`}>{labels.lotCode}</Label>
-          <Input
-            id={`${id}-lot-code`}
-            value={lotCode}
-            onChange={(event) => {
+          <ReceiptDetails
+            lotCodeLabel={labels.lotCode}
+            values={details}
+            onChange={(next) => {
               if (fieldsLocked(state)) return;
-              setLotCode(event.target.value);
+              setDetails(next);
               changed();
             }}
           />

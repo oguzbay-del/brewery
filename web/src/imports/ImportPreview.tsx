@@ -1,8 +1,9 @@
-import type { ImportPreview as ImportPreviewData } from './api';
+import { formatGravity, formatNumber } from '../i18n/numbers';
+import type { ImportPreview as ImportPreviewData, ImportRecipe } from './api';
 import ImportMatches, { type LineChoice, type LineChoices } from './ImportMatches';
 import type { ImportText } from './text';
 import { formatTemplate } from './text';
-import { Heading, List, ListItem } from '../kit/Elements/Elements';
+import { Heading, Label, List, ListItem, Option, SelectBox } from '../kit/Elements/Elements';
 import { Button } from '../kit/Button/Button';
 
 export interface ImportPreviewProps {
@@ -12,6 +13,10 @@ export interface ImportPreviewProps {
   gone: ReadonlySet<string>;
   onChoose: (key: string, choice: LineChoice | undefined) => void;
   preview: ImportPreviewData;
+  /** Equipment profiles of the workspace. The choice does not show without one. */
+  equipmentProfiles: { id: string; name?: string }[];
+  equipmentId: string;
+  onEquipmentChange: (equipmentId: string) => void;
   strings: ImportText;
   /** True while the apply request is in flight. */
   busy: boolean;
@@ -22,12 +27,29 @@ export interface ImportPreviewProps {
   onApply: () => void;
 }
 
+/** What the file states for a recipe, as one line. Empty when it states nothing. */
+function sourceFigures(source: ImportRecipe['source'] | undefined): string {
+  const parts: string[] = [];
+  if (source?.og_sg != null) parts.push(`OG ${formatGravity(source.og_sg)}`);
+  if (source?.fg_sg != null) parts.push(`FG ${formatGravity(source.fg_sg)}`);
+  if (source?.ibu != null)
+    parts.push(`IBU ${formatNumber(source.ibu, { maximumFractionDigits: 0 })}`);
+  if (source?.srm != null)
+    parts.push(`SRM ${formatNumber(source.srm, { maximumFractionDigits: 1 })}`);
+  if (source?.abv_pct != null)
+    parts.push(`ABV ${formatNumber(source.abv_pct, { maximumFractionDigits: 1 })}%`);
+  return parts.join(' · ');
+}
+
 export default function ImportPreview({
   workspaceId,
   choices,
   gone,
   onChoose,
   preview,
+  equipmentProfiles,
+  equipmentId,
+  onEquipmentChange,
   strings,
   busy,
   applied,
@@ -67,11 +89,39 @@ export default function ImportPreview({
                 {recipe.equipment && (
                   <span className="imports__recipe-meta">{recipe.equipment}</span>
                 )}
+                {sourceFigures(recipe.source) && (
+                  <span className="imports__recipe-meta">
+                    {strings.sourceFigures}: {sourceFigures(recipe.source)}
+                  </span>
+                )}
               </ListItem>
             ))}
           </List>
         )}
       </div>
+
+      {recipeCount > 0 && equipmentProfiles.length > 0 && (
+        <div className="imports__section">
+          <Label className="imports__label" htmlFor="import-equipment">
+            {strings.equipment}
+          </Label>
+          <SelectBox
+            className="imports__select"
+            id="import-equipment"
+            value={equipmentId}
+            disabled={busy || applied || !canWrite}
+            onChange={(event) => onEquipmentChange(event.target.value)}
+          >
+            <Option value="">{strings.equipmentFromFile}</Option>
+            {equipmentProfiles.map((profile) => (
+              <Option key={profile.id} value={profile.id}>
+                {profile.name ?? profile.id}
+              </Option>
+            ))}
+          </SelectBox>
+          {equipmentId && <p className="imports__hint">{strings.equipmentHint}</p>}
+        </div>
+      )}
 
       {preview.recipes.some((recipe) => recipe.matches.length > 0) && (
         <ImportMatches

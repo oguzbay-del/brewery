@@ -131,6 +131,8 @@ export function DataTable<T extends { id: string | number }>({
         </TableHeader>
         <TableBody
           items={rows}
+          // The table keeps a row until its object changes; a cell can also show other state.
+          dependencies={[columns]}
           renderEmptyState={
             emptyState ? () => <div className="kit-data-table-empty">{emptyState}</div> : undefined
           }

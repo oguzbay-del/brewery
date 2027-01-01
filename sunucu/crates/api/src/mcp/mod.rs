@@ -2,7 +2,7 @@
 //!
 //! - [`protocol`]: JSON-RPC, the modern and the legacy era. One JSON answer for each request;
 //!   no stream and no session.
-//! - [`tools`]: the 16 tools. [`dispatch`]: in-process calls of `/v1` operations.
+//! - [`tools`] and [`trade`]: the tools. [`dispatch`]: in-process calls of `/v1` operations.
 //! - [`output`]: marked user text, no formulas, cost fields only with their scope.
 //!
 //! `/mcp` is not a REST operation, so the module has no operation rows and no `OpenAPI` paths.
@@ -11,9 +11,10 @@
 #![allow(clippy::result_large_err)]
 
 pub(crate) mod dispatch;
-mod output;
+pub(crate) mod output;
 mod protocol;
 mod tools;
+mod trade;
 
 use std::sync::Arc;
 
@@ -39,19 +40,11 @@ use crate::{
     context::{Identity, workspace_mode_and_paid},
     error::{ApiError, ErrorCode},
     modules,
-    oauth::{self, OAuthBinding, scopes, verify},
-    ratelimit::Slot,
+    oauth::{self, OAuthBinding, limits, scopes, verify},
 };
 
 /// Largest answer of a tool, in bytes of JSON.
 const MAX_RESULT_BYTES: usize = 64 * 1024;
-/// Limits of tool calls (ADR-0015 rule 7), per minute unless named.
-const READ_LIMIT: u32 = 60;
-const WRITE_LIMIT: u32 = 20;
-const WRITE_DAY_LIMIT: u32 = 500;
-const CALC_LIMIT: u32 = 30;
-const WORKSPACE_LIMIT: u32 = 300;
-const USER_LIMIT: u32 = 120;
 
 fn routes(state: &AppState) -> Router<AppState> {
     let dispatcher = Arc::new(Dispatcher::new(state));
@@ -125,15 +118,13 @@ async fn authenticate(state: &AppState, headers: &HeaderMap) -> Result<Identity,
         return Err(unauthorized(state));
     };
     match verify::authenticate(&state.db, token).await {
-        Ok(identity)
-            if identity
-                .oauth
-                .as_ref()
-                .is_some_and(|b| b.resource == state.config.oauth.mcp_resource) =>
-        {
-            Ok(identity)
-        }
-        Ok(_) => Err(unauthorized(state)),
+        Ok(mut identity) => match &mut identity.oauth {
+            Some(binding) if binding.resource == state.config.oauth.mcp_resource => {
+                binding.channel = "mcp";
+                Ok(identity)
+            }
+            _ => Err(unauthorized(state)),
+        },
         Err(e) if e.code() == ErrorCode::Unauthenticated => Err(unauthorized(state)),
         Err(e) => Err(e.into_response()),
     }
@@ -248,8 +239,7 @@ async fn list_tools(state: &AppState, identity: &Identity) -> Result<Value, ApiE
         actor_kind: ActorKind::User,
     };
     let (mode, paid, plan) = workspace_mode_and_paid(&state.db, &ctx, workspace).await?;
-    let tools: Vec<Value> = tools::TOOLS
-        .iter()
+    let tools: Vec<Value> = tools::all()
         .filter(|tool| {
             let access = modules::module_access_for_plan(tool.module, &mode, paid, plan.as_deref());
             let open = if tool.write {
@@ -266,41 +256,6 @@ async fn list_tools(state: &AppState, identity: &Identity) -> Result<Value, ApiE
         .map(tools::descriptor)
         .collect();
     Ok(json!({ "tools": tools }))
-}
-
-/// The limits of one tool call. Without Redis no limit applies (writes are closed by the gate).
-async fn limit(
-    state: &AppState,
-    identity: &Identity,
-    binding: &OAuthBinding,
-    tool: &Tool,
-) -> Result<(), ApiError> {
-    let slot = Slot::default();
-    let client = format!("{}:{}", binding.client_pk, binding.workspace_id);
-    let (class, per_minute) = if tool.write {
-        ("mcp_write", WRITE_LIMIT)
-    } else if tool.scope == "calc" {
-        ("mcp_calc", CALC_LIMIT)
-    } else {
-        ("mcp_read", READ_LIMIT)
-    };
-    state.rate.check(&slot, class, &client, per_minute).await?;
-    if tool.write {
-        state
-            .rate
-            .check_window("mcp_write_day", &client, WRITE_DAY_LIMIT, 24 * 3600)
-            .await?;
-    }
-    let workspace = binding.workspace_id.to_string();
-    state
-        .rate
-        .check(&slot, "oauth_workspace", &workspace, WORKSPACE_LIMIT)
-        .await?;
-    let user = identity.user_id.to_string();
-    state
-        .rate
-        .check(&slot, "oauth_user", &user, USER_LIMIT)
-        .await
 }
 
 /// Seconds to wait, from a limiter error.
@@ -347,19 +302,22 @@ async fn call_tool(
         .and_then(Value::as_str)
         .and_then(tools::find)
         .ok_or_else(|| invalid("Unknown tool"))?;
-    if !binding.scopes.contains(tool.scope) {
+    let missing = std::iter::once(tool.scope)
+        .chain(trade::extra_scope(tool))
+        .find(|scope| !binding.scopes.contains(*scope));
+    if let Some(scope) = missing {
         log(tool, binding, "insufficient_scope");
         let mut response = failure(
             StatusCode::FORBIDDEN,
             &request.id,
             protocol::REFUSED,
             "Insufficient scope",
-            Some(json!({"code": "insufficient_scope", "scope": tool.scope})),
+            Some(json!({"code": "insufficient_scope", "scope": scope})),
         )
         .into_response();
         response.headers_mut().insert(
             header::WWW_AUTHENTICATE,
-            challenge(state, Some("insufficient_scope"), tool.scope),
+            challenge(state, Some("insufficient_scope"), scope),
         );
         return Err(response);
     }
@@ -367,7 +325,7 @@ async fn call_tool(
         None | Some(Value::Null) => json!({}),
         Some(args) => args.clone(),
     };
-    let outcome = if let Err(e) = limit(state, identity, binding, tool).await {
+    let outcome = if let Err(e) = limits::check(state, binding, tool.scope).await {
         let code = e.code();
         Err(ToolError::new(code.status(), code.as_str()).retry_after(retry_after(e)))
     } else {
@@ -387,7 +345,11 @@ async fn call_tool(
         }
         Err(e) => Err(e),
         Ok(value) => {
-            let shaped = output::shape(value, shows_costs(state, identity, binding).await);
+            let shaped = output::shape(
+                value,
+                shows_costs(state, identity, binding).await,
+                trade::sales_prices(tool),
+            );
             if shaped.to_string().len() > MAX_RESULT_BYTES {
                 Err(
                     ToolError::new(StatusCode::PAYLOAD_TOO_LARGE, "response_too_large")

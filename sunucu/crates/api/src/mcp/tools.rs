@@ -1,4 +1,5 @@
-//! The 16 tools (ADR-0015 rule 4): constant text, strict arguments and the calls of each one.
+//! The tools (ADR-0015 rule 4): constant text, strict arguments and the calls of each one.
+//! The tools of the trade modules are in [`super::trade`].
 //! A tool never takes a derived number (OG, FG, IBU, colour, ABV, cost): the engine makes them.
 
 use std::collections::BTreeSet;
@@ -13,20 +14,21 @@ use uuid::Uuid;
 use super::{
     dispatch::{Answer, Dispatcher, Operation},
     protocol::USER_TEXT_RULE,
+    trade,
 };
 use crate::{auth::tokens::hex, context::Identity};
 
 /// Largest page of a list tool.
-const MAX_PAGE: u32 = 50;
+pub(super) const MAX_PAGE: u32 = 50;
 /// Page size when the agent gives none.
-const DEFAULT_PAGE: u32 = 20;
+pub(super) const DEFAULT_PAGE: u32 = 20;
 
 /// One tool.
 #[derive(Debug)]
 pub(crate) struct Tool {
     pub name: &'static str,
-    title: &'static str,
-    description: &'static str,
+    pub(super) title: &'static str,
+    pub(super) description: &'static str,
     /// The scope that the token needs.
     pub scope: &'static str,
     /// The product module.
@@ -36,7 +38,7 @@ pub(crate) struct Tool {
     /// The tool writes records.
     pub write: bool,
     /// The only operations that the tool calls.
-    operations: &'static [&'static str],
+    pub(super) operations: &'static [&'static str],
 }
 
 macro_rules! tool {
@@ -55,8 +57,10 @@ macro_rules! tool {
     };
 }
 
-/// The tools, in the order of `tools/list`.
-pub(crate) const TOOLS: &[Tool] = &[
+pub(super) use tool;
+
+/// The tools of recipes, batches and stock.
+const TOOLS: &[Tool] = &[
     tool!(
         "search",
         "Search",
@@ -223,13 +227,18 @@ pub(crate) const TOOLS: &[Tool] = &[
 /// that only add, and a client may skip the question to the user for those.
 const REPLACES: &[&str] = &["update_draft_version", "add_to_shopping_list"];
 
+/// Every tool, in the order of `tools/list`.
+pub(crate) fn all() -> impl Iterator<Item = &'static Tool> {
+    TOOLS.iter().chain(trade::TOOLS)
+}
+
 pub(crate) fn find(name: &str) -> Option<&'static Tool> {
-    TOOLS.iter().find(|t| t.name == name)
+    all().find(|t| t.name == name)
 }
 
 // --- schemas -----------------------------------------------------------------------------
 
-fn object(properties: Vec<(&str, Value)>, required: &[&str]) -> Value {
+pub(super) fn object(properties: Vec<(&str, Value)>, required: &[&str]) -> Value {
     let properties: Map<String, Value> = properties
         .into_iter()
         .map(|(k, v)| (k.to_owned(), v))
@@ -238,36 +247,36 @@ fn object(properties: Vec<(&str, Value)>, required: &[&str]) -> Value {
            "additionalProperties": false})
 }
 
-fn id() -> Value {
+pub(super) fn id() -> Value {
     json!({"type": "string", "format": "uuid"})
 }
 
-fn text() -> Value {
+pub(super) fn text() -> Value {
     json!({"type": "string"})
 }
 
-fn number() -> Value {
+pub(super) fn number() -> Value {
     json!({"type": "number"})
 }
 
-fn integer() -> Value {
+pub(super) fn integer() -> Value {
     json!({"type": "integer"})
 }
 
-fn boolean() -> Value {
+pub(super) fn boolean() -> Value {
     json!({"type": "boolean"})
 }
 
-fn one_of(values: &[&str]) -> Value {
+pub(super) fn one_of(values: &[&str]) -> Value {
     json!({"type": "string", "enum": values})
 }
 
 #[allow(clippy::needless_pass_by_value)] // as the other schema helpers
-fn array(items: Value) -> Value {
+pub(super) fn array(items: Value) -> Value {
     json!({"type": "array", "items": items})
 }
 
-fn paged(mut properties: Vec<(&'static str, Value)>) -> Vec<(&'static str, Value)> {
+pub(super) fn paged(mut properties: Vec<(&'static str, Value)>) -> Vec<(&'static str, Value)> {
     properties.push((
         "limit",
         json!({"type": "integer", "minimum": 1, "maximum": MAX_PAGE, "default": DEFAULT_PAGE}),
@@ -548,7 +557,7 @@ fn input_schema(name: &str) -> Value {
             ],
             &[],
         ),
-        _ => object(vec![], &[]),
+        _ => trade::input_schema(name).unwrap_or_else(|| object(vec![], &[])),
     }
 }
 
@@ -605,7 +614,7 @@ impl ToolError {
         self
     }
 
-    fn invalid(field: &str, code: &str) -> Self {
+    pub(super) fn invalid(field: &str, code: &str) -> Self {
         Self::new(StatusCode::UNPROCESSABLE_ENTITY, "validation_failed").field(field, code)
     }
 
@@ -643,7 +652,7 @@ impl ToolError {
     }
 }
 
-fn safe_pointer(raw: &str) -> String {
+pub(super) fn safe_pointer(raw: &str) -> String {
     raw.chars()
         .filter(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '-' | '/'))
         .take(60)
@@ -771,7 +780,7 @@ fn parse<T: DeserializeOwned>(args: &Value) -> Result<T, ToolError> {
 }
 
 /// A request body without the members that the agent left out.
-fn compact<T: Serialize>(value: &T) -> Value {
+pub(super) fn compact<T: Serialize>(value: &T) -> Value {
     fn strip(value: &mut Value) {
         match value {
             Value::Object(map) => {
@@ -805,7 +814,7 @@ fn page(
     pairs(values)
 }
 
-fn read(id: &'static str, path: &[Uuid]) -> Operation {
+pub(super) fn read(id: &'static str, path: &[Uuid]) -> Operation {
     Operation {
         id,
         path: path.to_vec(),
@@ -833,6 +842,30 @@ fn keep_listed(totals: &mut Value, lots: &Value) {
     }
 }
 
+/// What a shopping list answer keeps of an item without the scope `stock:read`.
+const ITEM_IDS: &[&str] = &["id", "version"];
+
+/// The members `keys` of a record.
+pub(super) fn pick(record: &Value, keys: &[&str]) -> Value {
+    keys.iter()
+        .filter_map(|k| Some(((*k).to_owned(), record.get(k)?.clone())))
+        .collect::<Map<String, Value>>()
+        .into()
+}
+
+/// The answer of `shopping_from_recipe` without stock amounts and names.
+fn shopping_ids(result: &Value) -> Value {
+    let count = |key: &str| result[key].as_array().map_or(0, Vec::len);
+    let items: Vec<Value> = result["items"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .map(|item| pick(item, ITEM_IDS))
+        .collect();
+    json!({"items": items, "covered_count": count("covered"),
+           "unlinked_count": count("unlinked")})
+}
+
 // --- calls -------------------------------------------------------------------------------
 
 /// One tool call.
@@ -848,7 +881,7 @@ pub(crate) struct Call<'a> {
 impl Call<'_> {
     /// SHA-256 of grant, JSON-RPC id, tool, arguments and step: the same call gives the same
     /// key, so it makes no second record.
-    fn digest(&self, step: &str) -> [u8; 32] {
+    pub(super) fn digest(&self, step: &str) -> [u8; 32] {
         let grant = self.identity.oauth.as_ref().map(|b| b.grant_id);
         let parts = json!([grant, self.rpc_id, self.tool.name, self.args, step]);
         Sha256::digest(parts.to_string().as_bytes()).into()
@@ -872,11 +905,11 @@ impl Call<'_> {
         }
     }
 
-    async fn body(&self, op: Operation) -> Result<Value, ToolError> {
+    pub(super) async fn body(&self, op: Operation) -> Result<Value, ToolError> {
         Ok(self.answer(op).await?.body)
     }
 
-    async fn query(
+    pub(super) async fn query(
         &self,
         id: &'static str,
         path: &[Uuid],
@@ -894,9 +927,28 @@ impl Call<'_> {
         json!({"revision": answer.etag, "version": answer.body})
     }
 
+    pub(super) fn has_scope(&self, scope: &str) -> bool {
+        self.identity
+            .oauth
+            .as_ref()
+            .is_some_and(|b| b.scopes.contains(scope))
+    }
+
+    /// The answer of a write to a version. A write scope does not include the read scope
+    /// (ADR-0015 rule 4): without it, the answer has only what a next change needs.
+    fn written_version(&self, answer: &Answer) -> Value {
+        if self.has_scope("recipes:read") {
+            return Self::version(answer);
+        }
+        let version = pick(&answer.body, &["id", "recipe_id", "number", "status"]);
+        json!({"revision": answer.etag, "version": version})
+    }
+
     /// Runs the tool.
     pub(crate) async fn run(&self) -> Result<Value, ToolError> {
-        if self.tool.write {
+        if trade::TOOLS.iter().any(|t| t.name == self.tool.name) {
+            self.trade().await
+        } else if self.tool.write {
             self.write().await
         } else {
             self.read().await
@@ -1050,12 +1102,7 @@ impl Call<'_> {
                 let a: UpdateArgs = parse(args)?;
                 // `/v1` refuses a version that is not a draft. A token that can read the
                 // version gets the refusal before the write as well.
-                let reads = self
-                    .identity
-                    .oauth
-                    .as_ref()
-                    .is_some_and(|b| b.scopes.contains("recipes:read"));
-                if reads {
+                if self.has_scope("recipes:read") {
                     let current = self
                         .body(read("recipe_version_get", &[a.version_id]))
                         .await?;
@@ -1071,7 +1118,7 @@ impl Call<'_> {
                         ..read("recipe_version_update", &[a.version_id])
                     })
                     .await?;
-                Ok(Self::version(&answer))
+                Ok(self.written_version(&answer))
             }
             "add_measurement" => {
                 let a: MeasurementArgs = parse(args)?;
@@ -1109,7 +1156,7 @@ impl Call<'_> {
                     ..read("recipe_version_create", &[recipe_id])
                 })
                 .await?;
-            return Ok(Self::version(&answer));
+            return Ok(self.written_version(&answer));
         }
         let Some(name) = a.name else {
             return Err(ToolError::invalid("/name", "required"));
@@ -1141,12 +1188,18 @@ impl Call<'_> {
             (Some(version), None) if !change => {
                 let body = compact(&json!({"recipe_version_id": version,
                     "batch_volume_l": a.batch_volume_l, "subtract_stock": a.subtract_stock}));
-                self.body(Operation {
-                    body: Some(body),
-                    idempotency_key: Some(hex(&self.digest("shopping"))),
-                    ..read("shopping_from_recipe", &[])
+                let result = self
+                    .body(Operation {
+                        body: Some(body),
+                        idempotency_key: Some(hex(&self.digest("shopping"))),
+                        ..read("shopping_from_recipe", &[])
+                    })
+                    .await?;
+                Ok(if self.has_scope("stock:read") {
+                    result
+                } else {
+                    shopping_ids(&result)
                 })
-                .await
             }
             (None, Some(item)) if a.batch_volume_l.is_none() && a.subtract_stock.is_none() => {
                 let Some(revision) = a.revision else {
@@ -1160,7 +1213,11 @@ impl Call<'_> {
                         ..read("shopping_update", &[item])
                     })
                     .await?;
-                Ok(json!({"item": item}))
+                Ok(if self.has_scope("stock:read") {
+                    json!({"item": item})
+                } else {
+                    json!({"item": pick(&item, ITEM_IDS)})
+                })
             }
             _ => Err(ToolError::invalid(
                 "/",
@@ -1177,8 +1234,8 @@ mod tests {
 
     #[test]
     fn each_tool_uses_only_listed_operations_with_a_matching_scope() {
-        assert_eq!(TOOLS.len(), 16);
-        for tool in TOOLS {
+        assert_eq!(all().count(), 34);
+        for tool in all() {
             let info = scopes::info(tool.scope).unwrap();
             assert_eq!(info.write, tool.write, "{}", tool.name);
             assert!(info.permissions.contains(&tool.permission), "{}", tool.name);
@@ -1200,11 +1257,11 @@ mod tests {
 
     #[test]
     fn only_a_tool_that_adds_and_never_replaces_says_it_is_not_destructive() {
-        for tool in TOOLS {
+        for tool in all() {
             let hints = &descriptor(tool)["annotations"];
             let expected = match tool.name {
-                "create_draft_recipe" | "add_measurement" => json!(false),
                 "update_draft_version" | "add_to_shopping_list" => json!(true),
+                _ if tool.write => json!(false),
                 _ => Value::Null,
             };
             assert_eq!(hints["destructiveHint"], expected, "{}", tool.name);
@@ -1228,10 +1285,7 @@ mod tests {
 
     #[test]
     fn no_schema_has_a_derived_number() {
-        let all: String = TOOLS
-            .iter()
-            .map(|t| input_schema(t.name).to_string())
-            .collect();
+        let all: String = all().map(|t| input_schema(t.name).to_string()).collect();
         for key in [
             "\"og_sg\"",
             "\"fg_sg\"",

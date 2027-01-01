@@ -198,3 +198,18 @@
   border-block-end: 1px solid var(--sep);
   text-align: start;
 }
+
+.mash-history {
+  display: grid;
+  gap: var(--space-2);
+  margin-block-start: var(--space-3);
+  min-inline-size: 0;
+}
+
+.mash-history ul {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}

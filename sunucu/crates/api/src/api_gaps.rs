@@ -975,6 +975,7 @@ const VISIBLE_ACTIONS: &[&str] = &[
     "oauth.write",
     "oauth.grant",
     "oauth.grant_revoke",
+    "oauth.refresh_reuse",
     "mcp.switch",
 ];
 

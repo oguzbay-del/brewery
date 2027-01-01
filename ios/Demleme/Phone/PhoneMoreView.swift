@@ -54,6 +54,7 @@ struct PhoneMoreView: View {
             if workspaceMode == "business" {
                 PhonePurchasingSection(live: live)
                 PhoneTradeSection(live: live)
+                PhoneChecklistSection(live: live)
             }
             Section(PhoneMoreText.text("section_production")) {
                 link(.e19, systemImage: "sun.max") {

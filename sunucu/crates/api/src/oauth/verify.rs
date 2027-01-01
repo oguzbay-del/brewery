@@ -13,7 +13,7 @@ use db::{ActorKind, DbContext};
 use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
 
-use super::{ACCESS_PREFIX, scopes};
+use super::{ACCESS_PREFIX, limits, scopes};
 use crate::{
     AppState,
     auth::tokens::token_hash,
@@ -30,6 +30,8 @@ pub struct OAuthBinding {
     pub client_pk: Uuid,
     /// The `client_id` text of the client.
     pub client_id: String,
+    /// The user who gave the grant.
+    pub user_id: Uuid,
     /// The one workspace of the token.
     pub workspace_id: Uuid,
     /// Granted scopes.
@@ -38,17 +40,15 @@ pub struct OAuthBinding {
     pub resource: String,
     /// The scope the current call needs (set by [`check_request`]; audit rows carry it).
     pub call_scope: Option<String>,
+    /// The audit channel: `api`, or `mcp` when the MCP server accepted the token.
+    pub channel: &'static str,
 }
 
 impl OAuthBinding {
-    /// The audit channel of a call with this token: `mcp` for the MCP resource, else `api`.
+    /// The audit channel of a call with this token.
     #[must_use]
-    pub fn via(&self) -> &'static str {
-        if self.resource.ends_with("/mcp") {
-            "mcp"
-        } else {
-            "api"
-        }
+    pub const fn via(&self) -> &'static str {
+        self.channel
     }
 }
 
@@ -100,10 +100,12 @@ pub async fn authenticate(pool: &PgPool, token: &str) -> ApiResult<Identity> {
             grant_id: row.grant_id,
             client_pk: row.client_pk,
             client_id: row.client_id,
+            user_id: row.user_id,
             workspace_id: row.workspace_id,
             scopes: row.scopes.into_iter().collect(),
             resource: row.resource,
             call_scope: None,
+            channel: "api",
         }),
     })
 }
@@ -163,6 +165,10 @@ pub fn check_request(
     let needed = scopes::operation_for(method, path)
         .and_then(scopes::scope_of_operation)
         .ok_or_else(|| ApiError::new(ErrorCode::Forbidden))?;
+    // The open API of the trade modules comes later.
+    if binding.channel != "mcp" && scopes::info(needed).is_some_and(|s| s.trade) {
+        return Err(ApiError::new(ErrorCode::Forbidden));
+    }
     if binding.scopes.contains(needed) {
         Ok(needed)
     } else {
@@ -174,10 +180,12 @@ pub fn check_request(
 /// Workspace gates of an OAuth token (ADR-0015 rules 3.8, 3.9, 7):
 /// the open API needs a Business workspace; MCP in a Home workspace needs the paid plan
 /// (trial included) and the workspace switch must be on; a call with a write scope needs
-/// Redis (fail closed).
+/// Redis (fail closed). A call of the open API counts against the OAuth limits here; the MCP
+/// server counts its tool calls itself.
 ///
 /// # Errors
-/// `403 entitlement_required`, `403 forbidden` (`mcp_disabled`), `503` without Redis on a write.
+/// `403 entitlement_required`, `403 forbidden` (`mcp_disabled`), `503` without Redis on a write,
+/// `429 rate_limited` on the open API.
 pub async fn gate(state: &AppState, binding: &OAuthBinding) -> ApiResult<()> {
     let ctx = DbContext {
         user_id: None,
@@ -206,6 +214,11 @@ pub async fn gate(state: &AppState, binding: &OAuthBinding) -> ApiResult<()> {
     if write && !state.redis.ping().await {
         tracing::warn!("redis unavailable; OAuth write refused (fail closed)");
         return Err(ApiError::unavailable(5));
+    }
+    if binding.resource == state.config.oauth.api_resource
+        && let Some(scope) = &binding.call_scope
+    {
+        limits::check(state, binding, scope).await?;
     }
     Ok(())
 }

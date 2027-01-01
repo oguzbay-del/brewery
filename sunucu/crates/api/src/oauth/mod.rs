@@ -3,7 +3,7 @@
 //! - [`server`]: metadata, `/authorize`, `/token`, `/revoke`, `/register`.
 //! - [`client`]: client documents (CIMD) and registered clients (DCR).
 //! - [`consent`]: the API of the consent screen. [`apps`]: connected apps and the workspace
-//!   switch.
+//!   switch. [`limits`]: the rate limits of calls with a token.
 //! - [`verify`]: bearer verification and the binding checks. [`scopes`]: scopes and the
 //!   operation allow list.
 //!
@@ -15,6 +15,7 @@ mod agent_records;
 pub mod apps;
 pub mod client;
 pub mod consent;
+pub(crate) mod limits;
 pub mod scopes;
 pub mod server;
 pub mod verify;
@@ -93,11 +94,22 @@ impl OAuthConfig {
     pub fn resource_known(&self, resource: &str) -> bool {
         resource == self.api_resource || resource == self.mcp_resource
     }
+
+    /// What the server writes to its log at start when a setting is not safe in production.
+    fn warning(&self) -> Option<&'static str> {
+        self.allow_insecure_cimd.then_some(
+            "OAUTH_CIMD_ALLOW_INSECURE is on: client documents come from any address, private \
+             networks included. Never use it in production.",
+        )
+    }
 }
 
 /// The routes. The authorization server endpoints need no sign-in; the consent, connected apps
 /// and switch endpoints do.
 pub fn routes(state: &AppState) -> Router<AppState> {
+    if let Some(warning) = state.config.oauth.warning() {
+        tracing::warn!("{warning}");
+    }
     let public = Router::new()
         .route(
             "/.well-known/oauth-authorization-server",
@@ -177,7 +189,7 @@ mod spec {
         file_op("connected_app_clear", None, None, ME_READ),
         file_op(
             "agent_record_list",
-            Some("recipe.view"),
+            None,
             None,
             &[
                 Unauthenticated,
@@ -285,6 +297,7 @@ mod tests {
             "https://app.gristora.com",
         );
         assert!(cfg.allow_insecure_cimd);
+        assert!(cfg.warning().unwrap().contains("OAUTH_CIMD_ALLOW_INSECURE"));
     }
 
     #[test]
@@ -300,6 +313,7 @@ mod tests {
             "https://app.gristora.com",
         );
         assert!(!cfg.allow_insecure_cimd);
+        assert_eq!(cfg.warning(), None);
     }
 
     #[test]

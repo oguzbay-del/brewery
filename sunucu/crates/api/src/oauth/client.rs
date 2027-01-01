@@ -17,7 +17,7 @@ use sqlx::PgPool;
 use url::Url;
 use uuid::Uuid;
 
-use crate::{AppState, auth::tokens::token_hash};
+use crate::{AppState, auth::tokens::token_hash, mcp::output::visible_text};
 
 /// Largest CIMD document.
 const MAX_DOCUMENT_BYTES: usize = 5 * 1024;
@@ -159,12 +159,16 @@ fn private(ip: IpAddr) -> bool {
             v6.is_loopback()
                 || v6.is_unspecified()
                 || v6.is_multicast()
-                // fc00::/7 unique local, fe80::/10 link local, 2002::/16 (6to4) and
-                // 64:ff9b::/96 (NAT64) can carry any IPv4 address
+                // fc00::/7 unique local, fe80::/10 link local, fec0::/10 (old site local).
+                // 2002::/16 (6to4), 2001::/32 (Teredo), 64:ff9b::/96 and 64:ff9b:1::/48
+                // (NAT64) and ::/96 (IPv4-compatible) can carry any IPv4 address
                 || s[0] == 0x2002
                 || (s[0] == 0x64 && s[1] == 0xff9b && s[2..6].iter().all(|x| *x == 0))
+                || (s[0] == 0x64 && s[1] == 0xff9b && s[2] == 1)
+                || (s[0] == 0x2001 && s[1] == 0)
+                || s[..6].iter().all(|x| *x == 0)
                 || (s[0] & 0xfe00) == 0xfc00
-                || (s[0] & 0xffc0) == 0xfe80
+                || (s[0] & 0xff80) == 0xfe80
                 || v6.to_ipv4_mapped().is_some_and(|v4| private(IpAddr::V4(v4)))
         }
     }
@@ -329,9 +333,19 @@ impl Metadata {
         let name = doc
             .get("client_name")
             .and_then(Value::as_str)
-            .map_or("Unnamed app", str::trim);
-        let name = if name.is_empty() { "Unnamed app" } else { name };
-        if name.chars().count() > 200 || name.chars().any(char::is_control) {
+            .unwrap_or_default()
+            .trim();
+        if name.chars().any(char::is_control) {
+            return Err("client_name".into());
+        }
+        // Direction and invisible characters can make the name look like another one on the
+        // consent screen.
+        let name = visible_text(name);
+        let name = match name.trim() {
+            "" => "Unnamed app",
+            name => name,
+        };
+        if name.chars().count() > 200 {
             return Err("client_name".into());
         }
         let method = doc
@@ -452,6 +466,14 @@ mod tests {
             "255.255.255.255",
             "64:ff9b::7f00:1",
             "2002:7f00:1::1",
+            "::127.0.0.1",
+            "::10.0.0.1",
+            "64:ff9b:1::7f00:1",
+            "64:ff9b:1:ffff::1",
+            "fec0::1",
+            "feff::1",
+            "2001::1",
+            "2001:0:7f00:1::1",
         ] {
             assert!(private(ip.parse().unwrap()), "{ip}");
         }
@@ -461,6 +483,8 @@ mod tests {
             "198.20.0.1",
             "223.0.0.1",
             "2606:4700::1111",
+            "2001:4860:4860::8888",
+            "64:ff9b:2::1",
         ] {
             assert!(!private(ip.parse().unwrap()), "{ip}");
         }
@@ -496,6 +520,19 @@ mod tests {
         let implicit = json!({"redirect_uris": ["https://a.example/cb"],
                               "response_types": ["token"]});
         assert!(Metadata::from_json(&implicit, false).is_err());
+    }
+
+    #[test]
+    fn a_client_name_has_no_hidden_characters() {
+        let name = |text: &str| {
+            let doc = json!({"client_name": text, "redirect_uris": ["https://a.example/cb"]});
+            Metadata::from_json(&doc, false).map(|m| m.name)
+        };
+        assert_eq!(name("\u{202E}Cla\u{200B}ude\u{E0041}").unwrap(), "Claude");
+        assert_eq!(name(" \u{2066}\u{3164} ").unwrap(), "Unnamed app");
+        assert_eq!(name("Bira Ajanı").unwrap(), "Bira Ajanı");
+        assert!(name("a\nb").is_err());
+        assert!(name(&"n".repeat(201)).is_err());
     }
 
     #[test]

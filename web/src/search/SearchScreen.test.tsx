@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../api/errors';
 import type { SearchHit, SearchResults } from './api';
+import { searchText } from './text';
 import SearchScreen, { type SearchLabels } from './SearchScreen';
 
 const api = vi.hoisted(() => ({ searchWorkspace: vi.fn() }));
@@ -15,7 +16,10 @@ const labels: SearchLabels = {
   query: 'Query',
   category: 'Category',
   all: 'All',
-  categories: { recipe: 'Recipes', batch: 'Batches', ingredient: 'Ingredients', stock: 'Stock' },
+  categories: {
+    ...searchText('en').categories,
+    stock: 'Stock',
+  },
   ingredientKinds: { hop: 'Hops' },
   initial: 'Enter a query',
   loading: 'Loading',

@@ -46,6 +46,9 @@ const E35Route = lazy(() => import('../settings/E35Route').then((m) => ({ defaul
 const E39Route = lazy(() => import('../screens/e39').then((m) => ({ default: m.E39Route })));
 const E45Route = lazy(() => import('../screens/e45').then((m) => ({ default: m.E45Route })));
 const E51Route = lazy(() => import('../screens/e51').then((m) => ({ default: m.E51Route })));
+const MembersScreen = lazy(() =>
+  import('../screens/members/MembersScreen').then((m) => ({ default: m.MembersScreen })),
+);
 const E20Route = lazy(() => import('../screens/e20').then((m) => ({ default: m.E20Route })));
 const E21Route = lazy(() => import('../screens/e21').then((m) => ({ default: m.E21Route })));
 const E19Route = lazy(() => import('../screens/e19').then((m) => ({ default: m.E19Route })));
@@ -261,6 +264,12 @@ export function ScreenRouteContent({ match }: { match: ScreenRouteMatch }) {
             (workspace.permissions === undefined ||
               workspace.permissions.includes('container.status'))
           }
+          canMakeLot={
+            workspace.mode !== 'home' &&
+            canWrite &&
+            (workspace.permissions === undefined ||
+              workspace.permissions.includes('packaging.manage'))
+          }
         />
       );
     case 'E26':
@@ -281,7 +290,14 @@ export function ScreenRouteContent({ match }: { match: ScreenRouteMatch }) {
       if (!params.versionId) return null;
       return <E51Route workspaceId={workspaceId} versionId={params.versionId} />;
     case 'E20':
-      return <E20Route workspaceId={workspaceId} />;
+      return (
+        <E20Route
+          workspaceId={workspaceId}
+          home={workspace.mode === 'home'}
+          permissions={workspace.permissions}
+          go={go}
+        />
+      );
     case 'E56':
       return (
         <E56Route
@@ -369,6 +385,15 @@ export function ScreenRouteContent({ match }: { match: ScreenRouteMatch }) {
           labels={invitationLabels(translate)}
         />
       );
+    case 'E41M':
+      return (
+        <MembersScreen
+          key={workspaceId}
+          workspaceId={workspaceId}
+          canWrite={canWrite}
+          userId={workspace.userId ?? null}
+        />
+      );
     case 'E42':
       return <E42Route workspaceId={workspaceId} />;
     case 'E44':
@@ -447,11 +472,51 @@ export function ScreenRouteContent({ match }: { match: ScreenRouteMatch }) {
     case 'E59':
       return <PackageTypesScreen workspaceId={workspaceId} canWrite={canWrite} />;
     case 'E61':
-      return <NotificationInbox workspaceId={workspaceId} onOpenBatch={() => go(BATCHES_HASH)} />;
+      return (
+        <NotificationInbox
+          workspaceId={workspaceId}
+          onOpenBatch={() => go(BATCHES_HASH)}
+          onOpenRecord={go}
+        />
+      );
     case 'E62':
       return <SecurityScreen workspaceId={workspaceId} />;
     case 'E63':
       return <E63Route workspaceId={workspaceId} locale={locale} />;
+    case 'E65':
+    case 'E65D':
+    case 'E67':
+    case 'E67N':
+    case 'E67D':
+    case 'E68':
+    case 'E70':
+    case 'E70N':
+    case 'E70D':
+    case 'E23C':
+    case 'E26S':
+    case 'E26A':
+    case 'E74':
+    case 'E74N':
+    case 'E74D':
+    case 'E79':
+    case 'E79S':
+    case 'E80':
+    case 'E81':
+    case 'E82':
+    case 'E82D':
+    case 'E83':
+    case 'E83P':
+    case 'E83T':
+    case 'E83D':
+    case 'E08V':
+    case 'E77':
+    case 'E77D':
+    case 'E78':
+    case 'E85':
+    case 'E85R':
+    case 'E85D':
+    case 'E87':
+    case 'E87D':
     case 'E73':
     case 'E73D':
     case 'E75':
@@ -462,6 +527,7 @@ export function ScreenRouteContent({ match }: { match: ScreenRouteMatch }) {
     case 'E08W':
     case 'E08F':
     case 'E08L':
+    case 'E66':
       return (
         <TradeRoute
           key={workspaceId}
