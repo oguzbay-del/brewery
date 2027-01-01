@@ -53,6 +53,7 @@ function bodyOf(customer: Customer): Required<NewCustomer> {
     status: customer.status,
     block_reason: customer.block_reason ?? null,
     notes: customer.notes ?? null,
+    keg_limit: customer.keg_limit ?? null,
     contacts: contactBodies(contactDrafts(customer.contacts)),
   };
 }
@@ -96,6 +97,7 @@ export function CustomerForm({
   const [licenceEnd, setLicenceEnd] = useState(customer?.alcohol_licence_expires_on ?? '');
   const [country, setCountry] = useState(customer?.country ?? '');
   const [term, setTerm] = useState(customer?.payment_term_days ?? 0);
+  const [kegLimit, setKegLimit] = useState(customer?.keg_limit ?? Number.NaN);
   const [contacts, setContacts] = useState(() => contactDrafts(customer?.contacts));
 
   const send = () => {
@@ -115,6 +117,8 @@ export function CustomerForm({
       status,
       block_reason: status === 'blocked' ? optional(blockReason) : null,
       contacts: contactBodies(contacts),
+      // Only the sales office sets the limit; the server refuses it from other roles.
+      ...(office ? { keg_limit: Number.isNaN(kegLimit) ? null : kegLimit } : {}),
     };
     void submit.save(
       () =>
@@ -227,6 +231,16 @@ export function CustomerForm({
         onChange={setTerm}
         {...invalid(error, '/payment_term_days', t)}
       />
+      {office && (
+        <NumberField
+          label={t('ui.customer.keg_limit')}
+          minValue={0}
+          step={1}
+          value={kegLimit}
+          onChange={setKegLimit}
+          {...invalid(error, '/keg_limit', t)}
+        />
+      )}
       <ContactFields contacts={contacts} onChange={setContacts} error={error} />
     </FormFrame>
   );

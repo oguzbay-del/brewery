@@ -1,4 +1,4 @@
-//! Shipments and deliveries (PS8, #2270, migrations 0302 and 0316): vehicles, trips, picking,
+//! Shipments and deliveries (PS8 and PS9, #2270, #2271, migrations 0302, 0303 and 0316): vehicles, trips, picking,
 //! loading, delivery and the count at the end of a trip.
 //!
 //! A trip goes `planned`, `loading`, `in_transit`, `returned`, `closed`, or it is `cancelled`. One
@@ -7,13 +7,17 @@
 //! departs (`ship`) and when it closes (`return`). A trip closes only when loaded = delivered +
 //! returned, or when a person with the full right gives a reason for the difference.
 //!
-//! Row locks always go in this order: shipment, orders by id, customers, lots by id, reservations.
+//! A keg with a serial number is scanned one by one onto its load line and goes with the packages;
+//! `keg_tracking.rs` moves the kegs, their deposits and the empty kegs of a stop.
+//!
+//! Row locks always go in this order: shipment, orders by id, customers, lots by id, reservations,
+//! kegs by id.
 //!
 //! Who sees what (scope v2, section 7): the office and the warehouse do everything. A driver uses
 //! only the own trips: load, depart, deliver, return. Field sales reads the trips with the stops of
 //! its own customers. A reader sees no address, contact, receiver or note. No answer has a price.
 //!
-//! Not here: kegs one by one, empty kegs and deposits (stage 7, migration 0303), the delivery note
+//! Not here: the delivery note
 //! as PDF and e-mail, and the export to accounting.
 
 use axum::{
@@ -38,6 +42,7 @@ use crate::{
     customers::{MANAGE_PERMISSION, OFFICE_PERMISSION, VIEW_PERMISSION, audit_masked, one_of},
     error::{ApiError, ApiJson, ApiQuery, ApiResult, ErrorCode, FieldIssue, MergePatch},
     finished_stock,
+    keg_tracking::{self, Handover, KegRef, KegReturn, ShipmentKeg, StopReturn},
     library::{created_response, id_cursor, issue, not_found, paging, sqlstate, workspace},
     pagination::{ListParams, Page},
     purchase_orders::{next_number, reason_of},
@@ -208,6 +213,9 @@ pub struct ShipmentLoad {
     /// `false` when the packages can no longer ship, for example because the lot is blocked. Unload
     /// the line and pick another lot.
     pub can_ship: bool,
+    /// The scanned kegs of the line.
+    #[sqlx(skip)]
+    pub kegs: Vec<ShipmentKeg>,
 }
 
 /// The delivery at a stop.
@@ -288,6 +296,9 @@ pub struct ShipmentStop {
     /// The delivery; `null` when the stop is open.
     #[sqlx(skip)]
     pub delivery: Option<Delivery>,
+    /// The empty kegs that the driver took back.
+    #[sqlx(skip)]
+    pub collected: Vec<StopReturn>,
 }
 
 /// The load of a trip: the open packages of its orders, and after the departure the loaded ones.
@@ -417,6 +428,12 @@ pub struct NewDelivery {
     pub client_delivery_id: Uuid,
     /// Delivered packages of every load line of the stop; 0 for a refused line.
     pub lines: Vec<ShipmentCount>,
+    /// The delivered kegs. Necessary only when a line with scanned kegs is delivered in part.
+    #[serde(default)]
+    pub kegs: Vec<KegRef>,
+    /// Empty kegs of this customer that the driver takes back.
+    #[serde(default)]
+    pub collected: Vec<KegReturn>,
     /// Necessary when not everything is delivered.
     pub reason_code: Option<String>,
     /// Up to 500 characters.
@@ -442,6 +459,9 @@ pub struct ShipmentClose {
     /// Returned packages of every load line that is not fully delivered.
     #[serde(default)]
     pub returned: Vec<ShipmentCount>,
+    /// The scanned kegs that did not come back. Necessary only when a part of a line is missing.
+    #[serde(default)]
+    pub missing_kegs: Vec<KegRef>,
     /// Necessary when loaded is not delivered + returned, 1 to 500 characters.
     pub reason: Option<String>,
 }
@@ -563,10 +583,13 @@ impl Shipment {
                     .map(|l| {
                         json!({"lot_id": l.lot_id, "quantity": l.quantity,
                                "delivered_quantity": l.delivered_quantity,
-                               "returned_quantity": l.returned_quantity})
+                               "returned_quantity": l.returned_quantity,
+                               "kegs": l.kegs.iter().map(|k| (k.container_id, &k.status))
+                                   .collect::<Vec<_>>()})
                     })
                     .collect();
-                json!({"order_id": s.order_id, "loads": loads,
+                let collected: Vec<Uuid> = s.collected.iter().map(|k| k.container_id).collect();
+                json!({"order_id": s.order_id, "loads": loads, "collected": collected,
                        "outcome": s.delivery.as_ref().map(|d| &d.outcome),
                        "reason_code": s.delivery.as_ref().and_then(|d| d.reason_code.as_ref()),
                        "from_paper": s.delivery.as_ref().map(|d| d.from_paper)})
@@ -720,6 +743,17 @@ async fn fill(tx: &mut PgConnection, trips: &mut [Shipment], rep: Option<Uuid>) 
     for load in loads {
         if let Some(s) = stops.iter_mut().find(|s| s.row.id == load.parent_id) {
             s.row.loads.push(load.row);
+        }
+    }
+    for (line, keg) in keg_tracking::loaded(tx, &stop_ids).await? {
+        let mut loads = stops.iter_mut().flat_map(|s| &mut s.row.loads);
+        if let Some(load) = loads.find(|l| l.id == line) {
+            load.kegs.push(keg);
+        }
+    }
+    for (stop, keg) in keg_tracking::collected(tx, &stop_ids).await? {
+        if let Some(s) = stops.iter_mut().find(|s| s.row.id == stop) {
+            s.row.collected.push(keg);
         }
     }
     let deliveries: Vec<Of<Delivery>> = sqlx::query_as(
@@ -1313,6 +1347,7 @@ async fn depart(
     for load in now.stops.iter().flat_map(|s| &s.loads) {
         move_goods(tx, ctx, load, "ship", -load.quantity).await?;
     }
+    keg_tracking::depart(tx, ctx, &now.stops).await?;
     for order in orders.values() {
         move_order(tx, ctx, order, "in_transit").await?;
     }
@@ -1327,6 +1362,12 @@ async fn cancel(
     orders: &Orders,
 ) -> ApiResult<()> {
     let user = ctx.identity.user_id;
+    let kegs: Vec<&ShipmentKeg> = before
+        .stops
+        .iter()
+        .flat_map(|s| s.loads.iter().flat_map(|l| &l.kegs))
+        .collect();
+    keg_tracking::take_out(tx, ctx, &kegs).await?;
     for sql in [
         "UPDATE shipment_load_lines SET deleted_at = now(), updated_by = $2 \
          WHERE shipment_id = $1 AND deleted_at IS NULL",
@@ -1489,13 +1530,15 @@ async fn deliver(
         return Err(issue("/receiver_name", "required"));
     }
     check_signature(tx, stop.id, body.signature_file_id).await?;
+    let id = Uuid::now_v7();
+    let at = body.delivered_at.unwrap_or_else(Utc::now);
     sqlx::query(
         "INSERT INTO deliveries (id, workspace_id, stop_id, client_delivery_id, outcome, \
              reason_code, reason_note, receiver_name, signature_file_id, delivered_at, latitude, \
              longitude, from_paper, created_by, updated_by) \
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $14)",
     )
-    .bind(Uuid::now_v7())
+    .bind(id)
     .bind(workspace(ctx)?)
     .bind(stop.id)
     .bind(body.client_delivery_id)
@@ -1504,7 +1547,7 @@ async fn deliver(
     .bind(&body.reason_note)
     .bind(body.receiver_name.as_deref().map(str::trim))
     .bind(body.signature_file_id)
-    .bind(body.delivered_at.unwrap_or_else(Utc::now))
+    .bind(at)
     .bind(body.latitude)
     .bind(body.longitude)
     .bind(body.from_paper)
@@ -1515,6 +1558,18 @@ async fn deliver(
         Some("23505") => conflict("/client_delivery_id", "duplicate"),
         _ => constraint_error(e),
     })?;
+    let handover = Handover {
+        delivery: (id, at),
+        customer: stop.customer_id,
+        lines: loads
+            .iter()
+            .copied()
+            .zip(given.iter().map(|(_, n)| *n))
+            .collect(),
+        kegs: &body.kegs,
+        collected: &body.collected,
+    };
+    keg_tracking::deliver(tx, ctx, &handover).await?;
     if delivered == 0 {
         // The goods are still in the vehicle; the count at the end frees the order.
         return Ok(());
@@ -1608,6 +1663,11 @@ async fn close(
         Some(reason)
     };
     let orders = lock_orders(tx, before.stops.iter().map(|s| s.order_id)).await?;
+    let lines: Vec<(&ShipmentLoad, i32)> = open
+        .iter()
+        .copied()
+        .zip(returned.iter().map(|(_, n)| *n))
+        .collect();
     let lots: Vec<Uuid> = open.iter().map(|l| l.lot_id).collect();
     lock_lots(tx, &lots).await?;
     for (load, (_, quantity)) in open.iter().zip(&returned).filter(|(_, (_, n))| *n > 0) {
@@ -1626,6 +1686,7 @@ async fn close(
         .await
         .map_err(constraint_error)?;
     }
+    keg_tracking::close_trip(tx, ctx, before, &lines, &body.missing_kegs, reason).await?;
     for order in orders.values() {
         move_order(tx, ctx, order, rest_status(order)).await?;
     }
@@ -1779,8 +1840,13 @@ fn shipment_example() -> Value {
         "product_id": "0192f1c07a3b70008000000000000013", "product_name": "House IPA 30 l keg",
         "lot_id": "0192f1c07a3b70008000000000000014", "lot_code": "IPA-2701",
         "expires_on": "2027-05-01", "quantity": 10, "delivered_quantity": 8,
-        "returned_quantity": 2, "can_ship": true
+        "returned_quantity": 2, "can_ship": true,
+        "kegs": [{"id": "0192f1c07a3b70008000000000000017",
+                  "container_id": "0192f1c07a3b7000800000000000001a",
+                  "serial_number": "KEG-0001", "status": "delivered"}]
     }]);
+    stop["collected"] = json!([{"container_id": "0192f1c07a3b7000800000000000001b",
+        "serial_number": "KEG-0002", "condition": "good"}]);
     stop["delivery"] = json!({
         "id": "0192f1c07a3b70008000000000000015",
         "client_delivery_id": "0192f1c07a3b70008000000000000016", "outcome": "partial",
@@ -2292,6 +2358,13 @@ pub async fn shipment_unload(
         .ok_or_else(not_found)?;
     before.require_status("loading")?;
     let order = lock_order(&mut tx, stop).await?;
+    let kegs: Vec<&ShipmentKeg> = stop
+        .loads
+        .iter()
+        .filter(|l| l.id == load_id)
+        .flat_map(|l| &l.kegs)
+        .collect();
+    keg_tracking::take_out(&mut tx, &ctx, &kegs).await?;
     sqlx::query("UPDATE shipment_load_lines SET deleted_at = now(), updated_by = $2 WHERE id = $1")
         .bind(load_id)
         .bind(ctx.identity.user_id)
@@ -2299,6 +2372,78 @@ pub async fn shipment_unload(
         .await
         .map_err(constraint_error)?;
     show_loading(&mut tx, &ctx, &order, stop.id).await?;
+    let row = saved(&mut tx, &ctx, &access, &before).await?;
+    tx.commit().await?;
+    Ok(ok(&row))
+}
+
+#[utoipa::path(
+    post,
+    path = "/v1/workspaces/{workspace_id}/trade/shipments/{id}/stops/{stop_id}/kegs",
+    tag = "trade",
+    operation_id = "shipment_keg_scan",
+    params(
+        ("workspace_id" = Uuid, Path, description = "Workspace"),
+        ("id" = Uuid, Path, description = "Trip"),
+        ("stop_id" = Uuid, Path, description = "Stop")
+    ),
+    request_body = KegRef,
+    responses(
+        (status = 201, description = "The trip with the keg on the load line of its lot. A keg of \
+            another product or lot, an empty keg and more kegs than packages are refused",
+            body = Shipment, example = json!(shipment_example())),
+        (status = 200, description = "The keg was already on this stop; nothing changed",
+            body = Shipment, example = json!(shipment_example()))
+    )
+)]
+pub async fn shipment_keg_scan(
+    State(state): State<AppState>,
+    ctx: RequestContext,
+    Path((_ws, id, stop_id)): Path<(Uuid, Uuid, Uuid)>,
+    ApiJson(body): ApiJson<KegRef>,
+) -> ApiResult<Response> {
+    let access = Access::work(&ctx)?;
+    let mut tx = ctx.begin(&state.db).await?;
+    let before = shipment(&mut tx, &access, id, true).await?;
+    let stop = before.stop(stop_id)?;
+    before.require_status("loading")?;
+    if !keg_tracking::scan(&mut tx, &ctx, stop, &body).await? {
+        return Ok(ok(&before));
+    }
+    let row = saved(&mut tx, &ctx, &access, &before).await?;
+    tx.commit().await?;
+    Ok(created(workspace(&ctx)?, &row))
+}
+
+#[utoipa::path(
+    delete,
+    path = "/v1/workspaces/{workspace_id}/trade/shipments/{id}/kegs/{container_id}",
+    tag = "trade",
+    operation_id = "shipment_keg_remove",
+    params(
+        ("workspace_id" = Uuid, Path, description = "Workspace"),
+        ("id" = Uuid, Path, description = "Trip"),
+        ("container_id" = Uuid, Path, description = "Keg")
+    ),
+    responses((status = 200, description = "The trip without the keg. The load line keeps its \
+        packages", body = Shipment, example = json!(shipment_example())))
+)]
+pub async fn shipment_keg_remove(
+    State(state): State<AppState>,
+    ctx: RequestContext,
+    Path((_ws, id, container_id)): Path<(Uuid, Uuid, Uuid)>,
+) -> ApiResult<Response> {
+    let access = Access::work(&ctx)?;
+    let mut tx = ctx.begin(&state.db).await?;
+    let before = shipment(&mut tx, &access, id, true).await?;
+    let keg = before
+        .stops
+        .iter()
+        .flat_map(|s| s.loads.iter().flat_map(|l| &l.kegs))
+        .find(|k| k.container_id == container_id)
+        .ok_or_else(not_found)?;
+    before.require_status("loading")?;
+    keg_tracking::take_out(&mut tx, &ctx, &[keg]).await?;
     let row = saved(&mut tx, &ctx, &access, &before).await?;
     tx.commit().await?;
     Ok(ok(&row))
@@ -2337,7 +2482,10 @@ pub async fn shipment_deliver(
     let before = shipment(&mut tx, &access, id, true).await?;
     let stop = before.stop(stop_id)?;
     if let Some(stored) = &stop.delivery {
-        if stored.client_delivery_id == body.client_delivery_id && same_delivery(stop, &body) {
+        if stored.client_delivery_id == body.client_delivery_id
+            && same_delivery(stop, &body)
+            && keg_tracking::same_kegs(&mut tx, stop, &body.kegs, &body.collected).await?
+        {
             return Ok(ok(&before));
         }
         return Err(conflict("/client_delivery_id", "already_delivered"));
@@ -2407,6 +2555,10 @@ pub fn routes(state: &AppState) -> Router<AppState> {
                 post(shipment_load),
             )
             .route(
+                &format!("{WS}/shipments/{{id}}/stops/{{stop_id}}/kegs"),
+                post(shipment_keg_scan),
+            )
+            .route(
                 &format!("{WS}/shipments/{{id}}/stops/{{stop_id}}/delivery"),
                 post(shipment_deliver),
             ),
@@ -2427,6 +2579,10 @@ pub fn routes(state: &AppState) -> Router<AppState> {
         .route(
             &format!("{WS}/shipments/{{id}}/loads/{{load_id}}"),
             delete(shipment_unload),
+        )
+        .route(
+            &format!("{WS}/shipments/{{id}}/kegs/{{container_id}}"),
+            delete(shipment_keg_remove),
         )
         .route(
             &format!("{WS}/shipments/{{id}}/close"),
@@ -2457,6 +2613,8 @@ mod spec {
         file_op("shipment_status", DELIVER, STRICT, STEP),
         file_op("shipment_load", DELIVER, None, CREATE),
         file_op("shipment_unload", DELIVER, None, UPDATE),
+        file_op("shipment_keg_scan", DELIVER, None, CREATE),
+        file_op("shipment_keg_remove", DELIVER, None, UPDATE),
         file_op("shipment_deliver", DELIVER, None, CREATE),
         file_op("shipment_close", DELIVER, STRICT, STEP),
     ];
@@ -2476,6 +2634,8 @@ mod spec {
         shipment_status,
         shipment_load,
         shipment_unload,
+        shipment_keg_scan,
+        shipment_keg_remove,
         shipment_deliver,
         shipment_close
     ),
@@ -2488,6 +2648,10 @@ mod spec {
         ShipmentStopLine,
         ShipmentPick,
         ShipmentLoad,
+        ShipmentKeg,
+        StopReturn,
+        KegRef,
+        KegReturn,
         ShipmentCargo,
         Delivery,
         NewShipment,

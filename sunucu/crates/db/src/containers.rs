@@ -18,6 +18,16 @@ pub enum ContainerStatus {
     Maintenance,
     /// Permanently retired; cannot be filled.
     Retired,
+    /// Scanned into the load of a trip.
+    Allocated,
+    /// On the vehicle.
+    OnVehicle,
+    /// At a customer.
+    WithCustomer,
+    /// Empty, on the way back.
+    Returning,
+    /// Lost, with an approval; cannot be filled.
+    Lost,
 }
 
 impl ContainerStatus {
@@ -29,6 +39,11 @@ impl ContainerStatus {
         Self::Dirty,
         Self::Maintenance,
         Self::Retired,
+        Self::Allocated,
+        Self::OnVehicle,
+        Self::WithCustomer,
+        Self::Returning,
+        Self::Lost,
     ];
 
     /// Returns the database representation.
@@ -41,6 +56,11 @@ impl ContainerStatus {
             Self::Dirty => "dirty",
             Self::Maintenance => "maintenance",
             Self::Retired => "retired",
+            Self::Allocated => "allocated",
+            Self::OnVehicle => "on_vehicle",
+            Self::WithCustomer => "with_customer",
+            Self::Returning => "returning",
+            Self::Lost => "lost",
         }
     }
 
@@ -54,14 +74,29 @@ impl ContainerStatus {
             "dirty" => Some(Self::Dirty),
             "maintenance" => Some(Self::Maintenance),
             "retired" => Some(Self::Retired),
+            "allocated" => Some(Self::Allocated),
+            "on_vehicle" => Some(Self::OnVehicle),
+            "with_customer" => Some(Self::WithCustomer),
+            "returning" => Some(Self::Returning),
+            "lost" => Some(Self::Lost),
             _ => None,
         }
     }
 
-    /// Whether the database must reject a transition into filled from this state.
+    /// Whether a fill from this state is refused: only a clean container is filled. `Filled` has
+    /// its own answer.
     #[must_use]
     pub const fn blocks_fill(self) -> bool {
-        matches!(self, Self::Dirty | Self::Maintenance | Self::Retired)
+        !matches!(self, Self::Clean | Self::Filled)
+    }
+
+    /// Whether only a shipment, a return or a loss changes this state.
+    #[must_use]
+    pub const fn is_tracked(self) -> bool {
+        matches!(
+            self,
+            Self::Allocated | Self::OnVehicle | Self::WithCustomer | Self::Returning | Self::Lost
+        )
     }
 }
 
@@ -92,7 +127,9 @@ mod tests {
         assert!(ContainerStatus::Maintenance.blocks_fill());
         assert!(ContainerStatus::Retired.blocks_fill());
         assert!(!ContainerStatus::Clean.blocks_fill());
-        assert!(!ContainerStatus::Out.blocks_fill());
+        assert!(ContainerStatus::Out.blocks_fill());
+        assert!(ContainerStatus::Lost.blocks_fill());
+        assert!(ContainerStatus::WithCustomer.blocks_fill());
         assert!(!ContainerStatus::Filled.blocks_fill());
     }
 }

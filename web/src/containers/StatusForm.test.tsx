@@ -17,6 +17,7 @@ vi.mock('../modules/ModuleGate', () => ({
 const change = vi.mocked(changeStatus);
 const container: Container = {
   id: 'k1',
+  ownership: 'own',
   serial_number: 'KEG-0001',
   package_type_id: 'p1',
   package_type_name: 'Keg 30 L',

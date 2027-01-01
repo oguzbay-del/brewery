@@ -3,6 +3,7 @@
 //! endpoints come in later jobs and use these building blocks.
 
 pub mod account_deletion;
+pub mod accounting_export;
 pub mod api_gaps;
 pub mod app_version;
 pub mod auth;
@@ -22,6 +23,7 @@ pub mod customers;
 pub mod dashboard_views;
 pub mod devices;
 pub mod engine;
+pub mod equipment_service;
 pub mod error;
 pub mod events;
 pub mod files;
@@ -29,6 +31,8 @@ pub mod finished_stock;
 pub mod idempotency;
 pub mod import_export;
 pub mod internal;
+pub mod keg_statement;
+pub mod keg_tracking;
 pub mod library;
 pub mod mcp;
 pub mod modules;
@@ -37,6 +41,8 @@ pub mod oauth;
 pub mod openapi;
 pub mod packaging_orders;
 pub mod pagination;
+pub mod planning;
+mod planning_calc;
 pub mod price_lists;
 pub mod purchase_order_pdf;
 pub mod purchase_orders;
@@ -70,6 +76,7 @@ pub mod tools_sensor;
 pub mod tools_water;
 pub mod tools_yeast;
 pub mod trade_master;
+pub mod trade_reports;
 pub mod trash;
 
 use std::sync::Arc;

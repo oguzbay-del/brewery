@@ -18,6 +18,7 @@ const container = {
   package_kind: 'keg',
   volume_l: 30,
   status: 'filled',
+  ownership: 'own',
   ...STAMPS,
 };
 

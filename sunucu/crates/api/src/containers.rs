@@ -27,7 +27,7 @@ use axum::{
     response::{IntoResponse, Response},
     routing::{get, post},
 };
-use chrono::{DateTime, NaiveDate, Utc};
+use chrono::{DateTime, Datelike, NaiveDate, Utc};
 use db::{AuditEvent, NewAuditEntry, containers::ContainerStatus};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -39,10 +39,12 @@ use uuid::Uuid;
 use crate::{
     AppState, concurrency,
     context::RequestContext,
-    error::{ApiError, ApiJson, ApiQuery, ApiResult, ErrorCode, FieldIssue},
+    customers::one_of,
+    error::{ApiError, ApiJson, ApiQuery, ApiResult, ErrorCode, FieldIssue, MergePatch},
     library::{created_response, id_cursor, issue, not_found, paging, sqlstate, workspace},
     pagination::{ListParams, Page},
     recipe_org::conflict,
+    trade_master::{audit, patched},
 };
 
 /// Permission that reads containers, scan results and the recall list.
@@ -52,6 +54,18 @@ pub const STATUS_PERMISSION: &str = "container.status";
 /// Permission that creates, retires and labels containers.
 pub const MANAGE_PERMISSION: &str = "container.manage";
 
+const CONNECTIONS: &[&str] = &[
+    "a",
+    "d",
+    "g",
+    "m",
+    "s",
+    "u",
+    "ball_lock",
+    "pin_lock",
+    "other",
+];
+const OWNERSHIPS: &[&str] = &["own", "leased", "customer"];
 /// Largest number of targets in one label request.
 const LABEL_MAX_TARGETS: usize = 100;
 /// Prefix of the text inside a QR code. The scanner reads the token after the last `/`.
@@ -74,7 +88,8 @@ pub struct Container {
     pub package_kind: String,
     /// Volume of the package type in litres.
     pub volume_l: f64,
-    /// `clean`, `filled`, `out`, `dirty`, `maintenance`, `retired`.
+    /// `clean`, `filled`, `out`, `dirty`, `maintenance`, `retired`, `allocated`,
+    /// `on_vehicle`, `with_customer`, `returning`, `lost`.
     pub status: String,
     /// The packaging run line of the last fill.
     pub last_fill_line_id: Option<Uuid>,
@@ -82,6 +97,12 @@ pub struct Container {
     pub last_lot_id: Option<Uuid>,
     /// Note of the last `out` status.
     pub out_note: Option<String>,
+    /// Coupler: `a`, `d`, `g`, `m`, `s`, `u`, `ball_lock`, `pin_lock` or `other`.
+    pub connection_type: Option<String>,
+    /// `own`, `leased` or `customer`.
+    pub ownership: String,
+    /// Day of purchase.
+    pub purchased_on: Option<NaiveDate>,
     /// Created at.
     pub created_at: DateTime<Utc>,
     /// Updated at.
@@ -92,7 +113,8 @@ pub struct Container {
 
 const CONTAINER_SQL: &str = "SELECT c.id, c.serial_number, c.package_type_id, \
     p.name AS package_type_name, p.kind AS package_kind, p.volume_l, c.status, \
-    c.last_fill_line_id, c.last_lot_id, c.out_note, c.created_at, c.updated_at, c.version \
+    c.last_fill_line_id, c.last_lot_id, c.out_note, c.connection_type, c.ownership, \
+    c.purchased_on, c.created_at, c.updated_at, c.version \
     FROM container c JOIN package_types p ON p.id = c.package_type_id WHERE c.deleted_at IS NULL";
 
 /// One row of the history of a container.
@@ -130,7 +152,8 @@ pub struct ContainerDetail {
 /// The number of containers in one status.
 #[derive(Debug, Serialize, ToSchema)]
 pub struct StatusCount {
-    /// `clean`, `filled`, `out`, `dirty`, `maintenance`, `retired`.
+    /// `clean`, `filled`, `out`, `dirty`, `maintenance`, `retired`, `allocated`,
+    /// `on_vehicle`, `with_customer`, `returning`, `lost`.
     pub status: String,
     /// Number of containers.
     pub count: i64,
@@ -296,7 +319,8 @@ pub struct ContainerFilter {
 /// Filter of the recall list.
 #[derive(Debug, Default, Deserialize, ToSchema)]
 pub struct RecallFilter {
-    /// Only this status. Default: `filled` and `out` (the containers that can still hold product).
+    /// Only this status. Default: `filled`, `out`, `allocated`, `on_vehicle` and `with_customer`
+    /// (the containers that can still hold product).
     pub status: Option<String>,
 }
 
@@ -315,6 +339,17 @@ pub struct CreateContainers {
     pub start_at: Option<u32>,
     /// Zero padding of the number (default 4, 1 to 9).
     pub digits: Option<u32>,
+}
+
+/// The card of a container.
+#[derive(Debug, Deserialize, Serialize)]
+pub struct ContainerCard {
+    /// Coupler: `a`, `d`, `g`, `m`, `s`, `u`, `ball_lock`, `pin_lock` or `other`.
+    pub connection_type: Option<String>,
+    /// `own`, `leased` or `customer`. A keg of the customer has no deposit.
+    pub ownership: String,
+    /// Day of purchase, not in the future.
+    pub purchased_on: Option<NaiveDate>,
 }
 
 /// A scan code in the body.
@@ -464,6 +499,7 @@ fn container_example() -> Value {
         "package_type_id": "0192f1c07a3b70008000000000000010",
         "package_type_name": "Keg 30 L", "package_kind": "keg", "volume_l": 30.0,
         "status": "clean", "last_fill_line_id": null, "last_lot_id": null, "out_note": null,
+        "connection_type": "s", "ownership": "own", "purchased_on": "2026-01-15",
         "created_at": "2026-11-26T10:00:00Z", "updated_at": "2026-11-26T10:00:00Z", "version": 1
     })
 }
@@ -507,7 +543,7 @@ fn scan_token() -> String {
 }
 
 /// The token inside the scanned text, and the digest the database stores.
-fn code_hash(raw: &str, field: &str) -> ApiResult<Vec<u8>> {
+pub(crate) fn code_hash(raw: &str, field: &str) -> ApiResult<Vec<u8>> {
     let raw = raw.trim();
     if raw.is_empty() || raw.chars().count() > 512 {
         return Err(issue(field, "invalid_length"));
@@ -545,7 +581,11 @@ fn constraint_error(e: sqlx::Error) -> ApiError {
     }
 }
 
-async fn fetch_container(tx: &mut PgConnection, id: Uuid, lock: bool) -> ApiResult<Container> {
+pub(crate) async fn fetch_container(
+    tx: &mut PgConnection,
+    id: Uuid,
+    lock: bool,
+) -> ApiResult<Container> {
     let lock = if lock { " FOR UPDATE OF c" } else { "" };
     sqlx::query_as(sqlx::AssertSqlSafe(format!(
         "{CONTAINER_SQL} AND c.id = $1{lock}"
@@ -582,15 +622,15 @@ async fn fetch_vessel(tx: &mut PgConnection, id: Uuid) -> ApiResult<VesselSummar
 
 /// What a scan code points to.
 #[derive(Debug, FromRow)]
-struct ScanTarget {
+pub(crate) struct ScanTarget {
     id: Uuid,
-    container_id: Option<Uuid>,
+    pub(crate) container_id: Option<Uuid>,
     vessel_id: Option<Uuid>,
     lot_id: Option<Uuid>,
 }
 
 /// Finds an active scan code. A revoked or unknown code gives `None`.
-async fn find_code(tx: &mut PgConnection, hash: &[u8]) -> ApiResult<Option<ScanTarget>> {
+pub(crate) async fn find_code(tx: &mut PgConnection, hash: &[u8]) -> ApiResult<Option<ScanTarget>> {
     Ok(sqlx::query_as(
         "SELECT id, container_id, vessel_id, lot_id FROM scan_code \
          WHERE code_hash = $1 AND revoked_at IS NULL AND deleted_at IS NULL",
@@ -666,16 +706,39 @@ async fn apply_status(
     note: Option<&str>,
     scan_code_id: Option<Uuid>,
 ) -> ApiResult<Changed> {
-    let user = ctx.identity.user_id;
     let before = fetch_container(tx, id, true).await?;
-    let old =
-        ContainerStatus::parse(&before.status).ok_or_else(|| ApiError::new(ErrorCode::Internal))?;
+    let old = status_of(&before)?;
     if old == new {
         return Ok(Changed::Same(before));
     }
     if old == ContainerStatus::Retired {
         return Err(conflict("/status", "container_retired"));
     }
+    if old.is_tracked() {
+        return Err(conflict("/status", "keg_in_circulation"));
+    }
+    set_status(tx, ctx, ws, &before, new, note, scan_code_id)
+        .await
+        .map(Changed::Yes)
+}
+
+fn status_of(container: &Container) -> ApiResult<ContainerStatus> {
+    ContainerStatus::parse(&container.status).ok_or_else(|| ApiError::new(ErrorCode::Internal))
+}
+
+/// Writes the new status of a locked container with its event, audit row and outbox event. The
+/// caller has checked the change.
+pub(crate) async fn set_status(
+    tx: &mut PgConnection,
+    ctx: &RequestContext,
+    ws: Uuid,
+    before: &Container,
+    new: ContainerStatus,
+    note: Option<&str>,
+    scan_code_id: Option<Uuid>,
+) -> ApiResult<Container> {
+    let (id, user) = (before.id, ctx.identity.user_id);
+    let old = status_of(before)?;
     sqlx::query(
         "UPDATE container SET status = $2, out_note = CASE WHEN $2 = 'out' THEN $3 END, \
              updated_by = $4 WHERE id = $1",
@@ -692,7 +755,7 @@ async fn apply_status(
         ws,
         user,
         &NewEvent {
-            container: &before,
+            container: before,
             event_type: "status_changed",
             scan_code_id,
             old_status: Some(old.as_str()),
@@ -705,6 +768,16 @@ async fn apply_status(
     .await?;
     if new == ContainerStatus::Retired {
         revoke_codes(tx, id, user).await?;
+    }
+    if old == ContainerStatus::Maintenance {
+        sqlx::query(
+            "UPDATE container_maintenance_records SET closed_at = now(), updated_by = $2 \
+             WHERE container_id = $1 AND closed_at IS NULL",
+        )
+        .bind(id)
+        .bind(user)
+        .execute(&mut *tx)
+        .await?;
     }
     let after = fetch_container(tx, id, false).await?;
     let (audit_event, topic) = if new == ContainerStatus::Retired {
@@ -726,7 +799,7 @@ async fn apply_status(
         json!({"status": new.as_str()}),
     )
     .await?;
-    Ok(Changed::Yes(after))
+    Ok(after)
 }
 
 /// Revokes every active scan code of a container.
@@ -789,6 +862,9 @@ async fn record(
 fn ensure_not_fill(status: ContainerStatus) -> ApiResult<()> {
     if status == ContainerStatus::Filled {
         return Err(issue("/status", "use_fill"));
+    }
+    if status.is_tracked() {
+        return Err(issue("/status", "use_keg_tracking"));
     }
     Ok(())
 }
@@ -857,7 +933,9 @@ fn actions_of(ctx: &RequestContext, status: Option<ContainerStatus>, kind: &str)
             actions.push("recall".to_owned());
         }
     }
-    if kind == "container" && status != Some(ContainerStatus::Retired) {
+    if kind == "container"
+        && status.is_none_or(|s| s != ContainerStatus::Retired && !s.is_tracked())
+    {
         if ctx.has_permission(STATUS_PERMISSION) {
             actions.push("change_status".to_owned());
             if status.is_some_and(|s| !s.blocks_fill() && s != ContainerStatus::Filled) {
@@ -1154,6 +1232,83 @@ pub async fn container_create(
         &format!("/v1/workspaces/{ws}/containers"),
         1,
         &CreatedContainers { items },
+    ))
+}
+
+/// Checks the card of a container.
+pub(crate) fn check_card(card: &ContainerCard) -> ApiResult<()> {
+    one_of(
+        "/connection_type",
+        card.connection_type.as_deref(),
+        CONNECTIONS,
+    )?;
+    one_of("/ownership", Some(&card.ownership), OWNERSHIPS)?;
+    if card
+        .purchased_on
+        .is_some_and(|d| d > Utc::now().date_naive() || d.year() < 1900)
+    {
+        return Err(issue("/purchased_on", "out_of_range"));
+    }
+    Ok(())
+}
+
+/// Changes the card of a container: coupler, owner and day of purchase. The serial number and the
+/// size do not change. Fields: `connection_type`, `ownership`, `purchased_on`.
+#[utoipa::path(
+    patch,
+    path = "/v1/workspaces/{workspace_id}/containers/{id}",
+    tag = "containers",
+    operation_id = "container_update",
+    params(
+        ("workspace_id" = Uuid, Path, description = "Workspace"),
+        ("id" = Uuid, Path, description = "Container")
+    ),
+    request_body(content = Value, content_type = "application/merge-patch+json"),
+    responses((status = 200, description = "The container", body = Container,
+        example = json!(container_example())))
+)]
+pub async fn container_update(
+    State(state): State<AppState>,
+    ctx: RequestContext,
+    Path((_ws, id)): Path<(Uuid, Uuid)>,
+    headers: HeaderMap,
+    MergePatch(patch): MergePatch<Value>,
+) -> ApiResult<Response> {
+    ctx.require(MANAGE_PERMISSION)?;
+    let ws = workspace(&ctx)?;
+    let mut tx = ctx.begin(&state.db).await?;
+    let before = fetch_container(&mut tx, id, true).await?;
+    concurrency::check_if_match(
+        concurrency::Concurrency::FieldLww,
+        &headers,
+        before.version,
+        || json!(before),
+    )?;
+    let card: ContainerCard = patched(
+        &before,
+        &["connection_type", "ownership", "purchased_on"],
+        &patch,
+    )?;
+    check_card(&card)?;
+    sqlx::query(
+        "UPDATE container SET connection_type = $2, ownership = $3, purchased_on = $4, \
+             updated_by = $5 WHERE id = $1",
+    )
+    .bind(id)
+    .bind(&card.connection_type)
+    .bind(&card.ownership)
+    .bind(card.purchased_on)
+    .bind(ctx.identity.user_id)
+    .execute(&mut *tx)
+    .await
+    .map_err(constraint_error)?;
+    let after = fetch_container(&mut tx, id, false).await?;
+    audit(&mut tx, &ctx, ws, "container", id, Some(&before), &after).await?;
+    tx.commit().await?;
+    Ok(concurrency::record_response(
+        StatusCode::OK,
+        after.version,
+        &after,
     ))
 }
 
@@ -1480,7 +1635,17 @@ pub async fn container_fill(
             // `cip_override_reason` passes the block; the dirty status of the failed run is
             // part of that block, so only the other fill checks apply.
             if override_reason.is_some() {
-                if status == Some(ContainerStatus::Filled) {
+                if !matches!(
+                    status,
+                    Some(ContainerStatus::Clean | ContainerStatus::Dirty | ContainerStatus::Filled)
+                ) {
+                    problems.push(
+                        FieldIssue::new("/container_ids", "not_fillable").with_params(
+                            json!({"container_id": c.id, "serial_number": c.serial_number,
+                               "status": c.status}),
+                        ),
+                    );
+                } else if status == Some(ContainerStatus::Filled) {
                     problems.push(
                         FieldIssue::new("/container_ids", "already_filled").with_params(
                             json!({"container_id": c.id, "serial_number": c.serial_number,
@@ -1525,7 +1690,8 @@ pub async fn container_fill(
     }
     let already: i64 = sqlx::query_scalar(
         "SELECT count(*) FROM container WHERE last_fill_line_id = $1 \
-           AND status IN ('filled', 'out') AND deleted_at IS NULL",
+           AND status IN ('filled', 'out', 'allocated', 'on_vehicle', 'with_customer') \
+           AND deleted_at IS NULL",
     )
     .bind(body.packaging_run_line_id)
     .fetch_one(&mut *tx)
@@ -1629,7 +1795,8 @@ pub async fn container_fill(
         ("workspace_id" = Uuid, Path, description = "Workspace"),
         ("lot_id" = Uuid, Path, description = "Stock lot"),
         ("status" = Option<String>, Query,
-            description = "Only this status (default: `filled` and `out`)"),
+            description = "Only this status (default: `filled`, `out`, `allocated`, `on_vehicle` and \
+                `with_customer`)"),
         ("limit" = Option<u32>, Query, description = "Page size, 1..=200 (default 50)"),
         ("cursor" = Option<String>, Query, description = "`next_cursor` of the previous page"),
         ("sort" = Option<String>, Query, description = "`id` (creation order, default) or `-id`")
@@ -1662,7 +1829,8 @@ pub async fn recall_containers(
 
 /// One page of the containers filled from a stock lot (`recall_containers`, `lot_trace_get`).
 /// A container matches when its last fill names the lot, or when its last fill line belongs to a
-/// batch that consumed the lot. Without `status`, the page has `filled` and `out` containers.
+/// batch that consumed the lot. Without `status`, the page has the containers that
+/// can still hold product.
 pub(crate) async fn recall_page(
     tx: &mut PgConnection,
     lot_id: Uuid,
@@ -1682,7 +1850,8 @@ pub(crate) async fn recall_page(
                   AND l.batch_id IN (SELECT m.batch_id FROM stock_movements m \
                                      WHERE m.lot_id = $1 AND m.kind = 'consume' \
                                        AND m.batch_id IS NOT NULL))) \
-           AND (CASE WHEN $2::text IS NULL THEN c.status IN ('filled', 'out') \
+           AND (CASE WHEN $2::text IS NULL THEN c.status IN ('filled', 'out', 'allocated', \
+                         'on_vehicle', 'with_customer') \
                      ELSE c.status = $2 END) \
            AND ($3::uuid IS NULL OR c.id {cmp} $3) \
          ORDER BY c.id {dir} LIMIT $4"
@@ -2162,7 +2331,10 @@ pub fn routes(state: &AppState) -> Router<AppState> {
     let others = Router::new()
         .route(&format!("{WS}/containers"), get(container_list))
         .route(&format!("{WS}/package-types"), get(package_type_list))
-        .route(&format!("{WS}/containers/{{id}}"), get(container_get))
+        .route(
+            &format!("{WS}/containers/{{id}}"),
+            get(container_get).patch(container_update),
+        )
         .route(
             &format!("{WS}/containers/{{id}}/retire"),
             post(container_retire),
@@ -2458,7 +2630,9 @@ pub async fn cip_log_create(
         let found: ApiResult<()> = match body.target_kind.as_str() {
             "container" => match fetch_container(&mut tx, *target, true).await {
                 Ok(c) => {
-                    if matches!(c.status.as_str(), "filled" | "out" | "retired") {
+                    if matches!(c.status.as_str(), "filled" | "out" | "retired")
+                        || status_of(&c)?.is_tracked()
+                    {
                         in_use.push(
                             FieldIssue::new(format!("/target_ids/{i}"), "container_in_use")
                                 .with_params(json!({
@@ -2971,6 +3145,12 @@ mod spec {
         file_op("container_list", Some("field.view"), None, READ),
         file_op("container_get", Some("field.view"), None, READ),
         file_op(
+            "container_update",
+            Some("container.manage"),
+            Some(Concurrency::FieldLww),
+            crate::trade_master::errors::UPDATE,
+        ),
+        file_op(
             "container_create",
             Some("container.manage"),
             Some(Concurrency::Append),
@@ -3050,6 +3230,7 @@ mod spec {
         scan_resolve,
         container_list,
         container_get,
+        container_update,
         container_create,
         container_retire,
         scan_status,

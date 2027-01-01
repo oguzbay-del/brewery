@@ -29,7 +29,7 @@ use crate::{
 
 const WIDTH: f32 = 595.28;
 const HEIGHT: f32 = 841.89;
-const MARGIN: f32 = 40.0;
+pub(crate) const MARGIN: f32 = 40.0;
 const RIGHT: f32 = WIDTH - MARGIN;
 /// Characters of a description in one row.
 const DESCRIPTION: usize = 32;
@@ -57,17 +57,17 @@ struct Parties {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Lang {
+pub(crate) enum Lang {
     En,
     Tr,
 }
 
 impl Lang {
-    fn pick(self, en: &'static str, tr: &'static str) -> &'static str {
+    pub(crate) fn pick(self, en: &'static str, tr: &'static str) -> &'static str {
         if self == Self::En { en } else { tr }
     }
 
-    fn date(self, date: NaiveDate) -> String {
+    pub(crate) fn date(self, date: NaiveDate) -> String {
         date.format(self.pick("%d %b %Y", "%d.%m.%Y")).to_string()
     }
 
@@ -103,7 +103,7 @@ impl Lang {
     }
 
     /// An amount of money: two decimals.
-    fn money(self, value: f64) -> String {
+    pub(crate) fn money(self, value: f64) -> String {
         self.number((value * 100.0).round() / 100.0, 2)
     }
 }
@@ -164,13 +164,13 @@ fn wrap(text: &str, max: usize) -> Vec<String> {
 }
 
 /// Pages under construction.
-struct Pages {
+pub(crate) struct Pages {
     done: Vec<String>,
     y: f32,
 }
 
 impl Pages {
-    fn new() -> Self {
+    pub(crate) fn new() -> Self {
         Self {
             done: vec![String::new()],
             y: HEIGHT - MARGIN,
@@ -186,7 +186,7 @@ impl Pages {
     }
 
     /// Writes a text at `x` on the current row. Font `F1` is regular and `F2` is bold.
-    fn text(&mut self, font: &str, size: f32, x: f32, text: &str) {
+    pub(crate) fn text(&mut self, font: &str, size: f32, x: f32, text: &str) {
         let y = self.y;
         let hex: String = text.chars().fold(String::new(), |mut out, c| {
             let _ = write!(out, "{:02X}", code(c));
@@ -198,11 +198,11 @@ impl Pages {
         );
     }
 
-    fn right(&mut self, font: &str, size: f32, x: f32, text: &str) {
+    pub(crate) fn right(&mut self, font: &str, size: f32, x: f32, text: &str) {
         self.text(font, size, x - number_width(text, size), text);
     }
 
-    fn rule(&mut self) {
+    pub(crate) fn rule(&mut self) {
         let y = self.y - 4.0;
         let _ = writeln!(
             self.page(),
@@ -210,12 +210,12 @@ impl Pages {
         );
     }
 
-    fn down(&mut self, by: f32) {
+    pub(crate) fn down(&mut self, by: f32) {
         self.y -= by;
     }
 
     /// Whether `height` still fits above the page number; else starts a page.
-    fn room(&mut self, height: f32) -> bool {
+    pub(crate) fn room(&mut self, height: f32) -> bool {
         if self.y - height >= MARGIN + 20.0 {
             return true;
         }
@@ -225,7 +225,7 @@ impl Pages {
     }
 
     /// The file: a catalog, a page tree, two fonts with their encoding and the pages.
-    fn finish(mut self, footer: &str) -> Vec<u8> {
+    pub(crate) fn finish(mut self, footer: &str) -> Vec<u8> {
         let count = self.done.len();
         let pages = std::mem::take(&mut self.done);
         let mut out = String::from("%PDF-1.4\n");
