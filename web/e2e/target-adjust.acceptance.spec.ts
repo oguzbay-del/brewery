@@ -96,6 +96,7 @@ const labels = {
   en: {
     panel: 'Adjust to target',
     recipe: 'Recipe',
+    fermentation: 'Fermentation',
     finish: 'Export and approval',
     volume: 'Batch volume',
     reapply: 'Reapply my changes',
@@ -290,7 +291,11 @@ for (const mode of ['home', 'business'] as const) {
       page.locator('.recipe-draft-editor__fieldset :is(input, select, textarea, button):enabled'),
     ).toHaveCount(0);
     await expect(page.getByRole('region', { name: labels.en.panel })).toHaveCount(0);
-    await expect(page.getByRole('tab')).toHaveText([labels.en.recipe, labels.en.finish]);
+    await expect(page.getByRole('tab')).toHaveText([
+      labels.en.recipe,
+      labels.en.fermentation,
+      labels.en.finish,
+    ]);
     expect(events.filter((event) => event.path === `${versionPath}/adjust`)).toEqual([]);
   });
 }

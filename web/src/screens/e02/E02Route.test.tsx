@@ -448,8 +448,8 @@ describe('E02 tabs', () => {
     expect(await screen.findByRole('textbox', { name: draftLabels.batchVolume })).toBeVisible();
     expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
       text.tabRecipe,
-      text.tabFermentation,
       text.tabAdjust,
+      text.tabFermentation,
       text.tabFinish,
     ]);
     const panel = screen.getByRole('tabpanel');
