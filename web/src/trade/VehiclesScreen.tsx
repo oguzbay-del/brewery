@@ -223,6 +223,8 @@ export function VehiclesScreen({
                       <Button
                         variant="secondary"
                         size="sm"
+                        // Another form in place of an open one would lose its values and its key.
+                        isDisabled={open !== null}
                         aria-label={t('ui.purchasing.edit_named', { name: row.plate })}
                         onPress={() => start(row)}
                       >

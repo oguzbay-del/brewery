@@ -112,7 +112,10 @@ function Suggestions({
             selectAllLabel={t('ui.request.select_all')}
             selectRowLabel={(row) => t('ui.request.select_row', { name: row.item_name })}
             selectedKeys={selected}
-            onSelectionChange={setSelected}
+            onSelectionChange={(next) => {
+              // After a lost answer the same rows must go again with the same key.
+              if (!submit.busy && !submit.unknown) setSelected(next);
+            }}
           />
           <div className="trade-actions">
             <Button
@@ -120,7 +123,7 @@ function Suggestions({
               isDisabled={chosen.length === 0 || submit.busy}
               onPress={() => void send()}
             >
-              {t('ui.request.from_suggestions')}
+              {t(submit.unknown ? 'ui.purchasing.retry' : 'ui.request.from_suggestions')}
             </Button>
           </div>
         </>

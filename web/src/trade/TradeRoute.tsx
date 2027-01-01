@@ -144,6 +144,7 @@ export function TradeRoute({
         <TradePage title={t('ui.sales_order.new')}>
           <SalesOrderForm
             workspaceId={workspaceId}
+            access={access}
             order={null}
             customerId={params.customer}
             onSaved={(order) => go(salesOrderHash(order.id))}

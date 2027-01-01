@@ -31,6 +31,16 @@ function csvProblem(error: unknown, t: Translate): string | undefined {
     : undefined;
 }
 
+/** The text of a CSV file. Excel on Windows saves a Turkish "CSV" as windows-1254, not as UTF-8. */
+async function readCsv(file: File): Promise<string> {
+  const bytes = await file.arrayBuffer();
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+  } catch {
+    return new TextDecoder('windows-1254').decode(bytes);
+  }
+}
+
 /** Imports the kegs that exist, with their opening balance. The file is checked before it is saved. */
 export function KegImportForm({ workspaceId }: { workspaceId: string }) {
   const t = useTranslate();
@@ -70,7 +80,7 @@ export function KegImportForm({ workspaceId }: { workspaceId: string }) {
             if (!chosen) return;
             setChecked(null);
             setCreated(null);
-            void chosen.text().then((csv) => setFile({ name: chosen.name, csv }));
+            void readCsv(chosen).then((csv) => setFile({ name: chosen.name, csv }));
           }}
         />
         {file && <span>{file.name}</span>}
@@ -114,17 +124,21 @@ export function KegImportForm({ workspaceId }: { workspaceId: string }) {
 function SettingsFields({
   workspaceId,
   settings,
+  saved,
+  onSaved,
   onReload,
 }: {
   workspaceId: string;
   settings: Tagged<KegSettings>;
+  saved: boolean;
+  onSaved: (saved: boolean) => void;
   onReload: () => void;
 }) {
   const t = useTranslate();
   const submit = useSubmit();
   const [text, setText] = useState(settings.value.aging_days.join(', '));
   const [wrong, setWrong] = useState(false);
-  const [notice, setNotice] = useState<'saved' | 'stale' | null>(null);
+  const [stale, setStale] = useState(false);
   const send = () => {
     const days = text
       .split(/[\s,;]+/)
@@ -132,21 +146,21 @@ function SettingsFields({
       .map(Number);
     const valid = days.length > 0 && days.every((day) => Number.isInteger(day));
     setWrong(!valid);
-    setNotice(null);
+    onSaved(false);
     if (!valid) return;
     void submit.save(
       () => updateKegSettings(workspaceId, settings, { aging_days: days }),
       () => {
-        setNotice('saved');
+        onSaved(true);
         onReload();
       },
-      () => setNotice('stale'),
+      () => setStale(true),
     );
   };
   return (
     <>
-      {notice === 'saved' && <Callout tone="success" title={t('ui.purchasing.saved')} />}
-      {notice === 'stale' && <StaleDraft onLoad={onReload} />}
+      {saved && <Callout tone="success" title={t('ui.purchasing.saved')} />}
+      {stale && <StaleDraft onLoad={onReload} />}
       <FormFrame title={t('ui.keg_tracking.settings')} submit={submit} onSubmit={send}>
         <TextField
           label={t('ui.keg_tracking.aging_days')}
@@ -166,11 +180,20 @@ function SettingsFields({
 
 /** The age bands of the kegs at the customers. */
 export function KegSettingsForm({ workspaceId }: { workspaceId: string }) {
+  const [saved, setSaved] = useState(false);
   const settings = useLoad(
     useCallback((signal: AbortSignal) => getKegSettings(workspaceId, signal), [workspaceId]),
   );
   if (settings.status !== 'ready') return <LoadState load={settings} />;
   return (
-    <SettingsFields workspaceId={workspaceId} settings={settings.data} onReload={settings.reload} />
+    <SettingsFields
+      // A new version replaces the entries, also those of a stale draft.
+      key={settings.data.etag}
+      workspaceId={workspaceId}
+      settings={settings.data}
+      saved={saved}
+      onSaved={setSaved}
+      onReload={settings.reload}
+    />
   );
 }

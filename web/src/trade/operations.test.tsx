@@ -507,6 +507,25 @@ describe('shipments', () => {
     });
   });
 
+  it('keeps the day of a delivery that the office types later', async () => {
+    answers(() => trip, {
+      [`${T}/shipments/t1`]: {
+        ...trip,
+        departed_at: new Date('2026-12-28T15:00:00').toISOString(),
+        returned_at: new Date('2026-12-28T18:00:00').toISOString(),
+      },
+    });
+    show({ screen: 'E70D', params: { shipmentId: 't1' }, permissions: OFFICE });
+    await press('Record delivery: Harbour Bar');
+    await screen.findByLabelText('IPA keg · LOT-7');
+    type('Received by', 'Ada');
+    await press('Save');
+    await waitFor(() => expect(writes()).toHaveLength(1));
+    expect(writes()[0]?.body).toMatchObject({
+      delivered_at: new Date('2026-12-28T15:00:00').toISOString(),
+    });
+  });
+
   it('asks for a reason when packages did not come back', async () => {
     answers(() => trip);
     show({ screen: 'E70D', params: { shipmentId: 't1' }, permissions: OFFICE });
@@ -570,6 +589,36 @@ describe('shipments', () => {
     expect(
       await screen.findByText('A stop has filled kegs that are not scanned.'),
     ).toBeInTheDocument();
+  });
+
+  it('sends only the same load again after a lost answer', async () => {
+    const pick = { lot_id: 'f1', lot_code: 'LOT-7', quantity: 2 };
+    const line = { order_line_id: 'l1', product_id: 'p1', product_name: 'IPA keg' };
+    let lost = true;
+    answers(
+      () => {
+        if (!lost) return trip;
+        lost = false;
+        throw new TypeError('network');
+      },
+      {
+        [`${T}/shipments/t1`]: {
+          ...trip,
+          status: 'loading',
+          stops: [
+            { ...stop, lines: [{ ...line, quantity: 4, loaded_quantity: 2, picks: [pick] }] },
+          ],
+        },
+      },
+    );
+    show({ screen: 'E70D', params: { shipmentId: 't1' }, permissions: DRIVER });
+    await press('Load: IPA keg · LOT-7');
+    await button('Try again');
+    expect(await button('Load: IPA keg · LOT-7')).toBeDisabled();
+    expect(await button(/LOT-7.*unload|unload.*LOT-7/i)).toBeDisabled();
+    await press('Try again');
+    await waitFor(() => expect(writes()).toHaveLength(2));
+    expect(writes()[1]).toEqual(writes()[0]);
   });
 
   it('lists the vehicles without an edit for a driver', async () => {
@@ -762,6 +811,23 @@ describe('tap service', () => {
       ifMatch: '"3"',
       body: { status: 'in_stock', unsigned_reason: 'Bar is closed', signature_file_id: null },
     });
+  });
+
+  it('locks the day and the other rows after a lost answer', async () => {
+    answers(() => {
+      throw new TypeError('network');
+    });
+    show({
+      screen: 'E83P',
+      permissions: [...TECHNICIAN],
+    });
+    await press(/^Record/);
+    await press('Save');
+    await button('Try again');
+    expect(await button(/^Edit/)).toBeDisabled();
+    for (const part of screen.getAllByRole('spinbutton')) {
+      expect(part).toHaveAttribute('aria-disabled', 'true');
+    }
   });
 
   it('records a cleaning', async () => {

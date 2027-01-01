@@ -76,6 +76,9 @@ export function ShipmentStopCard({
   const t = useTranslate();
   const locale = useLocale();
   const submit = useSubmit();
+  // After a lost answer only the same write can go again: another one would drop its key.
+  const [last, setLast] = useState<(() => Promise<unknown>) | null>(null);
+  const blocked = submit.busy || submit.unknown;
   const [delivering, setDelivering] = useState(false);
   const [keg, setKeg] = useState(NONE);
   const loading = canWork && trip.status === 'loading';
@@ -86,16 +89,21 @@ export function ShipmentStopCard({
     (trip.status === 'in_transit' || (trip.status === 'returned' && plans));
   const { delivery } = stop;
   const run = async (write: () => Promise<unknown>) => {
+    setLast(() => write);
     if (await submit.run(write)) onChanged();
+  };
+  const retry = async () => {
+    if (!last) return;
+    await submit.run(last);
+    // A repeated removal finds nothing, so the trip shows what is saved.
+    onChanged();
   };
   const scan = async () => {
     const body = { stop: stop.id, keg };
-    const done = await submit.run(() =>
-      addStopKeg(workspaceId, trip.id, stop.id, keg, submit.keyFor(body)),
-    );
-    if (!done) return;
-    setKeg(NONE);
-    onChanged();
+    await run(async () => {
+      await addStopKeg(workspaceId, trip.id, stop.id, keg, submit.keyFor(body));
+      setKeg(NONE);
+    });
   };
   const loadText = (load: ShipmentLoad) =>
     [
@@ -184,6 +192,13 @@ export function ShipmentStopCard({
       {submit.error != null && (
         <WriteError error={submit.error} unknownText={t('ui.sales.unknown_once')} />
       )}
+      {submit.unknown && (
+        <div className="trade-actions">
+          <Button isDisabled={submit.busy} onPress={() => void retry()}>
+            {t('ui.purchasing.retry')}
+          </Button>
+        </div>
+      )}
       {stop.loads.length > 0 && (
         <List className="trade-lines" aria-label={t('ui.shipment.in_vehicle')}>
           {stop.loads.map((load) => (
@@ -200,7 +215,7 @@ export function ShipmentStopCard({
                     <Button
                       variant="secondary"
                       size="sm"
-                      isDisabled={submit.busy}
+                      isDisabled={blocked}
                       aria-label={t('ui.shipment.remove_keg_named', { serial: item.serial_number })}
                       onPress={() =>
                         void run(() => removeStopKeg(workspaceId, trip.id, item.container_id))
@@ -215,7 +230,7 @@ export function ShipmentStopCard({
                 <Button
                   variant="secondary"
                   size="sm"
-                  isDisabled={submit.busy}
+                  isDisabled={blocked}
                   aria-label={t('ui.shipment.unload_named', { name: load.lot_code })}
                   onPress={() => void run(() => unloadStop(workspaceId, trip.id, load.id))}
                 >
@@ -251,7 +266,7 @@ export function ShipmentStopCard({
                   key={`${pick.lot_id}:${pick.quantity}`}
                   label={label}
                   quantity={pick.quantity}
-                  busy={submit.busy}
+                  busy={blocked}
                   onLoad={(quantity) =>
                     void run(() =>
                       loadStop(
@@ -278,7 +293,7 @@ export function ShipmentStopCard({
           <div className="trade-actions">
             <Button
               variant="secondary"
-              isDisabled={submit.busy || keg === NONE}
+              isDisabled={blocked || keg === NONE}
               onPress={() => void scan()}
             >
               {t('ui.shipment.add_keg')}

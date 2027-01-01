@@ -1,5 +1,5 @@
 import { parseDate, type CalendarDate } from '@internationalized/date';
-import { useState, type ReactNode } from 'react';
+import { createContext, use, useState, type ReactNode } from 'react';
 import { isForbidden } from '../api/errors';
 import { useLocale } from '../i18n/locale';
 import { useTranslate } from '../i18n/useText';
@@ -203,6 +203,12 @@ export function Facts({ fields }: { fields: [label: string, value: ReactNode][] 
   );
 }
 
+/**
+ * True while the form is locked. A disabled field set stops native controls only; the date
+ * segments are editable elements, so `DayField` reads the lock itself.
+ */
+const FormLock = createContext(false);
+
 /** The frame of a form: the title, the message of a failed write, Save and Cancel. */
 export function FormFrame({
   title,
@@ -247,7 +253,7 @@ export function FormFrame({
       {once ? (
         // Also locked while the write runs: an edit then would give the retry a new key.
         <FieldSet className="trade-fields" disabled={locked || submit.busy}>
-          {children}
+          <FormLock value={locked || submit.busy}>{children}</FormLock>
         </FieldSet>
       ) : (
         children
@@ -350,6 +356,7 @@ export function DayField({
       nextLabel={t('ui.purchasing.next_month')}
       value={toDay(value)}
       onChange={(day) => onChange(day ? day.toString() : '')}
+      isDisabled={use(FormLock)}
       {...props}
     />
   );

@@ -12,11 +12,22 @@ import {
   type ShipmentLoad,
   type ShipmentStop,
 } from './operationsApi';
-import { FormFrame, LoadState } from './parts';
+import { DayField, FormFrame, LoadState } from './parts';
 import { NONE } from './references';
-import { DELIVERY_REASONS, invalid, optional, type TradeAccess } from './support';
+import { DELIVERY_REASONS, invalid, localDay, optional, today, type TradeAccess } from './support';
 
 const CONDITIONS = ['good', 'damaged'] as const;
+
+/**
+ * The time of a delivery from paper, which gives only a day: noon, but not before the departure.
+ * `null` for today: the server then takes the current time.
+ */
+function timeOf(day: string, departed: string | null | undefined): string | null {
+  if (!day || day === today()) return null;
+  const noon = new Date(`${day}T12:00:00`);
+  const start = departed ? new Date(departed) : noon;
+  return (localDay(start.getTime()) === day && start > noon ? start : noon).toISOString();
+}
 
 /** The kegs of a line to name: only when a part of the line goes, because else all or none go. */
 export function KegChoice({
@@ -80,6 +91,8 @@ export function DeliveryForm({
   const submit = useSubmit();
   const { error } = submit;
   const [deliveryId] = useState(newUuid);
+  // The office often types the list on a later day; the customer got the goods on the trip.
+  const [day, setDay] = useState(() => (trip.returned_at ? localDay(trip.returned_at) : today()));
   const [counts, setCounts] = useState<Record<string, number>>(() =>
     Object.fromEntries(stop.loads.map((load) => [load.id, load.quantity])),
   );
@@ -126,6 +139,7 @@ export function DeliveryForm({
       reason_note: all ? null : optional(note),
       receiver_name: some ? optional(receiver) : null,
       from_paper: fromPaper,
+      delivered_at: fromPaper ? timeOf(day, trip.departed_at) : null,
     };
     const done = await submit.run(() =>
       deliverStop(workspaceId, trip.id, stop.id, body, submit.keyFor(body)),
@@ -138,6 +152,15 @@ export function DeliveryForm({
       <p className="trade-muted">
         {t(fromPaper ? 'ui.shipment.paper_hint' : 'ui.shipment.deliver_hint')}
       </p>
+      {fromPaper && (
+        <DayField
+          label={t('ui.shipment.delivered_on')}
+          value={day}
+          onChange={setDay}
+          isRequired
+          {...invalid(error, '/delivered_at', t)}
+        />
+      )}
       {stop.loads.map((load, index) => (
         <div key={load.id} className="trade-fields">
           <NumberField
