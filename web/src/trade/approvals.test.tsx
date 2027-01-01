@@ -92,7 +92,8 @@ describe('price lists', () => {
     show(SALES);
     fireEvent.click(await screen.findByRole('button', { name: 'Show the prices of Bars 2027' }));
     const table = await screen.findByRole('grid', { name: 'Prices of Bars 2027' });
-    expect(within(table).getByText('Pale keg')).toBeInTheDocument();
+    // The product names come with a second request, after the table shows.
+    expect(await within(table).findByText('Pale keg')).toBeInTheDocument();
     expect(within(table).getByText('£90.00')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /edit/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'New price list' })).not.toBeInTheDocument();
