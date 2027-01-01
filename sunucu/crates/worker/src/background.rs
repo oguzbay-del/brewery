@@ -274,6 +274,7 @@ pub async fn run(stop: watch::Receiver<bool>) {
         deliverer.clone(),
         stop.clone(),
     ));
+    let business_alerts = tokio::spawn(notifier::business::run(pool.clone(), stop.clone()));
     let issue_client = support::github::GitHub::from_env().map(std::sync::Arc::new);
     let bot = issue_client.as_ref().map_or_else(
         || "demleme-support[bot]".to_owned(),
@@ -340,6 +341,7 @@ pub async fn run(stop: watch::Receiver<bool>) {
         alert_task,
         delivery_task,
         notify_tick,
+        business_alerts,
         support_sync,
         support_hook,
         support_corrections,
