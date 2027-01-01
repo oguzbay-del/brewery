@@ -3471,7 +3471,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * Lists the shares of a Home workspace: every recipe or batch scope of a member and every
+         *     open share invitation. Only a member with `users.manage` can read it.
+         */
+        get: operations["shares_list"];
         put?: never;
         /**
          * Shares one recipe or batch with a friend (Home workspaces): a scoped invitation with the
@@ -3479,6 +3483,27 @@ export interface paths {
          */
         post: operations["shares_create"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/shares/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Ends one share: removes the scope of the friend, or revokes the open invitation. A friend
+         *     who then holds no assignment also leaves the workspace. Only a recipe or batch scope can go
+         *     this way; a role for the whole workspace stays with the member routes.
+         */
+        delete: operations["shares_delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -20379,6 +20404,47 @@ export interface components {
             temperature_unit?: "celsius" | "fahrenheit" | null;
             /** @enum {string|null} */
             unit_system?: "metric" | "us" | "imperial" | null;
+        };
+        /**
+         * @description One share of a recipe or batch: a friend who accepted it, or an open invitation. The
+         *     answer holds no e-mail address and no user id.
+         */
+        Share: {
+            /** @description `editor` or `viewer`. */
+            access: string;
+            /**
+             * Format: date-time
+             * @description Shared (accepted) or invited (pending) at.
+             */
+            created_at: string;
+            /**
+             * Format: date-time
+             * @description End of an open invitation; `null` for an accepted share.
+             */
+            expires_at?: string | null;
+            /** @description Display name of the friend. `null` while pending, and for a friend without a name. */
+            friend_name?: string | null;
+            /**
+             * Format: uuid
+             * @description Id for `DELETE /shares/{id}`.
+             */
+            id: string;
+            /** @description `recipe` or `batch`. */
+            kind: string;
+            /**
+             * Format: uuid
+             * @description The recipe or batch.
+             */
+            record_id: string;
+            /** @description Name of the recipe; name of the batch, or its code when it has no name. */
+            record_name?: string | null;
+            /** @description `accepted`, or `pending` while the invitation is open. */
+            status: string;
+        };
+        /** @description List of shares. */
+        ShareList: {
+            /** @description The shares, oldest first. */
+            items: components["schemas"]["Share"][];
         };
         /** @description Body of `POST /v1/workspaces/{ws}/shared-devices`. */
         SharedDeviceCreate: {
@@ -57259,6 +57325,120 @@ export interface operations {
             };
         };
     };
+    shares_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Shares */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "items": [
+                     *         {
+                     *           "access": "viewer",
+                     *           "created_at": "2026-11-14T10:00:00Z",
+                     *           "expires_at": null,
+                     *           "friend_name": "Sam Brewer",
+                     *           "id": "0192f1c07a3b70008000000000000012",
+                     *           "kind": "recipe",
+                     *           "record_id": "0192f1c07a3b70008000000000000013",
+                     *           "record_name": "Pale Ale",
+                     *           "status": "accepted"
+                     *         }
+                     *       ]
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ShareList"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     shares_create: {
         parameters: {
             query?: never;
@@ -57374,6 +57554,103 @@ export interface operations {
             };
             /** @description Precondition required */
             428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    shares_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+                /** @description Share, from `shares_list` */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden; Second factor required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
                 headers: {
                     [name: string]: unknown;
                 };

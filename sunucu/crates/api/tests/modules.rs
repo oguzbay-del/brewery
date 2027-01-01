@@ -253,6 +253,10 @@ fn paths_resolve_to_product_modules_and_exports_are_exempt() {
         modules::module_for_path("/v1/workspaces/{workspace_id}/shares"),
         Some("core")
     );
+    assert_eq!(
+        modules::module_for_path("/v1/workspaces/{workspace_id}/shares/{id}"),
+        Some("core")
+    );
     for team in [
         "roles",
         "roles/{id}",
