@@ -176280,7 +176280,7 @@
         ],
         "x-concurrency": "none",
         "x-module": "production",
-        "x-permission": "sales.approve"
+        "x-permission": "workspace.manage"
       }
     },
     "/v1/workspaces/{workspace_id}/trade/price-lists/{id}": {
@@ -177057,7 +177057,7 @@
         ],
         "x-concurrency": "optimistic",
         "x-module": "production",
-        "x-permission": "sales.approve"
+        "x-permission": "workspace.manage"
       }
     },
     "/v1/workspaces/{workspace_id}/trade/purchase-approval-settings": {

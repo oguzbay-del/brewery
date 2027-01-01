@@ -75,7 +75,6 @@ function bodyOf(list: PriceListDetail): NewPriceList {
 
 function PriceListFields({
   workspaceId,
-  access,
   list,
   customers,
   products,
@@ -84,7 +83,6 @@ function PriceListFields({
   onStale,
 }: Omit<CardFormProps<PriceList>, 'card'> & {
   workspaceId: string;
-  access: TradeAccess;
   list: PriceListDetail | null;
   customers: Customer[];
   products: FinishedProduct[];
@@ -230,7 +228,6 @@ function PriceListFields({
         maxValue={100}
         value={discount}
         onChange={setDiscount}
-        isDisabled={!access.can('workspace.manage')}
         formatOptions={{ maximumFractionDigits: 2 }}
         {...invalid(error, '/max_discount_pct', t)}
       />
@@ -289,10 +286,9 @@ function PriceListFields({
 /** Loads the lines of the list and the names for the selects before the form opens. */
 function PriceListForm({
   workspaceId,
-  access,
   card,
   ...props
-}: CardFormProps<PriceList> & { workspaceId: string; access: TradeAccess }) {
+}: CardFormProps<PriceList> & { workspaceId: string }) {
   const id = card?.id;
   const data = useLoad(
     useCallback(
@@ -310,7 +306,7 @@ function PriceListForm({
     ),
   );
   if (data.status !== 'ready') return <LoadState load={data} />;
-  return <PriceListFields {...props} {...data.data} workspaceId={workspaceId} access={access} />;
+  return <PriceListFields {...props} {...data.data} workspaceId={workspaceId} />;
 }
 
 /** The lines of one list, for a user who only reads. */
@@ -379,7 +375,7 @@ export function PriceListsScreen({
       title={t('ui.price_list.title')}
       description={t('ui.price_list.body')}
       newLabel={t('ui.price_list.new')}
-      canEdit={access.canWrite && access.can('sales.approve')}
+      canEdit={access.canWrite && access.can('workspace.manage')}
       load={useCallback(
         (query: CardQuery, signal?: AbortSignal) => listPriceLists(workspaceId, query, signal),
         [workspaceId],
@@ -423,7 +419,7 @@ export function PriceListsScreen({
           {t('ui.price_list.show')}
         </Button>
       )}
-      form={(props) => <PriceListForm {...props} workspaceId={workspaceId} access={access} />}
+      form={(props) => <PriceListForm {...props} workspaceId={workspaceId} />}
     >
       {shown && (
         <PriceLines key={`${shown.id}:${shown.version}`} workspaceId={workspaceId} list={shown} />

@@ -88,8 +88,8 @@ describe('price lists', () => {
     );
   };
 
-  it('lets field sales read the prices only', async () => {
-    show(['sales.view', 'sales.manage']);
+  it('lets field sales and the sales office read the prices only', async () => {
+    show(SALES);
     fireEvent.click(await screen.findByRole('button', { name: 'Show the prices of Bars 2027' }));
     const table = await screen.findByRole('grid', { name: 'Prices of Bars 2027' });
     expect(within(table).getByText('Pale keg')).toBeInTheDocument();
@@ -98,11 +98,10 @@ describe('price lists', () => {
     expect(screen.queryByRole('button', { name: 'New price list' })).not.toBeInTheDocument();
   });
 
-  it('sends only the change with the version, and locks the discount limit', async () => {
-    show(SALES);
+  it('lets an administrator send only the change with the version', async () => {
+    show([...SALES, 'workspace.manage']);
     fireEvent.click(await screen.findByRole('button', { name: /edit.*Bars 2027/i }));
     const name = await screen.findByRole('textbox', { name: /^name/i });
-    expect(screen.getByRole('textbox', { name: /largest discount/i })).toBeDisabled();
     fireEvent.change(name, { target: { value: 'Bars' } });
     fireEvent.submit(screen.getByRole('form', { name: 'Edit the price list' }));
     await waitFor(() => expect(calls('PATCH')).toHaveLength(1));
