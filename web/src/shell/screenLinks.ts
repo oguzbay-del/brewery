@@ -115,6 +115,18 @@ export function searchHitHash(hit: Pick<SearchHit, 'type' | 'id'>): string {
     case 'ingredient':
     case 'stock':
       return INVENTORY_HASH;
+    case 'customer':
+      return customerHash(hit.id);
+    case 'supplier':
+      return supplierHash(hit.id);
+    case 'sales_order':
+      return salesOrderHash(hit.id);
+    case 'purchase_order':
+      return purchaseOrderHash(hit.id);
+    case 'shipment':
+      return shipmentHash(hit.id);
+    case 'finished_lot':
+      return finishedLotHash(hit.id);
   }
 }
 

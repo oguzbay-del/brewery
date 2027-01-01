@@ -601,3 +601,36 @@ export const receiveReturn = stepReturn<ReturnReceipt>('receive');
 export const cancelReturn = stepReturn<Schemas['ReturnCancellation']>('cancel');
 export const decideReturn = stepReturn<ReturnDecision>('decisions');
 export const compensateReturn = stepReturn<NewCompensation>('compensation');
+
+// --- approval box --------------------------------------------------------------------------
+
+export type Approval = Schemas['Approval'];
+
+/** The documents that the user can decide, oldest first. */
+export function listApprovals(ws: string, signal?: AbortSignal) {
+  return apiFetch<Schemas['ApprovalList']>(path(ws, 'approvals'), { signal });
+}
+
+// --- price lists ---------------------------------------------------------------------------
+
+export type PriceList = Schemas['PriceList'];
+export type PriceListDetail = Schemas['PriceListDetail'];
+export type PriceListItem = Schemas['PriceListItem'];
+export type NewPriceList = Schemas['NewPriceList'];
+
+export function listPriceLists(ws: string, query: CardQuery, signal?: AbortSignal) {
+  return apiFetch<Page<PriceList>>(withQuery(path(ws, 'price-lists'), query), { signal });
+}
+
+export function getPriceList(ws: string, id: string, signal?: AbortSignal) {
+  return apiFetch<PriceListDetail>(path(ws, 'price-lists', id), { signal });
+}
+
+export function createPriceList(ws: string, body: NewPriceList, key: string) {
+  return create<PriceListDetail>(path(ws, 'price-lists'), body, key);
+}
+
+/** `items` replaces all lines. */
+export function updatePriceList(ws: string, before: PriceListDetail, body: Partial<NewPriceList>) {
+  return patch<PriceListDetail>(path(ws, 'price-lists', before.id), body, before.version);
+}

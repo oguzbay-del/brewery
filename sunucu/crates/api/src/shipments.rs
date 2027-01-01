@@ -620,6 +620,12 @@ pub(crate) fn file_access(ctx: &RequestContext) -> (bool, Option<Uuid>, Option<U
     }
 }
 
+/// The driver and the sales person whose trips are the only ones in the search of the caller;
+/// `None` when the caller reads no trips.
+pub(crate) fn search_scope(ctx: &RequestContext) -> Option<(Option<Uuid>, Option<Uuid>)> {
+    Access::of(ctx).ok().map(|a| (a.driver, a.rep))
+}
+
 /// The trip of a stop that the caller may see.
 async fn stop_shipment(
     tx: &mut PgConnection,

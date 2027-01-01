@@ -519,10 +519,13 @@ pub async fn purchaserequest_create(
     ctx: RequestContext,
     ApiJson(body): ApiJson<NewPurchaseRequest>,
 ) -> ApiResult<Response> {
+    let ws = workspace(&ctx)?;
     let mut tx = ctx.begin(&state.db).await?;
     let row = insert_request(&mut tx, &ctx, &body).await?;
+    crate::oauth::verify::audit_write(&mut tx, &ctx.identity, ws, "purchase_request", row.id)
+        .await?;
     tx.commit().await?;
-    Ok(request_created(workspace(&ctx)?, &row))
+    Ok(request_created(ws, &row))
 }
 
 pub(crate) fn request_created(ws: Uuid, row: &PurchaseRequest) -> Response {

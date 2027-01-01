@@ -41,6 +41,9 @@ const E35Route = lazy(() => import('../settings/E35Route').then((m) => ({ defaul
 const E39Route = lazy(() => import('../screens/e39').then((m) => ({ default: m.E39Route })));
 const E45Route = lazy(() => import('../screens/e45').then((m) => ({ default: m.E45Route })));
 const E51Route = lazy(() => import('../screens/e51').then((m) => ({ default: m.E51Route })));
+const MembersScreen = lazy(() =>
+  import('../screens/members/MembersScreen').then((m) => ({ default: m.MembersScreen })),
+);
 const E20Route = lazy(() => import('../screens/e20').then((m) => ({ default: m.E20Route })));
 const E21Route = lazy(() => import('../screens/e21').then((m) => ({ default: m.E21Route })));
 const E19Route = lazy(() => import('../screens/e19').then((m) => ({ default: m.E19Route })));
@@ -270,7 +273,14 @@ export function ScreenRouteContent({ match }: { match: ScreenRouteMatch }) {
       if (!params.versionId) return null;
       return <E51Route workspaceId={workspaceId} versionId={params.versionId} />;
     case 'E20':
-      return <E20Route workspaceId={workspaceId} />;
+      return (
+        <E20Route
+          workspaceId={workspaceId}
+          home={workspace.mode === 'home'}
+          permissions={workspace.permissions}
+          go={go}
+        />
+      );
     case 'E56':
       return (
         <E56Route
@@ -335,6 +345,15 @@ export function ScreenRouteContent({ match }: { match: ScreenRouteMatch }) {
           workspaceId={workspaceId}
           canWrite={canWrite}
           labels={invitationLabels(translate)}
+        />
+      );
+    case 'E41M':
+      return (
+        <MembersScreen
+          key={workspaceId}
+          workspaceId={workspaceId}
+          canWrite={canWrite}
+          userId={workspace.userId ?? null}
         />
       );
     case 'E42':
@@ -402,7 +421,13 @@ export function ScreenRouteContent({ match }: { match: ScreenRouteMatch }) {
     case 'E59':
       return <PackageTypesScreen workspaceId={workspaceId} canWrite={canWrite} />;
     case 'E61':
-      return <NotificationInbox workspaceId={workspaceId} onOpenBatch={() => go(BATCHES_HASH)} />;
+      return (
+        <NotificationInbox
+          workspaceId={workspaceId}
+          onOpenBatch={() => go(BATCHES_HASH)}
+          onOpenRecord={go}
+        />
+      );
     case 'E62':
       return <SecurityScreen workspaceId={workspaceId} />;
     case 'E63':
@@ -451,6 +476,7 @@ export function ScreenRouteContent({ match }: { match: ScreenRouteMatch }) {
     case 'E08W':
     case 'E08F':
     case 'E08L':
+    case 'E66':
       return (
         <TradeRoute
           key={workspaceId}

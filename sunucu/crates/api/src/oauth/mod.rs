@@ -189,7 +189,7 @@ mod spec {
         file_op("connected_app_clear", None, None, ME_READ),
         file_op(
             "agent_record_list",
-            Some("recipe.view"),
+            None,
             None,
             &[
                 Unauthenticated,

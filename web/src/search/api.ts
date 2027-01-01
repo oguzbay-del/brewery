@@ -1,6 +1,17 @@
 import { apiFetch } from '../api/client';
 
-export const searchTypes = ['recipe', 'batch', 'ingredient', 'stock'] as const;
+export const searchTypes = [
+  'recipe',
+  'batch',
+  'ingredient',
+  'stock',
+  'customer',
+  'supplier',
+  'sales_order',
+  'purchase_order',
+  'shipment',
+  'finished_lot',
+] as const;
 export type SearchType = (typeof searchTypes)[number];
 
 export interface SearchHit {

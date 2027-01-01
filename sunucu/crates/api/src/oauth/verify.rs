@@ -165,6 +165,10 @@ pub fn check_request(
     let needed = scopes::operation_for(method, path)
         .and_then(scopes::scope_of_operation)
         .ok_or_else(|| ApiError::new(ErrorCode::Forbidden))?;
+    // The open API of the trade modules comes later.
+    if binding.channel != "mcp" && scopes::info(needed).is_some_and(|s| s.trade) {
+        return Err(ApiError::new(ErrorCode::Forbidden));
+    }
     if binding.scopes.contains(needed) {
         Ok(needed)
     } else {

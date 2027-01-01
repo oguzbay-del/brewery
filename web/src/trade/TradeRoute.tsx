@@ -42,6 +42,7 @@ import { PackagingOrdersScreen } from './PackagingOrdersScreen';
 import { TradePage } from './parts';
 import { PlanBoardScreen } from './PlanBoardScreen';
 import { PlanProductScreen } from './PlanProductScreen';
+import { PriceListsScreen } from './PriceListsScreen';
 import { ProductsScreen } from './ProductsScreen';
 import { ReceivingScreen } from './ReceivingScreen';
 import { RequestForm } from './RequestForm';
@@ -311,6 +312,8 @@ export function TradeRoute({
       return <WarehousesScreen {...common} />;
     case 'E08F':
       return <ProductsScreen {...common} />;
+    case 'E66':
+      return <PriceListsScreen {...common} />;
     case 'E08L':
       return <ApprovalSettingsScreen {...common} />;
   }

@@ -2,7 +2,7 @@
 
 Bu dosya sozlesme/openapi/openapi.json kaynağından belgeler/uret-api-ozet.py ile üretilir. Kaynak sözleşmeyi değiştirin; bu dosyayı elle düzenlemeyin.
 
-Toplam **553** operasyon. Yetki ve adım bilgisi yalnız OpenAPI operasyon alanlarından alınır. Boş hücre, sözleşmede ilgili bilgi bulunmadığını gösterir.
+Toplam **554** operasyon. Yetki ve adım bilgisi yalnız OpenAPI operasyon alanlarından alınır. Boş hücre, sözleşmede ilgili bilgi bulunmadığını gösterir.
 
 ## access
 
@@ -45,6 +45,14 @@ Contract-only operations for screen gaps
 |---|---|---|---|---|---|
 | GET | `/v1/workspaces/{workspace_id}/audit-entries` | Lists the audit entries of the workspace. The list is read-only. | workspace.manage |  |  |
 | GET | `/v1/workspaces/{workspace_id}/recipes/{recipe_id}/style-fit` | Compares the stored results of a recipe with the ranges of a style. Uses the published version, or the draft if there is no published version. `style_id` must be the style declared on that recipe version; another style returns `404`. A missing stored calculation returns `404`. | recipe.view |  |  |
+
+## approvals
+
+Purchasing and sales documents that wait for a decision
+
+| Yöntem | Yol | Açıklama | Yetki / ek adım | Idempotency-Key | If-Match |
+|---|---|---|---|---|---|
+| GET | `/v1/workspaces/{workspace_id}/trade/approvals` | Lists the purchasing and sales documents that the caller can decide. |  |  |  |
 
 ## auth
 
@@ -293,7 +301,7 @@ OAuth 2.1 authorization server, consent, connected apps (ADR-0015)
 | DELETE | `/v1/me/connected-apps/{grant_id}` | `DELETE /v1/me/connected-apps/{grant_id}`. |  |  |  |
 | GET | `/v1/me/oauth/requests/{request}` | `GET /v1/me/oauth/requests/{request}`. |  |  |  |
 | POST | `/v1/me/oauth/requests/{request}/decision` | `POST /v1/me/oauth/requests/{request}/decision`. |  |  |  |
-| GET | `/v1/workspaces/{workspace_id}/agent-records` | `GET /v1/workspaces/{ws}/agent-records`: what the agents of the caller added through MCP in the last 30 days. A member sees only the records of their own agents. A draft leaves the list when it is no longer a draft. | recipe.view |  |  |
+| GET | `/v1/workspaces/{workspace_id}/agent-records` | `GET /v1/workspaces/{ws}/agent-records`: what the agents of the caller added through MCP in the last 30 days. A member sees only the records of their own agents. A draft leaves the list when it is no longer a draft. Each kind needs the read permission of its records. `403` when the caller has none of them. |  |  |  |
 | GET | `/v1/workspaces/{workspace_id}/mcp` | `GET /v1/workspaces/{ws}/mcp`. | workspace.manage |  |  |
 | PUT | `/v1/workspaces/{workspace_id}/mcp` | `PUT /v1/workspaces/{ws}/mcp`: an administrator of a Business workspace turns MCP on or off. Off closes every MCP grant of the workspace; on does not bring them back. | workspace.manage |  |  |
 
@@ -354,11 +362,11 @@ Recipes, versions, folders, tags, favorites and the edit session
 
 ## search
 
-Global search over recipes, batches, ingredients and stock
+Global search over the records of a workspace
 
 | Yöntem | Yol | Açıklama | Yetki / ek adım | Idempotency-Key | If-Match |
 |---|---|---|---|---|---|
-| GET | `/v1/workspaces/{workspace_id}/search` | Searches recipes, batches, ingredients and stock of the workspace. | recipe.view |  |  |
+| GET | `/v1/workspaces/{workspace_id}/search` | Searches the records of the workspace that the caller may read. A type without the right gives no hits; a caller who may read no type at all gets 403. |  |  |  |
 
 ## settings
 
