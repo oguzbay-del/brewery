@@ -498,8 +498,9 @@ fn check_order(body: &NewSalesOrder) -> ApiResult<()> {
     done(issues)
 }
 
-fn check_requested(day: Option<NaiveDate>) -> ApiResult<()> {
-    if day.is_some_and(|d| d < Utc::now().date_naive()) {
+/// `today` is the day of the workspace, in its time zone.
+fn check_requested(day: Option<NaiveDate>, today: NaiveDate) -> ApiResult<()> {
+    if day.is_some_and(|d| d < today) {
         return Err(issue("/requested_date", "out_of_range"));
     }
     Ok(())
@@ -706,12 +707,12 @@ pub(crate) async fn insert_order(
     body: &NewSalesOrder,
 ) -> ApiResult<SalesOrder> {
     check_order(body)?;
-    check_requested(body.requested_date)?;
+    let today = crate::tank_plan::today(tx, ws).await?;
+    check_requested(body.requested_date, today)?;
     check_reference(tx, ctx, body.customer_id).await?;
     check_point(tx, body.customer_id, body.delivery_point_id).await?;
     let terms = price_lines(tx, body, None).await?;
     let (id, user) = (Uuid::now_v7(), ctx.identity.user_id);
-    let today = Utc::now().date_naive();
     let number = next_number(tx, ws, ("sales_order", "SS"), today).await?;
     sqlx::query(
         "INSERT INTO sales_orders (id, workspace_id, order_number, customer_id, \
@@ -1226,7 +1227,8 @@ pub async fn salesorder_update(
     }
     check_order(&body)?;
     if body.requested_date != before.requested_date {
-        check_requested(body.requested_date)?;
+        let today = crate::tank_plan::today(&mut tx, ws).await?;
+        check_requested(body.requested_date, today)?;
     }
     let moved = body.customer_id != before.customer_id;
     if moved {
