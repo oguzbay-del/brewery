@@ -12,12 +12,13 @@ import {
   Term,
   TextLink,
 } from '../kit/Elements/Elements';
-import { CUSTOMERS_HASH } from '../shell/screenLinks';
+import { complaintsHash, CUSTOMERS_HASH, salesOrdersHash } from '../shell/screenLinks';
 import { getCustomer, type Customer } from './api';
 import { CustomerForm } from './CustomerForm';
 import { CustomerVisits } from './CustomerVisits';
 import { DeliveryPoints } from './DeliveryPoints';
 import { useLoad } from './hooks';
+import { OrderTemplates } from './OrderTemplates';
 import { LoadState, RecordStatus, StaleDraft, TradePage } from './parts';
 import { usePeople, type People } from './people';
 import { seesPersonal, today, type TradeAccess } from './support';
@@ -108,10 +109,13 @@ export function CustomerDetailScreen({
   workspaceId,
   customerId,
   access,
+  onOrder,
 }: {
   workspaceId: string;
   customerId: string;
   access: TradeAccess;
+  /** Opens the draft that a template made. */
+  onOrder: (orderId: string) => void;
 }) {
   const t = useTranslate();
   const people = usePeople(workspaceId, access, t);
@@ -145,6 +149,14 @@ export function CustomerDetailScreen({
       actions={
         <>
           {back}
+          <TextLink href={salesOrdersHash({ customer: customerId })}>
+            {t('ui.sales_order.title')}
+          </TextLink>
+          {access.can('complaints.view') && (
+            <TextLink href={complaintsHash({ customer: customerId })}>
+              {t('ui.complaint.title')}
+            </TextLink>
+          )}
           {canManage && !editing && (
             <Button
               variant="secondary"
@@ -173,6 +185,14 @@ export function CustomerDetailScreen({
         />
       ) : (
         <CustomerSummary customer={customer.data} personal={personal} people={people} />
+      )}
+      {access.can('sales.manage') && (
+        <OrderTemplates
+          workspaceId={workspaceId}
+          customerId={customerId}
+          canWrite={access.canWrite}
+          onOrder={onOrder}
+        />
       )}
       <DeliveryPoints workspaceId={workspaceId} customerId={customerId} canManage={canManage} />
       {personal && (

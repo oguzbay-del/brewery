@@ -409,10 +409,18 @@ export function ScreenRouteContent({ match }: { match: ScreenRouteMatch }) {
       return <E63Route workspaceId={workspaceId} locale={locale} />;
     case 'E65':
     case 'E65D':
+    case 'E67':
+    case 'E67N':
+    case 'E67D':
     case 'E68':
     case 'E77':
     case 'E77D':
     case 'E78':
+    case 'E85':
+    case 'E85R':
+    case 'E85D':
+    case 'E87':
+    case 'E87D':
     case 'E73':
     case 'E73D':
     case 'E75':

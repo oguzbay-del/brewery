@@ -12,16 +12,20 @@ import {
   StatusBadge,
   TextField,
 } from '../kit';
-import { FieldSet, Form, Heading } from '../kit/Elements/Elements';
+import { DescList, Detail, FieldSet, Form, Heading, Term } from '../kit/Elements/Elements';
 import { PageHeader } from '../kit/PageHeader/PageHeader';
 import type { Pages, Submit } from './hooks';
 import {
+  COMPLAINT_TONES,
   CUSTOMER_TONES,
   errorKey,
   isUnknownResult,
   LOT_TONES,
   ORDER_TONES,
   PACKAGING_TONES,
+  RETURN_TONES,
+  SALES_ORDER_TONES,
+  SEVERITY_TONES,
   SUPPLIER_TONES,
   VISIT_TONES,
 } from './support';
@@ -79,17 +83,20 @@ export function LoadState({
 export function WriteError({
   error,
   unknownText,
+  refusedText,
 }: {
   error: unknown;
   /** The text for a write that got no answer. */
   unknownText?: string;
+  /** A more exact text for a refused write; without it the text of the error code shows. */
+  refusedText?: string;
 }) {
   const t = useTranslate();
   if (!error) return null;
   if (unknownText && isUnknownResult(error)) {
     return <Callout tone="warning" role="alert" title={unknownText} />;
   }
-  return <Callout tone="error" role="alert" title={t(errorKey(error))} />;
+  return <Callout tone="error" role="alert" title={refusedText ?? t(errorKey(error))} />;
 }
 
 /** A form met a newer version (412): the form keeps its values until the user loads the record. */
@@ -149,13 +156,40 @@ const TONES = {
   visit: VISIT_TONES,
   finished_stock: LOT_TONES,
   packaging_order: PACKAGING_TONES,
+  sales_order: SALES_ORDER_TONES,
+  complaint: COMPLAINT_TONES,
+  customer_return: RETURN_TONES,
 };
 
-/** The status of a customer, a visit, a finished lot or a packaging work order. */
+/** The status of a record of the sales and packaging screens. */
 export function RecordStatus({ of, status }: { of: keyof typeof TONES; status: string }) {
   const t = useTranslate();
   return (
     <StatusBadge tone={TONES[of][status] ?? 'neutral'} label={t(`ui.${of}.status_${status}`)} />
+  );
+}
+
+export function SeverityBadge({ severity }: { severity: string }) {
+  const t = useTranslate();
+  return (
+    <StatusBadge
+      tone={SEVERITY_TONES[severity] ?? 'neutral'}
+      label={t(`ui.complaint.severity_${severity}`)}
+    />
+  );
+}
+
+/** The label and value pairs of a record. A pair without a value does not show. */
+export function Facts({ fields }: { fields: [label: string, value: ReactNode][] }) {
+  return (
+    <DescList>
+      {fields
+        .filter(([, value]) => value != null && value !== '' && value !== false)
+        .flatMap(([label, value]) => [
+          <Term key={`${label}-term`}>{label}</Term>,
+          <Detail key={label}>{value}</Detail>,
+        ])}
+    </DescList>
   );
 }
 
@@ -167,6 +201,7 @@ export function FormFrame({
   onCancel,
   saveLabel,
   unknownText,
+  refusedText,
   once = false,
   children,
 }: {
@@ -178,6 +213,8 @@ export function FormFrame({
   saveLabel?: string;
   /** The text for a write that got no answer. */
   unknownText?: string;
+  /** As in `WriteError`. */
+  refusedText?: string;
   /**
    * For a write that must not happen twice: after a lost answer the values are locked and the
    * form stays, so the next try sends the same content with the same key.
@@ -206,6 +243,7 @@ export function FormFrame({
       )}
       <WriteError
         error={submit.error}
+        refusedText={refusedText}
         unknownText={unknownText ?? (once ? t('ui.sales.unknown_once') : undefined)}
       />
       <div className="trade-actions">
@@ -263,6 +301,7 @@ export function CurrencyField({
   onChange,
   ...props
 }: {
+  description?: string;
   value: string;
   onChange: (value: string) => void;
   isRequired?: boolean;

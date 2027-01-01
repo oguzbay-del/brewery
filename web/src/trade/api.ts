@@ -40,6 +40,27 @@ export type PackagingOrder = Schemas['PackagingOrder'];
 export type NewPackagingOrder = Schemas['NewPackagingOrder'];
 export type PackagingOrderStep = Schemas['PackagingOrderStep'];
 
+export type SalesOrder = Schemas['SalesOrder'];
+export type NewSalesOrder = Schemas['NewSalesOrder'];
+export type NewSalesOrderLine = Schemas['NewSalesOrderLine'];
+export type SalesOrderCopy = Schemas['SalesOrderCopy'];
+export type SalesOrderStep = Schemas['SalesOrderStep'];
+export type SalesOrderDecision = Schemas['SalesOrderDecision'];
+export type OrderTemplate = Schemas['OrderTemplate'];
+export type NewOrderTemplate = Schemas['NewOrderTemplate'];
+export type Complaint = Schemas['Complaint'];
+export type ComplaintDetail = Schemas['ComplaintDetail'];
+export type NewComplaint = Schemas['NewComplaint'];
+export type ComplaintStep = Schemas['ComplaintStep'];
+export type ComplaintReportRow = Schemas['ComplaintReportRow'];
+export type NewCompensation = Schemas['NewCompensation'];
+export type CustomerReturn = Schemas['CustomerReturn'];
+export type NewCustomerReturn = Schemas['NewCustomerReturn'];
+export type ReturnLine = Schemas['ReturnLine'];
+export type ReturnReceipt = Schemas['ReturnReceipt'];
+export type ReturnDecision = Schemas['ReturnDecision'];
+export type Attachment = Schemas['Attachment'];
+
 export interface Page<T> {
   items: T[];
   next_cursor?: string | null;
@@ -54,6 +75,10 @@ export type OrderQuery = Query<'purchaseorder_list'>;
 export type CustomerQuery = Query<'customer_list'>;
 export type VisitQuery = Query<'customervisit_list'>;
 export type LotQuery = Query<'finishedlot_list'>;
+export type SalesOrderQuery = Query<'salesorder_list'>;
+export type ComplaintQuery = Query<'complaint_list'>;
+export type ComplaintReportQuery = Query<'complaint_report'>;
+export type ReturnQuery = Query<'customerreturn_list'>;
 
 function path(workspaceId: string, ...parts: string[]): string {
   return ['/v1/workspaces', encodeURIComponent(workspaceId), 'trade']
@@ -83,6 +108,11 @@ function patch<T>(url: string, body: object, version: number): Promise<T> {
     contentType: 'application/merge-patch+json',
     ifMatch: `"${version}"`,
   });
+}
+
+/** A step of a record. The version in `If-Match` stops a second step after a lost answer. */
+function step<T>(url: string, version: number, body?: unknown): Promise<T> {
+  return apiFetch(url, { method: 'POST', body, ifMatch: `"${version}"` });
 }
 
 /** Reads every page of a list, for the options of a form. */
@@ -407,3 +437,166 @@ export function listVessels(ws: string, cursor?: string, signal?: AbortSignal) {
     { signal },
   );
 }
+
+// --- sales orders --------------------------------------------------------------------------
+
+export function listSalesOrders(ws: string, query: SalesOrderQuery, signal?: AbortSignal) {
+  return apiFetch<Page<SalesOrder>>(withQuery(path(ws, 'sales-orders'), query), { signal });
+}
+
+export function getSalesOrder(ws: string, id: string, signal?: AbortSignal) {
+  return apiFetch<SalesOrder>(path(ws, 'sales-orders', id), { signal });
+}
+
+export function createSalesOrder(ws: string, body: NewSalesOrder, key: string) {
+  return create<SalesOrder>(path(ws, 'sales-orders'), body, key);
+}
+
+export function updateSalesOrder(ws: string, before: SalesOrder, body: Partial<NewSalesOrder>) {
+  return patch<SalesOrder>(path(ws, 'sales-orders', before.id), body, before.version);
+}
+
+export function repeatSalesOrder(ws: string, orderId: string, body: SalesOrderCopy, key: string) {
+  return create<SalesOrder>(path(ws, 'sales-orders', orderId, 'repeat'), body, key);
+}
+
+export function stepSalesOrder(ws: string, before: SalesOrder, body: SalesOrderStep) {
+  return step<SalesOrder>(path(ws, 'sales-orders', before.id, 'status'), before.version, body);
+}
+
+export function decideSalesOrder(ws: string, before: SalesOrder, body: SalesOrderDecision) {
+  return step<SalesOrder>(path(ws, 'sales-orders', before.id, 'decision'), before.version, body);
+}
+
+export function listOrderTemplates(ws: string, customerId: string, signal?: AbortSignal) {
+  return apiFetch<OrderTemplate[]>(path(ws, 'customers', customerId, 'order-templates'), {
+    signal,
+  });
+}
+
+export function createOrderTemplate(
+  ws: string,
+  customerId: string,
+  body: NewOrderTemplate,
+  key: string,
+) {
+  return create<OrderTemplate>(path(ws, 'customers', customerId, 'order-templates'), body, key);
+}
+
+export function updateOrderTemplate(
+  ws: string,
+  before: OrderTemplate,
+  body: Partial<NewOrderTemplate>,
+) {
+  return patch<OrderTemplate>(path(ws, 'order-templates', before.id), body, before.version);
+}
+
+export function orderFromTemplate(
+  ws: string,
+  templateId: string,
+  body: SalesOrderCopy,
+  key: string,
+) {
+  return create<SalesOrder>(path(ws, 'order-templates', templateId, 'orders'), body, key);
+}
+
+// --- complaints ----------------------------------------------------------------------------
+
+export function listComplaints(ws: string, query: ComplaintQuery, signal?: AbortSignal) {
+  return apiFetch<Page<Complaint>>(withQuery(path(ws, 'complaints'), query), { signal });
+}
+
+export function getComplaint(ws: string, id: string, signal?: AbortSignal) {
+  return apiFetch<ComplaintDetail>(path(ws, 'complaints', id), { signal });
+}
+
+/** Up to 500 groups, the largest first. */
+export function getComplaintReport(ws: string, query: ComplaintReportQuery, signal?: AbortSignal) {
+  return apiFetch<ComplaintReportRow[]>(withQuery(path(ws, 'complaints', 'report'), query), {
+    signal,
+  });
+}
+
+export function createComplaint(ws: string, body: NewComplaint, key: string) {
+  return create<ComplaintDetail>(path(ws, 'complaints'), body, key);
+}
+
+export function updateComplaint(ws: string, before: Complaint, body: Partial<NewComplaint>) {
+  return patch<ComplaintDetail>(path(ws, 'complaints', before.id), body, before.version);
+}
+
+export function stepComplaint(ws: string, before: Complaint, body: ComplaintStep) {
+  return step<ComplaintDetail>(path(ws, 'complaints', before.id, 'status'), before.version, body);
+}
+
+export function openDeviation(ws: string, before: Complaint) {
+  return step<ComplaintDetail>(path(ws, 'complaints', before.id, 'deviation'), before.version);
+}
+
+export function compensateComplaint(ws: string, before: Complaint, body: NewCompensation) {
+  return step<ComplaintDetail>(
+    path(ws, 'complaints', before.id, 'compensation'),
+    before.version,
+    body,
+  );
+}
+
+/** The photos of a complaint are attachments with the record kind `complaint`. */
+export function listComplaintPhotos(
+  ws: string,
+  complaintId: string,
+  cursor?: string,
+  signal?: AbortSignal,
+) {
+  return apiFetch<Page<Attachment>>(
+    withQuery(`/v1/workspaces/${encodeURIComponent(ws)}/attachments`, {
+      record_kind: 'complaint',
+      record_id: complaintId,
+      cursor,
+    }),
+    { signal },
+  );
+}
+
+/** A link to the file that works for a short time. */
+export function getPhotoLink(ws: string, attachmentId: string) {
+  return apiFetch<Schemas['DownloadLink']>(
+    `/v1/workspaces/${encodeURIComponent(ws)}/attachments/${encodeURIComponent(attachmentId)}/download`,
+  );
+}
+
+/** The first containers whose serial number holds the text. */
+export function findContainers(ws: string, q: string) {
+  return apiFetch<Page<Schemas['Container']>>(
+    withQuery(`/v1/workspaces/${encodeURIComponent(ws)}/containers`, { q, limit: 50 }),
+  );
+}
+
+// --- customer returns ----------------------------------------------------------------------
+
+export function listReturns(ws: string, query: ReturnQuery, signal?: AbortSignal) {
+  return apiFetch<Page<CustomerReturn>>(withQuery(path(ws, 'customer-returns'), query), {
+    signal,
+  });
+}
+
+export function getReturn(ws: string, id: string, signal?: AbortSignal) {
+  return apiFetch<CustomerReturn>(path(ws, 'customer-returns', id), { signal });
+}
+
+export function createReturn(ws: string, body: NewCustomerReturn, key: string) {
+  return create<CustomerReturn>(path(ws, 'customer-returns'), body, key);
+}
+
+export function updateReturn(ws: string, before: CustomerReturn, body: Partial<NewCustomerReturn>) {
+  return patch<CustomerReturn>(path(ws, 'customer-returns', before.id), body, before.version);
+}
+
+function stepReturn<T>(name: string) {
+  return (ws: string, before: CustomerReturn, body: T) =>
+    step<CustomerReturn>(path(ws, 'customer-returns', before.id, name), before.version, body);
+}
+export const receiveReturn = stepReturn<ReturnReceipt>('receive');
+export const cancelReturn = stepReturn<Schemas['ReturnCancellation']>('cancel');
+export const decideReturn = stepReturn<ReturnDecision>('decisions');
+export const compensateReturn = stepReturn<NewCompensation>('compensation');

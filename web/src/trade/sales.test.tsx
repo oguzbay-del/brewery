@@ -88,6 +88,7 @@ function answers(
     [`${T}/customers`]: page(customer),
     [`${T}/customers/c1`]: customer,
     [`${T}/customers/c1/delivery-points`]: [],
+    [`${T}/customers/c1/order-templates`]: [],
     [`${T}/customer-visits`]: page(visit),
     [`${T}/finished-stock`]: [
       {
