@@ -8,6 +8,10 @@ import StockReceiving, { type StockIngredientOption } from './StockReceiving';
 export interface StockReceivingRouteProps {
   workspaceId: string;
   canWrite: boolean;
+  /** Permission `stock.move` with a writable stock module: shows the correction form. */
+  canCorrect?: boolean;
+  /** The lot that the correction form selects first. */
+  correctionLotId?: string;
   onSaved: () => void;
 }
 
@@ -40,6 +44,8 @@ type Load =
 export default function StockReceivingRoute({
   workspaceId,
   canWrite,
+  canCorrect,
+  correctionLotId,
   onSaved,
 }: StockReceivingRouteProps) {
   const translate = useTranslate();
@@ -80,6 +86,8 @@ export default function StockReceivingRoute({
     <StockReceiving
       workspaceId={workspaceId}
       canWrite={canWrite}
+      canCorrect={canCorrect}
+      correctionLotId={correctionLotId}
       ingredients={current.ingredients}
       labels={labels}
       onSaved={onSaved}

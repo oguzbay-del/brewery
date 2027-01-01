@@ -16,6 +16,8 @@ export interface E27RouteProps {
   workspaceId: string;
   /** Omit to create a profile. */
   profileId?: string;
+  /** Permission `settings.equipment`. Without it the form is read only. */
+  canWrite?: boolean;
   onSaved?: (profile: FermentationProfile) => void;
 }
 
@@ -51,7 +53,7 @@ export function E27Route(props: E27RouteProps) {
   return <E27Editor key={JSON.stringify([props.workspaceId, props.profileId])} {...props} />;
 }
 
-function E27Editor({ workspaceId, profileId, onSaved }: E27RouteProps) {
+function E27Editor({ workspaceId, profileId, canWrite = true, onSaved }: E27RouteProps) {
   const text = e27Text();
   const counter = useRef(0);
   const nextId = useCallback(() => `step-${(counter.current += 1)}`, []);
@@ -208,6 +210,7 @@ function E27Editor({ workspaceId, profileId, onSaved }: E27RouteProps) {
       isSaving={isSaving}
       formError={formError}
       notice={notice}
+      isReadOnly={!canWrite}
     />
   );
 }

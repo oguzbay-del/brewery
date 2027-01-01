@@ -1,0 +1,15 @@
+.label-sheet {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-4);
+  min-inline-size: 0;
+}
+
+.label-sheet h1,
+.label-sheet p {
+  margin: 0;
+}
+
+.label-sheet > .kit-data-table-wrap {
+  inline-size: 100%;
+}

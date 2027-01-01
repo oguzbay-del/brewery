@@ -1,0 +1,11 @@
+.calculation-settings,
+.calculation-settings__form {
+  display: grid;
+  gap: var(--space-3);
+  min-inline-size: 0;
+}
+
+.calculation-settings > h2,
+.calculation-settings p {
+  margin: 0;
+}

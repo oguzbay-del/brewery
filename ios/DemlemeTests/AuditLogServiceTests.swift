@@ -30,7 +30,7 @@ private actor AuditTransport: ClientTransport {
     private var session: String {
         let workspace = """
         {"id":"0192f1c0-7a3b-7000-8000-00000000000c","mode":"business","name":"Brew","region":"us",\
-        "status":"active","permissions":["workspace.manage"],"landing_screen":null}
+        "status":"active","permissions":["workspace.manage"],"shares":[],"landing_screen":null}
         """
         return """
         {"session":{"client":"ios","created_at":"2026-11-13T10:00:00Z","csrf_token":"x",\

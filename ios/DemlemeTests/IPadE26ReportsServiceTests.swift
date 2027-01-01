@@ -95,7 +95,7 @@ private actor ReportsTransport: ClientTransport {
               "name": "Brewery",
               "region": "us",
               "status": "active",
-              "permissions": ["report.view"]
+              "permissions": ["report.view"],"shares":[]
             }
           ]
         }

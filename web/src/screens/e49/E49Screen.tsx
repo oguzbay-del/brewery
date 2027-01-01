@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useId, type ReactNode } from 'react';
 import {
   StateView,
   type StateViewProps,
@@ -45,6 +45,8 @@ export type E49ScreenProps = {
       kind: 'ready';
       vessel: E49Vessel;
       groups: RecordGroup[];
+      /** Edit and delete of the tank record. */
+      management?: ReactNode;
       actions: Array<{
         id: 'measure' | 'transfer' | 'clean' | 'print';
         label: string;
@@ -86,6 +88,7 @@ export function E49Screen(props: E49ScreenProps) {
                 </Button>
               ))}
             </div>
+            {props.management && <div className="e49-actions">{props.management}</div>}
             <div className="e49-metrics">
               {props.vessel.metrics.map((metric) => (
                 <SummaryCard key={metric.label} {...metric} />

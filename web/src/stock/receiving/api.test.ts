@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const client = vi.hoisted(() => ({ apiFetch: vi.fn() }));
 vi.mock('../../api/client', () => ({ apiFetch: client.apiFetch }));
 
-import { countStock, listStockLots, receiveStock, type StockLot } from './api';
+import { correctStock, countStock, listStockLots, receiveStock, type StockLot } from './api';
 import { apiFetch } from '../../api/client';
 
 const lot: StockLot = {
@@ -79,6 +79,30 @@ describe('stock receiving API', () => {
       method: 'POST',
       body: { kind: 'count', counted_quantity: 1.75 },
       idempotencyKey: 'intent-2',
+    });
+  });
+
+  it('posts a correction with its key and makes a warning list', async () => {
+    const negative = {
+      kind: 'negative_stock',
+      ingredient_id: 'i',
+      ingredient_name: 'M',
+      quantity: -1,
+    };
+    client.apiFetch.mockResolvedValue({ movement: { id: 'm' }, negative_stock: negative });
+    const body = {
+      lot_id: 'lot-1',
+      movement: { kind: 'adjust', quantity: -3, unit: 'kg' },
+      reason: 'Loss',
+    };
+    expect(await correctStock('w 1', body, 'key-1')).toEqual({
+      movement: { id: 'm' },
+      warnings: [negative],
+    });
+    expect(apiFetch).toHaveBeenCalledWith('/v1/workspaces/w%201/stock/corrections', {
+      method: 'POST',
+      body,
+      idempotencyKey: 'key-1',
     });
   });
 });

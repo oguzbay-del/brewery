@@ -7,10 +7,12 @@ export default function InventoryRoute({
   workspaceId,
   canRead,
   canEditIngredients,
+  canCorrectStock,
 }: {
   workspaceId: string;
   canRead: boolean;
   canEditIngredients: boolean;
+  canCorrectStock: boolean;
 }) {
   const translate = useTranslate();
   return (
@@ -18,6 +20,7 @@ export default function InventoryRoute({
       workspaceId={workspaceId}
       canRead={canRead}
       canEditIngredients={canEditIngredients}
+      canCorrectStock={canCorrectStock}
       labels={inventoryLabels(translate)}
     />
   );

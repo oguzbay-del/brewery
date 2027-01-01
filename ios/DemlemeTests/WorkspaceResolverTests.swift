@@ -23,7 +23,7 @@ private struct SessionTransport: ClientTransport {
         "expires_at":"2026-11-13T22:00:00Z","id":"0192f1c0-7a3b-7000-8000-00000000000b","step_up_at":null},\
         "user":{"contact_email":"a@example.com","display_name":"A","id":"0192f1c0-7a3b-7000-8000-00000000000a"},\
         "workspaces":[{"id":"0192f1c0-7a3b-7000-8000-00000000000c","mode":"\(mode)","name":"Brewery",\
-        "region":"us","status":"active","permissions":["field.view"],"landing_screen":\(landing)}]}
+        "region":"us","status":"active","permissions":["field.view"],"shares":[],"landing_screen":\(landing)}]}
         """
         return (response, HTTPBody(json))
     }
@@ -58,7 +58,7 @@ private final class CreateTransport: ClientTransport, @unchecked Sendable {
             "expires_at":"2026-11-13T22:00:00Z","id":"0192f1c0-7a3b-7000-8000-00000000000b","step_up_at":null},\
             "user":{"contact_email":"a@example.com","display_name":"A","id":"0192f1c0-7a3b-7000-8000-00000000000a"},\
             "workspaces":[{"id":"0192f1c0-7a3b-7000-8000-00000000000d","mode":"home","name":"Garage",\
-            "region":"us","status":"active","permissions":["recipe.edit"],"landing_screen":null}]}
+            "region":"us","status":"active","permissions":["recipe.edit"],"shares":[],"landing_screen":null}]}
             """
         }
         var response = HTTPResponse(status: status)

@@ -1760,6 +1760,294 @@ async fn a_removed_share_closes_every_route(pool: PgPool) {
     assert_eq!(r.status, StatusCode::NOT_FOUND);
 }
 
+async fn shares_of(w: &World, ws: Uuid, u: &User) -> Vec<Value> {
+    let r = get_as(w, &format!("/v1/workspaces/{ws}/shares"), u).await;
+    assert_eq!(r.status, StatusCode::OK, "{:?}", r.body);
+    r.body["items"].as_array().unwrap().clone()
+}
+
+fn share_id(items: &[Value], status: &str, record: Uuid) -> String {
+    items
+        .iter()
+        .find(|s| s["status"] == status && s["record_id"] == json!(record))
+        .unwrap_or_else(|| panic!("{status} {record}: {items:?}"))["id"]
+        .as_str()
+        .unwrap()
+        .to_owned()
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn the_owner_lists_and_removes_the_home_shares(pool: PgPool) {
+    let w = world(&pool).await;
+    let owner = login(&w).await;
+    let ws = workspace(&w, &owner, "home").await;
+    let base = format!("/v1/workspaces/{ws}");
+    let recipe = insert_recipe(&pool, ws, "IPA").await;
+    let version = insert_version(&pool, ws, recipe, Some(owner.id)).await;
+    let batch = insert_batch(&pool, ws, version, "B-7").await;
+    assert!(shares_of(&w, ws, &owner).await.is_empty());
+
+    let friend = share(&w, ws, &owner, "recipe", recipe, "editor").await;
+    sqlx::query("UPDATE users SET display_name = 'Sam Friend' WHERE id = $1")
+        .bind(friend.id)
+        .execute(&pool)
+        .await
+        .unwrap();
+    let email = unique_email();
+    let r = post_as(
+        &w,
+        &format!("{base}/shares"),
+        &owner,
+        json!({"kind": "batch", "id": batch, "access": "viewer", "email": email}),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::CREATED, "{:?}", r.body);
+
+    let items = shares_of(&w, ws, &owner).await;
+    assert_eq!(items.len(), 2, "{items:?}");
+    // No address and no user or member id: exactly these fields.
+    let fields: BTreeSet<&str> = items[0]
+        .as_object()
+        .unwrap()
+        .keys()
+        .map(String::as_str)
+        .collect();
+    assert_eq!(
+        fields,
+        BTreeSet::from([
+            "access",
+            "created_at",
+            "expires_at",
+            "friend_name",
+            "id",
+            "kind",
+            "record_id",
+            "record_name",
+            "status",
+        ])
+    );
+    let row = |record: Uuid| {
+        let s = items.iter().find(|s| s["record_id"] == json!(record));
+        let s = s.unwrap();
+        (
+            s["kind"].clone(),
+            s["record_name"].clone(),
+            s["access"].clone(),
+            s["status"].clone(),
+            s["friend_name"].clone(),
+            s["expires_at"].is_null(),
+        )
+    };
+    assert_eq!(
+        row(recipe),
+        (
+            json!("recipe"),
+            json!("IPA"),
+            json!("editor"),
+            json!("accepted"),
+            json!("Sam Friend"),
+            true
+        )
+    );
+    assert_eq!(
+        row(batch),
+        (
+            json!("batch"),
+            json!("B-7"),
+            json!("viewer"),
+            json!("pending"),
+            Value::Null,
+            false
+        )
+    );
+
+    // An open invitation ends: the mailed link no longer works.
+    let pending = share_id(&items, "pending", batch);
+    let r = delete_as(&w, &format!("{base}/shares/{pending}"), &owner).await;
+    assert_eq!(r.status, StatusCode::NO_CONTENT, "{:?}", r.body);
+    let late = login(&w).await;
+    let r = accept(&w, &late, &token_for(&w, &email)).await;
+    assert_ne!(r.status, StatusCode::OK, "{:?}", r.body);
+
+    // An accepted share ends: the friend holds nothing else, so the membership ends too.
+    let accepted = share_id(&items, "accepted", recipe);
+    let path = format!("{base}/shares/{accepted}");
+    let r = delete_as(&w, &path, &owner).await;
+    assert_eq!(r.status, StatusCode::NO_CONTENT, "{:?}", r.body);
+    let r = get_as(&w, &format!("{base}/recipes/{recipe}"), &friend).await;
+    assert_eq!(r.status, StatusCode::NOT_FOUND, "{:?}", r.body);
+    assert!(shares_of(&w, ws, &owner).await.is_empty());
+    let r = delete_as(&w, &path, &owner).await;
+    assert_eq!(r.status, StatusCode::NOT_FOUND, "{:?}", r.body);
+    let actions = audit_actions(&pool, ws).await;
+    for action in ["invitation.revoke", "role.unassign", "member.remove"] {
+        assert!(actions.iter().any(|a| a == action), "{action}: {actions:?}");
+    }
+
+    // The same friend can get the record again.
+    let email = unique_email();
+    let r = post_as(
+        &w,
+        &format!("{base}/shares"),
+        &owner,
+        json!({"kind": "recipe", "id": recipe, "access": "viewer", "email": email}),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::CREATED, "{:?}", r.body);
+    let r = accept(&w, &friend, &token_for(&w, &email)).await;
+    assert_eq!(r.status, StatusCode::OK, "{:?}", r.body);
+    let r = get_as(&w, &format!("{base}/recipes/{recipe}"), &friend).await;
+    assert_eq!(r.status, StatusCode::OK, "{:?}", r.body);
+}
+
+/// A friend with two records keeps the other one.
+#[sqlx::test(migrations = "../../migrations")]
+async fn removing_one_share_keeps_the_other_share_of_the_friend(pool: PgPool) {
+    let w = world(&pool).await;
+    let owner = login(&w).await;
+    let ws = workspace(&w, &owner, "home").await;
+    let base = format!("/v1/workspaces/{ws}");
+    let first = insert_recipe(&pool, ws, "IPA").await;
+    let second = insert_recipe(&pool, ws, "Stout").await;
+    let friend = share(&w, ws, &owner, "recipe", first, "viewer").await;
+    let email = unique_email();
+    let r = post_as(
+        &w,
+        &format!("{base}/shares"),
+        &owner,
+        json!({"kind": "recipe", "id": second, "access": "viewer", "email": email}),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::CREATED, "{:?}", r.body);
+    let r = accept(&w, &friend, &token_for(&w, &email)).await;
+    assert_eq!(r.status, StatusCode::OK, "{:?}", r.body);
+
+    let id = share_id(&shares_of(&w, ws, &owner).await, "accepted", first);
+    let r = delete_as(&w, &format!("{base}/shares/{id}"), &owner).await;
+    assert_eq!(r.status, StatusCode::NO_CONTENT, "{:?}", r.body);
+    let r = get_as(&w, &format!("{base}/recipes/{first}"), &friend).await;
+    assert_ne!(r.status, StatusCode::OK, "{:?}", r.body);
+    let r = get_as(&w, &format!("{base}/recipes/{second}"), &friend).await;
+    assert_eq!(r.status, StatusCode::OK, "{:?}", r.body);
+}
+
+/// Only `users.manage` of this Home workspace reads or ends a share, and only a share.
+#[sqlx::test(migrations = "../../migrations")]
+async fn others_cannot_list_or_remove_home_shares(pool: PgPool) {
+    let w = world(&pool).await;
+    let owner = login(&w).await;
+    let ws = workspace(&w, &owner, "home").await;
+    let base = format!("/v1/workspaces/{ws}");
+    let recipe = insert_recipe(&pool, ws, "IPA").await;
+    let viewer = share(&w, ws, &owner, "recipe", recipe, "viewer").await;
+    let editor = share(&w, ws, &owner, "recipe", recipe, "editor").await;
+    let items = shares_of(&w, ws, &owner).await;
+    let id = items[0]["id"].as_str().unwrap().to_owned();
+    let path = format!("{base}/shares/{id}");
+    let list = format!("{base}/shares");
+
+    // A friend sees no list, not even the own row, and ends no share.
+    for friend in [&viewer, &editor] {
+        let r = get_as(&w, &list, friend).await;
+        assert_eq!(r.status, StatusCode::FORBIDDEN, "{:?}", r.body);
+        for share in &items {
+            let id = share["id"].as_str().unwrap();
+            let r = delete_as(&w, &format!("{list}/{id}"), friend).await;
+            assert_eq!(r.status, StatusCode::FORBIDDEN, "{:?}", r.body);
+        }
+    }
+    // No sign-in, and a user who is no member.
+    let r = call(&w, "GET", &list, None, None, &[]).await;
+    assert_eq!(r.status, StatusCode::UNAUTHORIZED, "{:?}", r.body);
+    let r = call(&w, "DELETE", &path, None, None, &[]).await;
+    assert_eq!(r.status, StatusCode::UNAUTHORIZED, "{:?}", r.body);
+    let stranger = login(&w).await;
+    let r = get_as(&w, &list, &stranger).await;
+    assert_eq!(r.status, StatusCode::NOT_FOUND, "{:?}", r.body);
+    let r = delete_as(&w, &path, &stranger).await;
+    assert_eq!(r.status, StatusCode::NOT_FOUND, "{:?}", r.body);
+    // The owner of another Home workspace cannot reach the id through the own workspace.
+    let other = workspace(&w, &stranger, "home").await;
+    assert!(shares_of(&w, other, &stranger).await.is_empty());
+    let r = delete_as(
+        &w,
+        &format!("/v1/workspaces/{other}/shares/{id}"),
+        &stranger,
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::NOT_FOUND, "{:?}", r.body);
+
+    // A role for the whole workspace is not a share.
+    let own: Uuid = sqlx::query_scalar(
+        "SELECT a.id FROM role_assignments a \
+         JOIN workspace_members m ON m.id = a.member_id \
+         WHERE a.workspace_id = $1 AND m.user_id = $2",
+    )
+    .bind(ws)
+    .bind(owner.id)
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    let r = delete_as(&w, &format!("{list}/{own}"), &owner).await;
+    assert_eq!(r.status, StatusCode::NOT_FOUND, "{:?}", r.body);
+
+    // Removal needs a fresh second step.
+    stale_step_up(&w, &owner).await;
+    let r = delete_as(&w, &path, &owner).await;
+    assert_eq!(r.status, StatusCode::FORBIDDEN, "{:?}", r.body);
+    assert_eq!(top_code(&r), "step_up_required");
+
+    // Nothing was removed.
+    assert_eq!(shares_of(&w, ws, &owner).await.len(), 2);
+}
+
+/// A member of the whole workspace without `users.manage` is refused, and so is every caller in a
+/// Business workspace: there the Team routes and their module limits apply.
+#[sqlx::test(migrations = "../../migrations")]
+async fn share_management_needs_users_manage_and_home_mode(pool: PgPool) {
+    let w = world(&pool).await;
+    let owner = login(&w).await;
+    let ws = workspace(&w, &owner, "business").await;
+    let base = format!("/v1/workspaces/{ws}");
+    let all = roles(&w, ws, &owner).await;
+    let recipe = insert_recipe(&pool, ws, "IPA").await;
+    let (brewer, _) = join(
+        &w,
+        ws,
+        &owner,
+        json!({"role_id": role_id(&all, "operator")}),
+    )
+    .await;
+    let r = post_as(
+        &w,
+        &format!("{base}/invitations"),
+        &owner,
+        json!({"email": unique_email(), "role_id": role_id(&all, "operator"),
+               "scope_kind": "recipe", "scope_id": recipe}),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::CREATED, "{:?}", r.body);
+    let invitation = r.body["id"].as_str().unwrap().to_owned();
+
+    let r = get_as(&w, &format!("{base}/shares"), &owner).await;
+    assert_eq!(r.status, StatusCode::CONFLICT, "{:?}", r.body);
+    assert_eq!(code(&r), "home_mode_only");
+    let r = delete_as(&w, &format!("{base}/shares/{invitation}"), &owner).await;
+    assert_eq!(r.status, StatusCode::CONFLICT, "{:?}", r.body);
+    assert_eq!(code(&r), "home_mode_only");
+
+    switch_mode(&w, ws, &owner, "home").await;
+    let r = get_as(&w, &format!("{base}/shares"), &brewer).await;
+    assert_eq!(r.status, StatusCode::FORBIDDEN, "{:?}", r.body);
+    let r = delete_as(&w, &format!("{base}/shares/{invitation}"), &brewer).await;
+    assert_eq!(r.status, StatusCode::FORBIDDEN, "{:?}", r.body);
+    // The owner still sees and ends the open scoped invitation from before the change.
+    let items = shares_of(&w, ws, &owner).await;
+    assert_eq!(items.len(), 1, "{items:?}");
+    let r = delete_as(&w, &format!("{base}/shares/{invitation}"), &owner).await;
+    assert_eq!(r.status, StatusCode::NO_CONTENT, "{:?}", r.body);
+}
+
 /// A change to Business ends the Home shares: the friend leaves and an open link dies.
 #[sqlx::test(migrations = "../../migrations")]
 async fn a_change_to_business_ends_the_home_shares(pool: PgPool) {

@@ -8,7 +8,7 @@ private func session(permissions: String = #""settings.equipment""#) -> QueuedTr
     "expires_at":"2026-11-13T22:00:00Z","id":"session-1","step_up_at":null},\
     "user":{"contact_email":"a@example.com","display_name":"A","id":"user-1"},\
     "workspaces":[{"id":"ws-1","mode":"home","name":"Brewery","region":"us","status":"active",\
-    "permissions":[\(permissions)],"landing_screen":null}]}
+    "permissions":[\(permissions)],"shares":[],"landing_screen":null}]}
     """)
 }
 

@@ -1,6 +1,7 @@
 import { resolveLocale } from '../../i18n/catalog';
 import type { E21Text } from './E21Screen';
 import type { LabResultFormText } from './LabResultForm';
+import type { SpecFormText } from './SpecForm';
 
 export type E21Locale = 'tr' | 'en';
 
@@ -11,6 +12,16 @@ export interface E21RouteText extends E21Text {
   labForm: LabResultFormText;
   labSaveFailed: string;
   labSaveForbidden: string;
+  specForm: SpecFormText;
+  specEdit: string;
+  specDelete: string;
+  specDeleteTitle: string;
+  specDeleteDescription: string;
+  specCancel: string;
+  specLoadFailed: string;
+  specSaveFailed: string;
+  specSaveForbidden: string;
+  specStale: string;
 }
 
 const text: Record<E21Locale, E21RouteText> = {
@@ -26,7 +37,7 @@ const text: Record<E21Locale, E21RouteText> = {
     specTitle: 'Specification',
     specTableLabel: 'Spec limits',
     specEmptyTitle: 'The recipe has no spec limits.',
-    specEmptyDescription: 'Add targets to the recipe to get limits.',
+    specEmptyDescription: 'Results cannot be checked until the recipe has a target range.',
     labTitle: 'Laboratory results',
     labTableLabel: 'Laboratory results',
     labEmptyTitle: 'No laboratory result yet.',
@@ -73,6 +84,29 @@ const text: Record<E21Locale, E21RouteText> = {
     },
     labSaveFailed: 'The result could not be saved. Check the value and try again.',
     labSaveForbidden: 'You cannot record laboratory results.',
+    specForm: {
+      addTitle: 'Add a target range',
+      editTitle: 'Change the target range: {parameter}',
+      parameter: 'Parameter',
+      min: 'Min',
+      max: 'Max',
+      note: 'Note',
+      add: 'Add range',
+      save: 'Save range',
+      cancel: 'Cancel',
+      limitRequired: 'Enter a minimum or a maximum.',
+      orderInvalid: 'The minimum must not be more than the maximum.',
+    },
+    specEdit: 'Edit',
+    specDelete: 'Delete',
+    specDeleteTitle: 'Delete the target range?',
+    specDeleteDescription:
+      'The results of this parameter will no longer block a release. This applies to all batches of the recipe.',
+    specCancel: 'Cancel',
+    specLoadFailed: 'The target ranges cannot be changed now. Reload the page.',
+    specSaveFailed: 'The target range could not be saved. Check the values and try again.',
+    specSaveForbidden: 'You cannot change target ranges.',
+    specStale: 'The target range changed in the meantime. Check the current values.',
   },
   tr: {
     title: 'Kalite ve serbest bırakma',
@@ -87,7 +121,7 @@ const text: Record<E21Locale, E21RouteText> = {
     specTitle: 'Spesifikasyon',
     specTableLabel: 'Spesifikasyon sınırları',
     specEmptyTitle: 'Tarifte spesifikasyon sınırı yok.',
-    specEmptyDescription: 'Sınır için tarife hedef ekleyin.',
+    specEmptyDescription: 'Tarifte hedef aralık olmadan sonuçlar denetlenemez.',
     labTitle: 'Laboratuvar sonuçları',
     labTableLabel: 'Laboratuvar sonuçları',
     labEmptyTitle: 'Henüz laboratuvar sonucu yok.',
@@ -139,6 +173,29 @@ const text: Record<E21Locale, E21RouteText> = {
     },
     labSaveFailed: 'Sonuç kaydedilemedi. Değeri kontrol edip yeniden deneyin.',
     labSaveForbidden: 'Laboratuvar sonucu kaydetme yetkiniz yok.',
+    specForm: {
+      addTitle: 'Hedef aralık ekle',
+      editTitle: 'Hedef aralığı değiştir: {parameter}',
+      parameter: 'Parametre',
+      min: 'En az',
+      max: 'En çok',
+      note: 'Not',
+      add: 'Aralığı ekle',
+      save: 'Aralığı kaydet',
+      cancel: 'Vazgeç',
+      limitRequired: 'En az veya en çok değerini girin.',
+      orderInvalid: 'En az değeri, en çok değerinden büyük olamaz.',
+    },
+    specEdit: 'Düzenle',
+    specDelete: 'Sil',
+    specDeleteTitle: 'Hedef aralık silinsin mi?',
+    specDeleteDescription:
+      'Bu parametrenin sonuçları artık serbest bırakmayı engellemez. Bu, tarifin tüm partileri için geçerlidir.',
+    specCancel: 'Vazgeç',
+    specLoadFailed: 'Hedef aralıklar şu anda değiştirilemiyor. Sayfayı yenileyin.',
+    specSaveFailed: 'Hedef aralık kaydedilemedi. Değerleri kontrol edip yeniden deneyin.',
+    specSaveForbidden: 'Hedef aralıkları değiştirme yetkiniz yok.',
+    specStale: 'Hedef aralık bu arada değişti. Güncel değerleri kontrol edin.',
   },
 };
 

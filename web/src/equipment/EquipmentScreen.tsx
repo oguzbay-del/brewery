@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
+import { DeletedNotice, RecordDelete } from '../components/record/RecordDelete';
+import { RecordEdit, type RecordField } from '../components/record/RecordEdit';
+import { useTranslate } from '../i18n/useText';
 import { ModuleWriteButton } from '../modules/ModuleGate';
-import { listEquipment, type Equipment } from './api';
+import { deleteEquipment, listEquipment, updateEquipment, type Equipment } from './api';
 import EquipmentWizard from './EquipmentWizard';
 import { equipmentText } from './text';
 import './equipment.css';
@@ -16,10 +19,36 @@ type State =
 
 export interface EquipmentScreenProps {
   workspaceId: string;
+  /** Permission `settings.equipment`: edit and delete a profile. */
+  canManage?: boolean;
 }
 
-export default function EquipmentScreen({ workspaceId }: EquipmentScreenProps) {
+function editFields(t: ReturnType<typeof useTranslate>): RecordField[] {
+  const label = (key: string) => t(`ui.equipment_edit.${key}`);
+  return [
+    { name: 'name', label: label('name'), type: 'text', maxLength: 200 },
+    { name: 'batch_volume_l', label: label('batch_volume'), type: 'number', min: 0.0001 },
+    { name: 'efficiency_pct', label: label('efficiency'), type: 'number', min: 0, max: 100 },
+    { name: 'boil_time_min', label: label('boil_time'), type: 'number', min: 0 },
+    { name: 'boil_off_l_per_h', label: label('boil_off'), type: 'number', min: 0 },
+    { name: 'trub_loss_l', label: label('trub_loss'), type: 'number', min: 0 },
+    { name: 'fermenter_loss_l', label: label('fermenter_loss'), type: 'number', min: 0 },
+    {
+      name: 'mash_tun_volume_l',
+      label: label('mash_tun_volume'),
+      type: 'number',
+      min: 0.0001,
+      nullable: true,
+    },
+    { name: 'notes', label: label('notes'), type: 'notes', nullable: true },
+    { name: 'is_default', label: label('is_default'), type: 'checkbox' },
+  ];
+}
+
+export default function EquipmentScreen({ workspaceId, canManage = false }: EquipmentScreenProps) {
   const strings = equipmentText();
+  const translate = useTranslate();
+  const [deleted, setDeleted] = useState<{ workspaceId: string; name: string } | null>(null);
   const [state, setState] = useState<State>({ workspaceId, kind: 'loading' });
   const [wizardOpen, setWizardOpen] = useState(false);
   const [created, setCreated] = useState<Equipment | null>(null);
@@ -85,6 +114,7 @@ export default function EquipmentScreen({ workspaceId }: EquipmentScreenProps) {
               </Button>
             </div>
           )}
+          {deleted?.workspaceId === workspaceId && <DeletedNotice name={deleted.name} />}
           {wizardOpen ? (
             <EquipmentWizard
               workspaceId={workspaceId}
@@ -123,6 +153,33 @@ export default function EquipmentScreen({ workspaceId }: EquipmentScreenProps) {
                 <ListItem key={item.id}>
                   <strong>{item.name ?? strings.title}</strong>
                   {item.is_default && <span>{strings.defaultLabel}</span>}
+                  {canManage && (
+                    <>
+                      <RecordEdit
+                        moduleId={MODULE_ID}
+                        name={item.name ?? strings.title}
+                        fields={editFields(translate)}
+                        record={item}
+                        save={(patch, version) =>
+                          updateEquipment(workspaceId, item.id, patch, version)
+                        }
+                        onSaved={load}
+                        onStale={load}
+                      />
+                      <RecordDelete
+                        moduleId={MODULE_ID}
+                        name={item.name ?? strings.title}
+                        body={translate('ui.record.body_restore')}
+                        remove={() => deleteEquipment(workspaceId, item.id, item.version)}
+                        onDeleted={() => {
+                          setDeleted({ workspaceId, name: item.name ?? strings.title });
+                          setCreated((value) => (value?.id === item.id ? null : value));
+                          load();
+                        }}
+                        onStale={load}
+                      />
+                    </>
+                  )}
                 </ListItem>
               ))}
             </List>

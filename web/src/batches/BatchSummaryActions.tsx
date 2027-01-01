@@ -27,6 +27,8 @@ export interface BatchSummaryActionsProps {
   batch: { id: string; code: string; recipeId: string; recipeVersionId: string };
   /** Permission `batch.record`; a photo needs it. The server checks the other actions. */
   canRecord: boolean;
+  /** Runs after a photo is stored, so that the file list can read the server again. */
+  onPhotoSaved?: () => void;
   callbacks?: BatchActionCallbacks;
 }
 
@@ -52,6 +54,7 @@ export function BatchSummaryActions({
   workspaceId,
   batch,
   canRecord,
+  onPhotoSaved,
   callbacks = SERVER_CALLBACKS,
 }: BatchSummaryActionsProps) {
   const t = useTranslate();
@@ -87,6 +90,7 @@ export function BatchSummaryActions({
       );
       await callbacks.complete(workspaceId, created.attachment.id);
       setPhoto({ kind: 'saved' });
+      onPhotoSaved?.();
     } catch (error) {
       setPhoto({ kind: 'failed', denied: error instanceof ApiError && error.status === 403 });
     }

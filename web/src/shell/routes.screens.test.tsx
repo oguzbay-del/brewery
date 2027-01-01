@@ -249,6 +249,10 @@ describe('links to the newly routed screens', () => {
       'href',
       '#/production',
     );
+    expect(screen.getByRole('link', { name: 'Tank and lot labels' })).toHaveAttribute(
+      'href',
+      '#/labels',
+    );
   });
 });
 

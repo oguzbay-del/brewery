@@ -85,3 +85,22 @@ export function countStock(
     idempotencyKey,
   });
 }
+
+/** The parts of a stock answer that the forms show. */
+export type StockWriteResult = Pick<StockMovementResult, 'movement' | 'warnings'>;
+
+/** `stock_correction_create`: a signed difference or the correct amount, with a reason. */
+export async function correctStock(
+  workspaceId: string,
+  body: components['schemas']['CorrectionBody'],
+  idempotencyKey: string,
+): Promise<StockWriteResult> {
+  const result = await apiFetch<components['schemas']['CorrectionResult']>(
+    `${base(workspaceId)}/corrections`,
+    { method: 'POST', body, idempotencyKey },
+  );
+  return {
+    movement: result.movement,
+    warnings: result.negative_stock ? [result.negative_stock] : [],
+  };
+}

@@ -32,7 +32,7 @@ export function defaultPaper(language: string | undefined): PaperSize {
   return /-(US|CA)$/i.test(language ?? '') ? 'letter' : 'a4';
 }
 
-function downloadBlob(blob: Blob, name: string): void {
+export function downloadBlob(blob: Blob, name: string): void {
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;

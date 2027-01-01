@@ -1,5 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { ApiError, StaleVersionError } from '../../api/errors';
+import { StoredFiles, type StoredFilesCallbacks } from '../../files/StoredFiles';
 import { useTranslate } from '../../i18n/useText';
 import { brewSheetHash } from '../../shell/screenLinks';
 import { batchStepName } from '../stepNames';
@@ -60,6 +61,7 @@ export interface PaperTransferProps {
     updateStep: typeof updatePaperStep;
   };
   scanCallbacks?: ScanCallbacks;
+  fileCallbacks?: StoredFilesCallbacks;
 }
 
 type Edit = {
@@ -108,12 +110,14 @@ export function PaperTransfer({
   locale,
   callbacks,
   scanCallbacks,
+  fileCallbacks,
 }: PaperTransferProps) {
   const translate = useTranslate();
   const listSteps = callbacks?.listSteps ?? listPaperSteps;
   const updateStep = callbacks?.updateStep ?? updatePaperStep;
   const titleId = useId();
   const [attempt, setAttempt] = useState(0);
+  const [scanCount, setScanCount] = useState(0);
   const [state, setState] = useState<LoadState | null>(null);
   const [pendingStep, setPendingStep] = useState<string | null>(null);
   const [notice, setNotice] = useState<'error' | 'stale' | 'reason' | null>(null);
@@ -281,7 +285,19 @@ export function PaperTransfer({
           key={batchId}
           workspaceId={workspaceId}
           batchId={batchId}
+          onSaved={() => setScanCount((count) => count + 1)}
           callbacks={scanCallbacks}
+        />
+      )}
+      {current?.status !== 'denied' && (
+        <StoredFiles
+          // The list starts again after each new scan.
+          key={`${batchId}|${scanCount}`}
+          workspaceId={workspaceId}
+          batchId={batchId}
+          source="scanned-documents"
+          headingLevel={2}
+          callbacks={fileCallbacks}
         />
       )}
       {ready && (

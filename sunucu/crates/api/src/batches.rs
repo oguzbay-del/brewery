@@ -3311,7 +3311,7 @@ pub struct QualityReleaseBody {
 
 /// Quality parameters of the API: the API name, the `lab_results.parameter` name and the unit.
 /// The server does not convert units: a result in another unit is refused.
-const QUALITY_PARAMETERS: &[(&str, &str, &str)] = &[
+pub(crate) const QUALITY_PARAMETERS: &[(&str, &str, &str)] = &[
     ("og", "og", "sg"),
     ("fg", "fg", "sg"),
     ("abv", "abv_pct", "%"),
@@ -3326,7 +3326,7 @@ const QUALITY_NOTE_MAX: usize = 4000;
 
 /// The API name and unit of a stored parameter. Other stored parameters (for example
 /// `co2_vols`) are not in the contract and are not shown.
-fn quality_parameter(stored: &str) -> Option<(String, String)> {
+pub(crate) fn quality_parameter(stored: &str) -> Option<(String, String)> {
     QUALITY_PARAMETERS
         .iter()
         .find(|(_, db, _)| *db == stored)

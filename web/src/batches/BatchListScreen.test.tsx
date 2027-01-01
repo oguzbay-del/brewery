@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const api = vi.hoisted(() => ({
@@ -6,6 +6,8 @@ const api = vi.hoisted(() => ({
   getBatchSummary: vi.fn(),
   updateTastingNote: vi.fn(),
   transitionBatch: vi.fn(),
+  deleteBatch: vi.fn(),
+  getBatch: vi.fn(),
   TASTING_NOTE_MAX: 4000,
 }));
 
@@ -26,6 +28,7 @@ vi.mock('../i18n/catalog', async (importOriginal) => ({
   resolveLocale: () => 'en',
 }));
 
+import { ApiError } from '../api/errors';
 import BatchListScreen from './BatchListScreen';
 
 beforeEach(() => {
@@ -33,6 +36,8 @@ beforeEach(() => {
   api.getBatchSummary.mockReset();
   api.updateTastingNote.mockReset();
   api.transitionBatch.mockReset();
+  api.deleteBatch.mockReset();
+  api.getBatch.mockReset();
   brewDayApi.listBrewDaySteps.mockReset();
   brewDayApi.getBrewDayPackage.mockReset();
   brewDayApi.updateBrewDayStep.mockReset();
@@ -455,5 +460,49 @@ describe('BatchListScreen', () => {
       });
     });
     expect(screen.queryByText('Old workspace step')).not.toBeInTheDocument();
+  });
+
+  describe('delete', () => {
+    const batch = { id: 'batch-1', name: 'House IPA', code: 'B-1', stage: 'planned', version: 3 };
+
+    async function open(canDelete: boolean) {
+      api.listBatches.mockResolvedValue({ items: [batch], next_cursor: null });
+      api.getBatchSummary.mockResolvedValue({ steps: { done: 0, total: 1, items: [] } });
+      render(<BatchListScreen workspaceId="ws-1" workspaceCanDelete={canDelete} />);
+      fireEvent.click(await screen.findByRole('button', { name: /House IPA/ }));
+      await screen.findByText('0 / 1');
+    }
+
+    async function confirmDelete() {
+      fireEvent.click(screen.getByRole('button', { name: 'Delete: House IPA' }));
+      const dialog = await screen.findByRole('dialog', { name: 'Delete House IPA?' });
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }));
+    }
+
+    it('has no action without the permission', async () => {
+      await open(false);
+      expect(screen.queryByRole('button', { name: 'Delete: House IPA' })).not.toBeInTheDocument();
+    });
+
+    it('removes the batch from the list after the confirmation', async () => {
+      await open(true);
+      api.deleteBatch.mockResolvedValue(undefined);
+      await confirmDelete();
+      expect(await screen.findByText(/House IPA was deleted/)).toBeInTheDocument();
+      expect(api.deleteBatch).toHaveBeenCalledWith('ws-1', 'batch-1', 3);
+      expect(screen.queryByRole('button', { name: /House IPA/ })).not.toBeInTheDocument();
+    });
+
+    it('reads the batch again after a version conflict', async () => {
+      await open(true);
+      api.deleteBatch.mockRejectedValueOnce(new ApiError(412, null)).mockResolvedValue(undefined);
+      api.getBatch.mockResolvedValue({ ...batch, version: 4 });
+      await confirmDelete();
+      expect(await screen.findByText(/The record changed/)).toBeInTheDocument();
+      await waitFor(() => expect(api.getBatch).toHaveBeenCalled());
+      await act(async () => {});
+      await confirmDelete();
+      await waitFor(() => expect(api.deleteBatch).toHaveBeenLastCalledWith('ws-1', 'batch-1', 4));
+    });
   });
 });
