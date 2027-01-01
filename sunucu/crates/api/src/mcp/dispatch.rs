@@ -1,7 +1,7 @@
 //! In-process calls of `/v1` operations (ADR-0015 rule 1.3).
 //!
 //! A tool names an `operation_id`, never a free path. The request goes through the routers of
-//! the `recipes`, `batches`, `stock` and `search` modules, so membership, scope, `narrow`, the
+//! the modules of the tools, so membership, scope, `narrow`, the
 //! module gate, the rate limit, RLS and the audit channel apply as on `/v1`. The token of the
 //! agent is not forwarded.
 
@@ -15,8 +15,9 @@ use tower::ServiceExt;
 use uuid::Uuid;
 
 use crate::{
-    AppState, batches, concurrency, context::Identity, idempotency::IDEMPOTENCY_KEY, oauth::scopes,
-    recipes, search, stock,
+    AppState, batches, complaints, concurrency, context::Identity, customers, finished_stock,
+    idempotency::IDEMPOTENCY_KEY, keg_tracking, oauth::scopes, planning, purchase_orders,
+    purchase_requests, recipes, sales_orders, search, shipments, stock, suppliers, trade_master,
 };
 
 /// Largest `/v1` answer that is read (the tool answer has its own, smaller limit).
@@ -88,13 +89,24 @@ pub(crate) struct Dispatcher {
 }
 
 impl Dispatcher {
-    /// Only the four modules of the tools. `modules::routes` would recurse.
+    /// Only the modules of the tools. `modules::routes` would recurse.
     pub(crate) fn new(state: &AppState) -> Self {
         let router = Router::new()
             .merge(recipes::routes(state))
             .merge(batches::routes(state))
             .merge(stock::routes(state))
             .merge(search::routes(state))
+            .merge(trade_master::routes(state))
+            .merge(customers::routes(state))
+            .merge(sales_orders::routes(state))
+            .merge(shipments::routes(state))
+            .merge(keg_tracking::routes(state))
+            .merge(complaints::routes(state))
+            .merge(finished_stock::routes(state))
+            .merge(suppliers::routes(state))
+            .merge(purchase_requests::routes(state))
+            .merge(purchase_orders::routes(state))
+            .merge(planning::routes(state))
             .with_state(state.clone());
         Self { router }
     }
@@ -180,6 +192,35 @@ mod tests {
             "stock_receive",
             "stock_deduct",
             "shopping_delete",
+            "customer_create",
+            "customervisit_list",
+            "deliverypoint_list",
+            "salesorder_update",
+            "salesorder_status",
+            "salesorder_decide",
+            "shipment_create",
+            "shipment_status",
+            "shipment_load",
+            "shipment_deliver",
+            "shipment_close",
+            "kegreturn_create",
+            "kegloss_decide",
+            "finishedlot_create",
+            "finishedlot_status",
+            "finishedlot_adjust",
+            "complaint_create",
+            "complaint_status",
+            "customerreturn_receive",
+            "customerreturn_decide",
+            "supplier_create",
+            "supplier_update",
+            "purchaserequest_status",
+            "purchaserequest_decide",
+            "purchaserequest_convert",
+            "purchaseorder_update",
+            "purchaseorder_status",
+            "purchaseorder_decide",
+            "planminimum_put",
         ] {
             assert!(scopes::route_of(id).is_some(), "{id} is not an operation");
             assert_eq!(route(id, ws, &[ws]), None, "{id}");
@@ -203,6 +244,12 @@ mod tests {
             "correction",
             "restore",
             "revoke",
+            "status",
+            "decide",
+            "deliver",
+            "load",
+            "close",
+            "adjust",
         ];
         for (id, _) in scopes::OPERATION_SCOPES {
             let (method, _) = scopes::route_of(id).unwrap();

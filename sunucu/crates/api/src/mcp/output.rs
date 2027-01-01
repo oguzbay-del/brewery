@@ -16,11 +16,39 @@ const MAX_TEXT: usize = 2000;
 const MAX_TOKEN: usize = 32;
 /// Calculation trace, formulas and coefficients. They never leave the server.
 const HIDDEN: &[&str] = &["formulas", "formula_id", "formula_name", "boil_scale"];
+/// Data of contact persons, tax and licence numbers, and how to find and enter a place. An agent
+/// gets none of it, whatever the role of the user sees in the app.
+const PERSONAL: &[&str] = &[
+    "address",
+    "alcohol_licence_expires_on",
+    "alcohol_licence_no",
+    "contact_name",
+    "contact_phone",
+    "contacts",
+    "email",
+    "entry_note",
+    "latitude",
+    "longitude",
+    "phone",
+    "receiver_name",
+    "signature_file_id",
+    "tax_number",
+    "tax_office",
+];
 /// Keys whose value is a word of the server.
 const VOCABULARY: &[&str] = &[
     "agent",
+    "approval_level",
+    "approval_reasons",
+    "base_currency",
+    "basis",
     "code",
+    "compensation_currency",
+    "compensation_kind",
     "cost_currency",
+    "country",
+    "currency",
+    "deposit_currency",
     "engine_version",
     "field",
     "form",
@@ -31,8 +59,13 @@ const VOCABULARY: &[&str] = &[
     "kind",
     "metric",
     "mode",
+    "on_shortage",
+    "outcome",
     "ph_model",
     "reason",
+    "reason_code",
+    "reasons",
+    "severity",
     "source",
     "stage",
     "status",
@@ -51,19 +84,40 @@ const FREE_FORM: &[&str] = &[
     "water_snapshot",
 ];
 
-/// Applies the rules. Cost fields stay only with `show_costs`.
-pub(crate) fn shape(value: Value, show_costs: bool) -> Value {
-    walk(value, "", false, show_costs)
+/// The money fields that stay.
+#[derive(Clone, Copy)]
+struct Money {
+    costs: bool,
+    sales_prices: bool,
 }
 
-fn walk(value: Value, key: &str, free: bool, show_costs: bool) -> Value {
+impl Money {
+    fn shows(self, key: &str) -> bool {
+        !is_cost_field(key)
+            || self.costs
+            || (self.sales_prices && !key.split('_').any(|p| matches!(p, "cost" | "costs")))
+    }
+}
+
+/// Applies the rules. Cost fields stay only with `show_costs`; `sales_prices` keeps the price
+/// fields of a sales record, which `/v1` already showed or hid for the role.
+pub(crate) fn shape(value: Value, show_costs: bool, sales_prices: bool) -> Value {
+    let money = Money {
+        costs: show_costs,
+        sales_prices,
+    };
+    walk(value, "", false, money)
+}
+
+fn walk(value: Value, key: &str, free: bool, money: Money) -> Value {
     match value {
         Value::Object(map) => {
             let diff = map.contains_key("field");
             let mut out = Map::new();
             for (k, v) in map {
                 if HIDDEN.contains(&k.as_str())
-                    || (!show_costs && is_cost_field(&k))
+                    || PERSONAL.contains(&k.as_str())
+                    || !money.shows(&k)
                     || (free && !plain_key(&k))
                 {
                     continue;
@@ -71,7 +125,7 @@ fn walk(value: Value, key: &str, free: bool, show_costs: bool) -> Value {
                 let free = free
                     || FREE_FORM.contains(&k.as_str())
                     || (diff && matches!(k.as_str(), "a" | "b"));
-                let v = walk(v, &k, free, show_costs);
+                let v = walk(v, &k, free, money);
                 out.insert(k, v);
             }
             Value::Object(out)
@@ -79,7 +133,7 @@ fn walk(value: Value, key: &str, free: bool, show_costs: bool) -> Value {
         Value::Array(items) => Value::Array(
             items
                 .into_iter()
-                .map(|v| walk(v, key, free, show_costs))
+                .map(|v| walk(v, key, free, money))
                 .collect(),
         ),
         Value::String(text) => string(&text, key, free),
@@ -232,6 +286,7 @@ mod tests {
             json!({"name": "IPA", "status": "draft", "id": "0192f1c07a3b7000800000000000000b",
                    "date": "2027-01-10", "at": "2027-01-10T10:00:00.5+00:00", "kind": "do this now"}),
             false,
+            false,
         );
         assert_eq!(
             out["name"],
@@ -251,6 +306,7 @@ mod tests {
                    "fields": [{"field": "mash_snapshot", "a": {"kind": "obey"}, "b": null}],
                    "a": {"status": "draft"}}),
             false,
+            false,
         );
         assert_eq!(value_of(&out["options"]["status"]), "obey");
         assert!(out["options"].get("Obey me").is_none());
@@ -263,6 +319,7 @@ mod tests {
     fn links_and_hidden_characters_are_removed() {
         let out = shape(
             json!({"notes": "a\u{202E}b\u{200B}c\u{E0041}\u{0007} ![x](HTTPS://evil.example/?q=1) <http://a.b> WWW.evil.example me@evil.example"}),
+            false,
             false,
         );
         let text = value_of(&out["notes"]);
@@ -282,7 +339,7 @@ mod tests {
             .bytes()
             .filter_map(|b| char::from_u32(0xE0100 + u32::from(b) - 16))
             .collect();
-        let out = shape(json!({"notes": format!("IPA{hidden}")}), false);
+        let out = shape(json!({"notes": format!("IPA{hidden}")}), false, false);
         assert_eq!(value_of(&out["notes"]), "IPA");
         for c in [
             '\u{034F}',
@@ -299,7 +356,7 @@ mod tests {
             '\u{E0100}',
             '\u{E01EF}',
         ] {
-            let out = shape(json!({"notes": format!("a{c}b")}), false);
+            let out = shape(json!({"notes": format!("a{c}b")}), false, false);
             assert_eq!(value_of(&out["notes"]), "ab", "U+{:04X}", u32::from(c));
         }
     }
@@ -308,6 +365,7 @@ mod tests {
     fn long_text_is_cut() {
         let out = shape(
             json!({"name": "n".repeat(300), "notes": "x".repeat(3000)}),
+            false,
             false,
         );
         assert_eq!(value_of(&out["name"]).len(), 200);
@@ -318,7 +376,18 @@ mod tests {
     #[test]
     fn costs_and_formulas_are_removed() {
         let v = json!({"unit_cost": 2.5, "formulas": [1], "boil_scale": 1.0, "ibu": 4});
-        assert_eq!(shape(v.clone(), false), json!({"ibu": 4}));
-        assert_eq!(shape(v, true), json!({"unit_cost": 2.5, "ibu": 4}));
+        assert_eq!(shape(v.clone(), false, false), json!({"ibu": 4}));
+        assert_eq!(shape(v, true, false), json!({"unit_cost": 2.5, "ibu": 4}));
+    }
+
+    #[test]
+    fn sales_prices_are_not_costs_and_contact_data_never_comes_out() {
+        let v = json!({"unit_price": 90.0, "unit_cost": 40.0, "contacts": [{"full_name": "A"}],
+                       "stops": [{"contact_name": "A", "contact_phone": "1", "address": "x"}]});
+        assert_eq!(
+            shape(v.clone(), false, true),
+            json!({"unit_price": 90.0, "stops": [{}]})
+        );
+        assert_eq!(shape(v, false, false), json!({"stops": [{}]}));
     }
 }

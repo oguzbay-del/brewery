@@ -645,6 +645,7 @@ pub async fn purchaseorder_create(
     let ws = workspace(&ctx)?;
     let mut tx = ctx.begin(&state.db).await?;
     let row = create_draft(&mut tx, &ctx, ws, &body, None).await?;
+    crate::oauth::verify::audit_write(&mut tx, &ctx.identity, ws, "purchase_order", row.id).await?;
     tx.commit().await?;
     Ok(created_response(
         &format!("/v1/workspaces/{ws}/trade/purchase-orders/{}", row.id),

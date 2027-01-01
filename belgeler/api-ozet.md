@@ -301,7 +301,7 @@ OAuth 2.1 authorization server, consent, connected apps (ADR-0015)
 | DELETE | `/v1/me/connected-apps/{grant_id}` | `DELETE /v1/me/connected-apps/{grant_id}`. |  |  |  |
 | GET | `/v1/me/oauth/requests/{request}` | `GET /v1/me/oauth/requests/{request}`. |  |  |  |
 | POST | `/v1/me/oauth/requests/{request}/decision` | `POST /v1/me/oauth/requests/{request}/decision`. |  |  |  |
-| GET | `/v1/workspaces/{workspace_id}/agent-records` | `GET /v1/workspaces/{ws}/agent-records`: what the agents of the caller added through MCP in the last 30 days. A member sees only the records of their own agents. A draft leaves the list when it is no longer a draft. | recipe.view |  |  |
+| GET | `/v1/workspaces/{workspace_id}/agent-records` | `GET /v1/workspaces/{ws}/agent-records`: what the agents of the caller added through MCP in the last 30 days. A member sees only the records of their own agents. A draft leaves the list when it is no longer a draft. Each kind needs the read permission of its records. `403` when the caller has none of them. |  |  |  |
 | GET | `/v1/workspaces/{workspace_id}/mcp` | `GET /v1/workspaces/{ws}/mcp`. | workspace.manage |  |  |
 | PUT | `/v1/workspaces/{workspace_id}/mcp` | `PUT /v1/workspaces/{ws}/mcp`: an administrator of a Business workspace turns MCP on or off. Off closes every MCP grant of the workspace; on does not bring them back. | workspace.manage |  |  |
 

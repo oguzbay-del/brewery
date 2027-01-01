@@ -1605,6 +1605,7 @@ pub async fn customervisit_create(
         &row,
     )
     .await?;
+    crate::oauth::verify::audit_write(&mut tx, &ctx.identity, ws, "customer_visit", id).await?;
     tx.commit().await?;
     Ok(concurrency::record_response(
         StatusCode::CREATED,

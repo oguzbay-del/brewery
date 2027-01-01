@@ -20,6 +20,76 @@ const MAX_LIMIT: i64 = 50;
 /// Older writes are not news.
 const DAYS: i32 = 30;
 
+/// `$5` to `$9`: which kinds the role reads; `$10`: [`crate::customers::own_only`]. A `recipe` row
+/// is the creation, which makes version 1.
+const RECORDS: &str = "WITH writes AS (
+             SELECT record_kind, record_id, oauth_client_id, created_at
+             FROM audit_log
+             WHERE workspace_id = $1 AND actor_id = $2 AND action = 'oauth.write'
+               AND via = 'mcp' AND created_at > now() - make_interval(days => $3)
+         ), records AS (
+             SELECT 'draft_recipe' AS kind, r.id AS record_id, r.name AS title,
+                    w.oauth_client_id, w.created_at
+             FROM writes w
+             JOIN recipe_versions v ON v.workspace_id = $1 AND v.deleted_at IS NULL
+                  AND v.status = 'draft'
+                  AND ((w.record_kind = 'recipe_version' AND v.id = w.record_id)
+                    OR (w.record_kind = 'recipe' AND v.recipe_id = w.record_id AND v.number = 1))
+             JOIN recipes r ON r.workspace_id = $1 AND r.id = v.recipe_id
+                  AND r.deleted_at IS NULL
+             WHERE $5
+             UNION ALL
+             SELECT 'measurements', b.id, COALESCE(NULLIF(b.name, ''), b.code),
+                    w.oauth_client_id, w.created_at
+             FROM writes w
+             JOIN batches b ON b.workspace_id = $1 AND b.id = w.record_id
+                  AND b.deleted_at IS NULL
+             WHERE w.record_kind = 'batch' AND $5
+             UNION ALL
+             SELECT 'draft_sales_order', o.id, o.order_number, w.oauth_client_id, w.created_at
+             FROM writes w
+             JOIN sales_orders o ON o.workspace_id = $1 AND o.id = w.record_id
+                  AND o.deleted_at IS NULL AND o.status = 'draft'
+             WHERE w.record_kind = 'sales_order' AND $6
+             UNION ALL
+             SELECT 'visit_note', c.id, c.legal_name, w.oauth_client_id, w.created_at
+             FROM writes w
+             JOIN customer_visits v ON v.workspace_id = $1 AND v.id = w.record_id
+                  AND v.deleted_at IS NULL
+             JOIN customers c ON c.workspace_id = $1 AND c.id = v.customer_id
+                  AND c.deleted_at IS NULL AND ($10::uuid IS NULL OR c.sales_rep_id = $10)
+             WHERE w.record_kind = 'customer_visit' AND $6
+             UNION ALL
+             SELECT 'draft_purchase_request', q.id, q.title, w.oauth_client_id, w.created_at
+             FROM writes w
+             JOIN purchase_requests q ON q.workspace_id = $1 AND q.id = w.record_id
+                  AND q.deleted_at IS NULL AND q.status = 'draft'
+             WHERE w.record_kind = 'purchase_request' AND $7
+             UNION ALL
+             SELECT 'draft_purchase_order', o.id, o.order_number, w.oauth_client_id, w.created_at
+             FROM writes w
+             JOIN purchase_orders o ON o.workspace_id = $1 AND o.id = w.record_id
+                  AND o.deleted_at IS NULL AND o.status = 'draft'
+             WHERE w.record_kind = 'purchase_order' AND $8
+             UNION ALL
+             SELECT 'production_proposal', b.id, COALESCE(NULLIF(b.name, ''), b.code),
+                    w.oauth_client_id, w.created_at
+             FROM writes w
+             JOIN plan_accepted_suggestions s ON s.workspace_id = $1 AND s.id = w.record_id
+             JOIN batches b ON b.workspace_id = $1 AND b.id = s.batch_id
+                  AND b.deleted_at IS NULL AND b.stage = 'planned'
+             WHERE w.record_kind = 'brew_suggestion' AND $9
+         ), grouped AS (
+             SELECT kind, record_id, title, count(*) AS write_count,
+                    max(created_at) AS last_write_at,
+                    (array_agg(oauth_client_id ORDER BY created_at DESC))[1] AS client
+             FROM records GROUP BY kind, record_id, title
+         )
+         SELECT g.kind, g.record_id, g.title, c.client_name, g.write_count, g.last_write_at
+         FROM grouped g LEFT JOIN oauth_clients c ON c.id = g.client
+         ORDER BY g.last_write_at DESC, g.record_id
+         LIMIT $4";
+
 /// Query of the list.
 #[derive(Debug, Deserialize, IntoParams)]
 #[into_params(parameter_in = Query)]
@@ -38,16 +108,27 @@ pub enum AgentRecordKind {
     DraftRecipe,
     /// It added measurements to a batch.
     Measurements,
+    /// It made a sales order that is still a draft.
+    DraftSalesOrder,
+    /// It made a purchase request that is still a draft.
+    DraftPurchaseRequest,
+    /// It made a purchase order that is still a draft.
+    DraftPurchaseOrder,
+    /// It proposed a batch that is still planned.
+    ProductionProposal,
+    /// It added a visit note to a customer.
+    VisitNote,
 }
 
-/// One recipe or batch that the agent wrote to.
+/// One record that the agent wrote to.
 #[derive(Debug, Serialize, FromRow, ToSchema)]
 pub struct AgentRecord {
     /// What the agent did.
     pub kind: AgentRecordKind,
-    /// The recipe or the batch.
+    /// The recipe, batch, order or request. For a visit note: the customer.
     pub record_id: Uuid,
-    /// Name of the recipe; name or code of the batch.
+    /// Name of the recipe or the customer; name or code of the batch; number of the order; title
+    /// of the request.
     pub title: String,
     /// Name of the client of the last write. The client chose it; it is not verified.
     pub client_name: Option<String>,
@@ -67,7 +148,8 @@ pub struct AgentRecords {
 
 /// `GET /v1/workspaces/{ws}/agent-records`: what the agents of the caller added through MCP in
 /// the last 30 days. A member sees only the records of their own agents. A draft leaves the
-/// list when it is no longer a draft.
+/// list when it is no longer a draft. Each kind needs the read permission of its records.
+/// `403` when the caller has none of them.
 #[utoipa::path(
     get,
     path = "/v1/workspaces/{workspace_id}/agent-records",
@@ -86,7 +168,15 @@ pub async fn agent_record_list(
     ApiQuery(query): ApiQuery<AgentRecordQuery>,
 ) -> ApiResult<Json<AgentRecords>> {
     session_required(&ctx)?;
-    ctx.require("recipe.view")?;
+    let sees = |any: &[&str]| any.iter().any(|p| ctx.has_permission(p));
+    let recipes = sees(&["recipe.view"]);
+    let sales = sees(&["sales.manage"]);
+    let requests = sees(&["purchasing.request", "purchasing.view"]);
+    let orders = sees(&["purchasing.view"]) && sees(&["cost.view"]);
+    let plans = sees(&["planning.view"]);
+    if !(recipes || sales || requests || orders || plans) {
+        return Err(ApiError::new(ErrorCode::Forbidden));
+    }
     let ws = ctx.workspace_id.ok_or_else(not_found)?;
     let limit = query.limit.unwrap_or(DEFAULT_LIMIT);
     if !(1..=MAX_LIMIT).contains(&limit) {
@@ -94,47 +184,19 @@ pub async fn agent_record_list(
             .with_errors(vec![FieldIssue::new("/limit", "out_of_range")]));
     }
     let mut tx = ctx.begin(&state.db).await?;
-    // A `recipe` row is the creation, which makes version 1.
-    let items: Vec<AgentRecord> = sqlx::query_as(
-        "WITH writes AS (
-             SELECT record_kind, record_id, oauth_client_id, created_at
-             FROM audit_log
-             WHERE workspace_id = $1 AND actor_id = $2 AND action = 'oauth.write'
-               AND via = 'mcp' AND created_at > now() - make_interval(days => $3)
-         ), records AS (
-             SELECT 'draft_recipe' AS kind, r.id AS record_id, r.name AS title,
-                    w.oauth_client_id, w.created_at
-             FROM writes w
-             JOIN recipe_versions v ON v.workspace_id = $1 AND v.deleted_at IS NULL
-                  AND v.status = 'draft'
-                  AND ((w.record_kind = 'recipe_version' AND v.id = w.record_id)
-                    OR (w.record_kind = 'recipe' AND v.recipe_id = w.record_id AND v.number = 1))
-             JOIN recipes r ON r.workspace_id = $1 AND r.id = v.recipe_id
-                  AND r.deleted_at IS NULL
-             UNION ALL
-             SELECT 'measurements', b.id, COALESCE(NULLIF(b.name, ''), b.code),
-                    w.oauth_client_id, w.created_at
-             FROM writes w
-             JOIN batches b ON b.workspace_id = $1 AND b.id = w.record_id
-                  AND b.deleted_at IS NULL
-             WHERE w.record_kind = 'batch'
-         ), grouped AS (
-             SELECT kind, record_id, title, count(*) AS write_count,
-                    max(created_at) AS last_write_at,
-                    (array_agg(oauth_client_id ORDER BY created_at DESC))[1] AS client
-             FROM records GROUP BY kind, record_id, title
-         )
-         SELECT g.kind, g.record_id, g.title, c.client_name, g.write_count, g.last_write_at
-         FROM grouped g LEFT JOIN oauth_clients c ON c.id = g.client
-         ORDER BY g.last_write_at DESC, g.record_id
-         LIMIT $4",
-    )
-    .bind(ws)
-    .bind(ctx.identity.user_id)
-    .bind(DAYS)
-    .bind(limit)
-    .fetch_all(&mut *tx)
-    .await?;
+    let items: Vec<AgentRecord> = sqlx::query_as(RECORDS)
+        .bind(ws)
+        .bind(ctx.identity.user_id)
+        .bind(DAYS)
+        .bind(limit)
+        .bind(recipes)
+        .bind(sales)
+        .bind(requests)
+        .bind(orders)
+        .bind(plans)
+        .bind(crate::customers::own_only(&ctx))
+        .fetch_all(&mut *tx)
+        .await?;
     tx.commit().await?;
     Ok(Json(AgentRecords { items }))
 }

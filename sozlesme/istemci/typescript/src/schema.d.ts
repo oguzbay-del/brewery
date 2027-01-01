@@ -859,7 +859,8 @@ export interface paths {
         /**
          * `GET /v1/workspaces/{ws}/agent-records`: what the agents of the caller added through MCP in
          *     the last 30 days. A member sees only the records of their own agents. A draft leaves the
-         *     list when it is no longer a draft.
+         *     list when it is no longer a draft. Each kind needs the read permission of its records.
+         *     `403` when the caller has none of them.
          */
         get: operations["agent_record_list"];
         put?: never;
@@ -7629,7 +7630,7 @@ export interface components {
              */
             orders: components["schemas"]["DemandItem"][];
         };
-        /** @description One recipe or batch that the agent wrote to. */
+        /** @description One record that the agent wrote to. */
         AgentRecord: {
             /** @description Name of the client of the last write. The client chose it; it is not verified. */
             client_name?: string | null;
@@ -7642,10 +7643,13 @@ export interface components {
             last_write_at: string;
             /**
              * Format: uuid
-             * @description The recipe or the batch.
+             * @description The recipe, batch, order or request. For a visit note: the customer.
              */
             record_id: string;
-            /** @description Name of the recipe; name or code of the batch. */
+            /**
+             * @description Name of the recipe or the customer; name or code of the batch; number of the order; title
+             *     of the request.
+             */
             title: string;
             /**
              * Format: int64
@@ -7658,7 +7662,7 @@ export interface components {
          * @description What the agent did.
          * @enum {string}
          */
-        AgentRecordKind: "draft_recipe" | "measurements";
+        AgentRecordKind: "draft_recipe" | "measurements" | "draft_sales_order" | "draft_purchase_request" | "draft_purchase_order" | "production_proposal" | "visit_note";
         /** @description The list, newest first. */
         AgentRecords: {
             /** @description Records of the last 30 days. */

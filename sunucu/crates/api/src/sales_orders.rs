@@ -1152,6 +1152,7 @@ pub async fn salesorder_create(
     let ws = workspace(&ctx)?;
     let mut tx = ctx.begin(&state.db).await?;
     let row = insert_order(&mut tx, &ctx, ws, &body).await?;
+    crate::oauth::verify::audit_write(&mut tx, &ctx.identity, ws, "sales_order", row.id).await?;
     tx.commit().await?;
     Ok(order_created(ws, &row))
 }

@@ -127,7 +127,10 @@ async fn world(pool: &PgPool) -> World {
 const ALL_SCOPES: &str = "recipes:read batches:read stock:read calc recipes:draft \
                           measurements:write shopping:write";
 
-const TOOL_NAMES: [&str; 16] = [
+const TRADE_SCOPES: &str = "sales:read finished_stock:read purchasing:read planning:read \
+                            costs:read sales:draft purchasing:draft planning:draft";
+
+const TOOL_NAMES: [&str; 35] = [
     "search",
     "list_recipes",
     "get_recipe",
@@ -144,6 +147,25 @@ const TOOL_NAMES: [&str; 16] = [
     "update_draft_version",
     "add_measurement",
     "add_to_shopping_list",
+    "list_customers",
+    "list_products",
+    "list_sales_orders",
+    "get_sales_order",
+    "list_shipments",
+    "list_keg_balances",
+    "list_complaints",
+    "get_complaint",
+    "list_finished_stock",
+    "list_suppliers",
+    "list_purchase_items",
+    "list_purchase_requests",
+    "list_purchase_orders",
+    "get_production_plan",
+    "create_draft_sales_order",
+    "create_visit_note",
+    "create_draft_purchase_request",
+    "create_draft_purchase_order",
+    "propose_production",
 ];
 
 fn next_id() -> u64 {
@@ -1511,4 +1533,382 @@ async fn the_owner_sees_what_their_agent_added(pool: PgPool) {
     let r = call(&w, "GET", &path, Some(&other), None).await;
     assert_eq!(r.status, StatusCode::OK, "{}", r.body);
     assert_eq!(r.body["items"], json!([]));
+}
+
+// --- trade tools (#2281) -------------------------------------------------------------------
+
+/// Records of the trade modules. Every contact field has the word `Secret`.
+struct Trade {
+    customer: String,
+    product: String,
+    supplier: String,
+    order: String,
+    complaint: String,
+}
+
+/// A step that a person takes in the app, on the current version of the record.
+async fn step(w: &World, b: &Brewery, record: &str, action: &str, body: Value) {
+    let path = format!("/v1/workspaces/{}/trade/{record}", b.ws);
+    let got = call(w, "GET", &path, Some(&b.session), None).await;
+    let request = Request::builder()
+        .method("POST")
+        .uri(format!("{path}/{action}"))
+        .header(header::AUTHORIZATION, format!("Bearer {}", b.session))
+        .header("x-forwarded-for", Uuid::new_v4().to_string())
+        .header("if-match", got.header("etag"))
+        .header(header::CONTENT_TYPE, "application/json")
+        .body(Body::from(body.to_string()))
+        .unwrap();
+    let r = send(&w.app, request).await;
+    assert!(r.status.is_success(), "{record} {action}: {}", r.body);
+}
+
+async fn trade(w: &World, pool: &PgPool, b: &Brewery) -> Trade {
+    let d = data(w, b, "House IPA", "").await;
+    let package = Uuid::now_v7();
+    sqlx::query(
+        "INSERT INTO package_types (id, workspace_id, name, kind, volume_l) \
+         VALUES ($1, $2, 'Keg', 'keg', 30)",
+    )
+    .bind(package)
+    .bind(b.ws)
+    .execute(pool)
+    .await
+    .unwrap();
+    let product = json!({"code": "KEG", "name": "Keg", "package_type_id": package,
+                         "recipe_id": d.recipe});
+    let product = str_of(&api_post(w, b, "/trade/finished-products", product).await["id"]);
+    let contact = json!([{"full_name": "Secret Person", "email": "secret@bar.example",
+                          "phone": "Secret 1", "is_primary": true}]);
+    let customer = json!({"code": "C-1", "kind": "bar", "legal_name": "Corner Bar",
+        "status": "active", "alcohol_licence_no": "Secret L", "tax_number": "Secret T",
+        "email": "secret@bar.example", "phone": "Secret 2", "address": "Secret street",
+        "contacts": contact});
+    let customer = str_of(&api_post(w, b, "/trade/customers", customer).await["id"]);
+    let supplier = json!({"code": "S-1", "legal_name": "Malt Ltd", "currency": "GBP",
+        "status": "approved", "phone": "Secret 3", "address": "Secret road",
+        "contacts": contact});
+    let supplier = str_of(&api_post(w, b, "/trade/suppliers", supplier).await["id"]);
+    let day = chrono::Utc::now().date_naive() + chrono::Days::new(40);
+    let order = json!({"customer_id": customer, "currency": "GBP", "requested_date": day,
+        "on_shortage": "backorder",
+        "lines": [{"product_id": product, "quantity": 6, "unit_price": 91.25}]});
+    let order = str_of(&api_post(w, b, "/trade/sales-orders", order).await["id"]);
+    let record = format!("sales-orders/{order}");
+    step(w, b, &record, "status", json!({"action": "submit"})).await;
+    let decision = json!({"decision": "approve", "reason": "only one"});
+    step(w, b, &record, "decision", decision).await;
+    let trip = json!({"planned_on": day, "order_ids": [order]});
+    let trip = api_post(w, b, "/trade/shipments", trip).await;
+    assert_eq!(trip["stops"][0]["contact_name"], "Secret Person", "{trip}");
+    let complaint = json!({"customer_id": customer, "product_id": product, "kind": "taste",
+                           "severity": "low", "description": "Flat"});
+    let complaint = str_of(&api_post(w, b, "/trade/complaints", complaint).await["id"]);
+    Trade {
+        customer,
+        product,
+        supplier,
+        order,
+        complaint,
+    }
+}
+
+/// A new member of the brewery with one preset role, and the token of the agent.
+async fn member(w: &World, pool: &PgPool, b: &Brewery, role: &str, scopes: &str) -> Brewery {
+    let session = sign_in(w, role).await;
+    let id = Uuid::now_v7();
+    sqlx::query(
+        "INSERT INTO workspace_members (id, workspace_id, user_id)
+         SELECT $1, $2, id FROM users WHERE display_name = $3",
+    )
+    .bind(id)
+    .bind(b.ws)
+    .bind(role)
+    .execute(pool)
+    .await
+    .unwrap();
+    let added = sqlx::query(
+        "INSERT INTO role_assignments (id, workspace_id, member_id, role_id)
+         SELECT $1, $2, $3, id FROM roles WHERE workspace_id = $2 AND template_key = $4",
+    )
+    .bind(Uuid::now_v7())
+    .bind(b.ws)
+    .bind(id)
+    .bind(role)
+    .execute(pool)
+    .await
+    .unwrap();
+    assert_eq!(added.rows_affected(), 1, "{role}");
+    let token = connect(w, &session, b.ws, scopes, MCP_RESOURCE)
+        .await
+        .access;
+    Brewery {
+        session,
+        ws: b.ws,
+        token,
+    }
+}
+
+fn length(list: &Value) -> usize {
+    list["items"].as_array().unwrap().len()
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn trade_reads_have_no_contact_data(pool: PgPool) {
+    let w = world(&pool).await;
+    let b = brewery(&w, "kim", TRADE_SCOPES).await;
+    let t = trade(&w, &pool, &b).await;
+    for (name, args, rows) in [
+        ("list_customers", json!({"q": "corner"}), 1),
+        ("list_customers", json!({"status": "blocked"}), 0),
+        ("list_products", json!({"active": true}), 1),
+        ("list_sales_orders", json!({"customer_id": t.customer}), 1),
+        ("list_shipments", json!({"status": "planned"}), 1),
+        ("list_keg_balances", json!({}), 0),
+        ("list_complaints", json!({"product_id": t.product}), 1),
+        ("list_finished_stock", json!({}), 0),
+        ("list_suppliers", json!({}), 1),
+        ("list_purchase_items", json!({}), 0),
+        ("list_purchase_requests", json!({"mine": true}), 0),
+        ("list_purchase_orders", json!({}), 0),
+    ] {
+        let list = ok(&w, &b.token, name, args).await;
+        assert_eq!(length(&list), rows, "{name}: {list}");
+        assert!(!list.to_string().contains("ecret"), "{name}: {list}");
+    }
+    let order = ok(&w, &b.token, "get_sales_order", json!({"id": t.order})).await;
+    assert_eq!(order["status"], "approved", "{order}");
+    assert_eq!(order["lines"][0]["unit_price"], 91.25);
+    let complaint = ok(&w, &b.token, "get_complaint", json!({"id": t.complaint})).await;
+    assert_eq!(complaint["status"], "new", "{complaint}");
+    let plan = ok(&w, &b.token, "get_production_plan", json!({"weeks": 12})).await;
+    assert_eq!(length(&plan["plan"]), 1, "{plan}");
+    assert_eq!(plan["suggestions"][0]["quantity"], 6, "{plan}");
+
+    // Another brewery sees and uses nothing of it.
+    let other = brewery(&w, "lou", TRADE_SCOPES).await;
+    let list = ok(&w, &other.token, "list_customers", json!({})).await;
+    assert_eq!(length(&list), 0);
+    let e = fails(&w, &other.token, "get_sales_order", json!({"id": t.order})).await;
+    assert_eq!(e["code"], "not_found");
+    let visit = json!({"customer_id": t.customer, "status": "done", "note": "x"});
+    let e = fails(&w, &other.token, "create_visit_note", visit).await;
+    assert_eq!(e["code"], "not_found");
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn each_trade_draft_is_made_once_and_waits_for_a_person(pool: PgPool) {
+    let w = world(&pool).await;
+    let b = brewery(&w, "kim", TRADE_SCOPES).await;
+    let t = trade(&w, &pool, &b).await;
+    let brew_on = chrono::Utc::now().date_naive() + chrono::Days::new(20);
+    let calls = [
+        (
+            "create_draft_sales_order",
+            json!({"customer_id": t.customer, "currency": "GBP",
+                   "lines": [{"product_id": t.product, "quantity": 2, "unit_price": 1.0}]}),
+            "sales_orders",
+            "draft_sales_order",
+        ),
+        (
+            "create_visit_note",
+            json!({"customer_id": t.customer, "status": "done", "note": "Wants a stout",
+                   "follow_up": "Send the list"}),
+            "customer_visits",
+            "visit_note",
+        ),
+        (
+            "create_draft_purchase_request",
+            json!({"title": "Caps", "lines": [{"description": "Caps", "quantity": 2,
+                                               "unit": "box"}]}),
+            "purchase_requests",
+            "draft_purchase_request",
+        ),
+        (
+            "create_draft_purchase_order",
+            json!({"supplier_id": t.supplier, "currency": "GBP",
+                   "lines": [{"description": "Malt", "quantity": 5, "unit": "bag",
+                              "unit_price": 20.5}]}),
+            "purchase_orders",
+            "draft_purchase_order",
+        ),
+        (
+            "propose_production",
+            json!({"product_id": t.product, "quantity": 6, "brew_on": brew_on}),
+            "batches",
+            "production_proposal",
+        ),
+    ];
+    for (name, args, table, _) in &calls {
+        let before = count(&pool, table).await;
+        let id = next_id();
+        let (error, first) = tool_id(&w, &b.token, id, name, args.clone()).await;
+        assert!(!error, "{name}: {first}");
+        let draft = &first["draft"];
+        match *name {
+            "create_visit_note" => assert_eq!(draft["status"], "done", "{first}"),
+            "propose_production" => {
+                assert_eq!(draft["batch"]["stage"], "planned", "{first}");
+                assert_eq!(draft["vessel_id"], Value::Null, "{first}");
+            }
+            _ => assert_eq!(draft["status"], "draft", "{first}"),
+        }
+        let (error, again) = tool_id(&w, &b.token, id, name, args.clone()).await;
+        assert!(!error && again == first, "{name}: {again}");
+        assert_eq!(count(&pool, table).await, before + 1, "{name}");
+    }
+    let scopes: Vec<Option<String>> = mcp_audit(&pool)
+        .await
+        .into_iter()
+        .filter(|r| r.0 == "oauth.write")
+        .map(|r| r.4)
+        .collect();
+    let expected = [
+        "sales:draft",
+        "sales:draft",
+        "purchasing:draft",
+        "purchasing:draft",
+        "planning:draft",
+    ];
+    assert_eq!(scopes, expected.map(|s| Some(s.to_owned())));
+
+    // The box of the owner shows them, and a draft leaves it when a person submits it.
+    let path = format!("/v1/workspaces/{}/agent-records", b.ws);
+    let kinds = |r: &Reply| -> Vec<String> {
+        let items = r.body["items"].as_array().unwrap();
+        items.iter().map(|i| str_of(&i["kind"])).collect()
+    };
+    let r = call(&w, "GET", &path, Some(&b.session), None).await;
+    let mut all: Vec<&str> = calls.iter().map(|c| c.3).collect();
+    all.reverse();
+    assert_eq!(kinds(&r), all, "{}", r.body);
+    let request = str_of(&r.body["items"][2]["record_id"]);
+    let record = format!("purchase-requests/{request}");
+    step(&w, &b, &record, "status", json!({"action": "submit"})).await;
+    let r = call(&w, "GET", &path, Some(&b.session), None).await;
+    assert!(!kinds(&r).contains(&"draft_purchase_request".to_owned()));
+
+    // The validation of `/v1`, and no field that the schema does not have.
+    let bad = json!({"customer_id": t.customer, "currency": "GBP",
+                     "lines": [{"product_id": t.product, "quantity": 0}]});
+    let e = fails(&w, &b.token, "create_draft_sales_order", bad).await;
+    assert_eq!(e["errors"][0]["field"], "/lines/0/quantity", "{e}");
+    let bad = json!({"title": "x", "status": "approved", "lines": []});
+    let e = fails(&w, &b.token, "create_draft_purchase_request", bad).await;
+    assert_eq!(e["errors"][0]["code"], "unknown_field", "{e}");
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn an_agent_cannot_approve_send_or_deliver(pool: PgPool) {
+    let w = world(&pool).await;
+    let b = brewery(&w, "kim", TRADE_SCOPES).await;
+    let t = trade(&w, &pool, &b).await;
+    for name in [
+        "approve_sales_order",
+        "submit_sales_order",
+        "salesorder_decide",
+        "approve_purchase_order",
+        "send_purchase_order",
+        "deliver_shipment",
+        "adjust_finished_stock",
+        "delete_customer",
+    ] {
+        let params = json!({"name": name, "arguments": {"id": t.order}});
+        let r = rpc(&w, &b.token, "tools/call", params).await;
+        assert_eq!(r.body["error"]["code"], -32602, "{name}: {}", r.body);
+    }
+    // The same steps on `/v1` with the token of the agent, and the open API has no trade scope.
+    let ws = format!("/v1/workspaces/{}/trade", b.ws);
+    for (path, body) in [
+        (
+            format!("{ws}/sales-orders/{}/decision", t.order),
+            json!({"decision": "approve"}),
+        ),
+        (
+            format!("{ws}/sales-orders/{}/status", t.order),
+            json!({"action": "cancel", "reason": "x"}),
+        ),
+    ] {
+        let r = call(&w, "POST", &path, Some(&b.token), Some(body)).await;
+        assert_eq!(r.status, StatusCode::UNAUTHORIZED, "{path}: {}", r.body);
+    }
+    let client = register(&w).await;
+    let url = authorize_query(&client, "sales:read", API_RESOURCE, "S256");
+    let r = get_plain(&w, &url).await;
+    assert_eq!(
+        query_of(&location(&r), "error").as_deref(),
+        Some("invalid_scope")
+    );
+    let order = ok(&w, &b.token, "get_sales_order", json!({"id": t.order})).await;
+    assert_eq!(order["status"], "approved");
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn an_agent_has_no_more_rights_than_its_user(pool: PgPool) {
+    let w = world(&pool).await;
+    let b = brewery(&w, "kim", TRADE_SCOPES).await;
+    let t = trade(&w, &pool, &b).await;
+
+    // Field sales: only the own customers, also with the read scope alone.
+    let field = member(&w, &pool, &b, "field_sales", "sales:read sales:draft").await;
+    let read = connect(&w, &field.session, b.ws, "sales:read", MCP_RESOURCE)
+        .await
+        .access;
+    for token in [&field.token, &read] {
+        for name in ["list_customers", "list_sales_orders", "list_complaints"] {
+            let list = ok(&w, token, name, json!({})).await;
+            assert_eq!(length(&list), 0, "{name}: {list}");
+        }
+    }
+    let order = json!({"customer_id": t.customer, "currency": "GBP",
+                       "lines": [{"product_id": t.product, "quantity": 1}]});
+    let e = fails(&w, &field.token, "create_draft_sales_order", order.clone()).await;
+    assert_eq!(e["errors"][0]["code"], "reference_not_found", "{e}");
+
+    // A driver sees no customer list and no trip of another driver.
+    let driver = member(&w, &pool, &b, "driver", "sales:read").await;
+    let e = fails(&w, &driver.token, "list_customers", json!({})).await;
+    assert_eq!(e["code"], "forbidden");
+    let list = ok(&w, &driver.token, "list_shipments", json!({})).await;
+    assert_eq!(length(&list), 0, "{list}");
+
+    // A reader sees orders without prices, and the consent does not offer the draft scope.
+    let viewer = member(&w, &pool, &b, "viewer", "sales:read").await;
+    let list = ok(&w, &viewer.token, "list_sales_orders", json!({})).await;
+    assert_eq!(list["items"][0]["lines"][0]["unit_price"], Value::Null);
+    assert_eq!(list["items"][0]["total_amount"], Value::Null, "{list}");
+    let client = register(&w).await;
+    let request = start(&w, &client, "sales:read sales:draft", MCP_RESOURCE).await;
+    let view = call(
+        &w,
+        "GET",
+        &format!("/v1/me/oauth/requests/{request}"),
+        Some(&viewer.session),
+        None,
+    )
+    .await;
+    let rows = view.body["workspaces"].as_array().unwrap();
+    let row = rows.iter().find(|r| r["id"] == json!(b.ws)).unwrap();
+    assert_eq!(row["allowed_scopes"], json!(["sales:read"]), "{row}");
+
+    // Purchase orders need the cost scope too; a write scope alone gives back only the ids.
+    let narrow = connect(&w, &b.session, b.ws, "purchasing:read", MCP_RESOURCE)
+        .await
+        .access;
+    let params = json!({"name": "list_purchase_orders", "arguments": {}});
+    let r = rpc(&w, &narrow, "tools/call", params).await;
+    assert_eq!(r.status, StatusCode::FORBIDDEN);
+    assert_eq!(r.body["error"]["data"]["scope"], "costs:read", "{}", r.body);
+    let write = connect(&w, &b.session, b.ws, "sales:draft", MCP_RESOURCE)
+        .await
+        .access;
+    let content = ok(&w, &write, "create_draft_sales_order", {
+        let mut order = order;
+        order["lines"][0]["unit_price"] = json!(5.0);
+        order
+    })
+    .await;
+    let keys: Vec<&String> = content["draft"].as_object().unwrap().keys().collect();
+    assert_eq!(keys.len(), 4, "{content}");
+    assert_eq!(content["draft"]["status"], "draft");
 }
