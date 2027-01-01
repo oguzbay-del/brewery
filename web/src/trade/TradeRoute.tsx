@@ -5,39 +5,65 @@ import {
   complaintHash,
   customerHash,
   packagingOrderHash,
+  PURCHASE_REQUESTS_HASH,
   purchaseOrderHash,
   purchaseOrdersHash,
+  purchaseRequestHash,
   returnHash,
   salesOrderHash,
   salesOrdersHash,
+  serviceEquipmentHash,
+  serviceTicketHash,
+  SHIPMENTS_HASH,
+  shipmentHash,
   supplierHash,
 } from '../shell/screenLinks';
 import type { WorkspaceMode } from '../workspace/useWorkspace';
+import { AccountingScreen } from './AccountingScreen';
+import { AffectedOrdersScreen } from './AffectedOrdersScreen';
 import { ApprovalSettingsScreen } from './ApprovalSettingsScreen';
+import { CleaningPlansScreen } from './CleaningPlansScreen';
 import { ComplaintReportScreen } from './ComplaintReportScreen';
 import { ComplaintScreen } from './ComplaintScreen';
 import { ComplaintsScreen } from './ComplaintsScreen';
 import { CustomerDetailScreen } from './CustomerDetailScreen';
 import { CustomersScreen } from './CustomersScreen';
+import { EquipmentListScreen } from './EquipmentListScreen';
+import { EquipmentScreen } from './EquipmentScreen';
 import { FinishedLotScreen } from './FinishedLotScreen';
 import { FinishedStockScreen } from './FinishedStockScreen';
 import { ItemsScreen } from './ItemsScreen';
+import { KegsScreen } from './KegsScreen';
 import { OrderDetailScreen } from './OrderDetailScreen';
 import { OrderForm } from './OrderForm';
 import { OrdersScreen } from './OrdersScreen';
 import { PackagingOrderScreen } from './PackagingOrderScreen';
 import { PackagingOrdersScreen } from './PackagingOrdersScreen';
 import { TradePage } from './parts';
+import { PlanBoardScreen } from './PlanBoardScreen';
+import { PlanProductScreen } from './PlanProductScreen';
 import { ProductsScreen } from './ProductsScreen';
 import { ReceivingScreen } from './ReceivingScreen';
+import { RequestForm } from './RequestForm';
+import { RequestScreen } from './RequestScreen';
+import { RequestsScreen } from './RequestsScreen';
 import { ReturnScreen } from './ReturnScreen';
 import { ReturnsScreen } from './ReturnsScreen';
 import { SalesOrderForm } from './SalesOrderForm';
 import { SalesOrderScreen } from './SalesOrderScreen';
 import { SalesOrdersScreen } from './SalesOrdersScreen';
+import { ServiceCalendarScreen } from './ServiceCalendarScreen';
+import { ShipmentForm } from './ShipmentForm';
+import { ShipmentScreen } from './ShipmentScreen';
+import { ShipmentsScreen } from './ShipmentsScreen';
+import { StandingOrdersScreen } from './StandingOrdersScreen';
 import { SupplierDetailScreen } from './SupplierDetailScreen';
 import { SuppliersScreen } from './SuppliersScreen';
-import type { TradeAccess } from './support';
+import { plansTrips, type TradeAccess } from './support';
+import { TicketScreen } from './TicketScreen';
+import { TicketsScreen } from './TicketsScreen';
+import { TradeReportsScreen } from './TradeReportsScreen';
+import { VehiclesScreen } from './VehiclesScreen';
 import { WarehousesScreen } from './WarehousesScreen';
 
 export interface TradeRouteProps {
@@ -53,7 +79,7 @@ export interface TradeRouteProps {
   go: (hash: string) => void;
 }
 
-/** The sales, stock, packaging and purchasing screens (E65, E67, E68, E73, E75-E78, E85, E87) and their settings. Business mode only. */
+/** The sales, delivery, planning, service, packaging and purchasing screens (E65-E87) and their settings. Business mode only. */
 export function TradeRoute({
   screen,
   params,
@@ -65,7 +91,7 @@ export function TradeRoute({
   go,
 }: TradeRouteProps) {
   const t = useTranslate();
-  const purchasing = /^E(73|75|76|08)/.test(screen);
+  const purchasing = /^E(73|74|75|76|08)/.test(screen);
   if (mode === 'home') {
     return (
       <StateView
@@ -84,7 +110,8 @@ export function TradeRoute({
   const allowed =
     navGateAllows(TRADE_GATES[screen], profile) &&
     (screen !== 'E75N' || (canWrite && access.can('purchasing.manage'))) &&
-    (screen !== 'E67N' || canWrite);
+    (screen !== 'E70N' || (canWrite && plansTrips(access))) &&
+    (!['E67N', 'E74N'].includes(screen) || canWrite);
   if (!allowed) {
     return (
       <StateView
@@ -117,6 +144,7 @@ export function TradeRoute({
         <TradePage title={t('ui.sales_order.new')}>
           <SalesOrderForm
             workspaceId={workspaceId}
+            access={access}
             order={null}
             customerId={params.customer}
             onSaved={(order) => go(salesOrderHash(order.id))}
@@ -207,6 +235,76 @@ export function TradeRoute({
       ) : null;
     case 'E76':
       return <ReceivingScreen key={params.order ?? ''} {...common} orderId={params.order} />;
+    case 'E70':
+      return <ShipmentsScreen {...common} />;
+    case 'E70N':
+      return (
+        <TradePage title={t('ui.shipment.new')}>
+          <ShipmentForm
+            {...common}
+            trip={null}
+            onSaved={(trip) => go(shipmentHash(trip.id))}
+            onCancel={() => go(SHIPMENTS_HASH)}
+            onStale={() => go(SHIPMENTS_HASH)}
+          />
+        </TradePage>
+      );
+    case 'E70D':
+      return params.shipmentId ? (
+        <ShipmentScreen key={params.shipmentId} {...common} shipmentId={params.shipmentId} />
+      ) : null;
+    case 'E23C':
+      return <KegsScreen key={params.customer ?? ''} {...common} customerId={params.customer} />;
+    case 'E26S':
+      return <TradeReportsScreen {...common} />;
+    case 'E26A':
+      return <AccountingScreen {...common} />;
+    case 'E74':
+      return <RequestsScreen {...common} onOpen={(id) => go(purchaseRequestHash(id))} />;
+    case 'E74N':
+      return (
+        <TradePage title={t('ui.request.new')}>
+          <RequestForm
+            {...common}
+            request={null}
+            onSaved={(request) => go(purchaseRequestHash(request.id))}
+            onCancel={() => go(PURCHASE_REQUESTS_HASH)}
+            onStale={() => go(PURCHASE_REQUESTS_HASH)}
+          />
+        </TradePage>
+      );
+    case 'E74D':
+      return params.requestId ? (
+        <RequestScreen key={params.requestId} {...common} requestId={params.requestId} />
+      ) : null;
+    case 'E79':
+      return <PlanBoardScreen {...common} />;
+    case 'E79S':
+      return <StandingOrdersScreen {...common} />;
+    case 'E80':
+      return params.productId ? (
+        <PlanProductScreen key={params.productId} {...common} productId={params.productId} />
+      ) : null;
+    case 'E81':
+      return <AffectedOrdersScreen {...common} />;
+    case 'E82':
+      return <EquipmentListScreen {...common} onOpen={(id) => go(serviceEquipmentHash(id))} />;
+    case 'E82D':
+      return params.equipmentId ? (
+        <EquipmentScreen key={params.equipmentId} {...common} equipmentId={params.equipmentId} />
+      ) : null;
+    case 'E83':
+      return <ServiceCalendarScreen {...common} />;
+    case 'E83P':
+      return <CleaningPlansScreen {...common} />;
+    case 'E83T':
+      return <TicketsScreen {...common} onOpen={(id) => go(serviceTicketHash(id))} />;
+    case 'E83D':
+      return params.ticketId ? (
+        <TicketScreen key={params.ticketId} {...common} ticketId={params.ticketId} />
+      ) : null;
+    case 'E08V':
+      return <VehiclesScreen {...common} />;
     case 'E08I':
       return <ItemsScreen {...common} />;
     case 'E08W':

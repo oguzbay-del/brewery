@@ -265,7 +265,7 @@ export function SalesOrderScreen({
         </Callout>
       )}
       {open === 'edit' ? (
-        <SalesOrderForm {...form} onSaved={() => close('saved')} />
+        <SalesOrderForm {...form} access={access} onSaved={() => close('saved')} />
       ) : open === 'repeat' ? (
         <OrderCopyForm
           workspaceId={workspaceId}

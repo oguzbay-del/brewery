@@ -15,7 +15,6 @@ import {
 } from './api';
 import { CompensationForm, compensationFacts, ReplacementLink } from './CompensationForm';
 import { ComplaintForm } from './ComplaintForm';
-import { ComplaintPhotos } from './ComplaintPhotos';
 import { useLoad, usePages, useSubmit } from './hooks';
 import {
   Facts,
@@ -28,6 +27,7 @@ import {
   TradePage,
 } from './parts';
 import { usePeople } from './people';
+import { RecordPhotos } from './RecordPhotos';
 import { ReturnForm } from './ReturnForm';
 import { COMPLAINT_STATUSES, localDay, seesCustomers, type TradeAccess } from './support';
 
@@ -332,7 +332,12 @@ export function ComplaintScreen({
           ...compensationFacts(complaint, t),
         ]}
       />
-      <ComplaintPhotos workspaceId={workspaceId} complaintId={complaintId} canAdd={canAddPhotos} />
+      <RecordPhotos
+        workspaceId={workspaceId}
+        recordKind="complaint"
+        recordId={complaintId}
+        canAdd={canAddPhotos}
+      />
       <ComplaintReturns workspaceId={workspaceId} complaintId={complaintId} />
       <section className="trade-section">
         <Heading level={2}>{t('ui.complaint.history')}</Heading>

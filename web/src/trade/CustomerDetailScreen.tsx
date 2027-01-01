@@ -12,7 +12,12 @@ import {
   Term,
   TextLink,
 } from '../kit/Elements/Elements';
-import { complaintsHash, CUSTOMERS_HASH, salesOrdersHash } from '../shell/screenLinks';
+import {
+  complaintsHash,
+  customerKegsHash,
+  CUSTOMERS_HASH,
+  salesOrdersHash,
+} from '../shell/screenLinks';
 import { getCustomer, type Customer } from './api';
 import { CustomerForm } from './CustomerForm';
 import { CustomerVisits } from './CustomerVisits';
@@ -21,6 +26,7 @@ import { useLoad } from './hooks';
 import { OrderTemplates } from './OrderTemplates';
 import { LoadState, RecordStatus, StaleDraft, TradePage } from './parts';
 import { usePeople, type People } from './people';
+import { ServiceHistory } from './ServiceHistory';
 import { seesPersonal, today, type TradeAccess } from './support';
 
 function CustomerSummary({
@@ -152,6 +158,11 @@ export function CustomerDetailScreen({
           <TextLink href={salesOrdersHash({ customer: customerId })}>
             {t('ui.sales_order.title')}
           </TextLink>
+          {access.can('field.view') && (
+            <TextLink href={customerKegsHash({ customer: customerId })}>
+              {t('ui.keg_tracking.kegs')}
+            </TextLink>
+          )}
           {access.can('complaints.view') && (
             <TextLink href={complaintsHash({ customer: customerId })}>
               {t('ui.complaint.title')}
@@ -204,6 +215,9 @@ export function CustomerDetailScreen({
           userId={access.userId}
           people={people}
         />
+      )}
+      {access.can('service.view') && (
+        <ServiceHistory workspaceId={workspaceId} customerId={customerId} />
       )}
     </TradePage>
   );

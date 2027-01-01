@@ -41,6 +41,31 @@ const ISSUE_TEXT: Record<string, string> = {
   deviation_open: 'ui.complaint.error_deviation_open',
   lot_unknown: 'ui.complaint.error_lot_unknown',
   already_compensated: 'ui.complaint.error_compensated',
+  own_request: 'ui.request.error_own',
+  stop_empty: 'ui.shipment.error_stop_empty',
+  no_stops: 'ui.shipment.error_no_stops',
+  load_cannot_ship: 'ui.shipment.error_cannot_ship',
+  kegs_not_scanned: 'ui.shipment.error_kegs_not_scanned',
+  keg_not_full: 'ui.shipment.error_keg_not_full',
+  wrong_product: 'ui.shipment.error_wrong_product',
+  lot_not_loaded: 'ui.shipment.error_lot_not_loaded',
+  more_than_loaded: 'ui.shipment.error_more_than_loaded',
+  keg_count_mismatch: 'ui.shipment.error_keg_count',
+  stop_open: 'ui.shipment.error_stop_open',
+  own_shipment: 'ui.shipment.error_own',
+  already_delivered: 'ui.shipment.error_already_delivered',
+  keg_not_out: 'ui.keg_tracking.error_not_out',
+  keg_on_shipment: 'ui.keg_tracking.error_on_shipment',
+  keg_moved: 'ui.keg_tracking.error_moved',
+  own_report: 'ui.keg_tracking.error_own_report',
+  no_suggestion: 'ui.planning.error_no_suggestion',
+  vessel_occupied: 'ui.planning.error_vessel_occupied',
+  nothing_missing: 'ui.planning.error_nothing_missing',
+  target_capacity_exceeded: 'ui.planning.error_capacity',
+  not_at_customer: 'ui.service.error_not_at_customer',
+  before_last_return: 'ui.service.error_before_last_return',
+  nothing_to_export: 'ui.accounting.error_nothing',
+  too_many_rows: 'ui.accounting.error_too_many',
 };
 
 /** The text key of a failed request. */
@@ -141,6 +166,13 @@ export function localDay(time: string | number): string {
   const now = new Date(time);
   const two = (value: number) => String(value).padStart(2, '0');
   return `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`;
+}
+
+/** The local day that is `days` after today; a negative number goes back. */
+export function dayFromToday(days: number): string {
+  const day = new Date();
+  day.setDate(day.getDate() + days);
+  return localDay(day.getTime());
 }
 
 /** Today in local time, `YYYY-MM-DD`. */
@@ -264,6 +296,74 @@ export const RETURN_TONES: Record<string, StatusTone> = {
   received: 'warning',
   decided: 'success',
 };
+
+export const REQUEST_STATUSES = [
+  'draft',
+  'submitted',
+  'approved',
+  'rejected',
+  'converted',
+  'cancelled',
+] as const;
+export const REQUEST_TONES: Record<string, StatusTone> = {
+  submitted: 'warning',
+  approved: 'info',
+  rejected: 'error',
+  converted: 'success',
+};
+
+export const SHIPMENT_STATUSES = [
+  'planned',
+  'loading',
+  'in_transit',
+  'returned',
+  'closed',
+  'cancelled',
+] as const;
+export const SHIPMENT_TONES: Record<string, StatusTone> = {
+  planned: 'info',
+  loading: 'info',
+  in_transit: 'info',
+  returned: 'warning',
+  closed: 'success',
+};
+export const DELIVERY_REASONS = [
+  'refused',
+  'customer_closed',
+  'not_visited',
+  'damaged',
+  'wrong_goods',
+  'other',
+] as const;
+
+export const LOSS_STATUSES = ['pending', 'approved', 'rejected'] as const;
+export const LOSS_TONES: Record<string, StatusTone> = { pending: 'warning', approved: 'info' };
+
+export const EQUIPMENT_KINDS = ['cooler', 'tower', 'tap', 'co2_cylinder', 'regulator'] as const;
+/** The statuses that a person sets; `assigned` comes from a handover. */
+export const FREE_EQUIPMENT_STATUSES = ['in_stock', 'maintenance', 'retired', 'lost'] as const;
+export const EQUIPMENT_TONES: Record<string, StatusTone> = {
+  in_stock: 'success',
+  assigned: 'info',
+  maintenance: 'warning',
+  lost: 'error',
+};
+/** In the order of the steps. */
+export const TICKET_STATUSES = ['open', 'assigned', 'visited', 'resolved', 'closed'] as const;
+export const TICKET_TONES: Record<string, StatusTone> = {
+  open: 'warning',
+  assigned: 'info',
+  visited: 'info',
+  resolved: 'success',
+};
+
+/** Who plans, cancels and closes the trips, and keeps the vehicles. */
+export function plansTrips(access: TradeAccess): boolean {
+  return (
+    access.can('delivery.perform') &&
+    (access.can('sales.approve') || access.can('warehouse.manage'))
+  );
+}
 
 /** Who reads the customers: not a driver, who sees only the stops of a trip (`exceptDriver`). */
 export function seesCustomers(access: TradeAccess): boolean {

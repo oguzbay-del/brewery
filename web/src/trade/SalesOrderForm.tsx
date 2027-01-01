@@ -15,10 +15,18 @@ import {
   type NewSalesOrderLine,
   type SalesOrder,
 } from './api';
+import { EarliestDelivery } from './EarliestDelivery';
 import { useLoad, useSubmit } from './hooks';
 import { CurrencyField, DayField, FormFrame, LoadState } from './parts';
 import { NONE, PointField } from './references';
-import { changedFields, invalid, optional, optionalNumber, withCurrent } from './support';
+import {
+  changedFields,
+  invalid,
+  optional,
+  optionalNumber,
+  withCurrent,
+  type TradeAccess,
+} from './support';
 
 const SHORTAGES = ['refuse', 'partial', 'backorder'] as const;
 const KINDS = ['sale', 'free', 'sample'] as const;
@@ -91,6 +99,8 @@ function bodyOf(order: SalesOrder): NewSalesOrder {
 }
 
 function LineFields({
+  workspaceId,
+  access,
   line,
   index,
   products,
@@ -99,6 +109,8 @@ function LineFields({
   onChange,
   onRemove,
 }: {
+  workspaceId: string;
+  access: TradeAccess;
   line: LineDraft;
   index: number;
   products: FinishedProduct[];
@@ -138,6 +150,14 @@ function LineFields({
         formatOptions={{ maximumFractionDigits: 0 }}
         {...field('quantity')}
       />
+      {/* Field sales cannot read the plan. */}
+      {access.can('planning.view') && (
+        <EarliestDelivery
+          workspaceId={workspaceId}
+          productId={line.product}
+          quantity={line.quantity}
+        />
+      )}
       <SelectField
         label={t('ui.sales_order.kind')}
         value={line.kind}
@@ -196,6 +216,7 @@ function LineFields({
 
 interface SalesOrderFormProps {
   workspaceId: string;
+  access: TradeAccess;
   /** `null` for a new order. */
   order: SalesOrder | null;
   /** The customer that a new order starts with. */
@@ -207,6 +228,7 @@ interface SalesOrderFormProps {
 
 function SalesOrderFields({
   workspaceId,
+  access,
   order,
   customerId,
   customers,
@@ -324,6 +346,8 @@ function SalesOrderFields({
       {lines.map((line, index) => (
         <LineFields
           key={line.key}
+          workspaceId={workspaceId}
+          access={access}
           line={line}
           index={index}
           products={products}

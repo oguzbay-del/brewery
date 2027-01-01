@@ -191,6 +191,49 @@ export function returnHash(returnId: string): string {
   return `${RETURNS_HASH}/${encodeURIComponent(returnId)}`;
 }
 
+export const PURCHASE_REQUESTS_HASH = '#/purchasing/requests';
+export const NEW_PURCHASE_REQUEST_HASH = '#/purchasing/requests/new';
+export const SHIPMENTS_HASH = '#/sales/shipments';
+export const NEW_SHIPMENT_HASH = '#/sales/shipments/new';
+export const ACCOUNTING_EXPORT_HASH = '#/sales/accounting-export';
+export const PLANNING_HASH = '#/production/planning';
+export const STANDING_ORDERS_HASH = '#/production/planning/standing-orders';
+export const AFFECTED_ORDERS_HASH = '#/production/planning/affected-orders';
+export const SERVICE_CALENDAR_HASH = '#/service/calendar';
+export const SERVICE_EQUIPMENT_HASH = '#/service/equipment';
+export const CLEANING_PLANS_HASH = '#/service/cleaning-plans';
+export const SERVICE_TICKETS_HASH = '#/service/tickets';
+
+/** The hash route of one purchase request (E74). */
+export function purchaseRequestHash(requestId: string): string {
+  return `${PURCHASE_REQUESTS_HASH}/${encodeURIComponent(requestId)}`;
+}
+
+/** The hash route of one trip (E70). */
+export function shipmentHash(shipmentId: string): string {
+  return `${SHIPMENTS_HASH}/${encodeURIComponent(shipmentId)}`;
+}
+
+/** The hash route of the kegs at the customers (E23), with the statement of one customer. */
+export function customerKegsHash(filter: { customer?: string } = {}): string {
+  return withFilter('#/sales/kegs', filter);
+}
+
+/** The hash route of the supply and demand of one product (E80). */
+export function planProductHash(productId: string): string {
+  return `${PLANNING_HASH}/products/${encodeURIComponent(productId)}`;
+}
+
+/** The hash route of one equipment at the customers (E82). */
+export function serviceEquipmentHash(equipmentId: string): string {
+  return `${SERVICE_EQUIPMENT_HASH}/${encodeURIComponent(equipmentId)}`;
+}
+
+/** The hash route of one service ticket (E83). */
+export function serviceTicketHash(ticketId: string): string {
+  return `${SERVICE_TICKETS_HASH}/${encodeURIComponent(ticketId)}`;
+}
+
 /** The hash route of one finished-goods lot (E78). */
 export function finishedLotHash(lotId: string): string {
   return `${FINISHED_STOCK_HASH}/${encodeURIComponent(lotId)}`;

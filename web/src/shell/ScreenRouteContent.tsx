@@ -413,6 +413,26 @@ export function ScreenRouteContent({ match }: { match: ScreenRouteMatch }) {
     case 'E67N':
     case 'E67D':
     case 'E68':
+    case 'E70':
+    case 'E70N':
+    case 'E70D':
+    case 'E23C':
+    case 'E26S':
+    case 'E26A':
+    case 'E74':
+    case 'E74N':
+    case 'E74D':
+    case 'E79':
+    case 'E79S':
+    case 'E80':
+    case 'E81':
+    case 'E82':
+    case 'E82D':
+    case 'E83':
+    case 'E83P':
+    case 'E83T':
+    case 'E83D':
+    case 'E08V':
     case 'E77':
     case 'E77D':
     case 'E78':
