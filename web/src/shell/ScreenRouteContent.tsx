@@ -8,7 +8,9 @@ import { WorkspaceStatus } from '../workspace/WorkspaceGate';
 import type { ScreenRouteMatch } from './screenRoutes';
 import {
   BATCHES_HASH,
+  fermentationProfileHash,
   INVENTORY_HASH,
+  PRODUCTION_BOARD_HASH,
   RECIPES_HASH,
   recipeHash,
   searchHitHash,
@@ -27,6 +29,9 @@ const ImportScreen = lazy(() => import('../imports/ImportScreen'));
 const NotificationInbox = lazy(() => import('../notifications/inbox/NotificationInbox'));
 const E42Route = lazy(() => import('../screens/e42').then((m) => ({ default: m.E42Route })));
 const E44Route = lazy(() => import('../screens/e44').then((m) => ({ default: m.E44Route })));
+const LabelSheetRoute = lazy(() =>
+  import('../screens/e44').then((m) => ({ default: m.LabelSheetRoute })),
+);
 const SecurityScreen = lazy(() => import('../security/SecurityScreen'));
 const E56Route = lazy(() => import('../screens/e56').then((m) => ({ default: m.E56Route })));
 const E58Route = lazy(() => import('../screens/e58').then((m) => ({ default: m.E58Route })));
@@ -47,7 +52,9 @@ const MembersScreen = lazy(() =>
 const E20Route = lazy(() => import('../screens/e20').then((m) => ({ default: m.E20Route })));
 const E21Route = lazy(() => import('../screens/e21').then((m) => ({ default: m.E21Route })));
 const E19Route = lazy(() => import('../screens/e19').then((m) => ({ default: m.E19Route })));
-const E27Route = lazy(() => import('../screens/e27').then((m) => ({ default: m.E27Route })));
+const E27ProfilesRoute = lazy(() =>
+  import('../screens/e27').then((m) => ({ default: m.E27ProfilesRoute })),
+);
 const E47Route = lazy(() => import('../screens/e47').then((m) => ({ default: m.E47Route })));
 const E12RecipeRoute = lazy(() =>
   import('../screens/e12').then((m) => ({ default: m.E12RecipeRoute })),
@@ -107,6 +114,7 @@ export function ScreenRouteContent({ match }: { match: ScreenRouteMatch }) {
   const workspace = useWorkspace();
   const access = useModuleAccess(match.route.moduleId);
   const coreAccess = useModuleAccess('core');
+  const stockAccess = useModuleAccess('stock');
   const translate = useTranslate();
   const locale = useLocale();
   if (workspace.status !== 'ready') return <WorkspaceStatus />;
@@ -115,6 +123,8 @@ export function ScreenRouteContent({ match }: { match: ScreenRouteMatch }) {
   const canRead = access === 'on' || access === 'read_only';
   const workspaceId = workspace.workspaceId;
   const { params } = match;
+  const may = (permission: string) =>
+    workspace.permissions === undefined || workspace.permissions.includes(permission);
 
   switch (match.route.key) {
     case 'E01':
@@ -163,7 +173,13 @@ export function ScreenRouteContent({ match }: { match: ScreenRouteMatch }) {
       );
     case 'E21':
       if (!params.batchId) return null;
-      return <E21Route workspaceId={workspaceId} batchId={params.batchId} />;
+      return (
+        <E21Route
+          workspaceId={workspaceId}
+          batchId={params.batchId}
+          canManageSpecs={workspace.permissions?.includes('release.approve') === true}
+        />
+      );
     case 'E07':
       return (
         <InventoryRoute
@@ -173,6 +189,7 @@ export function ScreenRouteContent({ match }: { match: ScreenRouteMatch }) {
             coreAccess === 'on' &&
             (!workspace.permissions || workspace.permissions.includes('recipe.edit'))
           }
+          canCorrectStock={canWrite && may('stock.move')}
         />
       );
     case 'E08':
@@ -304,23 +321,44 @@ export function ScreenRouteContent({ match }: { match: ScreenRouteMatch }) {
       );
     case 'E49':
       if (!params.vesselId) return null;
-      return <E49Route workspaceId={workspaceId} vesselId={params.vesselId} />;
+      return (
+        <E49Route
+          workspaceId={workspaceId}
+          vesselId={params.vesselId}
+          canManage={may('settings.equipment')}
+          onDeleted={() => go(PRODUCTION_BOARD_HASH)}
+        />
+      );
     case 'E50':
       // The key drops the search and the trace of the old workspace on a workspace change.
       return <E50Route key={workspaceId} workspaceId={workspaceId} />;
     case 'E27':
-      return <E27Route workspaceId={workspaceId} />;
+      return (
+        <E27ProfilesRoute
+          key={workspaceId}
+          workspaceId={workspaceId}
+          profileId={params.profileId}
+          canWrite={
+            canWrite &&
+            (workspace.permissions === undefined ||
+              workspace.permissions.includes('settings.equipment'))
+          }
+          onOpen={(profileId) => go(fermentationProfileHash(profileId))}
+        />
+      );
     case 'E28':
       return <AlertRulesScreen workspaceId={workspaceId} />;
     case 'E29':
-      return <EquipmentScreen workspaceId={workspaceId} />;
+      return <EquipmentScreen workspaceId={workspaceId} canManage={may('settings.equipment')} />;
     case 'E30':
-      return <DevicesScreen workspaceId={workspaceId} />;
+      return <DevicesScreen workspaceId={workspaceId} canPair={may('devices.manage')} />;
     case 'E31':
       return (
         <StockReceivingRoute
           workspaceId={workspaceId}
           canWrite={canWrite}
+          canCorrect={canWrite && may('stock.move')}
+          correctionLotId={params.lot}
           onSaved={() => go(INVENTORY_HASH)}
         />
       );
@@ -377,6 +415,19 @@ export function ScreenRouteContent({ match }: { match: ScreenRouteMatch }) {
           containerId={params.containerId}
           canWrite={canWrite}
           locale={locale}
+        />
+      );
+    case 'E44L':
+      return (
+        <LabelSheetRoute
+          key={workspaceId}
+          workspaceId={workspaceId}
+          canPrint={
+            canWrite &&
+            (workspace.permissions === undefined ||
+              workspace.permissions.includes('container.manage'))
+          }
+          canReadLots={stockAccess === 'on' || stockAccess === 'read_only'}
         />
       );
     case 'E46':

@@ -1,12 +1,14 @@
 import { Fragment, useCallback, useEffect, useId, useState, type FormEvent } from 'react';
+import { DeletedNotice, RecordDelete } from '../components/record/RecordDelete';
 import { withUnit } from '../i18n/numbers';
 import { ApiError } from '../api/errors';
 import { useLocale } from '../i18n/locale';
 import { useTranslate } from '../i18n/useText';
 import { Callout, StateView } from '../kit';
 import { useModuleAccess } from '../modules/ModulesProvider';
-import { lotTraceabilityHash } from '../shell/screenLinks';
+import { lotTraceabilityHash, stockCorrectionHash } from '../shell/screenLinks';
 import {
+  deleteIngredient,
   getIngredient,
   getTotals,
   listIngredients,
@@ -123,6 +125,8 @@ export interface InventoryReadViewProps {
   canRead: boolean;
   /** `recipe.edit` with a writable core module: the server rule for ingredient changes. */
   canEditIngredients?: boolean;
+  /** `stock.move` with a writable stock module: shows the link to the stock correction (E31). */
+  canCorrectStock?: boolean;
   labels: InventoryLabels;
 }
 
@@ -286,7 +290,15 @@ function Pagination({
   );
 }
 
-function LotsView({ workspaceId, labels }: { workspaceId: string; labels: InventoryLabels }) {
+function LotsView({
+  workspaceId,
+  labels,
+  canCorrect,
+}: {
+  workspaceId: string;
+  labels: InventoryLabels;
+  canCorrect: boolean;
+}) {
   const id = useId();
   const [query, setQuery] = useState<LotQuery>({});
   const [history, setHistory] = useState<(string | undefined)[]>([]);
@@ -368,6 +380,14 @@ function LotsView({ workspaceId, labels }: { workspaceId: string; labels: Invent
                       </TextLink>
                     </>
                   )}
+                  {canCorrect && (
+                    <>
+                      {' '}
+                      <TextLink className="inventory-lot-link" href={stockCorrectionHash(lot.id)}>
+                        {translate('ui.stock_correction.open', { lot: lot.lot_code })}
+                      </TextLink>
+                    </>
+                  )}
                 </ListItem>
               ))}
             </List>
@@ -402,12 +422,14 @@ function IngredientDetail({
   labels,
   canEdit,
   onSaved,
+  onDeleted,
 }: {
   workspaceId: string;
   ingredientId: string;
   labels: InventoryLabels;
   canEdit: boolean;
   onSaved: () => void;
+  onDeleted: (name: string) => void;
 }) {
   const load = useCallback(
     (signal: AbortSignal) => getIngredient(workspaceId, ingredientId, signal),
@@ -416,6 +438,7 @@ function IngredientDetail({
   const { result, retry } = useRead<Ingredient>(ingredientId, load);
   const amount = useAmountFormat();
   const [stale, setStale] = useState(false);
+  const translate = useTranslate();
   return (
     <section className="inventory-detail" aria-label={labels.ingredientDetail}>
       <Heading level={3}>{labels.ingredientDetail}</Heading>
@@ -493,6 +516,19 @@ function IngredientDetail({
               }}
             />
           )}
+          {canEdit && result.data.source === 'user' && !result.data.deleted_at && (
+            <RecordDelete
+              moduleId="core"
+              name={result.data.name}
+              body={translate('ui.record.body_restore')}
+              remove={() => deleteIngredient(workspaceId, ingredientId, result.data.version)}
+              onDeleted={() => onDeleted(result.data.name)}
+              onStale={() => {
+                setStale(true);
+                retry();
+              }}
+            />
+          )}
           {result.data.kind === 'hop' && <HopProfile detail={result.data.detail} />}
           <IngredientUsage
             workspaceId={workspaceId}
@@ -518,6 +554,7 @@ function IngredientsView({
   const [query, setQuery] = useState<IngredientQuery>({});
   const [history, setHistory] = useState<(string | undefined)[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
+  const [deletedName, setDeletedName] = useState<string | null>(null);
   const key = JSON.stringify(query);
   const load = useCallback(
     (signal: AbortSignal) =>
@@ -622,7 +659,10 @@ function IngredientsView({
                   <Button
                     variant="secondary"
                     type="button"
-                    onClick={() => setSelected(ingredient.id)}
+                    onClick={() => {
+                      setSelected(ingredient.id);
+                      setDeletedName(null);
+                    }}
                     aria-label={`${labels.selectIngredient}: ${ingredient.name}`}
                   >
                     {ingredient.name}
@@ -654,6 +694,7 @@ function IngredientsView({
           />
         </>
       )}
+      {deletedName !== null && <DeletedNotice name={deletedName} />}
       {selected && (
         <IngredientDetail
           key={selected}
@@ -662,6 +703,11 @@ function IngredientsView({
           labels={labels}
           canEdit={canEdit}
           onSaved={retry}
+          onDeleted={(name) => {
+            setSelected(null);
+            setDeletedName(name);
+            retry();
+          }}
         />
       )}
     </section>
@@ -672,13 +718,14 @@ export function InventoryReadView({
   workspaceId,
   canRead,
   canEditIngredients = false,
+  canCorrectStock = false,
   labels,
 }: InventoryReadViewProps) {
   if (!workspaceId || !canRead) return <Callout tone="warning" title={labels.unavailable} />;
   return (
     <div className="inventory-read-view" key={workspaceId}>
       <TotalsView workspaceId={workspaceId} labels={labels} />
-      <LotsView workspaceId={workspaceId} labels={labels} />
+      <LotsView workspaceId={workspaceId} labels={labels} canCorrect={canCorrectStock} />
       <IngredientsView workspaceId={workspaceId} labels={labels} canEdit={canEditIngredients} />
     </div>
   );

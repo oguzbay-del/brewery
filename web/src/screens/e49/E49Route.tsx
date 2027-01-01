@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import type { components } from '../../../../sozlesme/istemci/typescript/src/schema';
 import { apiFetch } from '../../api/client';
 import { ApiError } from '../../api/errors';
+import { RecordDelete } from '../../components/record/RecordDelete';
+import { RecordEdit } from '../../components/record/RecordEdit';
 import { useLocale } from '../../i18n/locale';
 import { useTranslate } from '../../i18n/useText';
 import { Button, type StatusTone } from '../../kit';
@@ -15,6 +17,9 @@ type History = components['schemas']['ChangeHistoryList'];
 export interface E49RouteProps {
   workspaceId: string;
   vesselId: string;
+  /** Permission `settings.equipment`: edit and delete the tank. */
+  canManage?: boolean;
+  onDeleted?: () => void;
 }
 
 type Load =
@@ -32,7 +37,12 @@ export function E49Route(props: E49RouteProps) {
   return <E49Content key={`${props.workspaceId}:${props.vesselId}`} {...props} />;
 }
 
-function E49Content({ workspaceId, vesselId }: E49RouteProps) {
+function E49Content({
+  workspaceId,
+  vesselId,
+  canManage = false,
+  onDeleted = () => undefined,
+}: E49RouteProps) {
   const translate = useTranslate();
   const locale = useLocale();
   const text = e49Text(translate);
@@ -83,6 +93,9 @@ function E49Content({ workspaceId, vesselId }: E49RouteProps) {
   }
 
   const { vessel, history } = load;
+  const path = `/v1/workspaces/${encodeURIComponent(workspaceId)}/vessels/${encodeURIComponent(vesselId)}`;
+  const name = vessel.name || vessel.code || text.title;
+  const reload = () => setAttempt((value) => value + 1);
   const number = (value: number | null | undefined) =>
     value === null || value === undefined ? '—' : value.toLocaleString(locale);
   return (
@@ -90,7 +103,7 @@ function E49Content({ workspaceId, vesselId }: E49RouteProps) {
       title={text.title}
       kind="ready"
       vessel={{
-        name: vessel.name ?? vessel.code ?? text.title,
+        name,
         details: [vessel.code, text.kind(vessel.kind)].filter(Boolean).join(' · '),
         // The batch list has no vessel filter, so the screen shows no batch.
         batch: '',
@@ -103,6 +116,61 @@ function E49Content({ workspaceId, vesselId }: E49RouteProps) {
           { label: text.pressure, value: number(vessel.max_pressure_bar), unit: 'bar' },
         ],
       }}
+      management={
+        canManage && (
+          <>
+            <RecordEdit
+              moduleId="production"
+              name={name}
+              fields={[
+                { name: 'code', label: text.field('code'), type: 'text', maxLength: 50 },
+                { name: 'name', label: text.field('name'), type: 'text', maxLength: 200 },
+                {
+                  name: 'kind',
+                  label: text.field('kind'),
+                  type: 'select',
+                  options: text.kinds.map((kind) => ({ value: kind, label: text.kind(kind) })),
+                },
+                {
+                  name: 'capacity_l',
+                  label: translate('ui.tank_edit.capacity'),
+                  type: 'number',
+                  min: 0.0001,
+                },
+                {
+                  name: 'max_pressure_bar',
+                  label: translate('ui.tank_edit.pressure'),
+                  type: 'number',
+                  min: 0.0001,
+                  nullable: true,
+                },
+                { name: 'notes', label: text.field('notes'), type: 'notes', nullable: true },
+              ]}
+              record={vessel}
+              save={(patch, version) =>
+                apiFetch<Vessel>(path, {
+                  method: 'PATCH',
+                  contentType: 'application/merge-patch+json',
+                  body: patch,
+                  ifMatch: `"${version}"`,
+                })
+              }
+              onSaved={reload}
+              onStale={reload}
+            />
+            <RecordDelete
+              moduleId="production"
+              name={name}
+              body={translate('ui.record.body_tank')}
+              remove={() =>
+                apiFetch<void>(path, { method: 'DELETE', ifMatch: `"${vessel.version}"` })
+              }
+              onDeleted={onDeleted}
+              onStale={reload}
+            />
+          </>
+        )
+      }
       groups={[
         {
           id: 'maintenance',

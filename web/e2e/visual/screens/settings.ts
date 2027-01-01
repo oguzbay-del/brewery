@@ -196,7 +196,10 @@ export const SETTINGS_SCREENS: Screen[] = [
     key: 'E58',
     hash: '/settings',
     modes: ['home', 'business'],
-    answers: { [`GET ${WS}/me/settings`]: unitSettings },
+    answers: {
+      [`GET ${WS}/me/settings`]: unitSettings,
+      [`GET ${WS}/settings`]: { settings: { ibu_equation: 'tinseth' }, version: 1, updated_at: AT },
+    },
     heading: { en: 'Settings', tr: 'Ayarlar' },
     see: [
       { en: 'Modules', tr: 'Modüller' },

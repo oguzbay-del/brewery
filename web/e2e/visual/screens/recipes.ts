@@ -219,9 +219,14 @@ export const RECIPE_SCREENS: Screen[] = [
     key: 'E27',
     hash: '/fermentation-profiles',
     modes: ['home'],
-    // The route opens the form for a new profile; it reads no data.
-    answers: {},
+    // The route opens the form for a new profile and lists the saved profiles.
+    answers: {
+      [`GET ${WS}/fermentation-profiles`]: page([
+        { id: uid(710), name: 'Ale, 18 °C', steps: [], ...STAMPS },
+      ]),
+    },
     heading: { en: 'New fermentation profile', tr: 'Yeni fermantasyon profili' },
+    permissions: ['settings.equipment'],
     see: [],
     empty: null,
     error: null,

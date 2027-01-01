@@ -31,3 +31,32 @@ export function createEquipmentWizard(
     idempotencyKey: crypto.randomUUID(),
   });
 }
+
+export type EquipmentPatch = components['schemas']['EquipmentPatch'];
+
+/** `equipment_update`: merge patch with the record version in `If-Match`. */
+export function updateEquipment(
+  workspaceId: string,
+  equipmentId: string,
+  patch: EquipmentPatch,
+  version: number,
+): Promise<Equipment> {
+  return apiFetch(`${base(workspaceId)}/equipment/${encodeURIComponent(equipmentId)}`, {
+    method: 'PATCH',
+    contentType: 'application/merge-patch+json',
+    body: patch,
+    ifMatch: `"${version}"`,
+  });
+}
+
+/** `equipment_delete`: soft delete with the record version in `If-Match`. */
+export function deleteEquipment(
+  workspaceId: string,
+  equipmentId: string,
+  version: number,
+): Promise<void> {
+  return apiFetch(`${base(workspaceId)}/equipment/${encodeURIComponent(equipmentId)}`, {
+    method: 'DELETE',
+    ifMatch: `"${version}"`,
+  });
+}

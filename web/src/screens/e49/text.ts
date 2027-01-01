@@ -27,6 +27,7 @@ export function e49Text(translate: Translate) {
       value && list.includes(value) ? `ui.tank_detail.${prefix}_${value}` : `ui.${fallback}`,
     );
   return {
+    kinds: KINDS,
     title: translate('ui.tank_detail.title'),
     kind: (value?: string) => known(KINDS, 'kind', value, 'tank_detail.kind_other'),
     status: (value?: string) => known(STATUSES, 'status', value, 'tank_detail.status_unknown'),

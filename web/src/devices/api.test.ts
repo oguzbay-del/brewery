@@ -41,7 +41,13 @@ describe('devices api', () => {
     await updateDevice('ws-1', 'd 1', { name: 'Tank 2' }, 4);
     expect(apiFetch).toHaveBeenCalledWith(
       '/v1/workspaces/ws-1/devices/d%201',
-      expect.objectContaining({ method: 'PATCH', ifMatch: '"4"', body: { name: 'Tank 2' } }),
+      expect.objectContaining({
+        method: 'PATCH',
+        // The server refuses `application/json` for a merge patch (415).
+        contentType: 'application/merge-patch+json',
+        ifMatch: '"4"',
+        body: { name: 'Tank 2' },
+      }),
     );
   });
 

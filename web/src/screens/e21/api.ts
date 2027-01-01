@@ -5,6 +5,9 @@ export type BatchQuality = components['schemas']['BatchQuality'];
 export type QualityLimit = components['schemas']['QualityLimit'];
 export type QualityResult = components['schemas']['QualityResult'];
 export type QualityResultBody = components['schemas']['QualityResultBody'];
+export type QualitySpec = components['schemas']['QualitySpec'];
+export type NewQualitySpec = components['schemas']['NewQualitySpec'];
+export type QualitySpecPatch = components['schemas']['QualitySpecPatch'];
 export type QualityDecision = 'released' | 'held' | 'rejected';
 
 function batchPath(workspaceId: string, batchId: string): string {
@@ -38,5 +41,53 @@ export function decideRelease(
     method: 'POST',
     body: { decision },
     idempotencyKey: newUuid(),
+  });
+}
+
+function specsPath(workspaceId: string, recipeId: string): string {
+  return `/v1/workspaces/${encodeURIComponent(workspaceId)}/recipes/${encodeURIComponent(recipeId)}/quality-specs`;
+}
+
+/** The target ranges of a recipe. They apply to all its batches. */
+export async function listQualitySpecs(
+  workspaceId: string,
+  recipeId: string,
+): Promise<QualitySpec[]> {
+  const page = await apiFetch<components['schemas']['Page_QualitySpec']>(
+    specsPath(workspaceId, recipeId),
+  );
+  return page.items;
+}
+
+/** Adds a target range. Each call sends a new idempotency key. */
+export function createQualitySpec(
+  workspaceId: string,
+  recipeId: string,
+  body: NewQualitySpec,
+): Promise<QualitySpec> {
+  return apiFetch(specsPath(workspaceId, recipeId), {
+    method: 'POST',
+    body,
+    idempotencyKey: newUuid(),
+  });
+}
+
+export function updateQualitySpec(
+  workspaceId: string,
+  spec: QualitySpec,
+  patch: QualitySpecPatch,
+): Promise<QualitySpec> {
+  return apiFetch(`${specsPath(workspaceId, spec.recipe_id)}/${encodeURIComponent(spec.id)}`, {
+    method: 'PATCH',
+    body: patch,
+    contentType: 'application/merge-patch+json',
+    ifMatch: `"${spec.version}"`,
+  });
+}
+
+export function deleteQualitySpec(workspaceId: string, spec: QualitySpec): Promise<void> {
+  return apiFetch(`${specsPath(workspaceId, spec.recipe_id)}/${encodeURIComponent(spec.id)}`, {
+    method: 'DELETE',
+    ifMatch: `"${spec.version}"`,
   });
 }

@@ -179,6 +179,10 @@ describe('PaperTransfer', () => {
       put: vi.fn().mockResolvedValue(undefined),
       complete: vi.fn().mockResolvedValue({ id: 'doc-1' }),
     };
+    const fileCallbacks = {
+      list: vi.fn().mockResolvedValue({ items: [], next_cursor: null }),
+      download: vi.fn(),
+    };
     render(
       <PaperTransfer
         workspaceId="workspace"
@@ -187,6 +191,7 @@ describe('PaperTransfer', () => {
         labels={labels}
         callbacks={{ listSteps, updateStep }}
         scanCallbacks={scanCallbacks}
+        fileCallbacks={fileCallbacks}
       />,
     );
 
@@ -195,6 +200,8 @@ describe('PaperTransfer', () => {
       target: { files: [new File(['abc'], 'sheet.jpg', { type: 'image/jpeg' })] },
     });
     expect(await screen.findByText(/The scan is added to the batch/)).toBeInTheDocument();
+    // The list of scans reads the server again after the upload.
+    await vi.waitFor(() => expect(fileCallbacks.list).toHaveBeenCalledTimes(2));
 
     fireEvent.click(save);
     await screen.findByText(labels.stale);

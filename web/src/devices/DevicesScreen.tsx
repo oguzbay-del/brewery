@@ -9,6 +9,8 @@ import {
   type NewDevice,
 } from './api';
 import DeviceKeyDialog from './DeviceKeyDialog';
+import { DevicePairing } from './DevicePairing';
+import { usePairingTargets } from './pairing';
 import { deviceText } from './text';
 import './devices.css';
 import {
@@ -29,9 +31,11 @@ type State = { kind: 'loading' } | { kind: 'error' } | { kind: 'ready'; items: D
 
 export interface DevicesScreenProps {
   workspaceId: string;
+  /** Permission `devices.manage`: pair a device with a tank or a batch. */
+  canPair?: boolean;
 }
 
-function DevicesScreenForWorkspace({ workspaceId }: DevicesScreenProps) {
+function DevicesScreenForWorkspace({ workspaceId, canPair = false }: DevicesScreenProps) {
   const strings = deviceText();
   // The list shows the name of a kind; a code that this client does not know stays as it is.
   const kindName = (code: string) => {
@@ -47,6 +51,8 @@ function DevicesScreenForWorkspace({ workspaceId }: DevicesScreenProps) {
     url: string | null;
   } | null>(null);
   const [stale, setStale] = useState(false);
+  const hasDevices = state.kind === 'ready' && state.items.length > 0;
+  const targets = usePairingTargets(workspaceId, canPair && hasDevices);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -150,6 +156,13 @@ function DevicesScreenForWorkspace({ workspaceId }: DevicesScreenProps) {
               <ListItem key={device.id}>
                 <strong>{device.name}</strong>
                 <span>{kindName(device.kind)}</span>
+                <DevicePairing
+                  workspaceId={workspaceId}
+                  device={device}
+                  targets={targets}
+                  canPair={canPair}
+                  onChanged={() => setReload((value) => value + 1)}
+                />
                 <Button variant="secondary" type="button" onClick={() => void rotate(device)}>
                   {strings.rotate}
                 </Button>
@@ -172,6 +185,8 @@ function DevicesScreenForWorkspace({ workspaceId }: DevicesScreenProps) {
   );
 }
 
-export default function DevicesScreen({ workspaceId }: DevicesScreenProps) {
-  return <DevicesScreenForWorkspace key={workspaceId} workspaceId={workspaceId} />;
+export default function DevicesScreen({ workspaceId, canPair }: DevicesScreenProps) {
+  return (
+    <DevicesScreenForWorkspace key={workspaceId} workspaceId={workspaceId} canPair={canPair} />
+  );
 }

@@ -117,7 +117,12 @@ export const SCREEN_COVERAGE: ScreenCoverageEntry[] = [
   reported('E41', 'pane-us', ['business'], '#/settings/invite; ready, empty, error'),
   reported('E42', 'pane-au', ['business'], '#/settings/audit; ready, empty, error'),
   reported('E43', 'pane-dvx', ['business'], '#/batches/:batchId/deviations; ready, empty, error'),
-  reported('E44', 'pane-lb', ['business'], '#/containers/:containerId/label; ready, error'),
+  reported(
+    'E44',
+    'pane-lb',
+    ['business'],
+    '#/containers/:containerId/label, #/labels; ready, empty, error',
+  ),
   reported('E45', 'pane-tt', ['business'], '#/production/tank-tour; ready, empty, error'),
   reported('E46', 'pane-pb', ['home'], '#/recipes/:recipeId/start-batch; ready, error'),
   reported('E47', 'pane-sc', ['home'], '#/recipes/:versionId/scale; ready, error'),

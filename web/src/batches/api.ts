@@ -127,3 +127,11 @@ export function transitionBatch(
     },
   );
 }
+
+/** Deletes a batch (`batch_delete`, soft delete with `If-Match`). Its tank becomes free. */
+export function deleteBatch(workspaceId: string, batchId: string, version: number): Promise<void> {
+  return apiFetch(`${base(workspaceId)}/batches/${encodeURIComponent(batchId)}`, {
+    method: 'DELETE',
+    ifMatch: `"${version}"`,
+  });
+}

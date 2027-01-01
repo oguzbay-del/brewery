@@ -93,3 +93,11 @@ export function updateIngredient(
     ifMatch: `"${version}"`,
   });
 }
+
+/** `ingredient_delete`: soft delete with the record version in `If-Match`. */
+export function deleteIngredient(workspaceId: string, id: string, version: number): Promise<void> {
+  return apiFetch(`${base(workspaceId)}/ingredients/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+    ifMatch: `"${version}"`,
+  });
+}

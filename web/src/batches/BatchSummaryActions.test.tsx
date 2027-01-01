@@ -28,9 +28,15 @@ function refusal(status: number, code?: string): ApiError {
   });
 }
 
-function show(calls: BatchActionCallbacks, canRecord = true) {
+function show(calls: BatchActionCallbacks, canRecord = true, onPhotoSaved = vi.fn()) {
   render(
-    <BatchSummaryActions workspaceId="w" batch={batch} canRecord={canRecord} callbacks={calls} />,
+    <BatchSummaryActions
+      workspaceId="w"
+      batch={batch}
+      canRecord={canRecord}
+      onPhotoSaved={onPhotoSaved}
+      callbacks={calls}
+    />,
   );
 }
 
@@ -49,11 +55,13 @@ describe('BatchSummaryActions', () => {
 
   it('adds a photo to the batch', async () => {
     const calls = callbacks();
-    show(calls);
+    const onPhotoSaved = vi.fn();
+    show(calls, true, onPhotoSaved);
 
     fireEvent.change(screen.getByLabelText('Add photo'), { target: { files: [photo()] } });
 
     expect(await screen.findByText('The photo is added to the batch')).toBeInTheDocument();
+    expect(onPhotoSaved).toHaveBeenCalledTimes(1);
     expect(calls.create).toHaveBeenCalledWith(
       'w',
       expect.objectContaining({

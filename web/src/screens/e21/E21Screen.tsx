@@ -104,6 +104,10 @@ export interface E21ScreenProps {
   onHold?: (releaseId: string) => void;
   /** Entry form of a laboratory result, shown under the results. */
   labForm?: ReactNode;
+  /** Form of a target range, shown under the specification. */
+  specForm?: ReactNode;
+  /** Buttons of a specification row. Without it, the table has no actions column. */
+  specActions?: (row: E21SpecRow) => ReactNode;
 }
 
 const releaseTone: Record<E21ReleaseStatus, StatusTone> = {
@@ -129,6 +133,8 @@ export function E21Screen({
   onRelease,
   onHold,
   labForm,
+  specForm,
+  specActions,
 }: E21ScreenProps) {
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState('all');
@@ -185,6 +191,7 @@ export function E21Screen({
     { id: 'min', header: c.min, numeric: true, render: (r) => r.min },
     { id: 'max', header: c.max, numeric: true, render: (r) => r.max },
     { id: 'unit', header: c.unit, render: (r) => r.unit },
+    ...(specActions ? [{ id: 'actions', header: c.actions, render: specActions }] : []),
   ];
   const labColumns: DataTableColumn<E21LabRow>[] = [
     { id: 'lot', header: c.lot, isRowHeader: true, render: (r) => r.lot },
@@ -263,9 +270,10 @@ export function E21Screen({
         <DataTable
           aria-label={text.specTableLabel}
           columns={specColumns}
-          rows={specs}
+          rows={specs.map((r) => ({ ...r }))}
           emptyState={empty(text.specEmptyTitle, text.specEmptyDescription)}
         />
+        {specForm}
       </section>
       <section className="e21-section" aria-labelledby="e21-lab">
         <Heading level={2} id="e21-lab">

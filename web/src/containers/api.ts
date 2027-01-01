@@ -103,13 +103,26 @@ export function retireContainer(
   });
 }
 
+/** `label_print`: one PDF with a new QR code for each target (1 to 100). */
+export function printTargetLabels(
+  workspaceId: string,
+  targets: components['schemas']['LabelTarget'][],
+  paper: PaperSize,
+): Promise<Blob> {
+  return apiFetchBlob(`${base(workspaceId)}/labels?paper=${paper}`, {
+    method: 'POST',
+    body: { targets },
+  });
+}
+
 export function printLabels(
   workspaceId: string,
   containerIds: string[],
   paper: PaperSize,
 ): Promise<Blob> {
-  return apiFetchBlob(`${base(workspaceId)}/labels?paper=${paper}`, {
-    method: 'POST',
-    body: { targets: containerIds.map((id) => ({ kind: 'container', id })) },
-  });
+  return printTargetLabels(
+    workspaceId,
+    containerIds.map((id) => ({ kind: 'container', id })),
+    paper,
+  );
 }

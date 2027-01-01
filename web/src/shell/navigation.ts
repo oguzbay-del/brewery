@@ -54,6 +54,7 @@ export type ScreenRouteId =
   | 'E41M'
   | 'E42'
   | 'E44'
+  | 'E44L'
   | 'E46'
   | 'E47'
   | 'E49'
@@ -174,6 +175,8 @@ export const SCREEN_ROUTES: readonly ScreenRoute[] = [
   { key: 'E41M', pattern: '/settings/members', moduleId: 'team' },
   { key: 'E42', pattern: '/settings/audit', moduleId: 'core' },
   { key: 'E44', pattern: '/containers/:containerId/label', moduleId: 'production' },
+  // The label sheet for tanks and stock lots is a part of E44 with its own route.
+  { key: 'E44L', pattern: '/labels', moduleId: 'production' },
   { key: 'E47', pattern: '/recipes/:versionId/scale', moduleId: 'core' },
   { key: 'E12', pattern: '/recipes/:versionId/water', moduleId: 'core' },
   { key: 'E51', pattern: '/recipes/:versionId/explanation', moduleId: 'core' },
@@ -484,7 +487,10 @@ export const PAGE_LINKS: Partial<Record<AppRoute, readonly NavEntry[]>> = {
     screen('E31', 'ui.stock_receiving.title'),
     screen('E50', 'ui.nav.lot_trace'),
   ],
-  '/containers': [screen('E09', 'ui.production_board.title')],
+  '/containers': [
+    screen('E09', 'ui.production_board.title'),
+    screen('E44L', 'ui.nav.label_sheet', { permission: 'container.manage' }),
+  ],
 };
 
 /** Whether a route pattern has a `:param` segment. */
