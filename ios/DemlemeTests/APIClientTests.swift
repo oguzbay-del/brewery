@@ -247,7 +247,7 @@ private let routingSessionJSON = """
 "user":{"contact_email":"a@example.com","display_name":"A",\
 "id":"0192f1c0-7a3b-7000-8000-00000000000a"},\
 "workspaces":[{"id":"\(routingWorkspaceID)","mode":"home","name":"Home","region":"us",\
-"status":"active","permissions":["stock.move","ingredient.edit","batch.plan"]}]}
+"status":"active","permissions":["stock.move","ingredient.edit","batch.plan"],"shares":[]}]}
 """
 
 /// Dates with fractional seconds, as the server sends them.

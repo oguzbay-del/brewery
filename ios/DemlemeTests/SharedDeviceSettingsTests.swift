@@ -227,7 +227,7 @@ private actor AdminTransport: ClientTransport {
         }
         let workspaces = ["0192f1c0-7a3b-7000-8000-00000000000b", sharedDeviceIdentity.workspaceID].map {
             """
-            {"id":"\($0)","mode":"business","name":"B","region":"us","status":"active","permissions":[],\
+            {"id":"\($0)","mode":"business","name":"B","region":"us","status":"active","permissions":[],"shares":[],\
             "landing_screen":null}
             """
         }
