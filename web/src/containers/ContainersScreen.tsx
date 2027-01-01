@@ -20,6 +20,7 @@ import {
   type PackageType,
   type PaperSize,
 } from './api';
+import { KegCardEdit, KegCardFacts, KegMaintenance } from './KegCard';
 import { useDetailNames } from './detailNames';
 import { scanTexts } from './scanTexts';
 import { StatusForm } from './StatusForm';
@@ -195,6 +196,15 @@ function Detail({
     return () => controller.abort();
   }, [workspaceId, id, reload]);
 
+  const workspace = useWorkspace();
+  const codes = workspace.status === 'ready' ? workspace.permissions : undefined;
+  const canManage =
+    !permissions.manageDenied && (codes === undefined || codes.includes('container.manage'));
+  const refresh = () => {
+    setReload((value) => value + 1);
+    onChanged();
+  };
+
   const current = state?.id === id ? state : null;
   const loaded = current?.status === 'ready' ? current.detail : null;
   const { users, lotCode } = useDetailNames(workspaceId, loaded?.container.last_lot_id);
@@ -230,6 +240,7 @@ function Detail({
             <KitDetail>
               <StatusBadge status={current.detail.container.status} />
             </KitDetail>
+            <KegCardFacts container={current.detail.container} />
             {lotCode && (
               <>
                 <Term>{t('ui.containers.content_lot')}</Term>
@@ -257,6 +268,23 @@ function Detail({
               {t('ui.containers.label_info')}
             </TextLink>
           </p>
+          {canManage && (
+            <KegCardEdit
+              key={`card-${current.detail.container.id}`}
+              workspaceId={workspaceId}
+              container={current.detail.container}
+              onForbidden={permissions.onForbidden}
+              onDone={refresh}
+            />
+          )}
+          <KegMaintenance
+            key={`maintenance-${current.detail.container.id}`}
+            workspaceId={workspaceId}
+            container={current.detail.container}
+            canManage={canManage}
+            onForbidden={permissions.onForbidden}
+            onDone={refresh}
+          />
           <Heading level={3}>{eventsTitle}</Heading>
           {current.detail.events.length === 0 ? (
             <p>{eventsEmpty}</p>
@@ -287,19 +315,13 @@ function Detail({
             key={current.detail.container.id}
             workspaceId={workspaceId}
             container={current.detail.container}
-            onDone={() => {
-              setReload((value) => value + 1);
-              onChanged();
-            }}
+            onDone={refresh}
           />
           <RetireForm
             workspaceId={workspaceId}
             container={current.detail.container}
             permissions={permissions}
-            onDone={() => {
-              setReload((value) => value + 1);
-              onChanged();
-            }}
+            onDone={refresh}
           />
         </>
       )}

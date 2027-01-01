@@ -106,6 +106,7 @@ function stubApi(options: ApiOptions = {}) {
     if (url.includes('/containers') && init?.method === 'POST') {
       return Promise.resolve(options.create?.(init) ?? json({ items: [] }));
     }
+    if (url.includes('/maintenance')) return Promise.resolve(json([]));
     if (url.includes(`/containers/${kegId}`)) return Promise.resolve(json(detail));
     if (url.includes('/containers')) {
       return Promise.resolve(options.containers?.() ?? json(list));
@@ -146,7 +147,7 @@ describe('containers screen', () => {
         if (url.includes('/stock/lots/lot-1')) {
           return Promise.resolve(json({ id: 'lot-1', lot_code: 'P10-261031' }));
         }
-        if (url.includes(`/containers/${kegId}`)) {
+        if (url.endsWith(`/containers/${kegId}`)) {
           return Promise.resolve(
             json({
               container: { ...container, last_lot_id: 'lot-1' },
@@ -695,5 +696,108 @@ describe('containers screen', () => {
         targets: [{ kind: 'container', id: kegId }],
       });
     });
+  });
+});
+
+describe('the card and the maintenance of a keg (#2271)', () => {
+  const card = { ...container, status: 'dirty', ownership: 'own', connection_type: 's' };
+  const record = {
+    id: 'm1',
+    container_id: kegId,
+    kind: 'repair',
+    description: 'Valve leaks',
+    opened_at: '2026-11-03T10:00:00Z',
+    closed_at: null as string | null,
+    version: 1,
+  };
+
+  async function openDetail(
+    records: unknown[] = [],
+    permissions?: string[],
+    write?: () => Response,
+  ) {
+    const base = stubApi();
+    const fetchMock = vi.fn((url: string, init?: RequestInit) => {
+      if (url.includes('/v1/me/session')) {
+        return Promise.resolve(json({ workspaces: [{ id: workspaceId, permissions }] }));
+      }
+      if (init?.method === 'PATCH' || (url.includes('/maintenance') && init?.method === 'POST')) {
+        return Promise.resolve(write?.() ?? json(record));
+      }
+      if (url.includes('/maintenance')) return Promise.resolve(json(records));
+      if (url.includes(`/containers/${kegId}`)) {
+        return Promise.resolve(json({ container: card, events: [] }));
+      }
+      return base(url, init);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    render(<App />);
+    fireEvent.click(await screen.findByRole('button', { name: 'KEG-0001' }));
+    const section = await screen.findByRole('region', { name: 'Keg detail' });
+    await within(section).findByRole('heading', { name: 'Maintenance history' });
+    const sent = () =>
+      fetchMock.mock.calls
+        .filter(([, init]) => init?.method === 'PATCH' || init?.method === 'POST')
+        .map(([url, init]) => ({ url, body: JSON.parse(String(init?.body)) as unknown }));
+    return { section: within(section), sent };
+  }
+
+  it('sends only the changed fields of the card', async () => {
+    const { section, sent } = await openDetail();
+    expect(section.getByText('Type S')).toBeInTheDocument();
+    fireEvent.click(section.getByRole('button', { name: 'Edit keg card' }));
+    fireEvent.change(section.getByLabelText('Ownership'), { target: { value: 'leased' } });
+    fireEvent.change(section.getByLabelText('Purchase date'), { target: { value: '2026-05-04' } });
+    fireEvent.click(section.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(sent()).toHaveLength(1));
+    expect(sent()[0]?.body).toEqual({ ownership: 'leased', purchased_on: '2026-05-04' });
+    expect(await section.findByRole('button', { name: 'Edit keg card' })).toBeInTheDocument();
+  });
+
+  it('starts a maintenance with a description', async () => {
+    const { section, sent } = await openDetail();
+    expect(await section.findByText('No maintenance yet')).toBeInTheDocument();
+    fireEvent.click(section.getByRole('button', { name: 'Start maintenance' }));
+    expect(section.getByText('Write a short text.')).toBeInTheDocument();
+    expect(sent()).toHaveLength(0);
+    fireEvent.change(section.getByLabelText('Kind of maintenance'), {
+      target: { value: 'repair' },
+    });
+    fireEvent.change(section.getByLabelText('What is wrong or what to do'), {
+      target: { value: 'Valve leaks' },
+    });
+    fireEvent.click(section.getByRole('button', { name: 'Start maintenance' }));
+    await waitFor(() => expect(sent()).toHaveLength(1));
+    expect(sent()[0]?.url).toContain(`/containers/${kegId}/maintenance`);
+    expect(sent()[0]?.body).toEqual({ kind: 'repair', description: 'Valve leaks' });
+  });
+
+  it('ends the open maintenance with the result', async () => {
+    const { section, sent } = await openDetail([record]);
+    expect(await section.findByText('Valve leaks')).toBeInTheDocument();
+    expect(section.queryByRole('button', { name: 'Start maintenance' })).toBeNull();
+    fireEvent.change(section.getByLabelText('What was done'), { target: { value: 'New valve' } });
+    fireEvent.click(section.getByRole('button', { name: 'End maintenance' }));
+    await waitFor(() => expect(sent()).toHaveLength(1));
+    expect(sent()[0]?.url).toContain('/maintenance/close');
+    expect(sent()[0]?.body).toEqual({ result: 'New valve' });
+  });
+
+  it('shows the history without actions to a role that only reads', async () => {
+    const closed = { ...record, closed_at: '2026-11-04T10:00:00Z', result: 'New valve' };
+    const { section } = await openDetail([closed], ['field.view']);
+    expect(await section.findByText('Done: New valve')).toBeInTheDocument();
+    expect(section.queryByRole('button', { name: 'Edit keg card' })).toBeNull();
+    expect(section.queryByRole('button', { name: 'Start maintenance' })).toBeNull();
+  });
+
+  it('keeps the text and shows the reason when the server refuses', async () => {
+    const { section } = await openDetail([record], undefined, () =>
+      json({ code: 'conflict', status: 409, title: 'x', type: 'x' }, 409),
+    );
+    fireEvent.change(await section.findByLabelText('What was done'), { target: { value: 'Done' } });
+    fireEvent.click(section.getByRole('button', { name: 'End maintenance' }));
+    expect(await section.findByRole('alert')).toBeInTheDocument();
+    expect(section.getByLabelText('What was done')).toHaveValue('Done');
   });
 });

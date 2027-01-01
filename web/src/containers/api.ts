@@ -7,6 +7,9 @@ export type ContainerDetail = components['schemas']['ContainerDetail'];
 export type ContainerEvent = components['schemas']['ContainerEvent'];
 export type PackageType = components['schemas']['PackageType'];
 export type ScanResolution = components['schemas']['ScanResolution'];
+export type KegMaintenance = components['schemas']['KegMaintenance'];
+/** The fields of the card that `container_update` takes. */
+export type ContainerCard = Pick<Container, 'connection_type' | 'ownership' | 'purchased_on'>;
 export type PaperSize = 'a4' | 'letter';
 
 export const CONTAINER_STATUSES = [
@@ -17,6 +20,20 @@ export const CONTAINER_STATUSES = [
   'maintenance',
   'retired',
 ] as const;
+
+export const CONNECTION_TYPES = [
+  'a',
+  'd',
+  'g',
+  'm',
+  's',
+  'u',
+  'ball_lock',
+  'pin_lock',
+  'other',
+] as const;
+export const OWNERSHIPS = ['own', 'leased', 'customer'] as const;
+export const MAINTENANCE_KINDS = ['inspection', 'repair', 'part_replacement', 'other'] as const;
 
 const base = (workspaceId: string): string => `/v1/workspaces/${encodeURIComponent(workspaceId)}`;
 
@@ -90,6 +107,55 @@ export function createContainers(
     body,
     idempotencyKey: crypto.randomUUID(),
   });
+}
+
+/** `container_update`: merge patch with the changed fields of the card. */
+export function updateContainer(
+  workspaceId: string,
+  container: Pick<Container, 'id' | 'version'>,
+  changes: Partial<ContainerCard>,
+): Promise<Container> {
+  return apiFetch(`${base(workspaceId)}/containers/${encodeURIComponent(container.id)}`, {
+    method: 'PATCH',
+    body: changes,
+    contentType: 'application/merge-patch+json',
+    ifMatch: `"${container.version}"`,
+  });
+}
+
+function maintenancePath(workspaceId: string, containerId: string): string {
+  return `${base(workspaceId)}/containers/${encodeURIComponent(containerId)}/maintenance`;
+}
+
+export function listMaintenance(
+  workspaceId: string,
+  containerId: string,
+  signal?: AbortSignal,
+): Promise<KegMaintenance[]> {
+  return apiFetch(maintenancePath(workspaceId, containerId), { signal });
+}
+
+/** The keg goes into maintenance and takes no fill. */
+export function openMaintenance(
+  workspaceId: string,
+  containerId: string,
+  body: components['schemas']['NewKegMaintenance'],
+  idempotencyKey: string,
+): Promise<KegMaintenance> {
+  return apiFetch(maintenancePath(workspaceId, containerId), {
+    method: 'POST',
+    body,
+    idempotencyKey,
+  });
+}
+
+/** Ends the open maintenance. The keg is dirty after it. */
+export function closeMaintenance(
+  workspaceId: string,
+  containerId: string,
+  body: components['schemas']['KegMaintenanceEnd'],
+): Promise<KegMaintenance> {
+  return apiFetch(`${maintenancePath(workspaceId, containerId)}/close`, { method: 'POST', body });
 }
 
 export function retireContainer(
