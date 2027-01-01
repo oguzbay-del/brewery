@@ -17,7 +17,7 @@ private func session(permissions: String = #""batch.record""#) -> String {
     "expires_at":"2026-11-13T22:00:00Z","id":"0192f1c0-7a3b-7000-8000-00000000000b","step_up_at":null},\
     "user":{"contact_email":"a@example.com","display_name":"A","id":"0192f1c0-7a3b-7000-8000-00000000000a"},\
     "workspaces":[{"id":"\(workspaceID)","mode":"business","name":"Brewery",\
-    "region":"us","status":"active","permissions":[\(permissions)],"landing_screen":null}]}
+    "region":"us","status":"active","permissions":[\(permissions)],"shares":[],"landing_screen":null}]}
     """
 }
 

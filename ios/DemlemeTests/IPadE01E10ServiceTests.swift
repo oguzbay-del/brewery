@@ -66,7 +66,7 @@ actor ScreenPackageTransport: ClientTransport {
         """
         [{"id":"\(workspaceID)","mode":"home","name":"Home brewery",\
         "region":"us","status":"active",\
-        "permissions":["recipe.read","field.view"]}]
+        "permissions":["recipe.read","field.view"],"shares":[]}]
         """
     }
 

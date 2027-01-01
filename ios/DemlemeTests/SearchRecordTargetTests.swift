@@ -34,7 +34,7 @@ private actor SearchTransport: ClientTransport {
         "expires_at":"2026-11-13T22:00:00Z","id":"0192f1c0-7a3b-7000-8000-00000000000b","step_up_at":null},\
         "user":{"contact_email":"a@example.com","display_name":"A","id":"0192f1c0-7a3b-7000-8000-00000000000a"},\
         "workspaces":[{"id":"0192f1c0-7a3b-7000-8000-00000000000c","mode":"business","name":"Brew",\
-        "region":"us","status":"active","permissions":["recipe.view"]}]}
+        "region":"us","status":"active","permissions":["recipe.view"],"shares":[]}]}
         """
     }
 
