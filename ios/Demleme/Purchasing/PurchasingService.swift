@@ -52,18 +52,36 @@ struct LivePurchasingService: PurchasingService {
         }
     }
 
-    /// Reads the pages of a list. `call` sends one request for one cursor.
+    /// Reads the pages of a list, up to the page limit. `call` sends one request for one cursor.
     func pages<Item: Decodable & Equatable & Sendable>(
         _ type: Item.Type,
         call: @escaping @Sendable (_ cursor: String?) async throws -> Void
     ) async throws -> PurchasingList<Item> {
         try await PurchasingList<Item>.collect { cursor in
-            let capture = APIResponseCapture()
-            try await APIClient.capturing(capture) {
-                try await call(cursor)
-            }
-            return try decode(PurchasingPage<Item>.self, from: capture)
+            try await readPage(type, cursor: cursor, call: call)
         }
+    }
+
+    /// Reads all records of a list. Use it when the screen cannot tell that there are more records.
+    func allPages<Item: Decodable & Equatable & Sendable>(
+        _ type: Item.Type,
+        call: @escaping @Sendable (_ cursor: String?) async throws -> Void
+    ) async throws -> [Item] {
+        try await PurchasingList<Item>.collectAll { cursor in
+            try await readPage(type, cursor: cursor, call: call)
+        }
+    }
+
+    private func readPage<Item: Decodable & Sendable>(
+        _: Item.Type,
+        cursor: String?,
+        call: @escaping @Sendable (_ cursor: String?) async throws -> Void
+    ) async throws -> PurchasingPage<Item> {
+        let capture = APIResponseCapture()
+        try await APIClient.capturing(capture) {
+            try await call(cursor)
+        }
+        return try decode(PurchasingPage<Item>.self, from: capture)
     }
 
     func suppliers(search: String, status: String?) async throws -> PurchasingList<PurchasingSupplier> {
@@ -113,9 +131,20 @@ struct LivePurchasingService: PurchasingService {
     }
 
     func items() async throws -> PurchasingList<PurchasingItem> {
+        let call = try await itemsCall()
+        return try await pages(PurchasingItem.self, call: call)
+    }
+
+    /// Every active item, for a form that cannot tell that there are more records.
+    func allItems() async throws -> [PurchasingItem] {
+        let call = try await itemsCall()
+        return try await allPages(PurchasingItem.self, call: call)
+    }
+
+    private func itemsCall() async throws -> @Sendable (_ cursor: String?) async throws -> Void {
         let id = try await workspaceID()
         let api = api
-        return try await pages(PurchasingItem.self) { cursor in
+        return { cursor in
             let output = try await api.client.purchaseitem_list(
                 .init(path: .init(workspace_id: id), query: .init(active: true, limit: 100, cursor: cursor))
             )

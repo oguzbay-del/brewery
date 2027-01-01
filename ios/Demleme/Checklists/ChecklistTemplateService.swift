@@ -25,12 +25,12 @@ struct LiveChecklistTemplateService: ChecklistTemplateService {
         let id = try await base.workspaceID()
         let api = api
         let query = search.nonEmpty
-        return try await base.pages(ChecklistTemplate.self) { cursor in
+        return try await base.allPages(ChecklistTemplate.self) { cursor in
             let output = try await api.client.checklisttemplate_list(
                 .init(path: .init(workspace_id: id), query: .init(q: query, active: active, limit: 100, cursor: cursor))
             )
             guard case .ok = output else { throw APIError.unexpected(status: 0) }
-        }.items
+        }
     }
 
     func template(id templateID: String) async throws -> ChecklistTemplate {
@@ -46,12 +46,12 @@ struct LiveChecklistTemplateService: ChecklistTemplateService {
     func triggers(templateID: String) async throws -> [ChecklistTrigger] {
         let id = try await base.workspaceID()
         let api = api
-        return try await base.pages(ChecklistTrigger.self) { cursor in
+        return try await base.allPages(ChecklistTrigger.self) { cursor in
             let output = try await api.client.checklisttrigger_list(
                 .init(path: .init(workspace_id: id), query: .init(template_id: templateID, limit: 100, cursor: cursor))
             )
             guard case .ok = output else { throw APIError.unexpected(status: 0) }
-        }.items
+        }
     }
 
     func trigger(id triggerID: String) async throws -> ChecklistTrigger {
