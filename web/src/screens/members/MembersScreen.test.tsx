@@ -131,6 +131,18 @@ describe('MembersScreen', () => {
     });
   });
 
+  it('deletes a role after a question, with the version of the role', async () => {
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete Sales Office' }));
+    const dialog = within(await screen.findByRole('dialog'));
+    fireEvent.click(dialog.getByRole('button', { name: /^Delete/ }));
+    await waitFor(() => expect(writes()).toHaveLength(1));
+    expect(writes()[0]).toEqual([
+      '/v1/workspaces/w/roles/office',
+      expect.objectContaining({ method: 'DELETE', ifMatch: '"7"' }),
+    ]);
+  });
+
   it('closes the form and reads the roles again when another user changed the role', async () => {
     show(() => Promise.reject(new StaleVersionError(412, null)));
     fireEvent.click(await screen.findByRole('button', { name: 'Edit Sales Office' }));

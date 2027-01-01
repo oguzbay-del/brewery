@@ -316,7 +316,7 @@ export function MembersScreen({ workspaceId, canWrite, userId }: MembersScreenPr
                         title: t('ui.members.delete_role_title', { role: item.name }),
                         body: t('ui.members.delete_role_body'),
                         confirm: t('ui.members.delete_role'),
-                        write: () => deleteRole(workspaceId, item.id),
+                        write: () => deleteRole(workspaceId, item),
                       })
                     }
                   >

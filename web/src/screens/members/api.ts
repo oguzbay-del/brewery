@@ -59,8 +59,11 @@ export function updateRole(ws: string, role: Role, body: RolePatch): Promise<Rol
   return mergePatch<Role>(url(ws, 'roles', role.id), body, role.version);
 }
 
-export function deleteRole(ws: string, roleId: string): Promise<void> {
-  return apiFetch(url(ws, 'roles', roleId), { method: 'DELETE' });
+export function deleteRole(ws: string, role: Role): Promise<void> {
+  return apiFetch(url(ws, 'roles', role.id), {
+    method: 'DELETE',
+    ifMatch: `"${role.version}"`,
+  });
 }
 
 const ISSUE_TEXT: Record<string, string> = {
