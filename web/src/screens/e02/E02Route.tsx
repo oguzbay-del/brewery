@@ -12,6 +12,7 @@ import { useTranslate } from '../../i18n/useText';
 import { Callout } from '../../kit';
 import { useModuleAccess } from '../../modules/ModulesProvider';
 import { TargetAdjustPanel } from '../../recipes/adjust/TargetAdjustPanel';
+import { RecipeFermentationPanel } from '../../recipes/fermentation/RecipeFermentationPanel';
 import { RecipeActions } from '../../recipes/list/RecipeActions';
 import { versionInputOf } from '../../recipes/draft/versionInput';
 import { useEditSession } from '../../recipes/draft/useEditSession';
@@ -408,6 +409,27 @@ function DraftTabs({ workspaceId, recipeId, text, details, onChanged }: DraftTab
     </div>
   );
 
+  const fermentationTab = (
+    <div className="e02__tab">
+      {loading}
+      {current.kind === 'no-draft' && <p className="e02__hint">{text.fermentationNeedsDraft}</p>}
+      {lockNotice}
+      {current.kind === 'ready' && (
+        <RecipeFermentationPanel
+          workspaceId={workspaceId}
+          versionId={current.version.id}
+          etag={etag}
+          snapshot={current.version.fermentation_snapshot}
+          canEdit={canStartDraft && session.state !== 'held'}
+          onSaved={() => {
+            refreshDraft(current.version.id);
+            onChanged();
+          }}
+        />
+      )}
+    </div>
+  );
+
   const finishTab = (
     <div className="e02__tab">
       {loading}
@@ -476,11 +498,17 @@ function DraftTabs({ workspaceId, recipeId, text, details, onChanged }: DraftTab
         label={text.tabsLabel}
         tabs={[
           { id: 'recipe', label: text.tabRecipe, content: recipeTab },
-          // Target adjustment, publish and export stay with the owner of a shared recipe.
+          // Target adjustment, fermentation profile, publish and export stay with the owner of a
+          // shared recipe.
           ...(permission === 'allowed' && !viaShare
             ? [{ id: 'adjust', label: text.tabAdjust, content: adjustTab }]
             : []),
-          ...(viaShare ? [] : [{ id: 'finish', label: text.tabFinish, content: finishTab }]),
+          ...(viaShare
+            ? []
+            : [
+                { id: 'fermentation', label: text.tabFermentation, content: fermentationTab },
+                { id: 'finish', label: text.tabFinish, content: finishTab },
+              ]),
         ]}
       />
     </div>
@@ -537,7 +565,7 @@ function readerLabels(base: RecipeVersionReaderLabels, text: E02Text): RecipeVer
 
 /**
  * E02 recipe editor (web): the recipe header, then tabs for the recipe and its draft editor, the
- * target adjustment, and the export and approval. Every derived value comes from the server.
+ * fermentation profile, the target adjustment, and the export and approval. Every derived value comes from the server.
  */
 export function E02Route({ workspaceId, recipeId }: E02RouteProps) {
   const translate = useTranslate();

@@ -19,10 +19,10 @@ use uuid::Uuid;
 
 use crate::{
     AppState,
-    batches::{QUALITY_PARAMETERS, quality_parameter},
+    batches::{QUALITY_PARAMETERS, QualityOutcome, quality_outcome, quality_parameter},
     concurrency::{self, Concurrency, check_if_match},
     context::RequestContext,
-    error::{ApiError, ApiJson, ApiResult, FieldIssue, MergePatch},
+    error::{ApiError, ApiJson, ApiQuery, ApiResult, FieldIssue, MergePatch},
     library::{created_response, issue, not_found, sqlstate, workspace},
     pagination::Page,
     recipe_org::conflict,
@@ -80,6 +80,15 @@ pub struct QualitySpecPatch {
     pub max: Option<f64>,
     /// Up to 2000 characters.
     pub notes: Option<String>,
+    /// Why the range changes (up to 2000 characters), for the audit log. Necessary when an open
+    /// batch of the recipe has a current result outside the range.
+    pub reason: Option<String>,
+}
+
+/// Query of the delete of a target range.
+#[derive(Debug, Deserialize)]
+pub struct QualitySpecDeleteQuery {
+    reason: Option<String>,
 }
 
 #[derive(Debug, FromRow)]
@@ -164,10 +173,11 @@ fn notes(body: &NewQualitySpec) -> Option<&str> {
 // --- rows --------------------------------------------------------------------------------
 
 /// `404` when the recipe is deleted or is not in the workspace. With `lock`, the recipe stays
-/// until the end of the transaction.
+/// until the end of the transaction, and a release decision of its batches waits
+/// (`batches::lock_quality_specs`).
 async fn check_recipe(tx: &mut PgConnection, recipe_id: Uuid, lock: bool) -> ApiResult<()> {
     let sql = if lock {
-        "SELECT id FROM recipes WHERE id = $1 AND deleted_at IS NULL FOR SHARE"
+        "SELECT id FROM recipes WHERE id = $1 AND deleted_at IS NULL FOR NO KEY UPDATE"
     } else {
         "SELECT id FROM recipes WHERE id = $1 AND deleted_at IS NULL"
     };
@@ -198,6 +208,48 @@ async fn fetch(
     .ok_or_else(not_found)
 }
 
+/// The trimmed reason. It is necessary when an open batch of the recipe has a current result
+/// outside the range: the change can then take a block away from its release.
+async fn check_reason(
+    tx: &mut PgConnection,
+    before: &QualitySpec,
+    reason: Option<&str>,
+) -> ApiResult<Option<String>> {
+    let reason = reason.map(str::trim).filter(|r| !r.is_empty());
+    if reason.is_some_and(|r| r.chars().count() > 2000) {
+        return Err(issue("/reason", "too_long"));
+    }
+    if reason.is_none() {
+        let results: Vec<(String, f64)> = sqlx::query_as(
+            "SELECT b.code, l.value FROM quality_specs q \
+             JOIN recipe_versions rv ON rv.workspace_id = q.workspace_id \
+                                    AND rv.recipe_id = q.recipe_id \
+             JOIN batches b ON b.workspace_id = rv.workspace_id AND b.recipe_version_id = rv.id \
+             JOIN lab_results l ON l.workspace_id = b.workspace_id AND l.batch_id = b.id \
+                               AND l.parameter = q.parameter \
+             WHERE q.id = $1 AND b.deleted_at IS NULL \
+               AND b.stage NOT IN ('completed', 'cancelled') \
+               AND NOT EXISTS (SELECT 1 FROM lab_results c \
+                               WHERE c.workspace_id = l.workspace_id AND c.corrects_id = l.id) \
+             ORDER BY b.code",
+        )
+        .bind(before.id)
+        .fetch_all(tx)
+        .await?;
+        let failed: Vec<&str> = results
+            .iter()
+            .filter(|(_, v)| quality_outcome(*v, before.min, before.max) == QualityOutcome::Fail)
+            .map(|(code, _)| code.as_str())
+            .collect();
+        if !failed.is_empty() {
+            return Err(ApiError::validation(vec![
+                FieldIssue::new("/reason", "required").with_params(json!({"batches": failed})),
+            ]));
+        }
+    }
+    Ok(reason.map(str::to_owned))
+}
+
 async fn audit(
     tx: &mut PgConnection,
     ctx: &RequestContext,
@@ -205,6 +257,7 @@ async fn audit(
     event: AuditEvent,
     before: Option<&QualitySpec>,
     after: Option<&QualitySpec>,
+    reason: Option<String>,
 ) -> ApiResult<()> {
     db::append_audit(
         tx,
@@ -217,7 +270,7 @@ async fn audit(
             record_id: before.or(after).map(|s| s.id),
             previous_value: before.map(|s| json!(s)),
             new_value: after.map(|s| json!(s)),
-            reason: None,
+            reason,
         },
     )
     .await?;
@@ -331,6 +384,7 @@ pub async fn qualityspec_create(
         AuditEvent::RecordCreate,
         None,
         Some(&row),
+        None,
     )
     .await?;
     tx.commit().await?;
@@ -342,7 +396,8 @@ pub async fn qualityspec_create(
 }
 
 /// Changes the limits or the notes of a target range. The parameter does not change. The new
-/// range applies at once to all batches of the recipe; recorded release decisions stay.
+/// range applies at once to all batches of the recipe; recorded release decisions stay. While an
+/// open batch has a current result outside the range, a change of a limit needs a `reason`.
 #[utoipa::path(
     patch,
     path = "/v1/workspaces/{workspace_id}/recipes/{recipe_id}/quality-specs/{id}",
@@ -363,7 +418,7 @@ pub async fn qualityspec_update(
     ctx: RequestContext,
     Path((_ws, recipe_id, id)): Path<(Uuid, Uuid, Uuid)>,
     headers: HeaderMap,
-    MergePatch(changes): MergePatch<Value>,
+    MergePatch(mut changes): MergePatch<Value>,
 ) -> ApiResult<Response> {
     ctx.require(WRITE_PERMISSION)?;
     let ws = workspace(&ctx)?;
@@ -373,8 +428,19 @@ pub async fn qualityspec_update(
     check_if_match(Concurrency::Optimistic, &headers, before.version, || {
         json!(before)
     })?;
+    let reason = match changes.as_object_mut().and_then(|c| c.remove("reason")) {
+        None | Some(Value::Null) => None,
+        Some(Value::String(reason)) => Some(reason),
+        Some(_) => return Err(issue("/reason", "invalid_value")),
+    };
     let body: NewQualitySpec = patched(&before, &["min", "max", "notes"], &changes)?;
     check(&body)?;
+    // The notes alone do not move the limits.
+    let reason = if (body.min, body.max) == (before.min, before.max) {
+        reason.filter(|r| !r.trim().is_empty())
+    } else {
+        check_reason(&mut tx, &before, reason.as_deref()).await?
+    };
     sqlx::query(
         "UPDATE quality_specs SET min_value = $2, max_value = $3, notes = $4, updated_by = $5 \
          WHERE id = $1",
@@ -394,6 +460,7 @@ pub async fn qualityspec_update(
         AuditEvent::RecordUpdate,
         Some(&before),
         Some(&row),
+        reason,
     )
     .await?;
     tx.commit().await?;
@@ -405,7 +472,8 @@ pub async fn qualityspec_update(
 }
 
 /// Deletes a target range (soft delete). Results of the parameter then have the outcome
-/// `unknown` and do not block a release.
+/// `unknown` and do not block a release. While an open batch has a current result outside the
+/// range, the delete needs a `reason`.
 #[utoipa::path(
     delete,
     path = "/v1/workspaces/{workspace_id}/recipes/{recipe_id}/quality-specs/{id}",
@@ -415,6 +483,8 @@ pub async fn qualityspec_update(
         ("workspace_id" = Uuid, Path, description = "Workspace"),
         ("recipe_id" = Uuid, Path, description = "Recipe"),
         ("id" = Uuid, Path, description = "Target range"),
+        ("reason" = Option<String>, Query, description = "Why the range goes away, for the audit \
+            log (up to 2000 characters)"),
         ("If-Match" = String, Header, description = "Version `ETag` of the target range")
     ),
     responses((status = 204, description = "Deleted"))
@@ -423,6 +493,7 @@ pub async fn qualityspec_delete(
     State(state): State<AppState>,
     ctx: RequestContext,
     Path((_ws, recipe_id, id)): Path<(Uuid, Uuid, Uuid)>,
+    ApiQuery(query): ApiQuery<QualitySpecDeleteQuery>,
     headers: HeaderMap,
 ) -> ApiResult<Response> {
     ctx.require(WRITE_PERMISSION)?;
@@ -433,6 +504,7 @@ pub async fn qualityspec_delete(
     check_if_match(Concurrency::Optimistic, &headers, before.version, || {
         json!(before)
     })?;
+    let reason = check_reason(&mut tx, &before, query.reason.as_deref()).await?;
     sqlx::query("UPDATE quality_specs SET deleted_at = now(), updated_by = $2 WHERE id = $1")
         .bind(id)
         .bind(ctx.identity.user_id)
@@ -445,6 +517,7 @@ pub async fn qualityspec_delete(
         AuditEvent::RecordDelete,
         Some(&before),
         None,
+        reason,
     )
     .await?;
     tx.commit().await?;
@@ -524,6 +597,7 @@ mod spec {
         Forbidden,
         NotFound,
         VersionMismatch,
+        ValidationFailed,
         PreconditionRequired,
         RateLimited,
         UpgradeRequired,

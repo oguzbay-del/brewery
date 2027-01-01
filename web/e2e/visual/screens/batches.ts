@@ -31,6 +31,14 @@ const step = {
 };
 
 const steps = { [`GET ${WS}/batches/${BATCH_ID}/steps`]: page([step]) };
+// E04: a brew day with a step that is not in the plan.
+const brewDaySteps = {
+  [`GET ${WS}/batches/${BATCH_ID}/steps`]: page([
+    { ...step, plan_position: 0 },
+    { ...step, id: uid(211), position: 1, plan_position: null, kind: 'custom', name: 'Hop stand' },
+    { ...step, id: uid(212), position: 2, plan_position: 1, kind: 'pitch', name: 'Pitch yeast' },
+  ]),
+};
 const noSteps = { [`GET ${WS}/batches/${BATCH_ID}/steps`]: page([]) };
 
 const qualitySpec = {
@@ -104,7 +112,7 @@ export const BATCH_SCREENS: Screen[] = [
       [`GET ${WS}/recipe-versions/${VERSION_ID}`]: version,
       [`GET ${WS}/tank-tour`]: { date: '2026-11-30', items: [] },
       [`GET ${WS}/attachments`]: page([]),
-      ...steps,
+      ...brewDaySteps,
       [`GET ${WS}/batches/${BATCH_ID}/brew-day-package`]: {
         id: uid(240),
         batch_id: BATCH_ID,
@@ -348,6 +356,17 @@ export const BATCH_SCREENS: Screen[] = [
             planned: 0.05,
             actual: 0.054,
             percent: 8,
+            status: 'open',
+            note: null,
+            opened_at: AT,
+          },
+          {
+            id: uid(262),
+            kind: 'manual',
+            description: 'Dissolved oxygen 62 ppb, limit 50 ppb',
+            severity: 'major',
+            holds_batch: true,
+            decision: null,
             status: 'open',
             note: null,
             opened_at: AT,

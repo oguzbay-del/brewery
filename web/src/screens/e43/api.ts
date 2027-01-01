@@ -7,6 +7,8 @@ export type BatchDeviationListQuery = NonNullable<
   operations['batchdeviation_list']['parameters']['query']
 >;
 export type BatchDeviationPatch = components['schemas']['BatchDeviationPatch'];
+export type NewBatchDeviation = components['schemas']['NewBatchDeviation'];
+export type DeviationDecision = components['schemas']['DeviationDecision'];
 
 /** Builds the deviation path of a batch. */
 function deviationsPath(workspaceId: string, batchId: string): string {
@@ -44,5 +46,29 @@ export function updateBatchDeviation(
     contentType: 'application/merge-patch+json',
     body,
     signal,
+  });
+}
+
+/** Opens a manual deviation. The server puts the batch on hold. */
+export function createBatchDeviation(
+  workspaceId: string,
+  batchId: string,
+  body: NewBatchDeviation,
+  idempotencyKey: string,
+): Promise<BatchDeviation> {
+  return apiFetch(deviationsPath(workspaceId, batchId), { method: 'POST', body, idempotencyKey });
+}
+
+/** Ends the hold of a batch: `return` to its stage or `dispose`. */
+export function decideBatchDeviation(
+  workspaceId: string,
+  batchId: string,
+  deviationId: string,
+  body: DeviationDecision,
+): Promise<BatchDeviation> {
+  const deviation = encodeURIComponent(deviationId);
+  return apiFetch(`${deviationsPath(workspaceId, batchId)}/${deviation}/decision`, {
+    method: 'POST',
+    body,
   });
 }

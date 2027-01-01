@@ -132,7 +132,7 @@ flowchart TB
 | Konu | Ne bekliyor |
 | --- | --- |
 | Kenar TLS (test, canlı) | HTTPS dinleyici, Cloudflare aralıkları ve atlama sayısı kodda hazır. Sahibin Cloudflare Origin CA sertifikasını ve DNS kayıtlarını bekler (`altyapi/GCP-HAZIRLIK.md` › 6.10). WAF ve CDN kuralı yok |
-| `auth.` konak adı | Yalnız yerelde adlandırılır. dev, test ve canlıda yer tutucudur (`app.` gibi) |
+| Konak adları (`app`, `api`, `auth`, `internal`) | dev, test ve canlı overlay'lerinde gristora.com adları yazılı (`-dev`, `-test` ekli; canlıda eksiz). DNS kayıtlarını sahip açar |
 | Test ve canlı mesh | GKE Standard + Istio ambient Terraform'da hazır; küme açılmadı (ücretli, sahip onayı). Depodaki Istio 1.28.0'ın desteği 28.06.2026'da bitti; kurulumdan önce yükseltilmeli |
 | Test ve canlı Redis TLS | Kod ve betik hazır, yerel TLS'li Redis ile sınandı. Gerçek Memorystore sertifikasında IP adı (SAN) ilk test kümesinde doğrulanacak |
 | Bulutta web dosya yükleme | Ortam başına `GCP_STORAGE_CORS_ORIGINS_*` değişkeni ve GCS HMAC anahtarı bekler. Gerçek kovada denenmedi |

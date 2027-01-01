@@ -60,6 +60,8 @@ const editSession = {
   expires_at: '2026-12-30T10:01:30Z',
 };
 
+const fermentationProfile = { id: uid(710), name: 'Ale, 18 °C', steps: [], ...STAMPS };
+
 export const RECIPE_SCREENS: Screen[] = [
   {
     key: 'E01',
@@ -103,13 +105,13 @@ export const RECIPE_SCREENS: Screen[] = [
       },
       [`GET ${WS}/tags`]: page([]),
       [`GET ${WS}/folders`]: page([]),
+      [`GET ${WS}/fermentation-profiles`]: page([fermentationProfile]),
       // The editor takes the soft lock when it opens and releases it when it closes.
       [`POST ${WS}/recipes/${RECIPE_ID}/edit-session`]: editSession,
       [`PUT ${WS}/recipes/${RECIPE_ID}/edit-session`]: editSession,
       [`DELETE ${WS}/recipes/${RECIPE_ID}/edit-session`]: undefined,
       // The draft editor offers the saved mash and fermentation profiles.
       [`GET ${WS}/mash-profiles`]: page([]),
-      [`GET ${WS}/fermentation-profiles`]: page([]),
     },
     heading: RECIPE_NAME,
     see: [RECIPE_NAME],
@@ -221,9 +223,7 @@ export const RECIPE_SCREENS: Screen[] = [
     modes: ['home'],
     // The route opens the form for a new profile and lists the saved profiles.
     answers: {
-      [`GET ${WS}/fermentation-profiles`]: page([
-        { id: uid(710), name: 'Ale, 18 °C', steps: [], ...STAMPS },
-      ]),
+      [`GET ${WS}/fermentation-profiles`]: page([fermentationProfile]),
     },
     heading: { en: 'New fermentation profile', tr: 'Yeni fermantasyon profili' },
     permissions: ['settings.equipment'],
@@ -274,16 +274,14 @@ export const RECIPE_SCREENS: Screen[] = [
       ]),
       [`GET ${WS}/style-mappings`]: page([]),
     },
-    heading: { en: 'Style guide comparison', tr: 'Stil kılavuzu karşılaştırması' },
+    heading: { en: 'Style guides', tr: 'Stil kılavuzları' },
     see: ['American Pale Ale'],
     empty: {
       answers: { [`GET ${WS}/style-guides`]: page([]) },
-      heading: null,
       see: [{ en: 'No style guides', tr: 'Stil kılavuzu yok' }],
     },
     error: {
       request: `GET ${WS}/style-guides`,
-      heading: null,
       see: [{ en: 'Request failed', tr: 'İstek başarısız' }],
     },
   },

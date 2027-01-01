@@ -2,9 +2,9 @@ import type { Locale } from '../i18n/catalog';
 
 const en = {
   title: 'Calculation',
-  // The server stores the values, but `recipe_version_calculate` reads only `options` of the recipe.
+  // The order of `recipe_version_calculate`: recipe option, workspace setting, engine default.
   description:
-    'The calculation values of this workspace. The recipe calculation does not read them yet: it uses the options stored in each recipe.',
+    'The calculation values of this workspace. Recipe drafts use them; an option stored in a recipe comes first. A published recipe keeps the values of its publication.',
   readOnly: 'Only a member who manages the workspace can change these values.',
   loading: 'Loading the calculation settings…',
   loadError: 'The calculation settings could not be loaded.',
@@ -43,7 +43,7 @@ export type CalculationText = typeof en;
 const tr: CalculationText = {
   title: 'Hesaplama',
   description:
-    'Bu çalışma alanının hesap değerleri. Tarif hesabı bu değerleri henüz okumaz: her tarifte kayıtlı seçenekleri kullanır.',
+    'Bu çalışma alanının hesap değerleri. Tarif taslakları bunları kullanır; tarifte kayıtlı seçenek önce gelir. Yayınlanmış tarif, yayınlandığı andaki değerleri korur.',
   readOnly: 'Bu değerleri yalnız çalışma alanını yöneten bir üye değiştirebilir.',
   loading: 'Hesap ayarları yükleniyor…',
   loadError: 'Hesap ayarları yüklenemedi.',

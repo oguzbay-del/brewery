@@ -4,6 +4,11 @@ import { apiFetch } from '../../api/client';
 export type Style = components['schemas']['Style'];
 export type StyleFit = components['schemas']['StyleFit'];
 export type StyleMapping = components['schemas']['StyleMapping'];
+export type StyleGuide = components['schemas']['StyleGuide'];
+export type StyleGuideInput = components['schemas']['StyleGuideInput'];
+export type StyleGuideImport = components['schemas']['StyleGuideImport'];
+export type StyleGuideImported = components['schemas']['StyleGuideImported'];
+export type StyleInput = components['schemas']['StyleInput'];
 export type StylePage = components['schemas']['Page_Style'];
 export type StyleMappingPage = components['schemas']['Page_StyleMapping'];
 
@@ -47,4 +52,77 @@ export function getStyleFit(
     `${base(workspaceId)}/recipes/${encodeURIComponent(recipeId)}/style-fit?${query.toString()}`,
     { signal },
   );
+}
+
+const guidePath = (workspaceId: string, id: string): string =>
+  `${base(workspaceId)}/style-guides/${encodeURIComponent(id)}`;
+const stylePath = (workspaceId: string, id: string): string =>
+  `${base(workspaceId)}/styles/${encodeURIComponent(id)}`;
+
+type Versioned = { id: string; version: number };
+
+const change = (item: Versioned, body: unknown) => ({
+  method: 'PATCH',
+  body,
+  contentType: 'application/merge-patch+json' as const,
+  ifMatch: `"${item.version}"`,
+});
+const removal = (item: Versioned) => ({ method: 'DELETE', ifMatch: `"${item.version}"` });
+
+export function createStyleGuide(
+  workspaceId: string,
+  body: StyleGuideInput,
+  idempotencyKey: string,
+): Promise<StyleGuide> {
+  return apiFetch(`${base(workspaceId)}/style-guides`, { method: 'POST', body, idempotencyKey });
+}
+
+/** Creates a guide from the text of a BeerJSON file. */
+export function importStyleGuide(
+  workspaceId: string,
+  body: StyleGuideImport,
+  idempotencyKey: string,
+): Promise<StyleGuideImported> {
+  return apiFetch(`${base(workspaceId)}/style-guides/import`, {
+    method: 'POST',
+    body,
+    idempotencyKey,
+  });
+}
+
+export function updateStyleGuide(
+  workspaceId: string,
+  guide: Versioned,
+  body: StyleGuideInput,
+): Promise<StyleGuide> {
+  return apiFetch(guidePath(workspaceId, guide.id), change(guide, body));
+}
+
+export function deleteStyleGuide(workspaceId: string, guide: Versioned): Promise<void> {
+  return apiFetch(guidePath(workspaceId, guide.id), removal(guide));
+}
+
+export function createStyle(
+  workspaceId: string,
+  guideId: string,
+  body: StyleInput,
+  idempotencyKey: string,
+): Promise<Style> {
+  return apiFetch(`${guidePath(workspaceId, guideId)}/styles`, {
+    method: 'POST',
+    body,
+    idempotencyKey,
+  });
+}
+
+export function updateStyle(
+  workspaceId: string,
+  style: Versioned,
+  body: StyleInput,
+): Promise<Style> {
+  return apiFetch(stylePath(workspaceId, style.id), change(style, body));
+}
+
+export function deleteStyle(workspaceId: string, style: Versioned): Promise<void> {
+  return apiFetch(stylePath(workspaceId, style.id), removal(style));
 }

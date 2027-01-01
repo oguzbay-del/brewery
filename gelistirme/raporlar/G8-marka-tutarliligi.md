@@ -1,32 +1,64 @@
 # G8 — Marka ve ürün tutarlılığı
 
-27 Kasım 2026 — Taslak inceleme. Referans: [ADR-0012](../../adr/0012-urun-markasi.md), onaylı logo [#148](https://github.com/oguzbay-del/brewery/pull/148), [G5 #429](https://github.com/oguzbay-del/brewery/pull/429) ve [G6 #431](https://github.com/oguzbay-del/brewery/pull/431) (ikisi de birleştirilmiş).
+Son denetim: 31 Aralık 2026 (`main` `d02c4861`, #2309). İlk inceleme: 27–28 Kasım 2026 (#436). Referans: [ADR-0012](../../adr/0012-urun-markasi.md), onaylı logo [#148](https://github.com/oguzbay-del/brewery/pull/148), [G5 #429](https://github.com/oguzbay-del/brewery/pull/429), [G6 #431](https://github.com/oguzbay-del/brewery/pull/431).
+
+**Sonuç:** Ad, logo ve ikon üç yerde de aynı markayı gösteriyor. Site ürünün geliştirme aşamasında olduğunu söylüyor. Kasım'daki dokuz bulgunun altısı kapandı, biri uyumsuzluk değil bilgi kaydı, ikisi açık. İki yeni bulgu eklendi. Açık bulguların hiçbiri ad veya logo uyumsuzluğu değil. §1 ve §2 bu denetimin sonucudur; §3 ve §4 Kasım incelemesinin ayrıntılı kaydıdır, madde bazında yeniden denetlenmedi.
+
+**Yöntem ve sınır:** kaynak dosyalar karşılaştırıldı; canlı sitenin [ana sayfası](https://gristora.com/) ve [gizlilik sayfası](https://gristora.com/privacy/) açıldı. iOS ikonunun yalnız açık sürümünün görseline bakıldı. Uygulamanın ekran görüntüleri ve gerçek cihaz bu denetimde yok; cihaz denetimi #2262'dedir.
 
 ## 1. Uyumsuzluklar ve öneriler
 
-Öncelik: yüksek = doğrulanmamış ürün veya ticari iddia; orta = dil, kayıt veya marka tutarsızlığı. Kaynak satırı henüz belirlenmediyse dosya ve rapor bölümü gösterilir; satır numarası uydurulmaz.
+### 1.1 Açık
 
-| ID | Bulgu | Kaynak | Öncelik | Düzeltme | Sorumlu |
+| ID | Bulgu (31.12.2026) | Kaynak | Öncelik | Düzeltme | Sorumlu |
 |---|---|---|---|---|---|
-| G8-01 | Gerçek OG, IBU, ABV yeniden hesabı doğrulanmadı. Gerçek ABV ölçümden geliyor. | sunucu/crates/api/src/batches.rs:9; marketing-site/src/data/features.ts; §3.2 | Yüksek | Doğrulanmamış yeniden hesap iddiasını EN/TR kaldır (#470). | ChatGPT |
-| G8-02 | Pazarlama aşamaları sunucu STAGES değerleriyle aynı değil. | sunucu/crates/api/src/batches.rs:54; §3.2 | Yüksek | Ayrı paketlemeye hazır/paketlendi/kapandı iddiasını doğrulanmış aşamalarla sınırla (#470). | ChatGPT |
-| G8-03 | Paket adedi cinsinden maya otomatik düşümü desteklenmiyor. | sunucu/crates/api/src/stock.rs:10; §3.2 | Yüksek | Otomatik tüketim iddiasını kg/L kanıtıyla sınırla, adet desteği vaat etme. | ChatGPT |
-| G8-04 | Ev için Cost & reports Simplified gösteriliyor; sunucuda cost_reports Ev için Disabled. | marketing-site/src/data/modules.ts:12; sunucu/crates/api/src/modules.rs; §4.6 | Yüksek | Ev modül erişimini gerçek hakla eşleştir; reçete maliyeti ayrı kanıt gerektirir (#472). | ChatGPT |
-| G8-05 | Plan seçici dönem indirimlerini kesin gösterirken fiyat sayfası öneri olarak tanımlar. | marketing-site/src/pages/{get-started,pricing}.astro ve TR karşılıkları; §4.1–4.2 | Yüksek | İndirimleri ticari onaya bağlı öneri olarak iki dilde eşleştir (#471). | ChatGPT |
-| G8-06 | EN/TR özellik, karşılaştırma ve iş akışı metinlerinde aynı iddianın olgunluğu farklı anlaşılıyor; karşılaştırma canlı hak okumuyor. | marketing-site/src/pages/features/[slug].astro ve TR karşılığı; compare.astro, how-it-works.astro; §3.3, §4.4 | Yüksek | Doğrulanmamış iddiayı kaldır; kaldırılmış olgunluk etiketlerini geri getirme. | ChatGPT |
-| G8-07 | iOS bundle kimliği app.demleme.Demleme, ADR-0012 §4 hedefi com.gristora.app. | ios/project.yml; ADR-0012 §4 | Orta | İlk TestFlight öncesi imza, Apple giriş ve universal link etkilerini incele; sahip kararı olmadan kimliği değiştirme. | Claude / Oğuz |
-| G8-08 | EN/TR ana sayfa ürün derinliği metinlerinde doğrulanmamış kapsam farklı biçimde sunuluyor. | marketing-site/src/pages/index.astro ve tr/index.astro; §4.3 | Orta | Tam cümleleri ve kaynak satırlarını doğrula; yalnız kanıtlanmış ürün kapsamını yaz. Geliştirme durumunu açıklamak tek başına yanlış iddia değildir. | ChatGPT |
-| G8-09 | Pazarlamada dokuz, sunucu erişim kaydında sekiz modül var; Connections açıkça ikinci sürüm olarak işaretli. | marketing-site/src/data/modules.ts:15; sunucu/crates/api/src/modules.rs; §4.6 | Orta | Katalog ile etkin modül sayısını ayır; Connections mevcut bir özellik olarak sunulmuyor, bu tek başına yanlış kullanılabilirlik iddiası değildir. | ChatGPT |
+| G8-10 | **Yeni.** Site satış, sipariş, dağıtım ve müşterideki fıçının ürün kapsamı dışında olduğunu yazıyor. Kapsam v2 (Oğuz, 30.12.2026) satış-dağıtım ve fıçı takibini kapsama aldı. Modüller henüz tamamlanmadığı için metin bugün yanlış bir özellik vaat etmiyor; ama kalıcı bir sınır gibi okunuyor. | `marketing-site/src/data/features.ts:195,224`, `features.tr.ts:146,175`, `modules.ts:10`, `productTour.ts:289,314`; `belgeler/urun-kapsami-v2.md:36,61` | Yüksek | Modül ekranları `main`'e girince iki dilde birlikte değiştir. O güne kadar satış modülünü mevcut özellik diye yazma. Fatura ve muhasebe kapsam dışı kalır. | Claude (site işi) |
+| G8-06 | EN özellik sayfası meta açıklamasına `Planned product direction:` ekliyor, TR sayfası eklemiyor. EN karşılaştırma sayfası etiketlerin mevcut özellik anlamına gelmediğini yazıyor (satır 75); TR sayfasında bu not yok. | `marketing-site/src/pages/{,tr/}features/[slug].astro` (`description`), `{,tr/}compare.astro` | Orta | TR karşılaştırma sayfasına aynı notu ekle; iki dilin meta açıklamasını eşitle. | Claude (site işi) |
+| G8-07 | iOS bundle kimliği `app.demleme.Demleme`; hedef `com.gristora.app` (ADR-0012 §4). `GRISTORA_APP_LINK_DOMAIN` da `app.demleme.invalid`. Kullanıcı bu değerleri görmez. | `ios/project.yml:5,74,78,107` | Orta | İlk App Store Connect kaydından önce değiştir; kayıttan sonra değişmez (ADR-0012 §4). | Oğuz (kayıt), Claude (kod) |
+| G8-11 | **Yeni.** Sembolün renkleri yere göre farklı: favicon'da halka Stone Beige, yapraklar Amber Gold; iOS ikonunda tamamı Amber Gold; web başlığında tek renk. ADR-0012 §3 yalnız iOS ikonunun rengini tanımlıyor. Çizim aynı. | `web/public/favicon.svg`, `ios/Demleme/Resources/Assets.xcassets/AppIcon.appiconset/icon-light.png`, `web/src/shell/BrandSymbol.tsx` | Düşük | Olduğu gibi kalabilir. Tek görünüm istenirse favicon'u iOS ikonuna eşitle. | Oğuz (tercih) |
 
-## 2. Doğrulanmış ortak öğeler
+### 1.2 Kapanan ve bilgi kaydı
+
+| ID | Kasım bulgusu | Bugün |
+|---|---|---|
+| G8-01 | Gerçek OG, IBU, ABV yeniden hesabı iddiası | Kapandı (#470). `features.ts` demleme günü maddesi yalnız `Mark deviations` diyor. Sunucuda gerçek ABV hâlâ ölçümden gelir (`batches.rs` TODO). |
+| G8-02 | Parti aşamaları sunucuyla farklı | Kapandı (#470). EN (`features.ts:135`) ve TR (`features.tr.ts:86`) yedi aşamayı sunucudaki `STAGES` ile aynı sırada yazıyor. |
+| G8-03 | Paket adediyle maya düşümü iddiası | Kapandı. Özellik verisinde otomatik maya düşümü iddiası bulunmadı. Sunucu sınırı sürüyor (`stock.rs` TODO: kg ve L). |
+| G8-04 | Ev için Cost & reports "Simplified" | Kapandı (#472). `modules.ts` Ev için `Planned` yazıyor; sunucuda modül Ev'de kapalı. |
+| G8-05 | Dönem indirimleri kesin yazılmış | Kapandı (#471). EN "proposed", TR "planlanan indirim" diyor. "Planlanan", "önerilen"den biraz daha kesin; sonraki metin işinde "önerilen" yazılabilir. |
+| G8-08 | Ana sayfa derinlik metni iki dilde farklı | Kapandı. İki ana sayfa da işlevleri "planned" ve "planlanan" diye anlatıyor; canlı EN ana sayfa "In development · Concept preview" gösteriyor. |
+| G8-09 | Dokuz pazarlama modülü, sekiz sunucu modülü | Uyumsuzluk değil. Fark Connections'tır; site onu ikinci sürüm diye işaretliyor. `/mcp` ucu sunucu kodunda var, ama yayınlanmadı; site metni doğru. |
+
+### 1.3 Marka ve alan adı hukuku: ne biliniyor, kim denetler
+
+Bu bölüm hukuki görüş değildir ve adın serbest olduğunu söylemez.
+
+| Konu | Durum |
+|---|---|
+| Alan adı | [gristora.com](https://gristora.com/) açılıyor ve GRISTORA sitesini gösteriyor. Sahip alan adını 27.11.2026'da aldığını bildirdi (O7). Kayıt sahibi, bitiş tarihi ve otomatik yenileme bu denetimde görülmedi. |
+| Marka işareti | Açılan iki sayfada ™ veya ® yok ve tescil iddiası yok. Marka tescil edilmeden ® kullanma. |
+| Sahip kararı | Oğuz 25.11.2026'da ön inceleme sonucunu gördü ve GRISTORA ile devam kararı verdi (#146). Bu bir iş kararıdır; #146'da avukat görüşü kaydı yok. |
+| BASF "Gistora" (Hindistan) | [QuickCompany kaydı](https://www.quickcompany.in/trademarks/7525714-36b6-gistora): başvuru 7525714, 12.02.2026, sınıf 1, 5, 31, "Ready for Examination". Üçüncü taraf dizinidir; resmî Hindistan sicilinde doğrulanmadı. |
+| C-DAC "GistOra Tools" ve BASF Endonezya | #146'da kayıtlı ipuçları. C-DAC sayfaları bugün açılamadı, Endonezya bülteni açılmadı; bu rapor içeriklerini doğrulamaz. |
+| Arama yöntemi | [USPTO](https://www.uspto.gov/trademarks/search/federal-trademark-searching): benzer görünüş, ses ve anlam ile ilişkili mal ve hizmet de aranır; aynı sınıfta olmak şart değildir. [WIPO](https://www.wipo.int/en/web/madrid-system/check-availability): bazı ülkelerde sonuç eksik olabilir; ulusal ofise sorulmalı. |
+| Sicil araması | Bu denetimde USPTO, UK IPO, EUIPO, WIPO ve TÜRKPATENT sicillerinde arama yapılmadı. Genel web aramasında GRISTORA adlı başka bir ürün görünmedi; bu bir marka araması yerine geçmez. |
+
+**Yalnız Oğuz yapabilir:** kayıt firması hesabında alan adının sahibini, bitiş tarihini, otomatik yenilemeyi ve transfer kilidini denetlemek; marka başvurusu yapıp yapmayacağına ve hangi ülkelerde yapacağına karar vermek; App Store Connect'te adın alınabildiğini görmek.
+
+**Yalnız marka avukatı söyleyebilir:** ABD ve İngiltere'de (ve gerekirse AB, Türkiye) adın kullanılabilir olup olmadığını; "GistOra" ve "Gistora" adlarının karıştırılma riskini; doğru sınıfları (#146 ön önerisi: 42, koşullu 9, 35, 41); tescilden önce kullanımın riskini.
+
+## 2. Doğrulanmış ortak öğeler (31.12.2026)
 
 | Öğe | Web uygulaması | iOS | Pazarlama |
 |---|---|---|---|
-| Görünen ad | [index.html](../../web/index.html): GRISTORA; [manifest](../../web/public/manifest.webmanifest): name ve short_name GRISTORA | [project.yml](../../ios/project.yml): INFOPLIST_KEY_CFBundleDisplayName GRISTORA | [BRAND-ASSETS.md](../../marketing-site/BRAND-ASSETS.md): GRISTORA |
-| Favicon | [favicon.svg](../../web/public/favicon.svg) | AppIcon ayarı var; varyantların cihazda görsel doğrulaması açık | [favicon.svg](../../marketing-site/public/favicon.svg); web uygulamasındaki SVG içeriğiyle birebir aynı |
-| Logo | #429: başlık sembolü ve duyarlı yazı | #431: açık, koyu ve renklendirilmiş ikon, launch screen; cihaz testi henüz doğrulanmadı | [BRAND-ASSETS.md](../../marketing-site/BRAND-ASSETS.md): #148 onaylı varlıklar; gerçek rota kullanımı ayrıca incelenecek |
+| Görünen ad | [index.html](../../web/index.html) başlığı ve [manifest](../../web/public/manifest.webmanifest) `name`, `short_name`: GRISTORA | [project.yml](../../ios/project.yml): `CFBundleDisplayName` GRISTORA | Canlı sitede başlık, üst ve alt bölüm: GRISTORA |
+| Eski ad | Web metin dosyalarında ve katalogda ürün adı olarak "Demleme" yok; kalanlar bira demleme anlamındadır ("Demleme günü", "Demleme kâğıdı") | Yalnız iç adlar: hedef, klasör, bundle kimliği (G8-07) | – |
+| Favicon ve ikon | [favicon.svg](../../web/public/favicon.svg) | AppIcon: açık, koyu, renklendirilmiş dosya var; açık sürüm Forest Green üstünde Amber Gold sembol | [favicon.svg](../../marketing-site/public/favicon.svg): web dosyasıyla birebir aynı (SHA-256 eşit) |
+| Sembol | [BrandSymbol.tsx](../../web/src/shell/BrandSymbol.tsx): onaylı `gristora-symbol.svg` ile aynı dört yol | Aynı çizim; launch ekranı dosyaları var | Üst ve alt bölüm onaylı `gristora-symbol.svg` dosyasını kullanır; `*-draft.svg` sayfada kullanılmaz |
+| Vurgu rengi | Amber Gold `#F4A261` (`tasarim-sistemi/tokens.json`) | `tint-fill` renk kümesi | Amber Gold `#F4A261` ([BRAND-ASSETS.md](../../marketing-site/BRAND-ASSETS.md)) |
+| Slogan | "Brewing Intelligence" uygulamada yok (ADR-0012 §1 ile uyumlu) | Yok | Yalnız sitede |
 
-## 3. Ürün iddiaları
+## 3. Ürün iddiaları (Kasım 2026 kaydı)
 
 İddiaların rota bazlı envanteri ve her birinin uygulama/API veya ISLER satırı ile eşlemesi henüz tamamlanmadı. Bu taslak ürünün yayınlanabilirliğini veya özelliklerin mevcut olduğunu onaylamaz.
 
@@ -921,7 +953,7 @@ Y T2.26, BeerXML/BeerJSON/CSV/JSON/ZIP dışa aktarma kapsamını ayrıca belgel
 **Kalan doğrulama:** özellik dışı sayfalar (ana sayfa, segmentler, fiyatlandırma, güvenlik, teknik yaklaşım, yardım/SSS ve diğer yayımlanan rotalar), logo ve iOS cihaz kanıtı, gerekli yerlerde doğrudan istemci/motor kaynakları ve sonuç tablosu. Taslak henüz kapanış ölçütünü karşılamıyor.
 
 
-## 4. Özellik kataloğu dışındaki sayfalar
+## 4. Özellik kataloğu dışındaki sayfalar (Kasım 2026 kaydı)
 
 ### 4.1 Hedef kitle, fiyatlandırma ve plan seçimi (EN)
 

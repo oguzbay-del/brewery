@@ -10,6 +10,8 @@ struct TankSummary: Identifiable, Equatable, Sendable, Decodable {
     let capacityL: Double?
     let maxPressureBar: Double?
     let notes: String?
+    /// The record version, for `If-Match`.
+    var version: Int?
 }
 
 /// One change record of a vessel (`vessels_history`): which fields had another value before.

@@ -48,6 +48,23 @@ afterEach(() => {
 });
 
 describe('BatchStageAction', () => {
+  it('has no stage action for a batch on hold and links to its deviations', () => {
+    render(
+      <BatchStageAction
+        workspaceId="ws-1"
+        batch={{ ...batch, stage: 'brewing', on_hold: true }}
+        stageName="Brewing"
+        canRecord
+        onChanged={vi.fn()}
+      />,
+    );
+    expect(screen.queryByRole('button')).toBeNull();
+    expect(screen.getByRole('link', { name: 'Open the deviation' })).toHaveAttribute(
+      'href',
+      '#/batches/b-1/deviations',
+    );
+  });
+
   it('sends the next stage with If-Match and gives the new batch back', async () => {
     fetchMock.mockResolvedValue(json({ ...batch, stage: 'brewing', version: 4 }));
     const onChanged = show();

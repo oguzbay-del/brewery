@@ -216,6 +216,29 @@ async fn a_lot_is_made_one_time_and_waits_for_a_release(pool: PgPool) {
     // The quality role releases without the right to manage packaging.
     s.w.auth
         .add(s.w.admin, s.w.ws, &["packaging.view", "release.approve"]);
+    // A deviation that holds the batch also stops the lot, after the release of the batch too.
+    let deviation = Uuid::now_v7();
+    sqlx::query(
+        "INSERT INTO deviations (id, workspace_id, batch_id, kind, holds_batch) \
+         VALUES ($1, $2, $3, 'manual', true)",
+    )
+    .bind(deviation)
+    .bind(s.w.ws)
+    .bind(s.batch)
+    .execute(&pool)
+    .await
+    .unwrap();
+    let r = s.status(&lot, "sellable").await;
+    assert_eq!(r.status, StatusCode::CONFLICT, "{}", r.body);
+    assert_eq!(r.body["errors"][0]["code"], "batch_on_hold", "{}", r.body);
+    sqlx::query(
+        "UPDATE deviations SET status = 'closed', decision = 'return', closed_at = now() \
+         WHERE id = $1",
+    )
+    .bind(deviation)
+    .execute(&pool)
+    .await
+    .unwrap();
     let r = s.status(&lot, "sellable").await;
     assert_eq!(r.status, StatusCode::OK, "{}", r.body);
     let sellable = r.body;

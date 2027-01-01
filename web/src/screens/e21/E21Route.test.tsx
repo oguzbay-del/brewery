@@ -251,8 +251,44 @@ describe('E21Route', () => {
     const dialog = await screen.findByRole('dialog', { name: text.specDeleteTitle });
     expect(api.deleteQualitySpec).not.toHaveBeenCalled();
     fireEvent.click(within(dialog).getByRole('button', { name: text.specDelete }));
-    await waitFor(() => expect(api.deleteQualitySpec).toHaveBeenCalledWith('w', ogSpec));
+    await waitFor(() => expect(api.deleteQualitySpec).toHaveBeenCalledWith('w', ogSpec, undefined));
     await waitFor(() => expect(api.getBatchQuality).toHaveBeenCalledTimes(2));
+  });
+
+  it('asks for the reason while a batch has a failed result, and sends it', async () => {
+    await renderManager();
+    const refused = new ApiError(422, {
+      code: 'validation_failed',
+      errors: [{ field: '/reason', code: 'required', params: { batches: ['B-042', 'B-050'] } }],
+    } as never);
+    api.updateQualitySpec.mockRejectedValueOnce(refused).mockResolvedValueOnce({});
+    fireEvent.click(screen.getByRole('button', { name: `${text.specEdit}: OG` }));
+    fill(text.specForm.max, '1.06');
+    fireEvent.click(screen.getByRole('button', { name: text.specForm.save }));
+    const form = await screen.findByRole('form', { name: text.specReasonTitle });
+    expect(within(form).getByText(/B-042, B-050/)).toBeInTheDocument();
+    const save = within(form).getByRole('button', { name: text.specReasonSave });
+    expect(save).toBeDisabled();
+    fill(text.specReason, ' New style ');
+    fireEvent.click(save);
+    await waitFor(() => expect(form).not.toBeInTheDocument());
+    expect(api.updateQualitySpec).toHaveBeenLastCalledWith('w', ogSpec, {
+      min: 1.048,
+      max: 1.06,
+      notes: null,
+      reason: 'New style',
+    });
+
+    api.deleteQualitySpec.mockRejectedValueOnce(refused).mockResolvedValueOnce(undefined);
+    fireEvent.click(screen.getByRole('button', { name: `${text.specDelete}: OG` }));
+    const dialog = await screen.findByRole('dialog', { name: text.specDeleteTitle });
+    fireEvent.click(within(dialog).getByRole('button', { name: text.specDelete }));
+    await screen.findByRole('form', { name: text.specReasonTitle });
+    fill(text.specReason, 'No limit');
+    fireEvent.click(screen.getByRole('button', { name: text.specReasonSave }));
+    await waitFor(() =>
+      expect(api.deleteQualitySpec).toHaveBeenLastCalledWith('w', ogSpec, 'No limit'),
+    );
   });
 
   it('hides the target controls after a 403', async () => {

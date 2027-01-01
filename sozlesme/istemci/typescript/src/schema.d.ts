@@ -1162,7 +1162,11 @@ export interface paths {
         /** Lists the deviation records of a batch. Business mode only. */
         get: operations["batchdeviation_list"];
         put?: never;
-        post?: never;
+        /**
+         * Opens a manual deviation and puts the batch on hold. A closed batch answers `409`. Business
+         *     mode only.
+         */
+        post: operations["batchdeviation_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1183,10 +1187,33 @@ export interface paths {
         options?: never;
         head?: never;
         /**
-         * Changes the status or the note of a deviation record. A resolved record cannot be reopened.
-         *     Business mode only.
+         * Changes the status or the note of a deviation record. A resolved record cannot be reopened. A
+         *     record that holds the batch closes only with a decision (`batchdeviation_decide`). Business
+         *     mode only.
          */
         patch: operations["batchdeviation_update"];
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/batches/{id}/deviations/{deviation_id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Decides a deviation that holds the batch. `return` ends the hold: the batch continues at its
+         *     stage, when no other open deviation holds it. `dispose` cancels the batch and empties its
+         *     vessels; a batch with finished goods lots answers `409`. A decision is final. Business mode
+         *     only.
+         */
+        post: operations["batchdeviation_decide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/v1/workspaces/{workspace_id}/batches/{id}/measurements": {
@@ -1238,7 +1265,7 @@ export interface paths {
         put?: never;
         /**
          * Records the release decision of a batch. `held` and `rejected` need a reason. A current
-         *     result with outcome `fail` blocks `released` (`409`).
+         *     result with outcome `fail` blocks `released` (`409`), and so does a batch on hold.
          */
         post: operations["batchquality_release"];
         delete?: never;
@@ -1279,6 +1306,32 @@ export interface paths {
         /** Lists the steps of a batch in order. */
         get: operations["batchstep_list"];
         put?: never;
+        /**
+         * Adds a step to the brew day of a batch. The recipe does not change. The later steps move one
+         *     place and their planned times shift; a later step that already started answers `409`, and so
+         *     does a closed batch.
+         */
+        post: operations["batchstep_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/batches/{id}/steps/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Changes the order of the steps of a batch. The body names all steps. A list that does not
+         *     match the steps of the batch answers `409` (`steps_changed`): read the steps again. A step
+         *     that started keeps its place (`step_started`). The planned times follow the new order.
+         */
+        put: operations["batchstep_reorder"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1354,7 +1407,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Moves a batch to its next stage, or cancels it. Other moves answer `409`. */
+        /**
+         * Moves a batch to its next stage, or cancels it. Other moves answer `409`. A batch on hold
+         *     (`on_hold`) does not move: decide its deviation first (`batchdeviation_decide`).
+         */
         post: operations["batch_transition"];
         delete?: never;
         options?: never;
@@ -2555,6 +2611,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/workspaces/{workspace_id}/package-types/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Deletes a package type of the workspace (soft delete). Old packaging records keep it. A row
+         *     with a container that is not retired, with a product card or with an open packaging run stays
+         *     (`409`).
+         */
+        delete: operations["package_type_delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Changes a package type of the workspace. A system row is read-only. The type and the volume of
+         *     a row that a container, a packaging record or a product card uses do not change (`409`).
+         */
+        patch: operations["package_type_update"];
+        trace?: never;
+    };
     "/v1/workspaces/{workspace_id}/packaging-runs": {
         parameters: {
             query?: never;
@@ -2877,6 +2958,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/workspaces/{workspace_id}/recipe-versions/{id}/fermentation-profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Copies a saved fermentation profile into a recipe draft, or removes it (`profile_id: null`).
+         *     The step times are stored in days. A profile without steps answers `422`. A version that is
+         *     not a draft answers `409`. The calculation summary of the draft is made again.
+         */
+        put: operations["recipe_version_fermentation_profile_set"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/workspaces/{workspace_id}/recipe-versions/{id}/publish": {
         parameters: {
             query?: never;
@@ -3130,14 +3232,16 @@ export interface paths {
         post?: never;
         /**
          * Deletes a target range (soft delete). Results of the parameter then have the outcome
-         *     `unknown` and do not block a release.
+         *     `unknown` and do not block a release. While an open batch has a current result outside the
+         *     range, the delete needs a `reason`.
          */
         delete: operations["qualityspec_delete"];
         options?: never;
         head?: never;
         /**
          * Changes the limits or the notes of a target range. The parameter does not change. The new
-         *     range applies at once to all batches of the recipe; recorded release decisions stay.
+         *     range applies at once to all batches of the recipe; recorded release decisions stay. While an
+         *     open batch has a current result outside the range, a change of a limit needs a `reason`.
          */
         patch: operations["qualityspec_update"];
         trace?: never;
@@ -3727,7 +3831,29 @@ export interface paths {
         /** Lists the style guides. */
         get: operations["style_guide_list"];
         put?: never;
-        post?: never;
+        /** Creates an own style guide without styles. */
+        post: operations["style_guide_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/style-guides/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Creates an own style guide from a `BeerJSON` file with `styles`. The names, the codes and the
+         *     number ranges are kept. The description texts of the file are not stored. One bad style stops
+         *     the full import (`422`, with the index of the style in the field path).
+         */
+        post: operations["style_guide_import"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3745,10 +3871,15 @@ export interface paths {
         get: operations["style_guide_get"];
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * Deletes an own style guide and its styles (soft delete). A guide with a style that the draft
+         *     or the approved version of a recipe uses stays (`409`).
+         */
+        delete: operations["style_guide_delete"];
         options?: never;
         head?: never;
-        patch?: never;
+        /** Changes the name or the year of an own style guide. A shared guide answers `403`. */
+        patch: operations["style_guide_update"];
         trace?: never;
     };
     "/v1/workspaces/{workspace_id}/style-guides/{id}/styles": {
@@ -3761,7 +3892,8 @@ export interface paths {
         /** Lists the styles of one guide. */
         get: operations["style_guide_styles"];
         put?: never;
-        post?: never;
+        /** Adds a style to an own guide. A shared guide answers `403`. */
+        post: operations["style_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3813,10 +3945,15 @@ export interface paths {
         get: operations["style_get"];
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * Deletes a style of an own guide (soft delete). A style that the draft or the approved version
+         *     of a recipe uses stays (`409`).
+         */
+        delete: operations["style_delete"];
         options?: never;
         head?: never;
-        patch?: never;
+        /** Changes a style of an own guide. A shared style answers `403`. */
+        patch: operations["style_update"];
         trace?: never;
     };
     "/v1/workspaces/{workspace_id}/support/access-history": {
@@ -8158,6 +8295,11 @@ export interface components {
             /** @description Notes. */
             notes?: string | null;
             /**
+             * @description The batch is on hold: an open deviation waits for a decision. The stage stays the stage
+             *     before the hold and does not change until the decision.
+             */
+            on_hold?: boolean;
+            /**
              * Format: date
              * @description Planned brew day.
              */
@@ -8296,12 +8438,18 @@ export interface components {
              * @description Actual value.
              */
             actual?: number | null;
+            /** @description The decision that ended the hold: `return` or `dispose`. */
+            decision?: string | null;
+            /** @description The problem in the words of the member who opened the record (`manual`). */
+            description?: string | null;
+            /** @description The open record keeps the batch on hold. `batchdeviation_decide` closes it. */
+            holds_batch?: boolean;
             /**
              * Format: uuid
              * @description Identifier.
              */
             id: string;
-            /** @description Kind, for example `ingredient_amount`. */
+            /** @description Kind: `ingredient_amount` (the server opens it) or `manual`. */
             kind: string;
             /** @description The plan line that the record refers to. */
             line_ref?: string | null;
@@ -8332,6 +8480,8 @@ export interface components {
              * @description The member who resolved the record.
              */
             resolved_by?: string | null;
+            /** @description `info`, `minor`, `major` or `critical`. */
+            severity?: string;
             /** @description `open` or `resolved`. */
             status: components["schemas"]["DeviationStatus"];
         };
@@ -8443,10 +8593,23 @@ export interface components {
             id: string;
             /** @description `timer`, `manual`, `paper`. */
             input_source?: string | null;
-            /** @description `prepare`, `mash_step`, `boil`, `cool`, `pitch`, `ferment`, `package`. */
+            /**
+             * @description `prepare`, `mash_step`, `boil`, `cool`, `pitch`, `ferment`, `package`, or `custom` for a
+             *     step that was added to the batch.
+             */
             kind: string;
             /** @description Name. */
             name: string;
+            /**
+             * Format: int32
+             * @description Position in the plan of the recipe; null for a step that was added to the batch.
+             */
+            plan_position?: number | null;
+            /**
+             * Format: double
+             * @description Planned duration of an added step, minutes.
+             */
+            planned_duration_min?: number | null;
             /**
              * Format: date-time
              * @description Planned end.
@@ -8469,6 +8632,11 @@ export interface components {
              * @description Record version (`ETag`).
              */
             version: number;
+        };
+        /** @description Body of a new step order. */
+        BatchStepOrder: {
+            /** @description All steps of the batch, each one time, in the new order. */
+            step_ids: string[];
         };
         /** @description Billing state of a workspace. */
         BillingView: {
@@ -8523,6 +8691,8 @@ export interface components {
             last_temperature_c?: number | null;
             /** @description Name of the next step. */
             next_step?: string | null;
+            /** @description The batch is on hold: an open deviation waits for a decision. */
+            on_hold?: boolean;
             /**
              * @description True when the batch has a measurement and the last one is older than 24 hours (the
              *     `stale_measurement` rule of the tank tour). The card then shows "data is old" with the
@@ -10443,6 +10613,18 @@ export interface components {
             amount: number;
             /** @description ISO currency. */
             currency: string;
+        };
+        /** @description Body of the decision on a deviation that holds the batch. */
+        DeviationDecision: {
+            /** @description `return`: the batch continues at its stage. `dispose`: the batch is cancelled. */
+            decision: string;
+            /**
+             * Format: date-time
+             * @description When the vessel became empty; only with `dispose`. Default: now.
+             */
+            emptied_at?: string | null;
+            /** @description Reason of the decision (1 to 4000 characters). */
+            note: string;
         };
         /**
          * @description State of a deviation record.
@@ -13104,6 +13286,28 @@ export interface components {
              */
             target_volume_l?: number | null;
         };
+        /** @description Body of a manual deviation. */
+        NewBatchDeviation: {
+            /** @description What is wrong (1 to 4000 characters). */
+            description: string;
+            /** @description `info`, `minor` (default), `major` or `critical`. */
+            severity?: string | null;
+        };
+        /** @description Body of an added step. */
+        NewBatchStep: {
+            /**
+             * Format: uuid
+             * @description The new step comes after this step. Null or absent: it becomes the first step.
+             */
+            after_step_id?: string | null;
+            /**
+             * Format: double
+             * @description Planned duration, minutes (more than 0, at most 43200).
+             */
+            duration_min?: number | null;
+            /** @description What to do (1 to 200 characters). */
+            name: string;
+        };
         /** @description Starts a checklist from a task or, without a task, from a template. */
         NewChecklistRun: {
             /** @description What it is about; up to 200 characters. */
@@ -15000,6 +15204,11 @@ export interface components {
              */
             tare_kg?: number | null;
             /**
+             * Format: int64
+             * @description Version (`ETag`). `package_type_update` and `package_type_delete` need it in `If-Match`.
+             */
+            version?: number;
+            /**
              * Format: double
              * @description Volume in litres.
              */
@@ -15009,6 +15218,27 @@ export interface components {
         PackageTypeList: {
             /** @description The rows. */
             items: components["schemas"]["PackageType"][];
+        };
+        /** @description Merge patch of a package type. A `null` clears `material` or `tare_kg`. */
+        PackageTypePatch: {
+            /** @description `bottle`, `can`, `keg` or `cask`. Fixed while the row is used. */
+            kind?: string | null;
+            /** @description Material (at most 100 characters). */
+            material?: string | null;
+            /** @description Name (1 to 200 characters). */
+            name?: string | null;
+            /** @description The package is not reused. */
+            single_use?: boolean | null;
+            /**
+             * Format: double
+             * @description Empty weight in kg (0 or more).
+             */
+            tare_kg?: number | null;
+            /**
+             * Format: double
+             * @description Volume in litres (more than 0). Fixed while the row is used.
+             */
+            volume_l?: number | null;
         };
         /** @description A packaging work order. */
         PackagingOrder: {
@@ -15338,6 +15568,11 @@ export interface components {
                 name: string;
                 /** @description Notes. */
                 notes?: string | null;
+                /**
+                 * @description The batch is on hold: an open deviation waits for a decision. The stage stays the stage
+                 *     before the hold and does not change until the decision.
+                 */
+                on_hold?: boolean;
                 /**
                  * Format: date
                  * @description Planned brew day.
@@ -18883,6 +19118,11 @@ export interface components {
             min?: number | null;
             /** @description Up to 2000 characters. */
             notes?: string | null;
+            /**
+             * @description Why the range changes (up to 2000 characters), for the audit log. Necessary when an open
+             *     batch of the recipe has a current result outside the range.
+             */
+            reason?: string | null;
         };
         /** @description Response of `GET /readyz`. */
         ReadyResponse: {
@@ -19127,6 +19367,14 @@ export interface components {
              *     ingredient price) or `other_currency` (the price is in another currency).
              */
             reason: string;
+        };
+        /** @description The profile to copy into the draft. */
+        RecipeFermentationInput: {
+            /**
+             * Format: uuid
+             * @description Saved fermentation profile of the workspace. `null` removes the profile from the draft.
+             */
+            profile_id: string | null;
         };
         /** @description Merge patch of a recipe. */
         RecipePatch: {
@@ -21472,6 +21720,118 @@ export interface components {
              */
             year?: number | null;
         };
+        /** @description A style guide file to import. */
+        StyleGuideImport: {
+            /** @description Text of a `BeerJSON` file with `styles`. The full request is at most 1 MB. */
+            content: string;
+            /** @description Name of the new guide (1 to 200 characters). */
+            name: string;
+            /**
+             * Format: int32
+             * @description Year of the edition (1900 to 2200).
+             */
+            year?: number | null;
+        };
+        /** @description The result of an import. */
+        StyleGuideImported: {
+            /** @description The new guide. */
+            guide: components["schemas"]["StyleGuide"];
+            /** @description Names of the styles that lost a value with an unknown unit. */
+            incomplete: string[];
+            /** @description Number of the imported styles. */
+            style_count: number;
+        };
+        /** @description A new style guide of the workspace. */
+        StyleGuideInput: {
+            /** @description Name (1 to 200 characters). */
+            name: string;
+            /**
+             * Format: int32
+             * @description Year of the edition (1900 to 2200).
+             */
+            year?: number | null;
+        };
+        /** @description Merge patch of a style guide. A `null` clears `year`. */
+        StyleGuidePatch: {
+            /** @description Name (1 to 200 characters). */
+            name?: string | null;
+            /**
+             * Format: int32
+             * @description Year of the edition (1900 to 2200).
+             */
+            year?: number | null;
+        };
+        /** @description A style of an own guide. The lowest value of a range is not more than its highest value. */
+        StyleInput: {
+            /**
+             * Format: double
+             * @description Alcohol, highest (percent ABV).
+             */
+            abv_max_pct?: number | null;
+            /**
+             * Format: double
+             * @description Alcohol, lowest (percent ABV).
+             */
+            abv_min_pct?: number | null;
+            /** @description Category name (at most 200 characters). */
+            category?: string | null;
+            /**
+             * Format: double
+             * @description Carbonation, highest (volumes of CO2).
+             */
+            co2_max_vols?: number | null;
+            /**
+             * Format: double
+             * @description Carbonation, lowest (volumes of CO2).
+             */
+            co2_min_vols?: number | null;
+            /** @description Code in the guide (at most 20 characters). */
+            code?: string | null;
+            /**
+             * Format: double
+             * @description Final gravity, highest (SG).
+             */
+            fg_max_sg?: number | null;
+            /**
+             * Format: double
+             * @description Final gravity, lowest (SG).
+             */
+            fg_min_sg?: number | null;
+            /**
+             * Format: double
+             * @description Bitterness, highest (IBU).
+             */
+            ibu_max?: number | null;
+            /**
+             * Format: double
+             * @description Bitterness, lowest (IBU).
+             */
+            ibu_min?: number | null;
+            /** @description Name (1 to 200 characters). */
+            name: string;
+            /** @description Notes (at most 4000 characters). */
+            notes?: string | null;
+            /**
+             * Format: double
+             * @description Original gravity, highest (SG).
+             */
+            og_max_sg?: number | null;
+            /**
+             * Format: double
+             * @description Original gravity, lowest (SG).
+             */
+            og_min_sg?: number | null;
+            /**
+             * Format: double
+             * @description Color, highest (SRM).
+             */
+            srm_max?: number | null;
+            /**
+             * Format: double
+             * @description Color, lowest (SRM).
+             */
+            srm_min?: number | null;
+        };
         /** @description A mapping from a style of one guide to a style of another guide. */
         StyleMapping: {
             /**
@@ -21529,6 +21889,77 @@ export interface components {
              * @description Record version (`ETag`).
              */
             version: number;
+        };
+        /** @description Merge patch of a style. A `null` clears a value; `name` stays. */
+        StylePatch: {
+            /**
+             * Format: double
+             * @description Alcohol, highest (percent ABV).
+             */
+            abv_max_pct?: number | null;
+            /**
+             * Format: double
+             * @description Alcohol, lowest (percent ABV).
+             */
+            abv_min_pct?: number | null;
+            /** @description Category name (at most 200 characters). */
+            category?: string | null;
+            /**
+             * Format: double
+             * @description Carbonation, highest (volumes of CO2).
+             */
+            co2_max_vols?: number | null;
+            /**
+             * Format: double
+             * @description Carbonation, lowest (volumes of CO2).
+             */
+            co2_min_vols?: number | null;
+            /** @description Code in the guide (at most 20 characters). */
+            code?: string | null;
+            /**
+             * Format: double
+             * @description Final gravity, highest (SG).
+             */
+            fg_max_sg?: number | null;
+            /**
+             * Format: double
+             * @description Final gravity, lowest (SG).
+             */
+            fg_min_sg?: number | null;
+            /**
+             * Format: double
+             * @description Bitterness, highest (IBU).
+             */
+            ibu_max?: number | null;
+            /**
+             * Format: double
+             * @description Bitterness, lowest (IBU).
+             */
+            ibu_min?: number | null;
+            /** @description Name (1 to 200 characters). */
+            name?: string | null;
+            /** @description Notes (at most 4000 characters). */
+            notes?: string | null;
+            /**
+             * Format: double
+             * @description Original gravity, highest (SG).
+             */
+            og_max_sg?: number | null;
+            /**
+             * Format: double
+             * @description Original gravity, lowest (SG).
+             */
+            og_min_sg?: number | null;
+            /**
+             * Format: double
+             * @description Color, highest (SRM).
+             */
+            srm_max?: number | null;
+            /**
+             * Format: double
+             * @description Color, lowest (SRM).
+             */
+            srm_min?: number | null;
         };
         /** @description Body of `recipe_version_submit_review`. */
         SubmitReviewBody: {
@@ -22465,7 +22896,8 @@ export interface components {
             /** @description Misc lines (replaces all). */
             miscs?: components["schemas"]["MiscLine"][] | null;
             /**
-             * @description Calculation options (engine `RecipeOptions` keys and `ibu_equation`). Plan keys (B9):
+             * @description Calculation options (engine `RecipeOptions` keys and `ibu_equation`). A missing option
+             *     uses the workspace setting, then the default of the engine. Plan keys (B9):
              *     `ale_type` (`ale` default, `lager`, `hybrid`) for the yeast pitch rate,
              *     `carbonation_temp_c` (default: the highest fermentation step temperature) and
              *     `priming_agent` (`corn_sugar` default, `dme`, `table_sugar`) for the priming plan.
@@ -30202,6 +30634,7 @@ export interface operations {
                      *           "merged_into_batch_id": null,
                      *           "name": "House IPA",
                      *           "notes": null,
+                     *           "on_hold": false,
                      *           "planned_date": "2026-11-28",
                      *           "recipe_id": "0192f1c07a3b7000800000000000000d",
                      *           "recipe_version_id": "0192f1c07a3b7000800000000000000c",
@@ -30665,6 +31098,7 @@ export interface operations {
                      *       "merged_into_batch_id": null,
                      *       "name": "House IPA",
                      *       "notes": null,
+                     *       "on_hold": false,
                      *       "planned_date": "2026-11-28",
                      *       "recipe_id": "0192f1c07a3b7000800000000000000d",
                      *       "recipe_version_id": "0192f1c07a3b7000800000000000000c",
@@ -30961,6 +31395,7 @@ export interface operations {
                      *       "merged_into_batch_id": null,
                      *       "name": "House IPA",
                      *       "notes": null,
+                     *       "on_hold": false,
                      *       "planned_date": "2026-11-28",
                      *       "recipe_id": "0192f1c07a3b7000800000000000000d",
                      *       "recipe_version_id": "0192f1c07a3b7000800000000000000c",
@@ -31979,6 +32414,9 @@ export interface operations {
                      *       "items": [
                      *         {
                      *           "actual": 5.4,
+                     *           "decision": null,
+                     *           "description": null,
+                     *           "holds_batch": false,
                      *           "id": "0192f1c07a3b7000800000000000000b",
                      *           "kind": "ingredient_amount",
                      *           "line_ref": "fermentable:0192f1c07a3b7000800000000000000f",
@@ -31988,6 +32426,7 @@ export interface operations {
                      *           "planned": 5,
                      *           "resolved_at": null,
                      *           "resolved_by": null,
+                     *           "severity": "info",
                      *           "status": "open"
                      *         }
                      *       ]
@@ -32074,6 +32513,180 @@ export interface operations {
             };
         };
     };
+    batchdeviation_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client generated key (ADR-0008 rule 6) */
+                "Idempotency-Key": string;
+            };
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+                /** @description Batch */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewBatchDeviation"];
+            };
+        };
+        responses: {
+            /** @description The open deviation */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "actual": null,
+                     *       "decision": null,
+                     *       "description": "Dissolved oxygen 62 ppb, limit 50 ppb",
+                     *       "holds_batch": true,
+                     *       "id": "0192f1c07a3b7000800000000000000b",
+                     *       "kind": "manual",
+                     *       "line_ref": null,
+                     *       "note": null,
+                     *       "opened_at": "2026-11-28T12:00:00Z",
+                     *       "percent": null,
+                     *       "planned": null,
+                     *       "resolved_at": null,
+                     *       "resolved_by": null,
+                     *       "severity": "major",
+                     *       "status": "open"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["BatchDeviation"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict; Request with this idempotency key is in progress */
+            409: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed; Idempotency key reused with a different request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Precondition required */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     batchdeviation_update: {
         parameters: {
             query?: never;
@@ -32103,6 +32716,9 @@ export interface operations {
                     /**
                      * @example {
                      *       "actual": 1.046,
+                     *       "decision": null,
+                     *       "description": null,
+                     *       "holds_batch": false,
                      *       "id": "0192f1c07a3b7000800000000000000b",
                      *       "kind": "gravity_miss",
                      *       "line_ref": null,
@@ -32112,6 +32728,7 @@ export interface operations {
                      *       "planned": 1.052,
                      *       "resolved_at": "2026-11-29T09:00:00Z",
                      *       "resolved_by": "0192f1c07a3b70008000000000000010",
+                     *       "severity": "info",
                      *       "status": "resolved"
                      *     }
                      */
@@ -32210,6 +32827,168 @@ export interface operations {
             };
             /** @description Precondition required */
             428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    batchdeviation_decide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+                /** @description Batch */
+                id: string;
+                /** @description Deviation record */
+                deviation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeviationDecision"];
+            };
+        };
+        responses: {
+            /** @description The closed deviation */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "actual": null,
+                     *       "decision": "return",
+                     *       "description": "Dissolved oxygen 62 ppb, limit 50 ppb",
+                     *       "holds_batch": true,
+                     *       "id": "0192f1c07a3b7000800000000000000b",
+                     *       "kind": "manual",
+                     *       "line_ref": null,
+                     *       "note": "Second sample is in range",
+                     *       "opened_at": "2026-11-28T12:00:00Z",
+                     *       "percent": null,
+                     *       "planned": null,
+                     *       "resolved_at": "2026-11-29T09:00:00Z",
+                     *       "resolved_by": "0192f1c07a3b70008000000000000010",
+                     *       "severity": "major",
+                     *       "status": "resolved"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["BatchDeviation"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -33010,6 +33789,8 @@ export interface operations {
                      *           "input_source": null,
                      *           "kind": "prepare",
                      *           "name": "Prepare equipment",
+                     *           "plan_position": 0,
+                     *           "planned_duration_min": null,
                      *           "planned_end_at": null,
                      *           "planned_start_at": null,
                      *           "position": 0,
@@ -33101,6 +33882,343 @@ export interface operations {
             };
         };
     };
+    batchstep_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client generated key (ADR-0008 rule 6) */
+                "Idempotency-Key": string;
+            };
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+                /** @description Batch */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewBatchStep"];
+            };
+        };
+        responses: {
+            /** @description The added step */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "actual_end_at": null,
+                     *       "actual_start_at": null,
+                     *       "batch_id": "0192f1c07a3b7000800000000000000c",
+                     *       "id": "0192f1c07a3b7000800000000000000b",
+                     *       "input_source": null,
+                     *       "kind": "custom",
+                     *       "name": "Decoction",
+                     *       "plan_position": null,
+                     *       "planned_duration_min": 15,
+                     *       "planned_end_at": "2026-11-28T09:45:00Z",
+                     *       "planned_start_at": "2026-11-28T09:30:00Z",
+                     *       "position": 3,
+                     *       "status": "pending",
+                     *       "version": 1
+                     *     }
+                     */
+                    "application/json": components["schemas"]["BatchStep"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict; Request with this idempotency key is in progress */
+            409: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed; Idempotency key reused with a different request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Precondition required */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    batchstep_reorder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+                /** @description Batch */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BatchStepOrder"];
+            };
+        };
+        responses: {
+            /** @description The steps in their new order */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "items": [
+                     *         {
+                     *           "actual_end_at": null,
+                     *           "actual_start_at": null,
+                     *           "batch_id": "0192f1c07a3b7000800000000000000c",
+                     *           "id": "0192f1c07a3b7000800000000000000b",
+                     *           "input_source": null,
+                     *           "kind": "custom",
+                     *           "name": "Decoction",
+                     *           "plan_position": null,
+                     *           "planned_duration_min": 15,
+                     *           "planned_end_at": "2026-11-28T09:45:00Z",
+                     *           "planned_start_at": "2026-11-28T09:30:00Z",
+                     *           "position": 3,
+                     *           "status": "pending",
+                     *           "version": 1
+                     *         }
+                     *       ],
+                     *       "next_cursor": null
+                     *     }
+                     */
+                    "application/json": Record<string, never>;
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     batchstep_update: {
         parameters: {
             query?: never;
@@ -33139,6 +34257,8 @@ export interface operations {
                      *       "input_source": "manual",
                      *       "kind": "prepare",
                      *       "name": "Prepare equipment",
+                     *       "plan_position": 0,
+                     *       "planned_duration_min": null,
                      *       "planned_end_at": null,
                      *       "planned_start_at": null,
                      *       "position": 0,
@@ -33617,6 +34737,7 @@ export interface operations {
                      *       "merged_into_batch_id": null,
                      *       "name": "House IPA",
                      *       "notes": null,
+                     *       "on_hold": false,
                      *       "planned_date": "2026-11-28",
                      *       "recipe_id": "0192f1c07a3b7000800000000000000d",
                      *       "recipe_version_id": "0192f1c07a3b7000800000000000000c",
@@ -47725,6 +48846,7 @@ export interface operations {
                      *           "single_use": false,
                      *           "system": false,
                      *           "tare_kg": 9.5,
+                     *           "version": 1,
                      *           "volume_l": 30
                      *         }
                      *       ]
@@ -47854,6 +48976,7 @@ export interface operations {
                      *       "single_use": false,
                      *       "system": false,
                      *       "tare_kg": 9.5,
+                     *       "version": 1,
                      *       "volume_l": 30
                      *     }
                      */
@@ -47936,6 +49059,310 @@ export interface operations {
             };
             /** @description Upgrade required */
             426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    package_type_delete: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Version `ETag` of the package type */
+                "If-Match": string;
+            };
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+                /** @description Package type */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden; Module disabled; Subscription required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Version mismatch */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Precondition required */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    package_type_update: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Version `ETag` of the package type */
+                "If-Match": string;
+            };
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+                /** @description Package type */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/merge-patch+json": components["schemas"]["PackageTypePatch"];
+            };
+        };
+        responses: {
+            /** @description The updated package type */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "id": "0190b6a0-7c1e-7a52-8d5e-3f2a9c4b1d10",
+                     *       "kind": "keg",
+                     *       "material": "stainless steel",
+                     *       "name": "Keg 30 L",
+                     *       "single_use": false,
+                     *       "system": false,
+                     *       "tare_kg": 9.5,
+                     *       "version": 1,
+                     *       "volume_l": 30
+                     *     }
+                     */
+                    "application/json": components["schemas"]["PackageType"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden; Module disabled; Subscription required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Version mismatch */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Precondition required */
+            428: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -48455,6 +49882,7 @@ export interface operations {
                      *               "last_reading_at": "2026-11-29T08:20:00Z",
                      *               "last_temperature_c": 19.5,
                      *               "next_step": "Dry hop",
+                     *               "on_hold": false,
                      *               "reading_stale": true,
                      *               "recipe_name": "Pale Ale",
                      *               "vessel": {
@@ -50006,7 +51434,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description The calculation summary. `water` is the water plan (B9): `preboil_l`, `boil_off_l`, `postboil_l`, `cool_loss_l`, `cold_wort_l`, `pretrub_l`, `evap_pct_per_h`, `bottle_l`, `mash_grain_kg`, `absorption_l`, `biab_volume_l`, `mash_water_l`, `sparge_l` (negative: more mash water than the pre-boil volume needs), `total_water_l`, `strike_c` and `mash_steps` (per step: `infusion_l`, `tun_addition_l`, `total_infusion_l`, `start_volume_l`, `start_c`, `infusion_c`, `decoction_l`, `above_boiling`, `no_water`); `null` when the plan was not available. The volumes come from the equipment snapshot; a version without `boil_volume_l` uses the planned pre-boil volume. `yeast` is the pitch plan of the yeast lines (`cells_needed_billion`, `cells_available_billion`, `pitched_m_per_ml`, `pitch_rate_m_ml_p`, `pitch_min_m_ml_p`, `pitch_max_m_ml_p`, `pack_count`, `pack_viability_pct`, `packs_needed`, `dry_by_weight`, `dry_needed_g`, `dry_packs_11_5g`, `dry_packs_5g`, `dry_in_recipe_g`, `rehydrate_water_ml`); `null` without yeast lines. `carbonation` is the priming plan for `target_co2_vols` (`co2_volumes`, `temp_c`, `volume_l`, `agent`, `residual_co2_volumes`, `priming_g` (negative: the target is below the residual CO2), `corn_sugar_g`, `dme_g`, `table_sugar_g`, `keg_pressure_bar`); `null` without a target CO2 or a temperature. `water_profile` is the water chemistry of the source water in `water_snapshot` with the water additions: the fields of `tool_water_calculate` (`base`, `water_ph`, `mash`, `sparge`, `mash_and_sparge`, `boil`, `beer`, `boil_scale`, `mash_stats` with `residual_alkalinity_ppm`, `mash_ph` with `estimated_ph` and `adjusted_ph`, `warnings`) and `inputs` (`source`, `salts`, `acids` (mash acids change the mash pH: `in_mash_ph`), `ignored` (`acid_malt` additions, acids without a concentration, acid malt grains without an `acid_pct`: reason `no_acid_pct`), `mash_water_l`, `sparge_l`, `mash_thickness_l_per_kg` (engine main mash thickness), `target_ph`, `ph_model`); `null` without a source water or a water plan. `mash_ph` is `null` for kinds without a mash. `fermentable_shares` is the share of each fermentable line in the grain bill by weight (`line_id`, `share_pct`), in line order; a stored summary from before #1878 does not have it */
+            /** @description The calculation summary. `water` is the water plan (B9): `preboil_l`, `boil_off_l`, `postboil_l`, `cool_loss_l`, `cold_wort_l`, `pretrub_l`, `evap_pct_per_h`, `bottle_l`, `mash_grain_kg`, `absorption_l`, `biab_volume_l`, `mash_water_l`, `sparge_l` (negative: more mash water than the pre-boil volume needs), `total_water_l`, `strike_c` and `mash_steps` (per step: `infusion_l`, `tun_addition_l`, `total_infusion_l`, `start_volume_l`, `start_c`, `infusion_c`, `decoction_l`, `above_boiling`, `no_water`); `null` when the plan was not available. The volumes come from the equipment snapshot; a version without `boil_volume_l` uses the planned pre-boil volume. `yeast` is the pitch plan of the yeast lines (`cells_needed_billion`, `cells_available_billion`, `pitched_m_per_ml`, `pitch_rate_m_ml_p`, `pitch_min_m_ml_p`, `pitch_max_m_ml_p`, `pack_count`, `pack_viability_pct`, `packs_needed`, `dry_by_weight`, `dry_needed_g`, `dry_packs_11_5g`, `dry_packs_5g`, `dry_in_recipe_g`, `rehydrate_water_ml`); `null` without yeast lines. `carbonation` is the priming plan for `target_co2_vols` (`co2_volumes`, `temp_c`, `volume_l`, `agent`, `residual_co2_volumes`, `priming_g` (negative: the target is below the residual CO2), `corn_sugar_g`, `dme_g`, `table_sugar_g`, `keg_pressure_bar`); `null` without a target CO2 or a temperature. `water_profile` is the water chemistry of the source water in `water_snapshot` with the water additions: the fields of `tool_water_calculate` (`base`, `water_ph`, `mash`, `sparge`, `mash_and_sparge`, `boil`, `beer`, `boil_scale`, `mash_stats` with `residual_alkalinity_ppm`, `mash_ph` with `estimated_ph` and `adjusted_ph`, `warnings`) and `inputs` (`source`, `salts`, `acids` (mash acids change the mash pH: `in_mash_ph`), `ignored` (`acid_malt` additions, acids without a concentration, acid malt grains without an `acid_pct`: reason `no_acid_pct`), `mash_water_l`, `sparge_l`, `mash_thickness_l_per_kg` (engine main mash thickness), `target_ph`, `ph_model`); `null` without a source water or a water plan. `mash_ph` is `null` for kinds without a mash. `fermentable_shares` is the share of each fermentable line in the grain bill by weight (`line_id`, `share_pct`), in line order; a stored summary from before #1878 does not have it. `workspace_options` has the workspace settings that the calculation used; it is absent when none is set */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -50544,6 +51972,193 @@ export interface operations {
             };
             /** @description Upgrade required */
             426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    recipe_version_fermentation_profile_set: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Version `ETag` of the draft */
+                "If-Match": string;
+            };
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+                /** @description Recipe version */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "profile_id": "0192f1c07a3b7000800000000000000a"
+                 *     }
+                 */
+                "application/json": components["schemas"]["RecipeFermentationInput"];
+            };
+        };
+        responses: {
+            /** @description The updated draft */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "fermentation_snapshot": {
+                     *         "name": "Ale, 18 C",
+                     *         "profile_id": "0192f1c07a3b7000800000000000000a",
+                     *         "schema_version": 1,
+                     *         "steps": [
+                     *           {
+                     *             "days": 7,
+                     *             "name": "Primary",
+                     *             "ramp_min": 0,
+                     *             "temp_c": 18
+                     *           }
+                     *         ]
+                     *       },
+                     *       "id": "0192f1c07a3b70008000000000000003",
+                     *       "status": "draft",
+                     *       "version": 4
+                     *     }
+                     */
+                    "application/json": Record<string, never>;
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Version mismatch */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Precondition required */
+            428: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -53901,7 +55516,10 @@ export interface operations {
     };
     qualityspec_delete: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Why the range goes away, for the audit log (up to 2000 characters) */
+                reason?: string;
+            };
             header: {
                 /** @description Version `ETag` of the target range */
                 "If-Match": string;
@@ -53963,6 +55581,15 @@ export interface operations {
             };
             /** @description Version mismatch */
             412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -59838,6 +61465,349 @@ export interface operations {
             };
         };
     };
+    style_guide_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "name": "House styles",
+                 *       "year": 2026
+                 *     }
+                 */
+                "application/json": components["schemas"]["StyleGuideInput"];
+            };
+        };
+        responses: {
+            /** @description The new style guide */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "created_at": "2026-12-31T10:00:00Z",
+                     *       "deleted_at": null,
+                     *       "id": "0192f1c07a3b7000800000000000000b",
+                     *       "license_note": null,
+                     *       "name": "House styles",
+                     *       "source": "user",
+                     *       "updated_at": "2026-12-31T10:00:00Z",
+                     *       "version": 1,
+                     *       "year": 2026
+                     *     }
+                     */
+                    "application/json": components["schemas"]["StyleGuide"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Request with this idempotency key is in progress */
+            409: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed; Idempotency key reused with a different request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Precondition required */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    style_guide_import: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "content": "{\"beerjson\": {\"version\": 1, \"styles\": [{\"name\": \"House Pale Ale\"}]}}",
+                 *       "name": "House styles",
+                 *       "year": 2026
+                 *     }
+                 */
+                "application/json": components["schemas"]["StyleGuideImport"];
+            };
+        };
+        responses: {
+            /** @description The new style guide */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "guide": {
+                     *         "created_at": "2026-12-31T10:00:00Z",
+                     *         "deleted_at": null,
+                     *         "id": "0192f1c07a3b7000800000000000000b",
+                     *         "license_note": null,
+                     *         "name": "House styles",
+                     *         "source": "user",
+                     *         "updated_at": "2026-12-31T10:00:00Z",
+                     *         "version": 1,
+                     *         "year": 2026
+                     *       },
+                     *       "incomplete": [],
+                     *       "style_count": 1
+                     *     }
+                     */
+                    "application/json": components["schemas"]["StyleGuideImported"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Request with this idempotency key is in progress */
+            409: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed; Idempotency key reused with a different request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Precondition required */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     style_guide_get: {
         parameters: {
             query?: never;
@@ -59910,6 +61880,301 @@ export interface operations {
             };
             /** @description Upgrade required */
             426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    style_guide_delete: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Version `ETag` of the style guide */
+                "If-Match": string;
+            };
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+                /** @description Style guide */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Version mismatch */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Precondition required */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    style_guide_update: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Version `ETag` of the style guide */
+                "If-Match": string;
+            };
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+                /** @description Style guide */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/merge-patch+json": components["schemas"]["StyleGuidePatch"];
+            };
+        };
+        responses: {
+            /** @description The updated style guide */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "created_at": "2026-12-31T10:00:00Z",
+                     *       "deleted_at": null,
+                     *       "id": "0192f1c07a3b7000800000000000000b",
+                     *       "license_note": null,
+                     *       "name": "House styles",
+                     *       "source": "user",
+                     *       "updated_at": "2026-12-31T10:00:00Z",
+                     *       "version": 1,
+                     *       "year": 2026
+                     *     }
+                     */
+                    "application/json": components["schemas"]["StyleGuide"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Version mismatch */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Precondition required */
+            428: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -60056,6 +62321,195 @@ export interface operations {
             };
             /** @description Upgrade required */
             426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    style_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+                /** @description Style guide */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "code": "H1",
+                 *       "ibu_max": 45,
+                 *       "ibu_min": 30,
+                 *       "name": "House Pale Ale",
+                 *       "og_max_sg": 1.056,
+                 *       "og_min_sg": 1.045
+                 *     }
+                 */
+                "application/json": components["schemas"]["StyleInput"];
+            };
+        };
+        responses: {
+            /** @description The new style */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "abv_max_pct": 5.8,
+                     *       "abv_min_pct": 4.6,
+                     *       "category": "House ales",
+                     *       "co2_max_vols": 2.6,
+                     *       "co2_min_vols": 2.3,
+                     *       "code": "H1",
+                     *       "created_at": "2026-12-31T10:00:00Z",
+                     *       "deleted_at": null,
+                     *       "fg_max_sg": 1.014,
+                     *       "fg_min_sg": 1.01,
+                     *       "guide_id": "0192f1c07a3b7000800000000000000b",
+                     *       "ibu_max": 45,
+                     *       "ibu_min": 30,
+                     *       "id": "0192f1c07a3b7000800000000000000c",
+                     *       "name": "House Pale Ale",
+                     *       "notes": null,
+                     *       "og_max_sg": 1.056,
+                     *       "og_min_sg": 1.045,
+                     *       "source": "user",
+                     *       "srm_max": 9,
+                     *       "srm_min": 5,
+                     *       "updated_at": "2026-12-31T10:00:00Z",
+                     *       "version": 1
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Style"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Request with this idempotency key is in progress */
+            409: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed; Idempotency key reused with a different request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Precondition required */
+            428: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -60467,6 +62921,315 @@ export interface operations {
             };
             /** @description Upgrade required */
             426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    style_delete: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Version `ETag` of the style */
+                "If-Match": string;
+            };
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+                /** @description Style */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Version mismatch */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Precondition required */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    style_update: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Version `ETag` of the style */
+                "If-Match": string;
+            };
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+                /** @description Style */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/merge-patch+json": components["schemas"]["StylePatch"];
+            };
+        };
+        responses: {
+            /** @description The updated style */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "abv_max_pct": 5.8,
+                     *       "abv_min_pct": 4.6,
+                     *       "category": "House ales",
+                     *       "co2_max_vols": 2.6,
+                     *       "co2_min_vols": 2.3,
+                     *       "code": "H1",
+                     *       "created_at": "2026-12-31T10:00:00Z",
+                     *       "deleted_at": null,
+                     *       "fg_max_sg": 1.014,
+                     *       "fg_min_sg": 1.01,
+                     *       "guide_id": "0192f1c07a3b7000800000000000000b",
+                     *       "ibu_max": 45,
+                     *       "ibu_min": 30,
+                     *       "id": "0192f1c07a3b7000800000000000000c",
+                     *       "name": "House Pale Ale",
+                     *       "notes": null,
+                     *       "og_max_sg": 1.056,
+                     *       "og_min_sg": 1.045,
+                     *       "source": "user",
+                     *       "srm_max": 9,
+                     *       "srm_min": 5,
+                     *       "updated_at": "2026-12-31T10:00:00Z",
+                     *       "version": 1
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Style"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Version mismatch */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Precondition required */
+            428: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -83046,6 +85809,7 @@ export interface operations {
                      *         "merged_into_batch_id": null,
                      *         "name": "House IPA",
                      *         "notes": null,
+                     *         "on_hold": false,
                      *         "planned_date": "2026-11-28",
                      *         "recipe_id": "0192f1c07a3b7000800000000000000d",
                      *         "recipe_version_id": "0192f1c07a3b7000800000000000000c",

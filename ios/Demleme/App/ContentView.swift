@@ -319,6 +319,7 @@ extension ContentView {
                     .accessibilityIdentifier(UpliftTypography.homeWordmarkAccessibilityID)
                     .accessibilityAddTraits(.isHeader)
             }
+            if let live, !fieldView { AgentInboxLink(live: live, isPad: isPad) }
             if store.access(for: "production") != .off {
                 ScanView(store: scanStore, batch: batchStore, modules: store)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)

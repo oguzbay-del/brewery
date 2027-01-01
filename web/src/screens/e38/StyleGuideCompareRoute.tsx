@@ -1,18 +1,23 @@
 import { useEffect, useState } from 'react';
 import { useTranslate } from '../../i18n/useText';
-import { Button, StateView } from '../../kit';
+import { Button, StateView, Tabs } from '../../kit';
+import { PageHeader } from '../../kit/PageHeader/PageHeader';
 import {
   isAccessError,
   listStyleGuides,
   type StyleGuide,
 } from '../../recipes/style-comparison/api';
 import { E38Route } from './E38Route';
+import { OwnStyleGuides } from './OwnStyleGuides';
+import { e38Text } from './text';
 
 export interface StyleGuideCompareRouteProps {
   workspaceId: string;
   /** Guide ids from the link. When both are present, the host does not read the guide list. */
   bjcpGuideId?: string;
   baGuideId?: string;
+  /** Permission `recipe.edit`. Without it the own guides are read only. */
+  canWrite?: boolean;
 }
 
 interface GuidePair {
@@ -41,20 +46,50 @@ type Load =
   | { key: string; kind: 'failed'; access: boolean };
 
 /**
- * E38: finds the BJCP and Brewers Association guides in the workspace guide list, then
- * compares the two guides.
+ * E38: compares the BJCP and Brewers Association guides, and has the own style guides of the
+ * workspace on a second tab.
  */
 export default function StyleGuideCompareRoute({
   workspaceId,
   bjcpGuideId,
   baGuideId,
+  canWrite = false,
 }: StyleGuideCompareRouteProps) {
-  if (bjcpGuideId && baGuideId) {
-    return <E38Route workspaceId={workspaceId} bjcpGuideId={bjcpGuideId} baGuideId={baGuideId} />;
-  }
-  return <StyleGuidePairLoader workspaceId={workspaceId} />;
+  const text = e38Text();
+  return (
+    <div className="e38-page">
+      <PageHeader title={text.title} />
+      <Tabs
+        label={text.tabsLabel}
+        tabs={[
+          {
+            id: 'compare',
+            label: text.tabCompare,
+            content:
+              bjcpGuideId && baGuideId ? (
+                <E38Route
+                  workspaceId={workspaceId}
+                  bjcpGuideId={bjcpGuideId}
+                  baGuideId={baGuideId}
+                />
+              ) : (
+                <StyleGuidePairLoader workspaceId={workspaceId} />
+              ),
+          },
+          {
+            id: 'own',
+            label: text.tabOwn,
+            content: (
+              <OwnStyleGuides key={workspaceId} workspaceId={workspaceId} canWrite={canWrite} />
+            ),
+          },
+        ]}
+      />
+    </div>
+  );
 }
 
+/** Finds the two guides in the guide list of the workspace, then compares them. */
 function StyleGuidePairLoader({ workspaceId }: { workspaceId: string }) {
   const translate = useTranslate();
   const [attempt, setAttempt] = useState(0);

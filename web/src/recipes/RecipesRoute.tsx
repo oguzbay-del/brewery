@@ -16,6 +16,7 @@ import RecipeList, { type RecipeListLabels } from './list/RecipeList';
 import { listFolders, listTags } from './list/api';
 import { OrganizationManager } from './list/OrganizationManager';
 import { ResumeCard } from './wizard/ResumeCard';
+import { e38Text } from '../screens/e38/text';
 import { TextLink } from '../kit/Elements/Elements';
 
 type Option = { id: string; label: string };
@@ -96,7 +97,7 @@ function RecipeListActions() {
       <PrimaryAction href={NEW_RECIPE_HASH}>{t('ui.recipe_wizard.title')}</PrimaryAction>
       <TextLink href={NEW_ALTERNATIVE_RECIPE_HASH}>{t('ui.alternative_recipe.title')}</TextLink>
       <TextLink href={SEARCH_HASH}>{t('ui.search.title')}</TextLink>
-      <TextLink href={STYLE_GUIDE_COMPARE_HASH}>{t('ui.style_comparison.title')}</TextLink>
+      <TextLink href={STYLE_GUIDE_COMPARE_HASH}>{e38Text().title}</TextLink>
     </>
   );
 }

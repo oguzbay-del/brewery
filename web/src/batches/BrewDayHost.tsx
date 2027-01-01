@@ -97,6 +97,7 @@ export default function BrewDayHost({
         labels={strings.brewDay}
         locale={resolveLocale()}
         callbacks={callbacks}
+        onEditBusy={setWritePending}
         stepExtra={(step) =>
           batchStage !== undefined && (step.kind === 'pitch' || step.kind === 'ferment') ? (
             <FermentationHandoffSheet

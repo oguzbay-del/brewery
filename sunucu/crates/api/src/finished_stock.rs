@@ -561,6 +561,8 @@ pub async fn finishedlot_status(
         .fetch_optional(&mut *tx)
         .await?;
         if let Some(batch) = batch {
+            // A hold after the release of the batch also stops its lots.
+            crate::deviations::check_not_held(&mut tx, batch, "/status").await?;
             failed_result = current_results(&mut tx, batch)
                 .await?
                 .iter()

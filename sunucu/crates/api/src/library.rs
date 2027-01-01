@@ -7,7 +7,8 @@
 //!
 //! Ingredients have a common part and a part that depends on the kind (`detail`). The detail
 //! of a fermentable, hop, yeast or misc is validated here and again by the table constraints.
-//! Style guides, styles and the mappings between guides are read only in this task.
+//! This file reads the style guides, styles and mappings. `style_guides.rs` writes the guides and
+//! styles of the workspace.
 
 use axum::{
     Json, Router,
@@ -437,7 +438,7 @@ pub(crate) fn not_found() -> ApiError {
     ApiError::new(ErrorCode::NotFound)
 }
 
-fn read_only() -> ApiError {
+pub(crate) fn read_only() -> ApiError {
     ApiError::new(ErrorCode::Forbidden).with_errors(vec![FieldIssue::new("/source", "read_only")])
 }
 
@@ -1449,10 +1450,10 @@ pub async fn ingredient_delete(
 
 // --- style guides -------------------------------------------------------------------------
 
-const GUIDE_COLUMNS: &str = "g.id, CASE WHEN g.workspace_id IS NULL THEN 'library' ELSE 'user' END AS source, \
+pub(crate) const GUIDE_COLUMNS: &str = "g.id, CASE WHEN g.workspace_id IS NULL THEN 'library' ELSE 'user' END AS source, \
      g.name, g.year, g.license_note, g.created_at, g.updated_at, g.deleted_at, g.version";
 
-const STYLE_COLUMNS: &str = "s.id, s.guide_id, CASE WHEN s.workspace_id IS NULL THEN 'library' ELSE 'user' END AS source, \
+pub(crate) const STYLE_COLUMNS: &str = "s.id, s.guide_id, CASE WHEN s.workspace_id IS NULL THEN 'library' ELSE 'user' END AS source, \
      s.category, s.code, s.name, s.og_min_sg, s.og_max_sg, s.fg_min_sg, s.fg_max_sg, \
      s.ibu_min, s.ibu_max, s.srm_min, s.srm_max, s.abv_min_pct, s.abv_max_pct, \
      s.co2_min_vols, s.co2_max_vols, s.notes, s.created_at, s.updated_at, s.deleted_at, s.version";
@@ -1465,7 +1466,7 @@ const MAPPING_COLUMNS: &str = "m.id, CASE WHEN m.workspace_id IS NULL THEN 'libr
 const MAPPING_FROM: &str = "style_mappings m \
      JOIN styles f ON f.id = m.from_style_id JOIN styles t ON t.id = m.to_style_id";
 
-async fn fetch_guide(tx: &mut PgConnection, id: Uuid) -> ApiResult<StyleGuide> {
+pub(crate) async fn fetch_guide(tx: &mut PgConnection, id: Uuid) -> ApiResult<StyleGuide> {
     sqlx::query_as(dyn_sql!(
         "SELECT {GUIDE_COLUMNS} FROM style_guides g WHERE g.id = $1 AND g.deleted_at IS NULL"
     ))

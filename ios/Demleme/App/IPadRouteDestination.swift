@@ -93,6 +93,7 @@ struct IPadRouteDestination: View {
             StockShoppingView(live: live)
         case .productionBoard:
             IPadE55Route(api: api, workspace: workspace, copy: .productionBoard)
+                .toolbar { tankPlanLink(live) }
         case .today:
             IPadE19TodayView(service: LiveIPadE19TodayService(api: api, workspace: workspace))
         case .`operator`:
@@ -149,9 +150,13 @@ struct IPadRouteDestination: View {
         let workspace = live.workspace
         switch route {
         case .yeast:
-            IPadE25YeastView(store: IPadE25YeastStore(service: LiveYeastHarvestService(api: api, workspace: workspace)))
+            IPadE25YeastView(
+                store: IPadE25YeastStore(service: LiveYeastHarvestService(api: api, workspace: workspace)),
+                loadBatches: BatchOption.loader(api: api, workspace: workspace)
+            )
         case .reports:
             IPadE26ReportsView(service: LiveIPadE26ReportsService(api: api, workspace: workspace))
+                .toolbar { batchCostLink(live) }
         case .receiving:
             IPadE31ReceivingView(service: LiveIPadE31ReceivingService(api: api, workspace: workspace))
         case .vesselMove:
@@ -163,32 +168,23 @@ struct IPadRouteDestination: View {
         }
     }
 
-    /// The record screens of the production section (E22, E43–E45, E49, E50, E56).
-    @ViewBuilder
-    private func recordScreen(_ live: AppLive) -> some View {
-        let api = live.api
-        let workspace = live.workspace
-        switch route {
-        case .deviations:
-            QualityDeviationListView(service: LiveQualityDeviationService(api: api, workspace: workspace))
-        case .labelInfo:
-            LabelInformationScreen(
-                key: .e44,
-                service: LiveScanResolveService(api: api, workspace: workspace)
-            )
-        case .cipPackaging:
-            IPadE22CipPackagingView(service: LiveIPadE22CipPackagingService(api: api, workspace: workspace))
-        case .todayLayout:
-            IPadE56Route(api: api, workspace: workspace)
-        case .tankRound:
-            DailyTankRoundScreen(service: LiveDailyTankRoundService(api: api, workspace: workspace))
-        case .lotTrace:
-            LotTraceabilityScreen(service: LiveLotTraceabilityService(api: api, workspace: workspace))
-        default:
-            TankListView(
-                service: LiveTankDetailService(api: api, workspace: workspace),
-                creator: LiveVesselCreateService(api: api, workspace: workspace)
-            )
+    /// The tank plan of the production board. The server checks the permission.
+    private func tankPlanLink(_ live: AppLive) -> some ToolbarContent {
+        ToolbarItem(placement: .primaryAction) {
+            NavigationLink(RecordText.text("tank_plan.title")) {
+                TankPlanView(service: LiveTankPlanService(api: live.api, workspace: live.workspace))
+            }
+            .accessibilityIdentifier("e09.plan.open")
+        }
+    }
+
+    /// The batch cost report (`cost.view`).
+    private func batchCostLink(_ live: AppLive) -> some ToolbarContent {
+        ToolbarItem(placement: .primaryAction) {
+            NavigationLink(RecordText.text("batch_cost.title")) {
+                BatchCostView(service: LiveBatchCostService(api: live.api, workspace: live.workspace))
+            }
+            .accessibilityIdentifier("e26.cost.open")
         }
     }
 
@@ -232,12 +228,17 @@ struct IPadRouteDestination: View {
         case .alertRules:
             IPadE28AlertRulesView(service: LiveAlertRulesService(api: api, workspace: workspace))
         case .equipment:
-            IPadE29EquipmentWizardView(service: LiveIPadE29EquipmentWizardService(api: api, workspace: workspace))
+            EquipmentProfilesView(
+                service: LiveEquipmentProfilesService(api: api, workspace: workspace),
+                editor: .equipment(api: api, workspace: workspace),
+                wizard: LiveIPadE29EquipmentWizardService(api: api, workspace: workspace)
+            )
         case .devices:
             IPadE30DevicesView(
                 listService: LiveDeviceListService(api: api, workspace: workspace),
                 createService: LiveDeviceCreateService(api: api, workspace: workspace),
-                deleteService: LiveDeviceDeleteService(api: api, workspace: workspace)
+                deleteService: LiveDeviceDeleteService(api: api, workspace: workspace),
+                pairing: LiveDevicePairingService(api: api, workspace: workspace)
             )
         case .invitations:
             IPadE41InvitationView(service: LiveIPadE41InvitationService(api: api, workspace: workspace))
@@ -249,7 +250,8 @@ struct IPadRouteDestination: View {
             IPadE08PreferencesView(
                 service: LiveIPadE08SettingsService(api: api, workspace: workspace),
                 loadNotificationPreferences: live.notificationPreferencesLoad,
-                saveNotificationPreferences: live.notificationPreferencesSave
+                saveNotificationPreferences: live.notificationPreferencesSave,
+                calculation: LiveCalculationSettingsService(api: api, workspace: workspace)
             )
         case .notificationRouting, .packageDefinitions, .auditLog, .data, .calibration, .subscription, .sharedDevice,
              .workspaceMode:

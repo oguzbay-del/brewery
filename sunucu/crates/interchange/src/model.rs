@@ -294,6 +294,31 @@ impl Recipe {
     }
 }
 
+/// One style of a style guide file. A range is `(minimum, maximum)`.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct GuideStyle {
+    /// Name.
+    pub name: String,
+    /// Category name.
+    pub category: Option<String>,
+    /// Code in the guide.
+    pub code: Option<String>,
+    /// Original gravity, SG.
+    pub og_sg: (Option<f64>, Option<f64>),
+    /// Final gravity, SG.
+    pub fg_sg: (Option<f64>, Option<f64>),
+    /// Bitterness, IBU.
+    pub ibu: (Option<f64>, Option<f64>),
+    /// Color, SRM.
+    pub srm: (Option<f64>, Option<f64>),
+    /// Alcohol, percent by volume.
+    pub abv_pct: (Option<f64>, Option<f64>),
+    /// Carbonation, volumes of CO2.
+    pub co2_vols: (Option<f64>, Option<f64>),
+    /// Values that the reader dropped.
+    pub warnings: Vec<String>,
+}
+
 /// Converts a SRM value to EBC.
 #[must_use]
 pub fn srm_to_ebc(srm: f64) -> f64 {

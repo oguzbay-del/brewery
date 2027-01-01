@@ -8,9 +8,11 @@ export interface E02Text {
   /** Accessible name of the tab list. */
   tabsLabel: string;
   tabRecipe: string;
+  tabFermentation: string;
   tabAdjust: string;
   tabFinish: string;
-  /** Shown on the adjust and approval tabs of a recipe without a draft. */
+  /** Shown on the fermentation, adjust and approval tabs of a recipe without a draft. */
+  fermentationNeedsDraft: string;
   adjustNeedsDraft: string;
   approvalNeedsDraft: string;
   adjustHint: string;
@@ -64,8 +66,10 @@ const text: Record<E02Locale, E02Text> = {
     title: 'Recipe',
     tabsLabel: 'Recipe sections',
     tabRecipe: 'Recipe',
+    tabFermentation: 'Fermentation',
     tabAdjust: 'Adjust to target',
     tabFinish: 'Export and approval',
+    fermentationNeedsDraft: 'The profile needs an open draft. Start a new draft on the Recipe tab.',
     adjustNeedsDraft: 'The adjustment needs an open draft. Start a new draft on the Recipe tab.',
     approvalNeedsDraft: 'The approval needs an open draft. Start a new draft on the Recipe tab.',
     adjustHint: 'The adjustment uses the saved draft. Save your changes on the Recipe tab first.',
@@ -116,8 +120,11 @@ const text: Record<E02Locale, E02Text> = {
     title: 'Tarif',
     tabsLabel: 'Tarif bölümleri',
     tabRecipe: 'Tarif',
+    tabFermentation: 'Fermantasyon',
     tabAdjust: 'Hedefle ayarla',
     tabFinish: 'Dışa aktarma ve onay',
+    fermentationNeedsDraft:
+      'Profil için açık bir taslak gerekir. Tarif sekmesinde yeni bir taslak başlat.',
     adjustNeedsDraft: 'Ayar için açık bir taslak gerekir. Tarif sekmesinde yeni bir taslak başlat.',
     approvalNeedsDraft:
       'Onay için açık bir taslak gerekir. Tarif sekmesinde yeni bir taslak başlat.',

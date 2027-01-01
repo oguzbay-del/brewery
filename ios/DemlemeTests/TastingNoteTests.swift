@@ -32,8 +32,8 @@ struct TastingNoteTests {
 
     @Test("The menu has the tasting note on the iPhone only")
     func links() {
-        #expect(BatchDailyLinks.links(isPad: false) == [.paper, .fermentation, .tasting])
-        #expect(BatchDailyLinks.links(isPad: true) == [.paper, .fermentation])
+        #expect(BatchDailyLinks.links(isPad: false) == [.paper, .fermentation, .tasting, .files])
+        #expect(BatchDailyLinks.links(isPad: true) == [.paper, .fermentation, .files])
     }
 
     @Test("A note can be saved when it changed and is in the server limit")

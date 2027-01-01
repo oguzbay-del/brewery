@@ -6,6 +6,11 @@ struct DeviceSummary: Equatable, Identifiable, Sendable {
     let name: String
     let createdAt: String
     let lastDataAt: String?
+    /// The paired batch or vessel. A device has one of them, not both.
+    var batchID: String?
+    var vesselID: String?
+    /// The record version, for `If-Match`.
+    var version: Int?
 }
 
 struct DevicePairingRequest: Sendable {
@@ -13,12 +18,27 @@ struct DevicePairingRequest: Sendable {
     let name: String
 }
 
+/// The key and the data address of a new device. The server returns them only one time.
+struct DeviceAccess: Equatable, Identifiable, Sendable {
+    let id: String
+    let name: String
+    let key: String
+    /// The full address, or the path while the server does not know its public address.
+    let address: String
+}
+
+/// The answer of a device creation.
+struct CreatedDevice: Equatable, Sendable {
+    let device: DeviceSummary
+    let access: DeviceAccess
+}
+
 protocol DeviceListService: Sendable {
     func list() async throws -> [DeviceSummary]
 }
 
 protocol DeviceCreateService: Sendable {
-    func create(_ request: DevicePairingRequest) async throws -> DeviceSummary
+    func create(_ request: DevicePairingRequest) async throws -> CreatedDevice
 }
 
 protocol DeviceGetService: Sendable {
@@ -67,7 +87,7 @@ struct LiveDeviceCreateService: DeviceCreateService {
         self.workspace = workspace ?? WorkspaceResolver(api: api)
     }
 
-    func create(_ request: DevicePairingRequest) async throws -> DeviceSummary {
+    func create(_ request: DevicePairingRequest) async throws -> CreatedDevice {
         guard let workspaceID = try await workspace.workspaceID() else {
             throw ProductScreenServiceError.noWorkspace
         }
@@ -90,7 +110,17 @@ struct LiveDeviceCreateService: DeviceCreateService {
         guard case .created = output, let data = capture.data else {
             throw ProductScreenServiceError.unreadableResponse
         }
-        return try decodeDevice(from: data).summary
+        let device = try decodeDevice(from: data).summary
+        let access = try decodeDevicePayload(DeviceAccessDTO.self, from: data)
+        return CreatedDevice(
+            device: device,
+            access: DeviceAccess(
+                id: device.id,
+                name: device.name,
+                key: access.ingestKey,
+                address: access.ingestUrl ?? access.ingestPath
+            )
+        )
     }
 }
 
@@ -148,6 +178,9 @@ private struct DeviceDTO: Decodable {
     let name: String
     let createdAt: String
     let lastDataAt: String?
+    let batchId: String?
+    let vesselId: String?
+    let version: Int?
 
     var summary: DeviceSummary {
         DeviceSummary(
@@ -155,9 +188,18 @@ private struct DeviceDTO: Decodable {
             kind: kind,
             name: name,
             createdAt: createdAt,
-            lastDataAt: lastDataAt
+            lastDataAt: lastDataAt,
+            batchID: batchId,
+            vesselID: vesselId,
+            version: version
         )
     }
+}
+
+private struct DeviceAccessDTO: Decodable {
+    let ingestKey: String
+    let ingestPath: String
+    let ingestUrl: String?
 }
 
 private struct DevicePageDTO: Decodable {
@@ -200,8 +242,11 @@ struct FixtureFailingDeviceListService: DeviceListService {
 struct FixtureDeviceCreateService: DeviceCreateService {
     let device: DeviceSummary
 
-    func create(_: DevicePairingRequest) async throws -> DeviceSummary {
-        device
+    func create(_: DevicePairingRequest) async throws -> CreatedDevice {
+        CreatedDevice(
+            device: device,
+            access: DeviceAccess(id: device.id, name: device.name, key: "sample-key", address: "/v1/ingest/sample-key")
+        )
     }
 }
 

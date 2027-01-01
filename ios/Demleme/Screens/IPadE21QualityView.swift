@@ -2,8 +2,12 @@ import SwiftUI
 
 struct IPadE21QualityView: View {
     @State private var store: IPadE21QualityStore
+    private let batchID: String
+    private let specs: (any QualitySpecsService)?
 
     init(batchID: String, service: any IPadE21QualityService) {
+        self.batchID = batchID
+        specs = service.specs
         _store = State(initialValue: IPadE21QualityStore(batchID: batchID, service: service))
     }
 
@@ -15,6 +19,7 @@ struct IPadE21QualityView: View {
             .accessibilityIdentifier("e21.quality")
             .task { await store.load() }
         .newRetryDraft("batchquality_release")
+        .modifier(QualitySpecsEntry(batchID: batchID, service: specs, onChanged: { Task { await store.load() } }))
     }
 
     @ViewBuilder

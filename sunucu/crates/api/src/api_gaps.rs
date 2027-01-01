@@ -198,6 +198,9 @@ pub async fn vessels_transfer(
 
     let (target_batch, target_volume) = if kind == "merge" {
         let into = merge_target(&mut tx, workspace_id, &target, &source, &body).await?;
+        // The beer of a batch on hold does not go into another batch before the decision.
+        crate::deviations::check_not_held(&mut tx, source.batch_id, "/batch_id").await?;
+        crate::deviations::check_not_held(&mut tx, into.batch_id, "/target_vessel_id").await?;
         close_occupancy(&mut tx, into.id, body.occurred_at, user).await?;
         (into.batch_id, into.volume_l + body.volume_l)
     } else {

@@ -6,7 +6,7 @@
 //! them. Every change of a container writes one row in the append-only table `container_event`.
 //!
 //! Package types (`package_types`, system rows and workspace rows) are listed and created here
-//! (T2.59, issue #409). A system row has `workspace_id IS NULL` and is read-only.
+//! (T2.59, issue #409); `package_types.rs` changes and deletes them. A system row has `workspace_id IS NULL` and is read-only.
 //!
 //! Permissions: `field.view` reads, `container.status` changes status and fills,
 //! `container.manage` creates, retires and prints labels. The product module is Production
@@ -458,6 +458,9 @@ pub struct PackageType {
     pub tare_kg: Option<f64>,
     /// `true` for a system row (shared by all workspaces, read-only).
     pub system: bool,
+    /// Version (`ETag`). `package_type_update` and `package_type_delete` need it in `If-Match`.
+    #[schema(required = false)]
+    pub version: i64,
 }
 
 /// The package types of a workspace: system rows first, then by name.
@@ -468,7 +471,7 @@ pub struct PackageTypeList {
 }
 
 /// Body of a package type create.
-#[derive(Debug, Deserialize, ToSchema)]
+#[derive(Debug, Deserialize, Serialize, ToSchema)]
 pub struct CreatePackageType {
     /// `bottle`, `can`, `keg` or `cask`.
     pub kind: String,
@@ -484,13 +487,13 @@ pub struct CreatePackageType {
     pub tare_kg: Option<f64>,
 }
 
-const PACKAGE_TYPE_SQL: &str = "SELECT id, kind, name, volume_l, single_use, material, tare_kg, \
-     (workspace_id IS NULL) AS system FROM package_types";
+pub(crate) const PACKAGE_TYPE_SQL: &str = "SELECT id, kind, name, volume_l, single_use, material, \
+     tare_kg, (workspace_id IS NULL) AS system, version FROM package_types";
 
-fn package_type_example() -> Value {
+pub(crate) fn package_type_example() -> Value {
     json!({"id": "0190b6a0-7c1e-7a52-8d5e-3f2a9c4b1d10", "kind": "keg", "name": "Keg 30 L",
         "volume_l": 30.0, "single_use": false, "material": "stainless steel", "tare_kg": 9.5,
-        "system": false})
+        "system": false, "version": 1})
 }
 
 fn container_example() -> Value {
@@ -1527,6 +1530,7 @@ pub async fn scan_status_batch(
 
 #[derive(Debug, FromRow)]
 struct LineRow {
+    batch_id: Uuid,
     package_type_id: Uuid,
     quantity: i32,
 }
@@ -1601,13 +1605,14 @@ pub async fn container_fill(
     ids.retain(|id| seen.insert(*id));
     crate::ensure_bulk_len("/container_ids", ids.len())?;
     let line: LineRow = sqlx::query_as(
-        "SELECT package_type_id, quantity FROM packaging_run_lines \
+        "SELECT batch_id, package_type_id, quantity FROM packaging_run_lines \
          WHERE id = $1 AND deleted_at IS NULL",
     )
     .bind(body.packaging_run_line_id)
     .fetch_optional(&mut *tx)
     .await?
     .ok_or_else(|| issue("/packaging_run_line_id", "not_found"))?;
+    crate::deviations::check_not_held(&mut tx, line.batch_id, "/packaging_run_line_id").await?;
     if let Some(lot) = body.lot_id {
         fetch_lot(&mut tx, lot)
             .await
@@ -2177,6 +2182,34 @@ pub async fn label_print(
     Ok(response)
 }
 
+/// Checks the fields of a package type.
+pub(crate) fn check_package_type(body: &CreatePackageType) -> ApiResult<()> {
+    let mut issues = Vec::new();
+    if !matches!(body.kind.as_str(), "bottle" | "can" | "keg" | "cask") {
+        issues.push(FieldIssue::new("/kind", "invalid_value"));
+    }
+    if body.name.is_empty() || body.name.chars().count() > 200 {
+        issues.push(FieldIssue::new("/name", "invalid_length"));
+    }
+    if !body.volume_l.is_finite() || body.volume_l <= 0.0 {
+        issues.push(FieldIssue::new("/volume_l", "invalid_value"));
+    }
+    if body
+        .material
+        .as_deref()
+        .is_some_and(|m| m.chars().count() > 100)
+    {
+        issues.push(FieldIssue::new("/material", "invalid_length"));
+    }
+    if body.tare_kg.is_some_and(|t| !t.is_finite() || t < 0.0) {
+        issues.push(FieldIssue::new("/tare_kg", "invalid_value"));
+    }
+    if !issues.is_empty() {
+        return Err(ApiError::validation(issues));
+    }
+    Ok(())
+}
+
 /// Lists the system package types and the package types of the workspace.
 #[utoipa::path(
     get,
@@ -2225,29 +2258,7 @@ pub async fn package_type_create(
     ctx.require(MANAGE_PERMISSION)?;
     let ws = workspace(&ctx)?;
     let user = ctx.identity.user_id;
-    let mut issues = Vec::new();
-    if !matches!(body.kind.as_str(), "bottle" | "can" | "keg" | "cask") {
-        issues.push(FieldIssue::new("/kind", "invalid_value"));
-    }
-    if body.name.is_empty() || body.name.chars().count() > 200 {
-        issues.push(FieldIssue::new("/name", "invalid_length"));
-    }
-    if !body.volume_l.is_finite() || body.volume_l <= 0.0 {
-        issues.push(FieldIssue::new("/volume_l", "invalid_value"));
-    }
-    if body
-        .material
-        .as_deref()
-        .is_some_and(|m| m.chars().count() > 100)
-    {
-        issues.push(FieldIssue::new("/material", "invalid_length"));
-    }
-    if body.tare_kg.is_some_and(|t| !t.is_finite() || t < 0.0) {
-        issues.push(FieldIssue::new("/tare_kg", "invalid_value"));
-    }
-    if !issues.is_empty() {
-        return Err(ApiError::validation(issues));
-    }
+    check_package_type(&body)?;
     let id = Uuid::now_v7();
     let mut tx = ctx.begin(&state.db).await?;
     sqlx::query(
@@ -2931,6 +2942,7 @@ pub async fn packagingrun_create(
     if batch.is_none() {
         return Err(not_found());
     }
+    crate::deviations::check_not_held(&mut tx, body.batch_id, "/batch_id").await?;
     let package_type: Option<Uuid> = sqlx::query_scalar(
         "SELECT id FROM package_types WHERE id = $1 AND deleted_at IS NULL \
            AND (workspace_id IS NULL OR workspace_id = $2)",
@@ -3041,6 +3053,7 @@ pub async fn packagingrun_line_create(
     if plan.batch_stage.as_deref() == Some("cancelled") {
         return Err(conflict("/id", "batch_closed"));
     }
+    crate::deviations::check_not_held(&mut tx, batch_id, "/id").await?;
     // A package cannot hold much more than its volume. This also stops a typing error that
     // the run totals would keep, because a line cannot be changed.
     let nominal_volume_l = f64::from(body.quantity) * package_volume_l;

@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { formatGravity, formatNumber } from '../../i18n/numbers';
+import { formatGravity } from '../../i18n/numbers';
 import { Button } from '../../kit';
 import { ApiError } from '../../api/errors';
 import { E38Screen, type E38MetricRow, type E38ScreenState } from './E38Screen';
 import { listGuideStyles, listStyleMappings, type Style, type StyleMapping } from './api';
+import { range } from './ranges';
 import { e38Text, type E38Text } from './text';
 
 export interface E38RouteProps {
@@ -16,16 +17,6 @@ type Load =
   | { kind: 'loading' }
   | { kind: 'ready'; bjcp: Style[]; ba: Style[]; mappings: StyleMapping[] }
   | { kind: 'failed'; status: number | null };
-
-function range(
-  min: number | null | undefined,
-  max: number | null | undefined,
-  format: (value: number) => string = (value) => formatNumber(value),
-): string {
-  if (min == null && max == null) return '';
-  const show = (value: number | null | undefined) => (value == null ? '' : format(value));
-  return `${show(min)}–${show(max)}`;
-}
 
 function rowsFor(text: E38Text, bjcp: Style | undefined, ba: Style | undefined): E38MetricRow[] {
   const metrics: [string, (s: Style) => string][] = [
@@ -114,7 +105,6 @@ function E38RouteContent({ workspaceId, bjcpGuideId, baGuideId }: E38RouteProps)
 
   return (
     <E38Screen
-      title={text.title}
       description={text.description}
       state={state}
       styleLabel={text.style}

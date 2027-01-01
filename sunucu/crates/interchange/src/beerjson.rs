@@ -14,7 +14,7 @@ use serde_json::{Map, Value, json};
 
 use crate::{
     Document, Equipment, Error, Recipe, Result,
-    model::{Fermentable, Hop, MashStep, Misc, SourceValues, Yeast, kind_from},
+    model::{Fermentable, GuideStyle, Hop, MashStep, Misc, SourceValues, Yeast, kind_from},
 };
 
 fn mass_kg(v: &Value, warn: &mut Vec<String>) -> Option<f64> {
@@ -327,6 +327,115 @@ pub fn parse(input: &[u8]) -> Result<Document> {
         return Err(Error::Format("no recipe or equipment found".into()));
     }
     Ok(doc)
+}
+
+/// A number range of a style.
+fn range(
+    s: &Value,
+    key: &str,
+    convert: impl Fn(f64, &str) -> Option<f64>,
+    warn: &mut Vec<String>,
+) -> (Option<f64>, Option<f64>) {
+    let Some(r) = s.get(key) else {
+        return (None, None);
+    };
+    let mut bound = |name: &str| {
+        let q = r.get(name)?;
+        let value = q.get("value")?.as_f64()?;
+        let unit = str_of(q, "unit").unwrap_or_default().to_ascii_lowercase();
+        let converted = convert(value, &unit);
+        if converted.is_none() {
+            warn.push(format!("{key} unit {unit} is not known; value dropped"));
+        }
+        converted
+    };
+    (bound("minimum"), bound("maximum"))
+}
+
+fn gravity_sg(value: f64, unit: &str) -> Option<f64> {
+    match unit {
+        "sg" => Some(value),
+        "plato" => Some(1.0 + value / (258.6 - value / 258.2 * 227.1)),
+        _ => None,
+    }
+}
+
+fn code_part(s: &Value, key: &str) -> Option<String> {
+    match s.get(key)? {
+        Value::String(t) => Some(t.trim().to_owned()),
+        Value::Number(n) => Some(n.to_string()),
+        _ => None,
+    }
+    .filter(|t| !t.is_empty())
+}
+
+fn parse_style(s: &Value) -> GuideStyle {
+    let mut warnings = Vec::new();
+    let w = &mut warnings;
+    let same = |allowed: &'static [&'static str]| {
+        move |v: f64, unit: &str| allowed.contains(&unit).then_some(v)
+    };
+    let og = range(s, "original_gravity", gravity_sg, w);
+    let fg = range(s, "final_gravity", gravity_sg, w);
+    let ibu = range(
+        s,
+        "international_bitterness_units",
+        same(&["ibus", "ibu"]),
+        w,
+    );
+    let srm = range(
+        s,
+        "color",
+        |v, unit| match unit {
+            "srm" | "l" | "lovi" => Some(v),
+            "ebc" => Some(v / 1.97),
+            _ => None,
+        },
+        w,
+    );
+    let abv = range(s, "alcohol_by_volume", same(&["%"]), w);
+    let co2 = range(
+        s,
+        "carbonation",
+        |v, unit| match unit {
+            "vols" => Some(v),
+            "g/l" => Some(v / 1.96),
+            _ => None,
+        },
+        w,
+    );
+    // The BJCP file has `style_id` ("18B"). The standard has a number and a letter.
+    let code = code_part(s, "style_id").or_else(|| {
+        let number = code_part(s, "category_number").filter(|n| n != "0");
+        let code = number.unwrap_or_default() + &code_part(s, "style_letter").unwrap_or_default();
+        (!code.is_empty()).then_some(code)
+    });
+    GuideStyle {
+        name: str_of(s, "name").unwrap_or_default().trim().to_owned(),
+        category: code_part(s, "category"),
+        code,
+        og_sg: og,
+        fg_sg: fg,
+        ibu,
+        srm,
+        abv_pct: abv,
+        co2_vols: co2,
+        warnings,
+    }
+}
+
+/// Reads the styles of a `BeerJSON` file (a style guide). Only the names, the codes and the
+/// number ranges are read. The description texts of the file are left out, because a guide text
+/// can have a copyright.
+pub fn parse_styles(input: &[u8]) -> Result<Vec<GuideStyle>> {
+    let root = crate::parse_json(input)?;
+    let styles = root
+        .get("beerjson")
+        .and_then(|b| b.get("styles"))
+        .and_then(Value::as_array)
+        .filter(|list| !list.is_empty())
+        .ok_or_else(|| Error::Format("no styles found".into()))?;
+    Ok(styles.iter().map(parse_style).collect())
 }
 
 fn q(value: f64, unit: &str) -> Value {

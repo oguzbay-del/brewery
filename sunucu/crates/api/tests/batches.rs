@@ -2660,15 +2660,14 @@ async fn batchdeviation_resolve_requires_note_and_permission_and_cannot_reopen(p
     let before_manual = get(&w, &list_path).await;
     assert_eq!(before_manual.status, StatusCode::OK);
     assert_eq!(before_manual.body["items"][0], resolved.body);
-    // The router uses the same structured 404 for missing handlers and methods.
+    // A manual deviation has no free kind (`deviations.rs` tests the create).
     let manual = post(
         &w,
         &list_path,
         json!({"kind": "gravity_miss", "note": "Manual"}),
     )
     .await;
-    assert_eq!(manual.status, StatusCode::NOT_FOUND, "{}", manual.body);
-    assert_eq!(manual.body["code"], "not_found");
+    assert_eq!(manual.status, StatusCode::BAD_REQUEST, "{}", manual.body);
     let after_manual = get(&w, &list_path).await;
     assert_eq!(after_manual.status, StatusCode::OK);
     assert_eq!(after_manual.body["items"], before_manual.body["items"]);

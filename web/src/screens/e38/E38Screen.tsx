@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 import { DataTable, SelectField, StateView, type DataTableColumn } from '../../kit';
 import './E38Screen.css';
-import { Heading } from '../../kit/Elements/Elements';
 
 export interface E38ScreenState {
   kind: 'loading' | 'empty' | 'error' | 'forbidden';
@@ -19,7 +18,6 @@ export interface E38MetricRow {
 }
 
 export interface E38ScreenProps {
-  title: string;
   description?: string;
   /** When set, replaces the content with a loading, empty, error or permission state. */
   state?: E38ScreenState;
@@ -35,6 +33,7 @@ export interface E38ScreenProps {
   emptyTitle: string;
 }
 
+/** The comparison part of the page. The route has the page heading. */
 export function E38Screen(props: E38ScreenProps) {
   const { state } = props;
   const columns: DataTableColumn<E38MetricRow>[] = [
@@ -45,10 +44,7 @@ export function E38Screen(props: E38ScreenProps) {
 
   return (
     <div className="screen-e38">
-      <header className="screen-e38__header">
-        <Heading level={1}>{props.title}</Heading>
-        {props.description && <p>{props.description}</p>}
-      </header>
+      {props.description && <p>{props.description}</p>}
       {state ? (
         <StateView
           kind={state.kind === 'forbidden' ? 'error' : state.kind}

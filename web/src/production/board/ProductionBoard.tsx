@@ -95,6 +95,18 @@ function Readings({ batch, labels }: { batch: BoardBatch; labels: ProductionBoar
   );
 }
 
+/** The plan gives a batch on hold its own column: it goes first, out of its stage column. */
+function withHoldColumn(columns: Board['columns']): Board['columns'] {
+  const held = columns.flatMap((column) => column.batches.filter((batch) => batch.on_hold));
+  if (held.length === 0) return columns;
+  return [
+    { stage: 'on_hold', batches: held },
+    ...columns
+      .map((column) => ({ ...column, batches: column.batches.filter((batch) => !batch.on_hold) }))
+      .filter((column) => column.batches.length > 0),
+  ];
+}
+
 function BoardContent({
   workspaceId,
   labels,
@@ -159,7 +171,7 @@ function BoardContent({
             {state.board.columns.every((column) => column.batches.length === 0) && (
               <StateView kind="empty" title={labels.emptyBatches} />
             )}
-            {state.board.columns.map((column) => (
+            {withHoldColumn(state.board.columns).map((column) => (
               <section key={column.stage}>
                 <Heading level={3}>
                   {labels.batchStages[column.stage] ?? labels.unknownStatus}

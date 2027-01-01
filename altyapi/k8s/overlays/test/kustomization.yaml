@@ -25,5 +25,27 @@ configMapGenerator:
     behavior: merge
     literals:
       - SENTRY_ENVIRONMENT=test
+      # Herkese açık adresler (G7, ADR-0012, ADR-0015). Girişin dönüş adresi, CORS kökeni ve passkey alan
+      # adı WEB_BASE_URL'den türer; oturum çerezi konağa bağlıdır. DNS kaydını sahip açar.
+      - WEB_BASE_URL=https://app-test.gristora.com
+      - INGEST_PUBLIC_URL=https://api-test.gristora.com
+      - OAUTH_ISSUER=https://auth-test.gristora.com
+      - OAUTH_API_RESOURCE=https://api-test.gristora.com/v1
+      - OAUTH_MCP_RESOURCE=https://api-test.gristora.com/mcp
 patches:
+  # Konak adları (G7, ADR-0012). Tek düzeyli ad: Cloudflare Universal SSL ve `*.gristora.com` Origin CA sertifikası `app.test.` gibi iki düzeyli adı kapsamaz.
+  # Dizinler base/gateway.yaml'daki sıradır; `test` satırları kaymayı yakalar.
+  - target: { kind: Gateway, name: kenar }
+    patch: |-
+      - { op: test, path: /spec/listeners/1/name, value: dahili }
+      - { op: replace, path: /spec/listeners/1/hostname, value: internal-test.gristora.com }
+  - target: { kind: HTTPRoute, name: dahili }
+    patch: |-
+      - { op: replace, path: /spec/hostnames/0, value: internal-test.gristora.com }
+  - target: { kind: HTTPRoute, name: yetki }
+    patch: |-
+      - { op: replace, path: /spec/hostnames/0, value: auth-test.gristora.com }
+  - target: { kind: HTTPRoute, name: uygulama }
+    patch: |-
+      - { op: replace, path: /spec/hostnames/0, value: app-test.gristora.com }
   - path: kopyalar.yaml

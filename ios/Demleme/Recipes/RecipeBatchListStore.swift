@@ -87,6 +87,13 @@ final class RecipeBatchListStore {
         filtersFailed = failed
     }
 
+    /// Loads the folders and the tags again after a change of them.
+    func reloadFilters() async {
+        foldersLoaded = false
+        tagsLoaded = false
+        await loadFilters()
+    }
+
     /// Retry the filter parts that failed. The loaded parts and the current
     /// selections stay as they are.
     func retryFilters() async {

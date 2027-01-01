@@ -671,6 +671,154 @@ async fn package_types_list_create_validate_gate_and_replay(pool: PgPool) {
     }
 }
 
+async fn write_type(
+    w: &World,
+    user: Uuid,
+    method: &str,
+    id: Uuid,
+    body: Option<Value>,
+    etag: &str,
+) -> support::Reply {
+    let path = format!("/package-types/{id}");
+    call_as(w, user, method, &path, body, &[("if-match", etag)]).await
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn a_package_type_is_changed_and_deleted_with_audit(pool: PgPool) {
+    let w = container_world(&pool).await;
+    let id = package_type_http(&w, "Keg").await;
+    let edit = |body: Value, etag: &'static str| {
+        let w = &w;
+        async move { write_type(w, w.admin, "PATCH", id, Some(body), etag).await }
+    };
+    let r = edit(
+        json!({"name": "Keg 50 L", "volume_l": 50.0, "tare_kg": 12.5}),
+        "\"1\"",
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    assert_eq!(r.header("etag"), "\"2\"");
+    assert_eq!(r.body["name"], "Keg 50 L");
+    assert_eq!(r.body["volume_l"], 50.0);
+    assert_eq!(r.body["kind"], "keg");
+    let r = edit(json!({"tare_kg": null}), "\"2\"").await;
+    assert_eq!(r.body["tare_kg"], Value::Null, "{}", r.body);
+    // A stale version, an invalid value and a server field are refused.
+    let r = edit(json!({"name": "X"}), "\"1\"").await;
+    assert_eq!(r.status, StatusCode::PRECONDITION_FAILED, "{}", r.body);
+    assert_eq!(r.body["current"]["name"], "Keg 50 L");
+    for (body, field) in [
+        (json!({"volume_l": 0}), "/volume_l"),
+        (json!({"kind": "tank"}), "/kind"),
+        (json!({"system": true}), "/system"),
+    ] {
+        let r = edit(body, "\"3\"").await;
+        assert_eq!(r.status, StatusCode::UNPROCESSABLE_ENTITY, "{}", r.body);
+        assert_eq!(r.body["errors"][0]["field"], field);
+    }
+    let r = write_type(&w, w.other, "DELETE", id, None, "\"3\"").await;
+    assert_eq!(r.status, StatusCode::FORBIDDEN, "{}", r.body);
+    let r = write_type(&w, w.admin, "DELETE", id, None, "\"3\"").await;
+    assert_eq!(r.status, StatusCode::NO_CONTENT, "{}", r.body);
+    let r = write_type(&w, w.admin, "DELETE", id, None, "\"4\"").await;
+    assert_eq!(r.status, StatusCode::NOT_FOUND, "{}", r.body);
+    assert_eq!(
+        get(&w, "/package-types").await.body["items"]
+            .as_array()
+            .unwrap()
+            .len(),
+        0
+    );
+    let actions: Vec<String> = sqlx::query_scalar(
+        "SELECT action FROM audit_log WHERE record_kind = 'package_type' ORDER BY seq",
+    )
+    .fetch_all(&pool)
+    .await
+    .unwrap();
+    assert_eq!(
+        actions,
+        [
+            "package_type.create",
+            "record.update",
+            "record.update",
+            "record.delete"
+        ]
+    );
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn a_used_package_type_keeps_its_volume_and_stays(pool: PgPool) {
+    let w = container_world(&pool).await;
+    let used = package_type_http(&w, "Keg").await;
+    let (kegs, _) = create(&w, used, 1).await;
+    // The name can change. The litres and the type cannot.
+    let r = write_type(
+        &w,
+        w.admin,
+        "PATCH",
+        used,
+        Some(json!({"name": "Keg A"})),
+        "\"1\"",
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    for (body, field) in [
+        (json!({"volume_l": 20.0}), "/volume_l"),
+        (json!({"kind": "cask"}), "/kind"),
+    ] {
+        let r = write_type(&w, w.admin, "PATCH", used, Some(body), "\"2\"").await;
+        assert_eq!(r.status, StatusCode::CONFLICT, "{}", r.body);
+        assert_eq!(r.body["errors"][0]["field"], field);
+        assert_eq!(r.body["errors"][0]["code"], "package_type_in_use");
+    }
+    let r = write_type(&w, w.admin, "DELETE", used, None, "\"2\"").await;
+    assert_eq!(r.status, StatusCode::CONFLICT, "{}", r.body);
+    // A retired container does not hold the type. Its record keeps the name.
+    let retire = format!("/containers/{}/retire", kegs[0]);
+    let r = call_as(&w, w.admin, "POST", &retire, Some(json!({})), &[]).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    let r = write_type(&w, w.admin, "DELETE", used, None, "\"2\"").await;
+    assert_eq!(r.status, StatusCode::NO_CONTENT, "{}", r.body);
+    let r = get(&w, &format!("/containers/{}", kegs[0])).await;
+    assert!(r.body.to_string().contains("Keg A"), "{}", r.body);
+
+    // An open batch with a packaging run holds the type.
+    let packed = package_type_http(&w, "Can").await;
+    let (_, _, batch) = lot_and_line(&w, packed, 4).await;
+    sqlx::query("UPDATE packaging_runs SET batch_id = $1, package_type_id = $2")
+        .bind(batch)
+        .bind(packed)
+        .execute(&pool)
+        .await
+        .unwrap();
+    let r = write_type(&w, w.admin, "DELETE", packed, None, "\"1\"").await;
+    assert_eq!(r.status, StatusCode::CONFLICT, "{}", r.body);
+
+    // A shared row is read-only and a row of another workspace is not visible.
+    let shared = Uuid::now_v7();
+    sqlx::query(
+        "INSERT INTO package_types (id, workspace_id, kind, name, volume_l)
+         VALUES ($1, NULL, 'bottle', 'Bottle', 0.5)",
+    )
+    .bind(shared)
+    .execute(&pool)
+    .await
+    .unwrap();
+    let foreign_ws = Uuid::now_v7();
+    support::insert_workspace(&pool, foreign_ws).await;
+    let foreign = package_type(&pool, foreign_ws, "Foreign keg").await;
+    for (id, status) in [
+        (shared, StatusCode::FORBIDDEN),
+        (foreign, StatusCode::NOT_FOUND),
+    ] {
+        let r = write_type(&w, w.admin, "DELETE", id, None, "\"1\"").await;
+        assert_eq!(r.status, status, "{}", r.body);
+        let body = Some(json!({"name": "X"}));
+        let r = write_type(&w, w.admin, "PATCH", id, body, "\"1\"").await;
+        assert_eq!(r.status, status, "{}", r.body);
+    }
+}
+
 /// Percent-encodes a query value so that a cursor can go into the URL.
 fn encode_query(value: &str) -> String {
     value

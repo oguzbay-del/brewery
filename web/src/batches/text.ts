@@ -425,6 +425,9 @@ export interface StageActionText {
   confirm: string;
   keep: string;
   invalid: string;
+  onHold: string;
+  onHoldHint: string;
+  onHoldLink: string;
   stale: string;
   forbidden: string;
   error: string;
@@ -455,6 +458,9 @@ const stageActionEn: StageActionText = {
   confirm: 'Yes, cancel the batch',
   keep: 'Keep the batch',
   invalid: 'This stage change is not possible. The batch was loaded again.',
+  onHold: 'On hold',
+  onHoldHint: 'The stage changes again after the decision on the open deviation.',
+  onHoldLink: 'Open the deviation',
   stale: 'The batch changed. It was loaded again. Try again.',
   forbidden: 'You do not have permission to change the batch stage.',
   error: 'The batch stage could not be changed.',
@@ -486,6 +492,9 @@ const stageActionTr: StageActionText = {
   confirm: 'Evet, partiyi iptal et',
   keep: 'Partiyi tut',
   invalid: 'Bu aşama değişikliği yapılamıyor. Parti yeniden yüklendi.',
+  onHold: 'Beklemede',
+  onHoldHint: 'Açık sapma için karar verilince aşama yeniden değişir.',
+  onHoldLink: 'Sapmayı aç',
   stale: 'Parti değişti ve yeniden yüklendi. Tekrar deneyin.',
   forbidden: 'Parti aşamasını değiştirme yetkiniz yok.',
   error: 'Parti aşaması değiştirilemedi.',

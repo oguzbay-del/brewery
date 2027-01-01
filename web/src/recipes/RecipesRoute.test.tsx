@@ -65,7 +65,7 @@ it('shows the heading and a loading state, then the recipes with the route links
     'href',
     SEARCH_HASH,
   );
-  expect(screen.getByRole('link', { name: 'ui.style_comparison.title' })).toHaveAttribute(
+  expect(screen.getByRole('link', { name: 'Style guides' })).toHaveAttribute(
     'href',
     STYLE_GUIDE_COMPARE_HASH,
   );
@@ -121,7 +121,7 @@ it('gives "New recipe" to the top bar and keeps the other links on the page', as
   expect(page.getAllByRole('link').map((item) => item.textContent)).toEqual([
     'ui.alternative_recipe.title',
     'ui.search.title',
-    'ui.style_comparison.title',
+    'Style guides',
   ]);
   slot.remove();
 });

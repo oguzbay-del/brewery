@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ApiError } from '../../api/errors';
-import { createPackageType, listPackageTypes } from './api';
+import { createPackageType, deletePackageType, listPackageTypes, updatePackageType } from './api';
 import type { CreatePackageType, PackageType } from './api';
 import { ApiState, FormError } from './ApiState';
 import { formatLitres, web06Text } from './text';
@@ -16,6 +16,7 @@ import {
   SelectBox,
 } from '../../kit/Elements/Elements';
 import { Button } from '../../kit/Button/Button';
+import { Dialog } from '../../kit';
 
 export interface PackageTypesScreenProps {
   workspaceId: string;
@@ -38,6 +39,8 @@ export function PackageTypesScreen({ workspaceId, canWrite = true }: PackageType
   const [denied, setDenied] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
+  const [editing, setEditing] = useState<PackageType | null>(null);
+  const [deleting, setDeleting] = useState<PackageType | null>(null);
   const intent = useRef<{ bodyKey: string; id: string } | null>(null);
 
   useEffect(() => {
@@ -58,6 +61,59 @@ export function PackageTypesScreen({ workspaceId, canWrite = true }: PackageType
     can: strings.can,
     keg: strings.keg,
     cask: strings.cask,
+  };
+
+  const clearForm = (): void => {
+    intent.current = null;
+    setEditing(null);
+    setKind('bottle');
+    setName('');
+    setVolume('');
+    setMaterial('');
+    setTare('');
+    setSingleUse(true);
+  };
+
+  const startEdit = (item: PackageType): void => {
+    intent.current = null;
+    setError(null);
+    setEditing(item);
+    setKind(item.kind as CreatePackageType['kind']);
+    setName(item.name);
+    setVolume(String(item.volume_l));
+    setMaterial(item.material ?? '');
+    setTare(item.tare_kg == null ? '' : String(item.tare_kg));
+    setSingleUse(item.single_use);
+  };
+
+  const failed = (cause: unknown, inUse: string): void => {
+    const status = cause instanceof ApiError ? cause.status : 0;
+    if (status === 403) setDenied(true);
+    if (status === 404 || status === 412) {
+      clearForm();
+      setReload((value) => value + 1);
+      setError(strings.packageStale);
+      return;
+    }
+    if (status === 403) setError(strings.denied);
+    else if (status === 409) setError(inUse);
+    else setError(status === 422 ? strings.formError : strings.saveError);
+  };
+
+  const remove = async (item: PackageType): Promise<void> => {
+    setDeleting(null);
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await deletePackageType(workspaceId, item);
+      setItems((current) => current.filter((row) => row.id !== item.id));
+      if (editing?.id === item.id) clearForm();
+    } catch (cause) {
+      failed(cause, strings.packageInUse);
+    } finally {
+      setBusy(false);
+    }
   };
 
   const submit = async (event: React.FormEvent<HTMLFormElement>): Promise<void> => {
@@ -84,6 +140,24 @@ export function PackageTypesScreen({ workspaceId, canWrite = true }: PackageType
       ...(material.trim() ? { material: material.trim() } : {}),
       ...(parsedTare !== undefined ? { tare_kg: parsedTare } : {}),
     };
+    if (editing) {
+      setBusy(true);
+      setError(null);
+      try {
+        const updated = await updatePackageType(workspaceId, editing, {
+          ...body,
+          material: body.material ?? null,
+          tare_kg: body.tare_kg ?? null,
+        });
+        setItems((current) => current.map((row) => (row.id === updated.id ? updated : row)));
+        clearForm();
+      } catch (cause) {
+        failed(cause, strings.packageFixed);
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
     const bodyKey = JSON.stringify(body);
     if (!intent.current || intent.current.bodyKey !== bodyKey) {
       intent.current = { bodyKey, id: crypto.randomUUID() };
@@ -119,6 +193,22 @@ export function PackageTypesScreen({ workspaceId, canWrite = true }: PackageType
         </Heading>
         <p>{strings.packageTypesBody}</p>
       </header>
+      {deleting && (
+        <Dialog
+          variant="confirmation"
+          title={strings.deletePackageTitle}
+          cancelLabel={strings.cancel}
+          confirmLabel={strings.deletePackage}
+          isOpen
+          onOpenChange={(open) => {
+            if (!open) setDeleting(null);
+          }}
+          onConfirm={() => void remove(deleting)}
+        >
+          <p>{deleting.name}</p>
+          <p>{strings.deletePackageBody}</p>
+        </Dialog>
+      )}
       {state !== 'ready' ? (
         <ApiState kind={state} onRetry={() => setReload((value) => value + 1)} />
       ) : (
@@ -211,8 +301,13 @@ export function PackageTypesScreen({ workspaceId, canWrite = true }: PackageType
               className="web06-button-primary"
               isDisabled={busy || denied || !canWrite}
             >
-              {strings.create}
+              {editing ? strings.save : strings.create}
             </Button>
+            {editing && (
+              <Button variant="secondary" type="button" isDisabled={busy} onClick={clearForm}>
+                {strings.cancel}
+              </Button>
+            )}
             {error && <FormError>{error}</FormError>}
           </Form>
           <List className="web06-list">
@@ -225,6 +320,28 @@ export function PackageTypesScreen({ workspaceId, canWrite = true }: PackageType
                   {item.material && <span>{item.material}</span>}
                   <span>{item.system ? strings.system : strings.workspace}</span>
                 </div>
+                {!item.system && canWrite && (
+                  <div className="web06-actions">
+                    <Button
+                      variant="secondary"
+                      type="button"
+                      aria-label={strings.editPackageNamed.replace('{name}', item.name)}
+                      isDisabled={busy || denied}
+                      onClick={() => startEdit(item)}
+                    >
+                      {strings.editPackage}
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      type="button"
+                      aria-label={strings.deletePackageNamed.replace('{name}', item.name)}
+                      isDisabled={busy || denied}
+                      onClick={() => setDeleting(item)}
+                    >
+                      {strings.deletePackage}
+                    </Button>
+                  </div>
+                )}
               </ListItem>
             ))}
             {items.length === 0 && (

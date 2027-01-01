@@ -15,6 +15,9 @@ public struct APIRequestContext: Sendable, Equatable {
     /// The session token of this request, in place of the saved one. The end of a session needs
     /// it when the device removed the token first.
     public var sessionToken: String?
+    /// Percent-encoded query (`name=value`) that goes after the query of the operation. It is for a
+    /// parameter that the generated operation does not have.
+    public var addedQuery: String?
 
     @TaskLocal static var current = APIRequestContext()
 }
@@ -97,6 +100,9 @@ public struct APIHeadersMiddleware: ClientMiddleware {
         request.headerFields[.acceptLanguage] = languageProvider()
         if let key = context.idempotencyKey { request.headerFields[Self.idempotencyKeyName] = key }
         if let etag = context.ifMatch { request.headerFields[Self.ifMatchName] = etag }
+        if let query = context.addedQuery, let path = request.path {
+            request.path = path + (path.contains("?") ? "&" : "?") + query
+        }
         let sentToken = context.sessionToken ?? tokenProvider()
         if let sentToken {
             request.headerFields[Self.authorizationName] = "Bearer \(sentToken)"
@@ -180,10 +186,11 @@ public struct APIClient: Sendable {
     public static func withHeaders<T: Sendable>(
         idempotencyKey: String? = nil,
         ifMatch: String? = nil,
+        addedQuery: String? = nil,
         operation: @Sendable () async throws -> T
     ) async rethrows -> T {
         try await APIRequestContext.$current.withValue(
-            APIRequestContext(idempotencyKey: idempotencyKey, ifMatch: ifMatch),
+            APIRequestContext(idempotencyKey: idempotencyKey, ifMatch: ifMatch, addedQuery: addedQuery),
             operation: operation
         )
     }

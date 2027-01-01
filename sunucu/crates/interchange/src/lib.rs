@@ -21,7 +21,7 @@ pub mod model;
 pub mod xml;
 pub mod zip;
 
-pub use model::{Document, Equipment, Recipe};
+pub use model::{Document, Equipment, GuideStyle, Recipe};
 
 /// Errors of the parsers.
 #[derive(Debug, thiserror::Error, PartialEq, Eq)]

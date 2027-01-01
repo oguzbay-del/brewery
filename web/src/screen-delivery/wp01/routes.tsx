@@ -185,6 +185,7 @@ export function Wp01RouteContent({ match }: { match: Wp01RouteMatch }) {
               (workspace.permissions === undefined ||
                 workspace.permissions.includes('batch.record'))
             }
+            canDecide={canWrite && workspace.permissions?.includes('release.approve') === true}
           />
         );
       }

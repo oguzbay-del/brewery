@@ -332,7 +332,8 @@ pub struct VersionInput {
     /// `bw`. Without `source` the summary has no `water_profile`.
     #[schema(value_type = Option<Object>)]
     pub water_snapshot: Option<Value>,
-    /// Calculation options (engine `RecipeOptions` keys and `ibu_equation`). Plan keys (B9):
+    /// Calculation options (engine `RecipeOptions` keys and `ibu_equation`). A missing option
+    /// uses the workspace setting, then the default of the engine. Plan keys (B9):
     /// `ale_type` (`ale` default, `lager`, `hybrid`) for the yeast pitch rate,
     /// `carbonation_temp_c` (default: the highest fermentation step temperature) and
     /// `priming_agent` (`corn_sugar` default, `dme`, `table_sugar`) for the priming plan.
@@ -1719,20 +1720,88 @@ fn fermentable_shares(s: &proto::RecipeSummary, v: &Value) -> Vec<Value> {
         .collect()
 }
 
+/// The calculation keys of the workspace settings (E08): `ibu_equation` and the keys of the engine
+/// `RecipeOptions`.
+const WORKSPACE_OPTIONS: &[&str] = &[
+    "ibu_equation",
+    "steep_efficiency_pct",
+    "mash_fg_adjust",
+    "mash_fg_adj_temp_c",
+    "mash_fg_adj_slope_pct_per_c",
+    "hop_first_wort_adj_pct",
+    "hop_type_adj",
+    "hop_leaf_adj_pct",
+    "hop_plug_adj_pct",
+    "hop_pellet_adj_pct",
+    "hop_mash_adj_pct",
+];
+
+/// The workspace settings that apply to a version (#2306). A draft uses the present settings. A
+/// version after the draft uses the ones of its stored summary, so its figures never change. A
+/// setting without a value is not in the map: the engine then uses its default.
+async fn workspace_options(
+    tx: &mut PgConnection,
+    ws: Uuid,
+    v: &Value,
+) -> ApiResult<Map<String, Value>> {
+    let source: Value = if text(v, "status") == "draft" {
+        sqlx::query_scalar("SELECT settings FROM workspaces WHERE id = $1")
+            .bind(ws)
+            .fetch_one(tx)
+            .await?
+    } else {
+        v.pointer("/calc_summary/workspace_options")
+            .cloned()
+            .unwrap_or(Value::Null)
+    };
+    Ok(WORKSPACE_OPTIONS
+        .iter()
+        .filter_map(|key| {
+            let value = source.get(*key).filter(|value| !value.is_null())?;
+            Some(((*key).to_owned(), value.clone()))
+        })
+        .collect())
+}
+
+/// The version with `defaults` under its own options: an option of the recipe wins.
+pub(crate) async fn with_workspace_options(
+    tx: &mut PgConnection,
+    ws: Uuid,
+    v: &Value,
+) -> ApiResult<(Value, Map<String, Value>)> {
+    let defaults = workspace_options(tx, ws, v).await?;
+    let mut v = v.clone();
+    if !defaults.is_empty() {
+        let mut options = defaults.clone();
+        if let Some(own) = v.get("options").and_then(Value::as_object) {
+            options.extend(
+                own.iter()
+                    .filter(|(_, value)| !value.is_null())
+                    .map(|(key, value)| (key.clone(), value.clone())),
+            );
+        }
+        v["options"] = Value::Object(options);
+    }
+    Ok((v, defaults))
+}
+
 /// The engine request of a version with its water plan (B9). The plan runs first: its pre-boil
 /// volume replaces the batch volume when the version sets no boil volume. A failure of the plan
-/// does not stop the calculation (no plan, the batch volume as before).
+/// does not stop the calculation (no plan, the batch volume as before). The last value holds the
+/// workspace settings that the request uses.
 async fn prepared_request(
     state: &AppState,
     tx: &mut PgConnection,
     ctx: &RequestContext,
     ws: Uuid,
     v: &Value,
-) -> (
+) -> ApiResult<(
     proto::CalculateRecipeRequest,
     Option<proto::RecipeWaterResponse>,
-) {
-    let mut request = build_request(v);
+    Map<String, Value>,
+)> {
+    let (effective, defaults) = with_workspace_options(tx, ws, v).await?;
+    let mut request = build_request(&effective);
     let scope = CalcScope::new(ws, Some(ctx.identity.user_id));
     let water = optional_calc(
         state,
@@ -1756,7 +1825,7 @@ async fn prepared_request(
     {
         request.boil_volume_l = pre;
     }
-    (request, water)
+    Ok((request, water, defaults))
 }
 
 /// Calculates a version JSON with the engine. Returns the summary and where it came from.
@@ -1768,7 +1837,7 @@ pub(crate) async fn calculate_json(
     v: &Value,
     target: CalcTarget,
 ) -> ApiResult<(Value, &'static str)> {
-    let (request, water) = prepared_request(state, tx, ctx, ws, v).await;
+    let (request, water, defaults) = prepared_request(state, tx, ctx, ws, v).await?;
     let base = request.clone();
     let mut scope = CalcScope::new(ws, Some(ctx.identity.user_id));
     scope.target = target;
@@ -1847,10 +1916,11 @@ pub(crate) async fn calculate_json(
         yeast,
         carbonation,
     };
-    Ok((
-        summary_json(&done.output, &done.engine_version, v, &plans),
-        source,
-    ))
+    let mut summary = summary_json(&done.output, &done.engine_version, v, &plans);
+    if !defaults.is_empty() {
+        summary["workspace_options"] = Value::Object(defaults);
+    }
+    Ok((summary, source))
 }
 
 /// The summary of a draft for `calc_summary` (B8): the stored value lets lists and other
@@ -2716,8 +2786,19 @@ pub async fn recipe_version_update(
     headers: HeaderMap,
     MergePatch(patch): MergePatch<Value>,
 ) -> ApiResult<Response> {
+    update_draft(&state, &ctx, id, &headers, &patch).await
+}
+
+/// Merges `patch` into a draft and makes its calculation summary again.
+pub(crate) async fn update_draft(
+    state: &AppState,
+    ctx: &RequestContext,
+    id: Uuid,
+    headers: &HeaderMap,
+    patch: &Value,
+) -> ApiResult<Response> {
     ctx.require(WRITE_PERMISSION)?;
-    let ws = workspace(&ctx)?;
+    let ws = workspace(ctx)?;
     if !patch.is_object() {
         return Err(issue("/", "invalid"));
     }
@@ -2740,8 +2821,8 @@ pub async fn recipe_version_update(
         return Err(conflict("/", "recipe_locked"));
     }
     let row_version = current["version"].as_i64().unwrap_or(0);
-    check_if_match(Concurrency::Optimistic, &headers, row_version, || {
-        with_conflicts(current.clone(), &patch)
+    check_if_match(Concurrency::Optimistic, headers, row_version, || {
+        with_conflicts(current.clone(), patch)
     })?;
     let mut base = Map::new();
     for key in HEADER_KEYS {
@@ -2755,8 +2836,8 @@ pub async fn recipe_version_update(
         }
     }
     let mut merged = Value::Object(base);
-    merge(&mut merged, &patch);
-    crate::home_share::check_references(&mut tx, &ctx, &current, &merged).await?;
+    merge(&mut merged, patch);
+    crate::home_share::check_references(&mut tx, ctx, &current, &merged).await?;
     let input: VersionInput = serde_json::from_value(merged).map_err(|e| {
         ApiError::validation(vec![
             FieldIssue::new("/", "invalid").with_params(json!({"reason": e.to_string()})),
@@ -2786,7 +2867,7 @@ pub async fn recipe_version_update(
     if let Some(m) = preview.as_object_mut() {
         m.extend(header_json(&h));
     }
-    let summary = draft_summary(&state, &mut tx, &ctx, ws, &preview).await?;
+    let summary = draft_summary(state, &mut tx, ctx, ws, &preview).await?;
     sqlx::query(
         "UPDATE recipe_versions SET kind = $2, style_id = $3, equipment_id = $4, \
              batch_volume_l = $5, boil_volume_l = $6, boil_time_min = $7, efficiency_pct = $8, \
@@ -2881,7 +2962,8 @@ fn stored_summary(v: &Value) -> Option<&Value> {
         thickness), `target_ph`, `ph_model`); `null` without a source water or a water plan. \
         `mash_ph` is `null` for kinds without a mash. `fermentable_shares` is the share of \
         each fermentable line in the grain bill by weight (`line_id`, `share_pct`), in line \
-        order; a stored summary from before #1878 does not have it", body = Object,
+        order; a stored summary from before #1878 does not have it. `workspace_options` has the \
+        workspace settings that the calculation used; it is absent when none is set", body = Object,
         example = json!({"schema_version": 1, "engine_version": "0.1.0", "og_sg": 1.060,
             "fg_sg": 1.012, "abv_pct": 6.3, "ibu": 40.0, "color_srm": 8.0, "est_cells_ml": 0.0,
             "honey_pct": null, "fermentable_shares": [{"line_id":
@@ -3325,9 +3407,9 @@ pub async fn recipe_version_scale(
     // The engine scales the source recipe to the target (07 §4): the source request as in
     // `recipe_version_calculate`, the target header from the scaled version.
     let mut scaled = scaled_header(&v, volume, factor, equipment.as_ref());
-    let (source, _) = prepared_request(&state, &mut tx, &ctx, ws, &v).await;
+    let (source, _, _) = prepared_request(&state, &mut tx, &ctx, ws, &v).await?;
     // With the water plan of the target: its boil volume is the one the summary below uses.
-    let (target, _) = prepared_request(&state, &mut tx, &ctx, ws, &scaled).await;
+    let (target, _, _) = prepared_request(&state, &mut tx, &ctx, ws, &scaled).await?;
     let request = proto::ScaleRecipeRequest {
         mode: match mode {
             RecipeScaleMode::Target => proto::ScaleMode::Target,
@@ -3478,7 +3560,7 @@ pub async fn recipe_version_adjust(
     let v = version_json(&mut tx, id).await?;
     // The water plan of the stored lines gives the pre-boil volume; the adjusted amounts change
     // the grain weight, so the preview summary carries no water plan.
-    let (recipe, _) = prepared_request(&state, &mut tx, &ctx, ws, &v).await;
+    let (recipe, _, _) = prepared_request(&state, &mut tx, &ctx, ws, &v).await?;
     let request = proto::AdjustToTargetRequest {
         recipe: Some(recipe),
         target: target as i32,

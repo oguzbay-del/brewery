@@ -9,9 +9,15 @@ struct IPadRecipeEditorView: View {
     @State private var confirmingPublish = false
     @State private var changeNote = ""
     @State private var adjusting = false
+    /// The sheet for the folder, tags, name and deletion of the recipe (E11).
+    @State private var managing = false
+    @State private var isDeleted = false
+    @Environment(\.dismiss) private var dismiss
     @Environment(\.horizontalSizeClass) private var sizeClass
     /// The live services for the recipe tools. `nil` hides the tools menu.
     var live: AppLive?
+    /// Runs after a new name, folder or tag, and after a deletion.
+    private let onRecipeChanged: () -> Void
 
     /// The sheet target: a new line in a section or a line to change.
     private struct EditTarget: Identifiable {
@@ -20,17 +26,32 @@ struct IPadRecipeEditorView: View {
         var id: String { "\(section.rawValue).\(line?.id ?? "new")" }
     }
 
-    init(store: RecipeEditorStore, live: AppLive? = nil) {
+    init(store: RecipeEditorStore, live: AppLive? = nil, onRecipeChanged: @escaping () -> Void = {}) {
         _store = State(initialValue: store)
         self.live = live
+        self.onRecipeChanged = onRecipeChanged
     }
 
     var body: some View {
+        Group {
+            if isDeleted {
+                StateView(kind: .empty, title: RecordText.text("record.deleted", ["name": store.recipeName]))
+                    .accessibilityIdentifier("recipe_editor.deleted")
+            } else {
+                editor
+            }
+        }
+        // Outside of the editor: the sheet stays open while the deleted recipe leaves the screen.
+        .sheet(isPresented: $managing, onDismiss: { if isDeleted { dismiss() } }, content: { manageSheet })
+    }
+
+    private var editor: some View {
         content
             .navigationTitle(store.recipeName)
             .task { await store.loadIfNeeded() }
             .toolbar { toolsMenu }
             .toolbar { adjustButton }
+            .toolbar { manageButton }
             .sheet(isPresented: $adjusting) { TargetAdjustSheet(store: store) }
             .sheet(item: $editing) { target in
                 RecipeLineEditorSheet(
@@ -67,21 +88,6 @@ struct IPadRecipeEditorView: View {
            let document = store.document {
             ToolbarItem(placement: .topBarTrailing) {
                 RecipeEditorToolsMenu(live: live, store: store, document: document)
-            }
-        }
-    }
-
-    /// Target adjustment: only for a draft that this user can change.
-    @ToolbarContentBuilder
-    private var adjustButton: some ToolbarContent {
-        if store.canEdit {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button {
-                    adjusting = true
-                } label: {
-                    Label(TargetAdjustText.text("title"), systemImage: "target")
-                }
-                .accessibilityIdentifier("recipe_editor.adjust")
             }
         }
     }
@@ -284,5 +290,55 @@ struct RecipeConflictCallout: View {
             }
         }
         .accessibilityIdentifier("recipe_editor.conflict")
+    }
+}
+
+private extension IPadRecipeEditorView {
+    /// Target adjustment: only for a draft that this user can change.
+    @ToolbarContentBuilder
+    var adjustButton: some ToolbarContent {
+        if store.canEdit {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    adjusting = true
+                } label: {
+                    Label(TargetAdjustText.text("title"), systemImage: "target")
+                }
+                .accessibilityIdentifier("recipe_editor.adjust")
+            }
+        }
+    }
+
+    /// Folder, tags, favorite, name and deletion (E11). The sheet checks the permission.
+    @ToolbarContentBuilder
+    var manageButton: some ToolbarContent {
+        if live != nil {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    managing = true
+                } label: {
+                    Label(UiText.text("recipe_actions.manage"), systemImage: "folder")
+                }
+                .accessibilityIdentifier("recipe_editor.manage")
+            }
+        }
+    }
+
+    @ViewBuilder
+    var manageSheet: some View {
+        if let live {
+            RecipeManageSheet(
+                service: LiveRecipeOrganizationService(api: live.api, workspace: live.workspace),
+                recipeID: store.recipeID,
+                onChanged: { name in
+                    store.showName(name)
+                    onRecipeChanged()
+                },
+                onDeleted: {
+                    isDeleted = true
+                    onRecipeChanged()
+                }
+            )
+        }
     }
 }

@@ -1,11 +1,13 @@
 import type { components } from '../../../../sozlesme/istemci/typescript/src/schema';
-import { apiFetch } from '../../api/client';
+import { apiFetch, newUuid } from '../../api/client';
 
 export type BrewDayStep = components['schemas']['BatchStep'];
 export type BrewDayPackage = components['schemas']['BrewDayPackage'];
 export type StepStatus = 'pending' | 'running' | 'done' | 'skipped';
 export type StepInputSource = 'timer' | 'manual' | 'paper';
 export type BrewDayStepPatch = Pick<components['schemas']['StepPatch'], 'status' | 'input_source'>;
+
+export type NewBrewDayStep = components['schemas']['NewBatchStep'];
 
 export interface BrewDaySteps {
   items: BrewDayStep[];
@@ -46,5 +48,31 @@ export function updateBrewDayStep(
     body: patch,
     contentType: 'application/merge-patch+json',
     ifMatch: `"${step.version}"`,
+  });
+}
+
+/** Adds a step to the batch. A repeat with the same key adds it once. */
+export function addBrewDayStep(
+  workspaceId: string,
+  batchId: string,
+  body: NewBrewDayStep,
+  idempotencyKey: string = newUuid(),
+): Promise<BrewDayStep> {
+  return apiFetch<BrewDayStep>(`${base(workspaceId)}/${encodeURIComponent(batchId)}/steps`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'idempotency-key': idempotencyKey },
+    body,
+  });
+}
+
+/** Stores the order of the steps. `stepIds` names all steps of the batch. */
+export function reorderBrewDaySteps(
+  workspaceId: string,
+  batchId: string,
+  stepIds: string[],
+): Promise<BrewDaySteps> {
+  return apiFetch(`${base(workspaceId)}/${encodeURIComponent(batchId)}/steps/order`, {
+    method: 'PUT',
+    body: { step_ids: stepIds },
   });
 }

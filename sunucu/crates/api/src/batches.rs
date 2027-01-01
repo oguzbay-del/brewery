@@ -117,6 +117,10 @@ pub struct Batch {
     pub notes: Option<String>,
     /// Tasting note of the batch (free text, at most 4000 characters).
     pub tasting_note: Option<String>,
+    /// The batch is on hold: an open deviation waits for a decision. The stage stays the stage
+    /// before the hold and does not change until the decision.
+    #[schema(required = false)]
+    pub on_hold: bool,
     /// Created at.
     pub created_at: DateTime<Utc>,
     /// Updated at.
@@ -131,7 +135,10 @@ const BATCH_COLUMNS: &str = "b.id, b.code, b.name, b.recipe_version_id, rv.recip
     rv.number AS recipe_version_number, b.equipment_id, b.stage, b.planned_date, b.started_at, \
     b.completed_at, b.merged_into_batch_id, b.target_volume_l, b.actual_volume_l, \
     b.engine_version, b.notes, \
-    b.tasting_note, b.created_at, b.updated_at, b.deleted_at, b.version";
+    b.tasting_note, EXISTS (SELECT 1 FROM deviations d WHERE d.workspace_id = b.workspace_id \
+        AND d.batch_id = b.id AND d.holds_batch AND d.status = 'open' \
+        AND d.deleted_at IS NULL) AS on_hold, \
+    b.created_at, b.updated_at, b.deleted_at, b.version";
 
 const BATCH_FROM: &str = "batches b JOIN recipe_versions rv \
     ON rv.workspace_id = b.workspace_id AND rv.id = b.recipe_version_id";
@@ -145,7 +152,10 @@ pub struct BatchStep {
     pub batch_id: Uuid,
     /// Position in the batch.
     pub position: i32,
-    /// `prepare`, `mash_step`, `boil`, `cool`, `pitch`, `ferment`, `package`.
+    /// Position in the plan of the recipe; null for a step that was added to the batch.
+    pub plan_position: Option<i32>,
+    /// `prepare`, `mash_step`, `boil`, `cool`, `pitch`, `ferment`, `package`, or `custom` for a
+    /// step that was added to the batch.
     pub kind: String,
     /// Name.
     pub name: String,
@@ -153,6 +163,8 @@ pub struct BatchStep {
     pub planned_start_at: Option<DateTime<Utc>>,
     /// Planned end.
     pub planned_end_at: Option<DateTime<Utc>>,
+    /// Planned duration of an added step, minutes.
+    pub planned_duration_min: Option<f64>,
     /// Actual start.
     pub actual_start_at: Option<DateTime<Utc>>,
     /// Actual end.
@@ -165,8 +177,8 @@ pub struct BatchStep {
     pub version: i64,
 }
 
-const STEP_COLUMNS: &str = "id, batch_id, position, kind, name, planned_start_at, planned_end_at, \
-    actual_start_at, actual_end_at, status, input_source, version";
+pub(crate) const STEP_COLUMNS: &str = "id, batch_id, position, plan_position, kind, name, \
+    planned_start_at, planned_end_at, planned_duration_min, actual_start_at, actual_end_at, status, input_source, version";
 
 #[derive(Debug, Deserialize)]
 pub struct TodayQuery {
@@ -468,7 +480,7 @@ pub struct BackwardPlan {
 
 // --- helpers ------------------------------------------------------------------------------
 
-fn constraint_error(e: sqlx::Error) -> ApiError {
+pub(crate) fn constraint_error(e: sqlx::Error) -> ApiError {
     match crate::library::sqlstate(&e).as_deref() {
         Some("23514" | "22003" | "22P02") => issue("/", "constraint_violated"),
         Some("23503") => issue("/", "reference_not_found"),
@@ -485,12 +497,13 @@ pub(crate) fn batch_example() -> Value {
         "recipe_id": "0192f1c07a3b7000800000000000000d", "recipe_version_number": 1,
         "equipment_id": null, "stage": "planned", "planned_date": "2026-11-28",
         "started_at": null, "completed_at": null, "merged_into_batch_id": null, "target_volume_l": 20.0, "actual_volume_l": null,
-        "engine_version": "0.1.0", "notes": null, "tasting_note": null, "created_at": "2026-11-20T10:00:00Z",
+        "engine_version": "0.1.0", "notes": null, "tasting_note": null,
+        "on_hold": false, "created_at": "2026-11-20T10:00:00Z",
         "updated_at": "2026-11-20T10:00:00Z", "deleted_at": null, "version": 1
     })
 }
 
-async fn fetch_batch(tx: &mut PgConnection, id: Uuid, lock: bool) -> ApiResult<Batch> {
+pub(crate) async fn fetch_batch(tx: &mut PgConnection, id: Uuid, lock: bool) -> ApiResult<Batch> {
     let lock = if lock { " FOR UPDATE OF b" } else { "" };
     sqlx::query_as(sqlx::AssertSqlSafe(format!(
         "SELECT {BATCH_COLUMNS} FROM {BATCH_FROM} WHERE b.id = $1 AND b.deleted_at IS NULL{lock}"
@@ -501,7 +514,7 @@ async fn fetch_batch(tx: &mut PgConnection, id: Uuid, lock: bool) -> ApiResult<B
     .ok_or_else(not_found)
 }
 
-fn closed(batch: &Batch) -> bool {
+pub(crate) fn closed(batch: &Batch) -> bool {
     matches!(batch.stage.as_str(), "completed" | "cancelled")
 }
 
@@ -743,9 +756,9 @@ pub(crate) async fn insert_batch(
             .and_then(|t| t.get(i))
             .map_or((None, None), |t| (Some(t.0), Some(t.1)));
         sqlx::query(
-            "INSERT INTO batch_steps (id, workspace_id, batch_id, position, kind, name, \
+            "INSERT INTO batch_steps (id, workspace_id, batch_id, position, plan_position, kind, name, \
                  planned_start_at, planned_end_at, created_by, updated_by) \
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $9)",
+             VALUES ($1, $2, $3, $4, $4, $5, $6, $7, $8, $9, $9)",
         )
         .bind(Uuid::now_v7())
         .bind(ws)
@@ -935,6 +948,18 @@ pub async fn batch_delete(
     if packaged {
         return Err(conflict("/id", "has_finished_lots"));
     }
+    // Only a decision ends a hold. In Home mode there is no decision, so the delete stays open.
+    if before.on_hold {
+        let business: bool = sqlx::query_scalar(
+            "SELECT EXISTS (SELECT 1 FROM workspaces WHERE id = $1 AND mode = 'business')",
+        )
+        .bind(workspace(&ctx)?)
+        .fetch_one(&mut *tx)
+        .await?;
+        if business {
+            return Err(conflict("/id", "batch_on_hold"));
+        }
+    }
     end_batch_occupancies(&mut tx, id, ctx.identity.user_id, None).await?;
     sqlx::query("UPDATE batches SET deleted_at = now(), updated_by = $2 WHERE id = $1")
         .bind(id)
@@ -967,7 +992,10 @@ const OPEN_VESSELS: &str = "SELECT vessel_id FROM vessel_occupancies
 /// that is not locked. The set is read again under the batch lock (no transfer of this batch can
 /// commit after that). A new vessel gives `409`: a lock on it now would reverse the lock order
 /// and could deadlock, so the client reads the batch again and repeats the request.
-async fn lock_batch_with_vessels(tx: &mut PgConnection, batch_id: Uuid) -> ApiResult<Batch> {
+pub(crate) async fn lock_batch_with_vessels(
+    tx: &mut PgConnection,
+    batch_id: Uuid,
+) -> ApiResult<Batch> {
     let locked: Vec<Uuid> = sqlx::query_scalar(sqlx::AssertSqlSafe(format!(
         "SELECT id FROM vessels WHERE id IN ({OPEN_VESSELS}) ORDER BY id FOR UPDATE"
     )))
@@ -986,7 +1014,7 @@ async fn lock_batch_with_vessels(tx: &mut PgConnection, batch_id: Uuid) -> ApiRe
 }
 
 /// Refuses an `emptied_at` before the start of an open occupancy of the batch.
-async fn check_emptied_at(
+pub(crate) async fn check_emptied_at(
     tx: &mut PgConnection,
     batch_id: Uuid,
     emptied_at: DateTime<Utc>,
@@ -1030,7 +1058,59 @@ async fn end_batch_occupancies(
     Ok(())
 }
 
-/// Moves a batch to its next stage, or cancels it. Other moves answer `409`.
+/// Writes the new stage of a locked batch with its stage event. An end of the batch also ends its
+/// open vessel occupancies. The caller checks that the move is allowed.
+pub(crate) async fn change_stage(
+    tx: &mut PgConnection,
+    ctx: &RequestContext,
+    before: &Batch,
+    to_stage: &str,
+    emptied_at: Option<DateTime<Utc>>,
+) -> ApiResult<Batch> {
+    let ws = workspace(ctx)?;
+    let id = before.id;
+    sqlx::query(
+        "UPDATE batches SET stage = $2, \
+             started_at = CASE WHEN $2 = 'brewing' THEN now() ELSE started_at END, \
+             completed_at = CASE WHEN $2 IN ('completed', 'cancelled') THEN now() ELSE completed_at END, \
+             updated_by = $3 WHERE id = $1",
+    )
+    .bind(id)
+    .bind(to_stage)
+    .bind(ctx.identity.user_id)
+    .execute(&mut *tx)
+    .await
+    .map_err(constraint_error)?;
+    if matches!(to_stage, "completed" | "cancelled") {
+        end_batch_occupancies(tx, id, ctx.identity.user_id, emptied_at).await?;
+    }
+    sqlx::query(
+        "INSERT INTO stage_events (id, workspace_id, batch_id, from_stage, to_stage, created_by) \
+         VALUES ($1, $2, $3, $4, $5, $6)",
+    )
+    .bind(Uuid::now_v7())
+    .bind(ws)
+    .bind(id)
+    .bind(&before.stage)
+    .bind(to_stage)
+    .bind(ctx.identity.user_id)
+    .execute(&mut *tx)
+    .await?;
+    let row = fetch_batch(tx, id, false).await?;
+    batch_event(
+        tx,
+        ws,
+        "batch.stage_changed",
+        id,
+        row.version,
+        Some(json!({"from": before.stage, "to": to_stage})),
+    )
+    .await?;
+    Ok(row)
+}
+
+/// Moves a batch to its next stage, or cancels it. Other moves answer `409`. A batch on hold
+/// (`on_hold`) does not move: decide its deviation first (`batchdeviation_decide`).
 #[utoipa::path(
     post,
     path = "/v1/workspaces/{workspace_id}/batches/{id}/transitions",
@@ -1053,7 +1133,6 @@ pub async fn batch_transition(
     ApiJson(body): ApiJson<Transition>,
 ) -> ApiResult<Response> {
     ctx.require(RECORD_PERMISSION)?;
-    let ws = workspace(&ctx)?;
     if !STAGES.contains(&body.to_stage.as_str()) {
         return Err(issue("/to_stage", "invalid_value"));
     }
@@ -1083,46 +1162,13 @@ pub async fn batch_transition(
                 .with_params(json!({"from": before.stage, "to": body.to_stage})),
         ]));
     }
+    if before.on_hold {
+        return Err(conflict("/stage", "batch_on_hold"));
+    }
     if let Some(at) = body.emptied_at {
         check_emptied_at(&mut tx, id, at).await?;
     }
-    sqlx::query(
-        "UPDATE batches SET stage = $2, \
-             started_at = CASE WHEN $2 = 'brewing' THEN now() ELSE started_at END, \
-             completed_at = CASE WHEN $2 IN ('completed', 'cancelled') THEN now() ELSE completed_at END, \
-             updated_by = $3 WHERE id = $1",
-    )
-    .bind(id)
-    .bind(&body.to_stage)
-    .bind(ctx.identity.user_id)
-    .execute(&mut *tx)
-    .await
-    .map_err(constraint_error)?;
-    if ends_batch {
-        end_batch_occupancies(&mut tx, id, ctx.identity.user_id, body.emptied_at).await?;
-    }
-    sqlx::query(
-        "INSERT INTO stage_events (id, workspace_id, batch_id, from_stage, to_stage, created_by) \
-         VALUES ($1, $2, $3, $4, $5, $6)",
-    )
-    .bind(Uuid::now_v7())
-    .bind(ws)
-    .bind(id)
-    .bind(&before.stage)
-    .bind(&body.to_stage)
-    .bind(ctx.identity.user_id)
-    .execute(&mut *tx)
-    .await?;
-    let row = fetch_batch(&mut tx, id, false).await?;
-    batch_event(
-        &mut tx,
-        ws,
-        "batch.stage_changed",
-        id,
-        row.version,
-        Some(json!({"from": before.stage, "to": body.to_stage})),
-    )
-    .await?;
+    let row = change_stage(&mut tx, &ctx, &before, &body.to_stage, body.emptied_at).await?;
     tx.commit().await?;
     Ok(concurrency::record_response(
         StatusCode::OK,
@@ -1145,8 +1191,8 @@ pub async fn batch_transition(
     ),
     responses((status = 200, description = "The steps", body = Object,
         example = json!({"items": [{"id": "0192f1c07a3b7000800000000000000b",
-            "batch_id": "0192f1c07a3b7000800000000000000c", "position": 0, "kind": "prepare",
-            "name": "Prepare equipment", "planned_start_at": null, "planned_end_at": null,
+            "batch_id": "0192f1c07a3b7000800000000000000c", "position": 0, "plan_position": 0, "kind": "prepare",
+            "name": "Prepare equipment", "planned_start_at": null, "planned_end_at": null, "planned_duration_min": null,
             "actual_start_at": null, "actual_end_at": null, "status": "pending",
             "input_source": null, "version": 1}], "next_cursor": null})))
 )]
@@ -1186,8 +1232,8 @@ pub async fn batchstep_list(
     request_body(content = StepPatch, content_type = "application/merge-patch+json"),
     responses((status = 200, description = "The updated step", body = BatchStep,
         example = json!({"id": "0192f1c07a3b7000800000000000000b",
-            "batch_id": "0192f1c07a3b7000800000000000000c", "position": 0, "kind": "prepare",
-            "name": "Prepare equipment", "planned_start_at": null, "planned_end_at": null,
+            "batch_id": "0192f1c07a3b7000800000000000000c", "position": 0, "plan_position": 0, "kind": "prepare",
+            "name": "Prepare equipment", "planned_start_at": null, "planned_end_at": null, "planned_duration_min": null,
             "actual_start_at": "2026-11-28T08:00:00Z", "actual_end_at": null,
             "status": "running", "input_source": "manual", "version": 2})))
 )]
@@ -2434,6 +2480,9 @@ pub struct BoardBatch {
     pub recipe_name: String,
     /// The vessel that holds the batch.
     pub vessel: Option<BoardVessel>,
+    /// The batch is on hold: an open deviation waits for a decision.
+    #[schema(required = false)]
+    pub on_hold: bool,
     /// Day count of the batch in its stage.
     pub day: i32,
     /// Name of the next step.
@@ -2486,6 +2535,7 @@ struct BoardRow {
     recipe_name: String,
     vessel_id: Option<Uuid>,
     vessel_name: Option<String>,
+    on_hold: bool,
     day: i32,
     next_step: Option<String>,
     due_at: Option<DateTime<Utc>>,
@@ -2510,7 +2560,7 @@ pub struct BoardQuery {
 pub struct BatchDeviation {
     /// Identifier.
     pub id: Uuid,
-    /// Kind, for example `ingredient_amount`.
+    /// Kind: `ingredient_amount` (the server opens it) or `manual`.
     pub kind: String,
     /// The plan line that the record refers to.
     pub line_ref: Option<String>,
@@ -2524,6 +2574,16 @@ pub struct BatchDeviation {
     pub status: DeviationStatus,
     /// Note.
     pub note: Option<String>,
+    /// The problem in the words of the member who opened the record (`manual`).
+    pub description: Option<String>,
+    /// `info`, `minor`, `major` or `critical`.
+    #[schema(required = false)]
+    pub severity: String,
+    /// The open record keeps the batch on hold. `batchdeviation_decide` closes it.
+    #[schema(required = false)]
+    pub holds_batch: bool,
+    /// The decision that ended the hold: `return` or `dispose`.
+    pub decision: Option<String>,
     /// Opened at.
     pub opened_at: DateTime<Utc>,
     /// Resolved at.
@@ -2853,7 +2913,7 @@ pub async fn yeast_harvest_list(
     responses((status = 200, description = "The production board", body = ProductionBoard,
         example = json!({"columns": [{"stage": "fermenting", "batches": [{
             "batch_id": "0192f1c07a3b7000800000000000000c", "recipe_name": "Pale Ale",
-            "vessel": {"id": "0192f1c07a3b7000800000000000000e", "name": "FV-1"}, "day": 3,
+            "vessel": {"id": "0192f1c07a3b7000800000000000000e", "name": "FV-1"}, "on_hold": false, "day": 3,
             "next_step": "Dry hop", "due_at": "2026-11-30T09:00:00Z",
             "last_reading_at": "2026-11-29T08:20:00Z", "reading_stale": true,
             "last_gravity_sg": 1.02, "last_temperature_c": 19.5}]}],
@@ -2907,6 +2967,9 @@ pub async fn production_board_get(
          )
          SELECT p.id AS batch_id, p.stage, p.recipe_name,
                 v.id AS vessel_id, v.code AS vessel_name,
+                EXISTS (SELECT 1 FROM deviations d
+                        WHERE d.workspace_id = $1 AND d.batch_id = p.id AND d.holds_batch
+                          AND d.status = 'open' AND d.deleted_at IS NULL) AS on_hold,
                 floor(extract(epoch FROM now() - COALESCE(
                     (SELECT max(e.occurred_at) FROM stage_events e
                      WHERE e.workspace_id = $1 AND e.batch_id = p.id),
@@ -2975,6 +3038,7 @@ pub async fn production_board_get(
                 .vessel_id
                 .zip(row.vessel_name)
                 .map(|(id, name)| BoardVessel { id, name }),
+            on_hold: row.on_hold,
             day: row.day,
             next_step: row.next_step,
             due_at: row.due_at,
@@ -3012,6 +3076,7 @@ pub async fn production_board_get(
         example = json!({"items": [{"id": "0192f1c07a3b7000800000000000000b",
             "kind": "ingredient_amount", "line_ref": "fermentable:0192f1c07a3b7000800000000000000f",
             "planned": 5.0, "actual": 5.4, "percent": 8.0, "status": "open", "note": null,
+            "description": null, "severity": "info", "holds_batch": false, "decision": null,
             "opened_at": "2026-11-28T12:00:00Z", "resolved_at": null, "resolved_by": null}]})))
 )]
 pub async fn batchdeviation_list(
@@ -3045,7 +3110,7 @@ pub async fn batchdeviation_list(
 
 /// The deviation records of batch `$1` in workspace `$2`, narrowed by `tail`.
 /// `tail` is fixed text of this module, never input.
-fn deviation_sql(tail: &str) -> sqlx::AssertSqlSafe<String> {
+pub(crate) fn deviation_sql(tail: &str) -> sqlx::AssertSqlSafe<String> {
     sqlx::AssertSqlSafe(format!(
         "SELECT d.id, d.kind, a.line_kind || ':' || a.line_id AS line_ref, \
                 a.planned_amount_kg AS planned, \
@@ -3056,7 +3121,9 @@ fn deviation_sql(tail: &str) -> sqlx::AssertSqlSafe<String> {
                      THEN (a.actual_amount_kg - a.planned_amount_kg) / a.planned_amount_kg * 100.0 \
                 END AS percent, \
                 CASE WHEN d.status = 'closed' THEN 'resolved' ELSE d.status END AS status, \
-                d.closure_note AS note, d.created_at AS opened_at, \
+                d.closure_note AS note, \
+                CASE WHEN d.kind = 'manual' THEN d.description END AS description, \
+                d.severity, d.holds_batch, d.decision, d.created_at AS opened_at, \
                 d.closed_at AS resolved_at, d.closed_by AS resolved_by \
          FROM deviations d \
          LEFT JOIN ({ACTUAL_SQL}) a ON a.id = d.actual_id \
@@ -3064,8 +3131,9 @@ fn deviation_sql(tail: &str) -> sqlx::AssertSqlSafe<String> {
     ))
 }
 
-/// Changes the status or the note of a deviation record. A resolved record cannot be reopened.
-/// Business mode only.
+/// Changes the status or the note of a deviation record. A resolved record cannot be reopened. A
+/// record that holds the batch closes only with a decision (`batchdeviation_decide`). Business
+/// mode only.
 #[utoipa::path(
     patch,
     path = "/v1/workspaces/{workspace_id}/batches/{id}/deviations/{deviation_id}",
@@ -3080,7 +3148,8 @@ fn deviation_sql(tail: &str) -> sqlx::AssertSqlSafe<String> {
     responses((status = 200, description = "The updated record", body = BatchDeviation,
         example = json!({"id": "0192f1c07a3b7000800000000000000b", "kind": "gravity_miss",
             "line_ref": null, "planned": 1.052, "actual": 1.046, "percent": null,
-            "status": "resolved", "note": "Mash time corrected",
+            "status": "resolved", "note": "Mash time corrected", "description": null,
+            "severity": "info", "holds_batch": false, "decision": null,
             "opened_at": "2026-11-28T12:00:00Z", "resolved_at": "2026-11-29T09:00:00Z",
             "resolved_by": "0192f1c07a3b70008000000000000010"})))
 )]
@@ -3102,8 +3171,8 @@ pub async fn batchdeviation_update(
     let mut tx = ctx.begin(&state.db).await?;
     require_business(&mut tx, ws).await?;
     fetch_batch(&mut tx, id, false).await?;
-    let (status, stored_note): (String, Option<String>) = sqlx::query_as(
-        "SELECT status, closure_note FROM deviations WHERE workspace_id = $1 AND batch_id = $2 \
+    let (status, stored_note, holds): (String, Option<String>, bool) = sqlx::query_as(
+        "SELECT status, closure_note, holds_batch FROM deviations WHERE workspace_id = $1 AND batch_id = $2 \
          AND id = $3 AND deleted_at IS NULL FOR UPDATE",
     )
     .bind(ws)
@@ -3114,6 +3183,9 @@ pub async fn batchdeviation_update(
     .ok_or_else(not_found)?;
     if status == "closed" && patch.status.as_deref() == Some("open") {
         return Err(issue("/status", "cannot_reopen"));
+    }
+    if holds && status == "open" && patch.status.as_deref() == Some("resolved") {
+        return Err(conflict("/status", "decision_required"));
     }
     let set_note = patch.note.is_some();
     let note = patch.note.flatten().map(|n| n.trim().to_owned());
@@ -3333,7 +3405,7 @@ pub(crate) fn quality_parameter(stored: &str) -> Option<(String, String)> {
         .map(|(api, _, unit)| ((*api).to_owned(), (*unit).to_owned()))
 }
 
-fn quality_outcome(value: f64, min: Option<f64>, max: Option<f64>) -> QualityOutcome {
+pub(crate) fn quality_outcome(value: f64, min: Option<f64>, max: Option<f64>) -> QualityOutcome {
     if min.is_none() && max.is_none() {
         QualityOutcome::Unknown
     } else if min.is_some_and(|m| value < m) || max.is_some_and(|m| value > m) {
@@ -3396,6 +3468,16 @@ pub(crate) async fn current_results(
     let mut results: Vec<QualityResult> = rows.into_iter().filter_map(LabRow::result).collect();
     results.sort_by(|a, b| a.parameter.cmp(&b.parameter));
     Ok(results)
+}
+
+/// Keeps the target ranges of the recipe until the end of the transaction. A change of a range
+/// takes the opposite lock, so a decision and a change of the range come one after the other.
+async fn lock_quality_specs(tx: &mut PgConnection, recipe_id: Uuid) -> ApiResult<()> {
+    sqlx::query("SELECT 1 FROM recipes WHERE id = $1 FOR SHARE")
+        .bind(recipe_id)
+        .execute(tx)
+        .await?;
+    Ok(())
 }
 
 /// The latest release decision of a batch.
@@ -3537,6 +3619,7 @@ pub async fn batchquality_result_put(
     let mut tx = ctx.begin(&state.db).await?;
     // The batch lock orders writers of one batch, so one row stays current per parameter.
     let batch = fetch_batch(&mut tx, id, true).await?;
+    lock_quality_specs(&mut tx, batch.recipe_id).await?;
     let current: Option<Uuid> = sqlx::query_scalar(
         "SELECT l.id FROM lab_results l
          WHERE l.batch_id = $1 AND l.parameter = $2
@@ -3632,7 +3715,7 @@ async fn audit_blocked_lots(
 }
 
 /// Records the release decision of a batch. `held` and `rejected` need a reason. A current
-/// result with outcome `fail` blocks `released` (`409`).
+/// result with outcome `fail` blocks `released` (`409`), and so does a batch on hold.
 #[utoipa::path(
     post,
     path = "/v1/workspaces/{workspace_id}/batches/{id}/quality/release",
@@ -3674,6 +3757,10 @@ pub async fn batchquality_release(
     let mut tx = ctx.begin(&state.db).await?;
     let batch = fetch_batch(&mut tx, id, true).await?;
     if body.decision == "released" {
+        if batch.on_hold {
+            return Err(conflict("/decision", "batch_on_hold"));
+        }
+        lock_quality_specs(&mut tx, batch.recipe_id).await?;
         let results = current_results(&mut tx, id).await?;
         let failed: Vec<&str> = results
             .iter()
