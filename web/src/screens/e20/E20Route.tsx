@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Callout, Dialog, TextField } from '../../kit';
 import { ApiError } from '../../api/errors';
 import { resolveLocale } from '../../i18n/catalog';
@@ -11,11 +11,24 @@ import {
   releaseVersion,
   type ReviewQueueItem,
 } from './api';
+import { ApprovalBox } from '../../trade/ApprovalBox';
 import { e20Text, type E20Text } from './text';
 
 export interface E20RouteProps {
   workspaceId: string;
+  home?: boolean;
+  /** Missing when the session did not give the permissions. */
+  permissions?: readonly string[];
+  go?: (hash: string) => void;
 }
+
+/** One of these sets lets a user decide a purchasing or sales document (`approval_list`). */
+const TRADE_DECISIONS = [
+  ['purchasing.approve', 'purchasing.view', 'cost.view'],
+  ['sales.approve', 'sales.view'],
+  ['workspace.manage', 'field.view'],
+  ['complaints.view', 'complaints.manage', 'complaints.return'],
+];
 
 type Load =
   | { kind: 'loading' }
@@ -37,7 +50,7 @@ function toItem(text: E20Text, item: ReviewQueueItem): E20ApprovalItem {
   };
 }
 
-function E20Body({ workspaceId }: E20RouteProps) {
+function E20Body({ workspaceId }: Pick<E20RouteProps, 'workspaceId'>) {
   const text = e20Text();
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
   const [notice, setNotice] = useState<string | null>(null);
@@ -149,6 +162,16 @@ function E20Body({ workspaceId }: E20RouteProps) {
 }
 
 /** E20 approval box. A new workspace starts with a fresh state. */
-export function E20Route({ workspaceId }: E20RouteProps) {
-  return <E20Body key={workspaceId} workspaceId={workspaceId} />;
+export function E20Route({ workspaceId, home = false, permissions, go }: E20RouteProps) {
+  const decidesTrade =
+    !home &&
+    TRADE_DECISIONS.some((codes) => codes.every((code) => permissions?.includes(code) === true));
+  // A person who decides only documents does not see the refusal of the recipe list.
+  const decidesRecipes = !decidesTrade || permissions?.includes('recipe.approve') === true;
+  return (
+    <Fragment key={workspaceId}>
+      {decidesRecipes && <E20Body workspaceId={workspaceId} />}
+      {decidesTrade && go && <ApprovalBox workspaceId={workspaceId} go={go} />}
+    </Fragment>
+  );
 }

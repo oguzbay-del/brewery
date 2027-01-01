@@ -3,7 +3,8 @@ import { withUnit } from '../../i18n/numbers';
 import { ApiError } from '../../api/errors';
 import { useLocale } from '../../i18n/locale';
 import { useTranslate } from '../../i18n/useText';
-import { listCipRuns, type CipRun, type PackagingRun } from './api';
+import { FillingForm } from '../../trade/FillingForm';
+import { getPackagingRun, listCipRuns, type CipRun, type PackagingRun } from './api';
 import { listMembers } from '../web-06/api';
 import { E22Screen, type E22CipRecord, type E22PackageRecord } from './E22Screen';
 import { PackagingForm } from './PackagingForm';
@@ -15,6 +16,8 @@ export interface E22RouteProps {
   vesselId?: string;
   /** False without the `container.status` permission or in a read-only module. */
   canWrite: boolean;
+  /** True when the user can make the finished-goods lot of a filling (Business mode). */
+  canMakeLot?: boolean;
 }
 
 type Load = { kind: 'loading' | 'error' | 'permission' } | { kind: 'ready'; run?: CipRun };
@@ -47,7 +50,7 @@ export function E22Route(props: E22RouteProps) {
   return <E22Content key={`${props.workspaceId}:${props.vesselId ?? ''}`} {...props} />;
 }
 
-function E22Content({ workspaceId, vesselId, canWrite }: E22RouteProps) {
+function E22Content({ workspaceId, vesselId, canWrite, canMakeLot = false }: E22RouteProps) {
   const translate = useTranslate();
   const locale = useLocale();
   const text = e22Text(translate);
@@ -59,6 +62,7 @@ function E22Content({ workspaceId, vesselId, canWrite }: E22RouteProps) {
     batch: string;
     packageType: string;
   } | null>(null);
+  const [filling, setFilling] = useState(false);
 
   // The names of the operators. A role without the member list sees no name.
   const [names, setNames] = useState<Record<string, string>>({});
@@ -92,6 +96,14 @@ function E22Content({ workspaceId, vesselId, canWrite }: E22RouteProps) {
     );
     return () => controller.abort();
   }, [workspaceId, vesselId, attempt]);
+
+  const refreshRun = (runId: string) => {
+    // The totals are only information: after a failure the old totals stay.
+    getPackagingRun(workspaceId, runId).then(
+      (next) => setPacked((now) => (now?.run.id === runId ? { ...now, run: next } : now)),
+      () => undefined,
+    );
+  };
 
   const run = load.kind === 'ready' ? load.run : undefined;
   const date = (value: string) =>
@@ -191,10 +203,25 @@ function E22Content({ workspaceId, vesselId, canWrite }: E22RouteProps) {
       packaging={packaging}
       packagingForm={
         canWrite ? (
-          <PackagingForm
-            workspaceId={workspaceId}
-            onCreated={(created, names) => setPacked({ run: created, ...names })}
-          />
+          <>
+            {packed && (
+              <FillingForm
+                key={packed.run.id}
+                workspaceId={workspaceId}
+                run={packed.run}
+                canMakeLot={canMakeLot}
+                onFilled={() => refreshRun(packed.run.id)}
+                onPending={setFilling}
+              />
+            )}
+            {/* A new run replaces the filling form, and an open lot cannot be made later. */}
+            <div hidden={filling}>
+              <PackagingForm
+                workspaceId={workspaceId}
+                onCreated={(created, names) => setPacked({ run: created, ...names })}
+              />
+            </div>
+          </>
         ) : undefined
       }
       workspaceId={canWrite ? workspaceId : undefined}

@@ -63,11 +63,11 @@ struct Access {
 fn access(ctx: &RequestContext) -> ApiResult<Access> {
     ctx.require(READ_PERMISSION)?;
     let manage = ctx.has_permission(MANAGE_PERMISSION);
-    // The viewer role holds only `*.view` and the export right.
+    // The viewer role holds only `*.view` and an export right.
     let works = ctx
         .permissions
         .iter()
-        .any(|p| p != "reports.export" && p.rsplit('.').next() != Some("view"));
+        .any(|p| !matches!(p.rsplit('.').next(), Some("view" | "export")));
     Ok(Access {
         all: manage || !works,
         fill: manage || works,

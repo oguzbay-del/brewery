@@ -131,6 +131,22 @@ Hâlâ `to be verified`: Claude ve ChatGPT istemcilerinin bugün CIMD mi DCR mi 
 | `add_measurement` | `measurements:write` | Y | `POST {ws}/batches/{id}/measurements` (`measurement_create`) | `batch.record` | `core` |
 | `add_to_shopping_list` | `shopping:write` | Y | `POST {ws}/shopping-list/from-recipe`, `PATCH {ws}/shopping-list/{id}` | `stock.move` | `stock` |
 
+**Ticaret kapsamları ve araçları** (kapsam v2 › 2.11, #2281; yalnız MCP, yalnız İşletme çalışma alanı, ürün modülü `production`):
+
+| Kapsam | Tür | Araçlar |
+|---|---|---|
+| `sales:read` | okuma | `list_customers`, `list_products`, `list_sales_orders`, `get_sales_order`, `list_shipments`, `list_keg_balances`, `list_complaints`, `get_complaint` |
+| `finished_stock:read` | okuma | `list_finished_stock` |
+| `purchasing:read` | okuma | `list_suppliers`, `list_purchase_items`, `list_purchase_requests`, `list_purchase_orders` (+ `costs:read`) |
+| `planning:read` | okuma | `get_production_plan` |
+| `sales:draft` | yazma | `create_draft_sales_order`, `create_visit_note` |
+| `purchasing:draft` | yazma | `create_draft_purchase_request`, `create_draft_purchase_order` (+ `costs:read`) |
+
+- Bu kapsamlar varsayılan istekte yoktur; araç çağrısı kapsamı ister. Açık API (`/v1` kaynağı) bu kapsamları vermez; ticaret modüllerinin açık API'si ve webhook'ları ileri sürümdedir.
+- Kapsam, rolün hangi kayıtları göreceğini belirleyen izinleri de korur (`ScopeInfo::role`). Böylece saha satışı ve şoför, ajanla da yalnız kendi kayıtlarını görür.
+- İletişim kişisi, telefon, e-posta, adres, konum, giriş notu, vergi ve ruhsat bilgisi hiçbir rolde ajana gitmez. Bunu açan bir ayar yoktur. Serbest metin (not, açıklama) süzülmez.
+- Taslaklar mevcut `/v1` oluşturma işlemlerinden geçer. Üretim planı önerisi aracı yoktur: bugün bir öneri kaydı yok, öneriyi kabul etmek gerçek parti açar ve planı değiştirir. Araç, kişinin onayını bekleyen bir öneri kaydı eklendiğinde gelir.
+
 Notlar:
 - `costs:read` tek başına araç eklemez; okuma araçlarının çıktısına maliyet alanlarını ekler (madde 3.4). Onay ekranında kendi satırıyla ve vurgulu gösterilir.
 - Okuma işlemlerinin hepsi bugün `recipe.view` ister (ör. `stock_lot_list`, `measurement_list`). Kapsam ayrımı bu yüzden işlem düzeyindedir; izin matrisine yeni izin eklenmez.

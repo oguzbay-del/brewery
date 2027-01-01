@@ -8,6 +8,8 @@
 //!   [`tick::run_due`] delivers what quiet hours deferred, wakes snoozed notifications, fires
 //!   reminders and sends the daily summary. It also sends the due levels of the [`escalation`]
 //!   chains.
+//! - [`business::run`] looks at the purchasing and sales records of each business workspace and
+//!   creates the alerts of scope v2, section 2.9.
 //!
 //! Priority 1 is critical: it ignores quiet hours and goes out as a time-sensitive push.
 //! Priority 2 is normal. Priority 3 is low: with the daily summary on, it only appears in the
@@ -15,6 +17,7 @@
 
 pub mod alert;
 pub mod apns;
+pub mod business;
 pub mod create;
 pub mod deliver;
 pub mod escalation;

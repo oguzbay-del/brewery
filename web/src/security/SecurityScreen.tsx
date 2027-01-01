@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { isStepUpRequired } from '../api/errors';
+import { runStepUp } from '../screens/e48/api';
 import {
   deletePasskey,
   listIdentities,
@@ -11,9 +12,10 @@ import {
   type PasskeySummary,
   type SessionItem,
 } from './api';
+import { canRegisterPasskey, registerPasskey } from './passkey';
 import { securityText } from './text';
 import './security.css';
-import { Heading, List, ListItem } from '../kit/Elements/Elements';
+import { Form, Heading, Input, Label, List, ListItem } from '../kit/Elements/Elements';
 import { Button } from '../kit/Button/Button';
 
 type ListState<T> = { kind: 'loading' } | { kind: 'error' } | { kind: 'ready'; items: T[] };
@@ -29,6 +31,10 @@ export default function SecurityScreen(props: SecurityScreenProps) {
   const [identities, setIdentities] = useState<ListState<IdentitySummary>>({ kind: 'loading' });
   const [passkeys, setPasskeys] = useState<ListState<PasskeySummary>>({ kind: 'loading' });
   const [message, setMessage] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [pending, setPending] = useState<(() => Promise<void>) | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [passkeyName, setPasskeyName] = useState('');
   const [nonce, setNonce] = useState(0);
 
   useEffect(() => {
@@ -69,34 +75,67 @@ export default function SecurityScreen(props: SecurityScreenProps) {
     setNonce((value) => value + 1);
   }
 
-  async function removeSession(session: SessionItem) {
-    if (!window.confirm(strings.confirmRemove)) return;
+  /** Runs a change. A change that needs a second step is kept for the step-up button. */
+  async function change(action: () => Promise<void>, done?: string, failed = strings.error) {
+    if (busy) return;
+    setBusy(true);
+    setMessage(null);
+    setNotice(null);
+    setPending(null);
     try {
-      await revokeSession(session.id);
+      await action();
+      setNotice(done ?? null);
       reload();
     } catch (error) {
-      setMessage(isStepUpRequired(error) ? strings.stepUp : strings.error);
+      if (isStepUpRequired(error)) {
+        setPending(() => () => change(action, done, failed));
+        setMessage(strings.stepUp);
+      } else {
+        setMessage(failed);
+      }
+    } finally {
+      setBusy(false);
     }
   }
 
-  async function removeIdentity(identity: IdentitySummary) {
-    if (!window.confirm(strings.confirmRemove)) return;
+  async function verify(retry: () => Promise<void>) {
+    setBusy(true);
     try {
-      await unlinkIdentity(identity.id);
-      reload();
-    } catch (error) {
-      setMessage(isStepUpRequired(error) ? strings.stepUp : strings.error);
+      await runStepUp();
+    } catch {
+      setMessage(strings.verifyFailed);
+      return;
+    } finally {
+      setBusy(false);
     }
+    await retry();
   }
 
-  async function removePasskey(passkey: PasskeySummary) {
+  function removeSession(session: SessionItem) {
     if (!window.confirm(strings.confirmRemove)) return;
-    try {
-      await deletePasskey(passkey.id);
-      reload();
-    } catch (error) {
-      setMessage(isStepUpRequired(error) ? strings.stepUp : strings.error);
-    }
+    void change(() => revokeSession(session.id));
+  }
+
+  function removeIdentity(identity: IdentitySummary) {
+    if (!window.confirm(strings.confirmRemove)) return;
+    void change(() => unlinkIdentity(identity.id));
+  }
+
+  function removePasskey(passkey: PasskeySummary) {
+    if (!window.confirm(strings.confirmRemove)) return;
+    void change(() => deletePasskey(passkey.id));
+  }
+
+  function addPasskey(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    void change(
+      async () => {
+        await registerPasskey(passkeyName.trim());
+        setPasskeyName('');
+      },
+      strings.passkeyAdded,
+      strings.passkeyFailed,
+    );
   }
 
   function section<T>(title: string, state: ListState<T>, render: (item: T) => React.ReactNode) {
@@ -119,17 +158,35 @@ export default function SecurityScreen(props: SecurityScreenProps) {
       {message && (
         <p role="alert">
           {message}{' '}
-          <Button variant="secondary" type="button" onClick={() => setMessage(null)}>
+          {pending && (
+            <Button
+              variant="primary"
+              type="button"
+              isDisabled={busy}
+              onClick={() => void verify(pending)}
+            >
+              {strings.verify}
+            </Button>
+          )}
+          <Button
+            variant="secondary"
+            type="button"
+            onClick={() => {
+              setMessage(null);
+              setPending(null);
+            }}
+          >
             {strings.retry}
           </Button>
         </p>
       )}
+      {notice && <p role="status">{notice}</p>}
       {section(strings.sessions, sessions, (session) => (
         <ListItem key={session.id}>
           <strong>{session.device_name}</strong>
           {session.current && <span>{strings.current}</span>}
           <span>{session.client}</span>
-          <Button variant="secondary" type="button" onClick={() => void removeSession(session)}>
+          <Button variant="secondary" type="button" onClick={() => removeSession(session)}>
             {strings.remove}
           </Button>
         </ListItem>
@@ -138,7 +195,7 @@ export default function SecurityScreen(props: SecurityScreenProps) {
         <ListItem key={identity.id}>
           <strong>{identity.provider}</strong>
           {identity.label && <span>{identity.label}</span>}
-          <Button variant="secondary" type="button" onClick={() => void removeIdentity(identity)}>
+          <Button variant="secondary" type="button" onClick={() => removeIdentity(identity)}>
             {strings.remove}
           </Button>
         </ListItem>
@@ -146,11 +203,28 @@ export default function SecurityScreen(props: SecurityScreenProps) {
       {section(strings.passkeys, passkeys, (passkey) => (
         <ListItem key={passkey.id}>
           <strong>{passkey.name}</strong>
-          <Button variant="secondary" type="button" onClick={() => void removePasskey(passkey)}>
+          <Button variant="secondary" type="button" onClick={() => removePasskey(passkey)}>
             {strings.remove}
           </Button>
         </ListItem>
       ))}
+      {canRegisterPasskey() ? (
+        <Form className="security__add" onSubmit={addPasskey}>
+          <Label className="security__field">
+            <span>{strings.passkeyName}</span>
+            <Input
+              value={passkeyName}
+              maxLength={100}
+              onChange={(event) => setPasskeyName(event.target.value)}
+            />
+          </Label>
+          <Button variant="secondary" type="submit" isDisabled={busy}>
+            {strings.addPasskey}
+          </Button>
+        </Form>
+      ) : (
+        <p>{strings.passkeyUnsupported}</p>
+      )}
     </div>
   );
 }

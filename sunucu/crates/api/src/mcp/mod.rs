@@ -2,7 +2,7 @@
 //!
 //! - [`protocol`]: JSON-RPC, the modern and the legacy era. One JSON answer for each request;
 //!   no stream and no session.
-//! - [`tools`]: the 16 tools. [`dispatch`]: in-process calls of `/v1` operations.
+//! - [`tools`] and [`trade`]: the tools. [`dispatch`]: in-process calls of `/v1` operations.
 //! - [`output`]: marked user text, no formulas, cost fields only with their scope.
 //!
 //! `/mcp` is not a REST operation, so the module has no operation rows and no `OpenAPI` paths.
@@ -14,6 +14,7 @@ pub(crate) mod dispatch;
 pub(crate) mod output;
 mod protocol;
 mod tools;
+mod trade;
 
 use std::sync::Arc;
 
@@ -238,8 +239,7 @@ async fn list_tools(state: &AppState, identity: &Identity) -> Result<Value, ApiE
         actor_kind: ActorKind::User,
     };
     let (mode, paid, plan) = workspace_mode_and_paid(&state.db, &ctx, workspace).await?;
-    let tools: Vec<Value> = tools::TOOLS
-        .iter()
+    let tools: Vec<Value> = tools::all()
         .filter(|tool| {
             let access = modules::module_access_for_plan(tool.module, &mode, paid, plan.as_deref());
             let open = if tool.write {
@@ -302,19 +302,22 @@ async fn call_tool(
         .and_then(Value::as_str)
         .and_then(tools::find)
         .ok_or_else(|| invalid("Unknown tool"))?;
-    if !binding.scopes.contains(tool.scope) {
+    let missing = std::iter::once(tool.scope)
+        .chain(trade::extra_scope(tool))
+        .find(|scope| !binding.scopes.contains(*scope));
+    if let Some(scope) = missing {
         log(tool, binding, "insufficient_scope");
         let mut response = failure(
             StatusCode::FORBIDDEN,
             &request.id,
             protocol::REFUSED,
             "Insufficient scope",
-            Some(json!({"code": "insufficient_scope", "scope": tool.scope})),
+            Some(json!({"code": "insufficient_scope", "scope": scope})),
         )
         .into_response();
         response.headers_mut().insert(
             header::WWW_AUTHENTICATE,
-            challenge(state, Some("insufficient_scope"), tool.scope),
+            challenge(state, Some("insufficient_scope"), scope),
         );
         return Err(response);
     }
@@ -342,7 +345,11 @@ async fn call_tool(
         }
         Err(e) => Err(e),
         Ok(value) => {
-            let shaped = output::shape(value, shows_costs(state, identity, binding).await);
+            let shaped = output::shape(
+                value,
+                shows_costs(state, identity, binding).await,
+                trade::sales_prices(tool),
+            );
             if shaped.to_string().len() > MAX_RESULT_BYTES {
                 Err(
                     ToolError::new(StatusCode::PAYLOAD_TOO_LARGE, "response_too_large")

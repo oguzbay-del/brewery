@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../../api/errors';
 
@@ -167,5 +167,48 @@ describe('E22Route', () => {
     apiFetch.mockRejectedValue(new ApiError(403, null));
     render(<E22Route workspaceId="w1" canWrite />);
     expect(await screen.findByText('You cannot view CIP records')).toBeTruthy();
+  });
+
+  it('offers no new packaging run while the lot of a filling is open', async () => {
+    const answers: Record<string, unknown> = {
+      'cip-runs': { items: [], next_cursor: null },
+      batches: { items: [{ id: 'b1', code: 'B-1', name: 'IPA' }], next_cursor: null },
+      'package-types': { items: [{ id: 't1', name: 'Keg' }] },
+      'packaging-runs': {
+        id: 'r1',
+        planned_volume: 100,
+        filled_count: 0,
+        filled_volume: 0,
+        loss_volume: 0,
+        container_ids: [],
+        created_at: '2026-12-05T08:00:00Z',
+      },
+      lines: { id: 'l1', batch_id: 'b1', package_type_id: 't1', lot_code: 'LOT-7' },
+    };
+    apiFetch.mockImplementation((path: string) => {
+      const answer = answers[path.split('?')[0]?.split('/').pop() ?? ''];
+      return answer ? Promise.resolve(answer) : Promise.reject(new ApiError(404, null));
+    });
+    render(<E22Route workspaceId="w1" canWrite canMakeLot />);
+    const newRun = { name: 'Save the packaging run' };
+    await screen.findByRole('button', newRun);
+    for (const [field, option] of [
+      [/Batch/, 'B-1 · IPA'],
+      [/Package type/, 'Keg'],
+    ] as const) {
+      fireEvent.click(screen.getByRole('button', { name: field }));
+      fireEvent.click(await screen.findByRole('option', { name: option }));
+    }
+    fireEvent.change(screen.getByLabelText('Planned volume (L)'), { target: { value: '100' } });
+    fireEvent.click(screen.getByRole('button', newRun));
+    const packages = await screen.findByLabelText(/^Packages/);
+    expect(screen.getByRole('button', newRun)).toBeTruthy();
+    fireEvent.change(packages, { target: { value: '4' } });
+    fireEvent.blur(packages);
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(screen.queryByRole('button', newRun)).toBeNull());
+    // The lists of the lot form failed here: the user can still leave it.
+    fireEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
+    expect(await screen.findByRole('button', newRun)).toBeTruthy();
   });
 });

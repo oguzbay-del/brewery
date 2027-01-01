@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { newUuid } from '../api/client';
 import { StaleVersionError } from '../api/errors';
 import type { Page } from './api';
+import { isSettled, isUnknownResult } from './support';
 
 export type Load<T> =
   { status: 'loading' } | { status: 'error'; error: unknown } | { status: 'ready'; data: T };
@@ -95,6 +96,11 @@ export function usePages<T>(
 export interface Submit {
   busy: boolean;
   error: unknown;
+  /**
+   * True from a write without an answer until a retry gets one. A form that books something then
+   * keeps its values (`FormFrame once`), so the retry has the same content and the same key.
+   */
+  unknown: boolean;
   /** The same content keeps its key, so a retry does not write a second record. */
   keyFor: (content: unknown) => string;
   /** Runs one write. Gives the answer, or `undefined` after a failure (then `error` is set). */
@@ -113,6 +119,7 @@ export interface Submit {
 export function useSubmit(): Submit {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
+  const [unknown, setUnknown] = useState(false);
   const running = useRef(false);
   const intent = useRef({ content: '', key: '' });
 
@@ -129,9 +136,12 @@ export function useSubmit(): Submit {
     try {
       const value = await write();
       intent.current = { content: '', key: '' };
+      setUnknown(false);
       return { value };
     } catch (caught) {
       setError(caught);
+      // A refusal before the operation ran (401, 403, 429) says nothing about the earlier try.
+      setUnknown((before) => isUnknownResult(caught) || (before && !isSettled(caught)));
       return undefined;
     } finally {
       running.current = false;
@@ -151,5 +161,5 @@ export function useSubmit(): Submit {
     if (done.value.stale) onStale(done.value.stale);
     else onSaved(done.value.saved);
   };
-  return { busy, error, keyFor, run, save };
+  return { busy, error, unknown, keyFor, run, save };
 }

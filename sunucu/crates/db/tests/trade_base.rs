@@ -94,16 +94,35 @@ async fn existing_full_administrators_get_the_new_permissions(pool: PgPool) -> s
              SELECT '{ws}', '{1}', p FROM unnest(ARRAY[{old}]) p WHERE p <> 'users.manage';
              INSERT INTO role_permissions (workspace_id, role_id, permission)
              SELECT '{ws}', '{2}', p FROM unnest(ARRAY[{old}]) p
-             WHERE p NOT IN ('field.view', 'container.status', 'container.manage');",
+             WHERE p NOT IN ('field.view', 'container.status', 'container.manage');
+             INSERT INTO roles (id, workspace_id, name, template_key)
+             VALUES ('{3}', '{ws}', 'Accounting', 'accounting'),
+                    ('{4}', '{ws}', 'Reduced accounting', 'accounting');",
             id(10),
             id(11),
-            id(12)
+            id(12),
+            id(13),
+            id(14)
         ),
     )
     .await?;
     apply(295, 311).await?;
+    api(
+        &app,
+        &format!(
+            "INSERT INTO role_permissions (workspace_id, role_id, permission)
+             SELECT '{ws}', '{}', p FROM unnest(ARRAY['purchasing.view', 'sales.view', 'cost.view',
+                 'reports.export']) p;
+             INSERT INTO role_permissions (workspace_id, role_id, permission)
+             SELECT '{ws}', '{}', p FROM unnest(ARRAY['sales.view', 'reports.export']) p;",
+            id(13),
+            id(14)
+        ),
+    )
+    .await?;
+    apply(311, 321).await?;
 
-    for (role, expected) in [(10, 41_i64), (11, 19), (12, 38)] {
+    for (role, expected) in [(10, 42_i64), (11, 19), (12, 39), (13, 5), (14, 2)] {
         let n: i64 = sqlx::query_scalar("SELECT count(*) FROM role_permissions WHERE role_id = $1")
             .bind(id(role))
             .fetch_one(&pool)
