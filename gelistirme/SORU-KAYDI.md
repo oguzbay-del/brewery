@@ -224,3 +224,11 @@ Her konuda birinci seçenek önerilendir. Hiçbiri henüz uygulanmadı.
 - **Seçenek 3:** Bloke olur ve sonuç düzeltilince kendiliğinden açılır.
 - **Gerekçe:** Gıda güvenliği için güvenli taraf. Geri alınabilir: göç ve sözleşme değişikliği yok.
 - **Açık kalan:** Kural yalnız sonuç girişinde çalışır. Kalite limiti sonradan daraltılırsa (#2305, PR #2315) satıştaki lot kendiliğinden bloke olmaz.
+
+## 2027-01-01: fiyat listesini kim değiştirir
+
+- **Soru:** Satış ofisi (`sales.approve`) fiyat listesini değiştirebilsin mi?
+- **Seçenek 1 (Recommended, uygulandı):** Yalnız yönetici (`workspace.manage`) yazar; satış ofisi okur.
+- **Seçenek 2:** Satış ofisi de yazar.
+- **Gerekçe:** Onaylayan kişi, onayı belirleyen fiyatı değiştirmemeli. Dayanak: sahibin kuralı, GRISTORA oturumları sorunca önerilen seçenek uygulanır. Geri alınabilir: göç yok.
+

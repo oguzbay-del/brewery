@@ -4,8 +4,8 @@
 //! the list for all; in one group the list that started last wins.
 //!
 //! Many roles hold `sales.view` and must not see a price (the driver, the warehouse, quality), so
-//! prices need `sales.manage`, and only the sales office (`sales.approve`) writes a list. The
-//! discount limit of a list needs `workspace.manage`: who approves must not move the limit.
+//! prices need `sales.manage`, and only an administrator (`workspace.manage`) writes a list:
+//! who approves orders must not move the prices and limits that decide the approval.
 
 use std::collections::HashSet;
 
@@ -27,7 +27,7 @@ use crate::{
     AppState,
     concurrency::{self, Concurrency, check_if_match},
     context::RequestContext,
-    customers::{KINDS, MANAGE_PERMISSION, OFFICE_PERMISSION, own_only, require_customer},
+    customers::{KINDS, MANAGE_PERMISSION, own_only, require_customer},
     error::{ApiJson, ApiQuery, ApiResult, FieldIssue, MergePatch},
     library::{created_response, issue, name_cursor, not_found, paging, workspace},
     pagination::{ListParams, Page},
@@ -192,9 +192,9 @@ const VALID_ITEMS: &str = "JOIN price_lists l ON l.customer_id = c.id OR l.custo
 /// the highest quantity step.
 const PRIORITY: &str = "l.customer_id IS NULL, l.customer_kind IS NULL, l.valid_from DESC, \
      l.id DESC, i.min_quantity DESC";
-/// Sets the discount limit of a list. Not the approve right: a seller who also approves could
-/// raise the limit and skip the approval of an own order.
-const LIMIT_PERMISSION: &str = "workspace.manage";
+/// Writes a list. Not the approve right: a seller who also approves could change a price or a
+/// limit and skip the approval of an own order.
+const WRITE_PERMISSION: &str = "workspace.manage";
 
 const COLUMNS: &str = "l.id, l.code, l.name, l.customer_id, l.customer_kind, \
      l.currency::text AS currency, l.valid_from, l.valid_until, \
@@ -492,10 +492,7 @@ pub async fn pricelist_create(
     ctx: RequestContext,
     ApiJson(body): ApiJson<NewPriceList>,
 ) -> ApiResult<Response> {
-    ctx.require(OFFICE_PERMISSION)?;
-    if body.max_discount_pct > 0.0 {
-        ctx.require(LIMIT_PERMISSION)?;
-    }
+    ctx.require(WRITE_PERMISSION)?;
     let ws = workspace(&ctx)?;
     check_list(&body)?;
     let (id, user) = (Uuid::now_v7(), ctx.identity.user_id);
@@ -576,7 +573,7 @@ pub async fn pricelist_update(
     headers: HeaderMap,
     MergePatch(patch): MergePatch<Value>,
 ) -> ApiResult<Response> {
-    ctx.require(OFFICE_PERMISSION)?;
+    ctx.require(WRITE_PERMISSION)?;
     let ws = workspace(&ctx)?;
     let user = ctx.identity.user_id;
     let mut tx = ctx.begin(&state.db).await?;
@@ -589,9 +586,6 @@ pub async fn pricelist_update(
         || json!(before),
     )?;
     let body: NewPriceList = patched(&before, FIELDS, &patch)?;
-    if (body.max_discount_pct - before.list.max_discount_pct).abs() > f64::EPSILON {
-        ctx.require(LIMIT_PERMISSION)?;
-    }
     check_list(&body)?;
     check_references(&mut tx, &body).await?;
     let update = sqlx::query(
@@ -717,14 +711,14 @@ mod spec {
         file_op("pricelist_list", Some(super::MANAGE_PERMISSION), None, READ),
         file_op(
             "pricelist_create",
-            Some(super::OFFICE_PERMISSION),
+            Some(super::WRITE_PERMISSION),
             None,
             CREATE,
         ),
         file_op("pricelist_get", Some(super::MANAGE_PERMISSION), None, READ),
         file_op(
             "pricelist_update",
-            Some(super::OFFICE_PERMISSION),
+            Some(super::WRITE_PERMISSION),
             Some(Concurrency::Optimistic),
             STRICT_UPDATE,
         ),

@@ -662,9 +662,9 @@ Trade master data: items, warehouses, finished products
 | POST | `/v1/workspaces/{workspace_id}/trade/planning/standing-orders` |  | planning.manage |  |  |
 | PATCH | `/v1/workspaces/{workspace_id}/trade/planning/standing-orders/{id}` |  | planning.manage |  |  |
 | GET | `/v1/workspaces/{workspace_id}/trade/price-lists` |  | sales.manage |  |  |
-| POST | `/v1/workspaces/{workspace_id}/trade/price-lists` |  | sales.approve |  |  |
+| POST | `/v1/workspaces/{workspace_id}/trade/price-lists` |  | workspace.manage |  |  |
 | GET | `/v1/workspaces/{workspace_id}/trade/price-lists/{id}` |  | sales.manage |  |  |
-| PATCH | `/v1/workspaces/{workspace_id}/trade/price-lists/{id}` |  | sales.approve |  |  |
+| PATCH | `/v1/workspaces/{workspace_id}/trade/price-lists/{id}` |  | workspace.manage |  |  |
 | GET | `/v1/workspaces/{workspace_id}/trade/purchase-approval-settings` |  | purchasing.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/trade/purchase-approval-settings` |  | workspace.manage |  |  |
 | GET | `/v1/workspaces/{workspace_id}/trade/purchase-items` |  | purchasing.view |  |  |
