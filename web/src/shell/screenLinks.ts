@@ -152,6 +152,45 @@ export function customerHash(customerId: string): string {
   return `${CUSTOMERS_HASH}/${encodeURIComponent(customerId)}`;
 }
 
+export const NEW_SALES_ORDER_HASH = '#/sales/orders/new';
+export const COMPLAINT_REPORT_HASH = '#/sales/complaints/report';
+export const RETURNS_HASH = '#/sales/returns';
+
+function withFilter(hash: string, filter: Record<string, string>): string {
+  const query = new URLSearchParams(filter).toString();
+  return query ? `${hash}?${query}` : hash;
+}
+
+/** The hash route of the sales orders (E67), with the filter of the list. */
+export function salesOrdersHash(filter: { customer?: string } = {}): string {
+  return withFilter('#/sales/orders', filter);
+}
+
+/** The hash route of the form of a new sales order (E67). */
+export function newSalesOrderHash(customerId: string): string {
+  return withFilter(NEW_SALES_ORDER_HASH, { customer: customerId });
+}
+
+/** The hash route of one sales order (E67). */
+export function salesOrderHash(orderId: string): string {
+  return `#/sales/orders/${encodeURIComponent(orderId)}`;
+}
+
+/** The hash route of the complaints (E85), with the filters of the list. */
+export function complaintsHash(filter: { customer?: string; lot?: string } = {}): string {
+  return withFilter('#/sales/complaints', filter);
+}
+
+/** The hash route of one complaint (E85). */
+export function complaintHash(complaintId: string): string {
+  return `#/sales/complaints/${encodeURIComponent(complaintId)}`;
+}
+
+/** The hash route of one customer return (E87). */
+export function returnHash(returnId: string): string {
+  return `${RETURNS_HASH}/${encodeURIComponent(returnId)}`;
+}
+
 /** The hash route of one finished-goods lot (E78). */
 export function finishedLotHash(lotId: string): string {
   return `${FINISHED_STOCK_HASH}/${encodeURIComponent(lotId)}`;

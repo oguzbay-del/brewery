@@ -2,14 +2,21 @@ import { useTranslate } from '../i18n/useText';
 import { StateView } from '../kit';
 import { navGateAllows, TRADE_GATES, type TradeScreenKey } from '../shell/navigation';
 import {
+  complaintHash,
   customerHash,
   packagingOrderHash,
   purchaseOrderHash,
   purchaseOrdersHash,
+  returnHash,
+  salesOrderHash,
+  salesOrdersHash,
   supplierHash,
 } from '../shell/screenLinks';
 import type { WorkspaceMode } from '../workspace/useWorkspace';
 import { ApprovalSettingsScreen } from './ApprovalSettingsScreen';
+import { ComplaintReportScreen } from './ComplaintReportScreen';
+import { ComplaintScreen } from './ComplaintScreen';
+import { ComplaintsScreen } from './ComplaintsScreen';
 import { CustomerDetailScreen } from './CustomerDetailScreen';
 import { CustomersScreen } from './CustomersScreen';
 import { FinishedLotScreen } from './FinishedLotScreen';
@@ -23,6 +30,11 @@ import { PackagingOrdersScreen } from './PackagingOrdersScreen';
 import { TradePage } from './parts';
 import { ProductsScreen } from './ProductsScreen';
 import { ReceivingScreen } from './ReceivingScreen';
+import { ReturnScreen } from './ReturnScreen';
+import { ReturnsScreen } from './ReturnsScreen';
+import { SalesOrderForm } from './SalesOrderForm';
+import { SalesOrderScreen } from './SalesOrderScreen';
+import { SalesOrdersScreen } from './SalesOrdersScreen';
 import { SupplierDetailScreen } from './SupplierDetailScreen';
 import { SuppliersScreen } from './SuppliersScreen';
 import type { TradeAccess } from './support';
@@ -41,7 +53,7 @@ export interface TradeRouteProps {
   go: (hash: string) => void;
 }
 
-/** The sales, stock, packaging and purchasing screens (E65, E68, E73, E75-E78) and their settings. Business mode only. */
+/** The sales, stock, packaging and purchasing screens (E65, E67, E68, E73, E75-E78, E85, E87) and their settings. Business mode only. */
 export function TradeRoute({
   screen,
   params,
@@ -53,7 +65,7 @@ export function TradeRoute({
   go,
 }: TradeRouteProps) {
   const t = useTranslate();
-  const purchasing = !['E65', 'E65D', 'E68', 'E77', 'E77D', 'E78'].includes(screen);
+  const purchasing = /^E(73|75|76|08)/.test(screen);
   if (mode === 'home') {
     return (
       <StateView
@@ -68,10 +80,11 @@ export function TradeRoute({
     canWrite,
     userId: userId ?? null,
   };
-  // The form of a new order is for the buyer; the other gates are the gates of the navigation.
+  // The form of a new purchase order is for the buyer; the other gates are the gates of the navigation.
   const allowed =
     navGateAllows(TRADE_GATES[screen], profile) &&
-    (screen !== 'E75N' || (canWrite && access.can('purchasing.manage')));
+    (screen !== 'E75N' || (canWrite && access.can('purchasing.manage'))) &&
+    (screen !== 'E67N' || canWrite);
   if (!allowed) {
     return (
       <StateView
@@ -88,7 +101,65 @@ export function TradeRoute({
       return <CustomersScreen {...common} onOpen={(id) => go(customerHash(id))} />;
     case 'E65D':
       return params.customerId ? (
-        <CustomerDetailScreen key={params.customerId} {...common} customerId={params.customerId} />
+        <CustomerDetailScreen
+          key={params.customerId}
+          {...common}
+          customerId={params.customerId}
+          onOrder={(id) => go(salesOrderHash(id))}
+        />
+      ) : null;
+    case 'E67':
+      return (
+        <SalesOrdersScreen key={params.customer ?? ''} {...common} customerId={params.customer} />
+      );
+    case 'E67N':
+      return (
+        <TradePage title={t('ui.sales_order.new')}>
+          <SalesOrderForm
+            workspaceId={workspaceId}
+            order={null}
+            customerId={params.customer}
+            onSaved={(order) => go(salesOrderHash(order.id))}
+            onCancel={() => go(salesOrdersHash())}
+            onStale={() => go(salesOrdersHash())}
+          />
+        </TradePage>
+      );
+    case 'E67D':
+      return params.orderId ? (
+        <SalesOrderScreen
+          key={params.orderId}
+          {...common}
+          orderId={params.orderId}
+          onOpen={(id) => go(salesOrderHash(id))}
+        />
+      ) : null;
+    case 'E85':
+      return (
+        <ComplaintsScreen
+          key={`${params.customer ?? ''}:${params.lot ?? ''}`}
+          {...common}
+          customerId={params.customer}
+          lotId={params.lot}
+          onOpen={(id) => go(complaintHash(id))}
+        />
+      );
+    case 'E85R':
+      return <ComplaintReportScreen workspaceId={workspaceId} />;
+    case 'E85D':
+      return params.complaintId ? (
+        <ComplaintScreen
+          key={params.complaintId}
+          {...common}
+          complaintId={params.complaintId}
+          onReturn={(id) => go(returnHash(id))}
+        />
+      ) : null;
+    case 'E87':
+      return <ReturnsScreen {...common} onOpen={(id) => go(returnHash(id))} />;
+    case 'E87D':
+      return params.returnId ? (
+        <ReturnScreen key={params.returnId} {...common} returnId={params.returnId} />
       ) : null;
     case 'E68':
       return <FinishedStockScreen {...common} />;

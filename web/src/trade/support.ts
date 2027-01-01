@@ -29,6 +29,18 @@ const ISSUE_TEXT: Record<string, string> = {
   recipe_mismatch: 'ui.finished_stock.error_recipe',
   lot_not_editable: 'ui.finished_stock.error_not_editable',
   lot_destroyed: 'ui.finished_stock.error_destroyed',
+  customer_not_active: 'ui.sales_order.error_customer_not_active',
+  customer_blocked: 'ui.sales_order.error_customer_blocked',
+  licence_expired: 'ui.sales_order.error_licence_expired',
+  currency_mismatch: 'ui.sales_order.error_currency',
+  deposit_currency_mismatch: 'ui.sales_order.error_deposit_currency',
+  free_line: 'ui.sales_order.error_free_line',
+  product_mismatch: 'ui.complaint.error_product_mismatch',
+  complaint_closed: 'ui.complaint.error_closed',
+  return_open: 'ui.complaint.error_return_open',
+  deviation_open: 'ui.complaint.error_deviation_open',
+  lot_unknown: 'ui.complaint.error_lot_unknown',
+  already_compensated: 'ui.complaint.error_compensated',
 };
 
 /** The text key of a failed request. */
@@ -124,11 +136,16 @@ export function amount(value: number, unit: string | null | undefined, t: Transl
   return withUnit(formatNumber(value, { maximumFractionDigits: 4 }), unitName(unit, t));
 }
 
-/** Today in local time, `YYYY-MM-DD`. */
-export function today(): string {
-  const now = new Date();
+/** The day of a time in local time, `YYYY-MM-DD`. */
+export function localDay(time: string | number): string {
+  const now = new Date(time);
   const two = (value: number) => String(value).padStart(2, '0');
   return `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`;
+}
+
+/** Today in local time, `YYYY-MM-DD`. */
+export function today(): string {
+  return localDay(Date.now());
 }
 
 export const SUPPLIER_STATUSES = ['candidate', 'approved', 'suspended', 'passive'] as const;
@@ -192,6 +209,76 @@ export const PACKAGING_TONES: Record<string, StatusTone> = {
   in_progress: 'warning',
   done: 'success',
 };
+
+export const SALES_ORDER_STATUSES = [
+  'draft',
+  'pending_approval',
+  'approved',
+  'picking',
+  'loaded',
+  'in_transit',
+  'partially_delivered',
+  'delivered',
+  'closed',
+  'rejected',
+  'cancelled',
+] as const;
+export const SALES_ORDER_TONES: Record<string, StatusTone> = {
+  pending_approval: 'warning',
+  approved: 'info',
+  picking: 'info',
+  loaded: 'info',
+  in_transit: 'info',
+  partially_delivered: 'warning',
+  delivered: 'success',
+  rejected: 'error',
+};
+
+export const COMPLAINT_KINDS = [
+  'taste',
+  'carbonation',
+  'cloudiness',
+  'leak',
+  'damage',
+  'delivery',
+  'other',
+] as const;
+export const SEVERITIES = ['low', 'medium', 'high', 'critical'] as const;
+export const SEVERITY_TONES: Record<string, StatusTone> = {
+  medium: 'info',
+  high: 'warning',
+  critical: 'error',
+};
+/** In the order of the steps: a complaint goes one step at a time. */
+export const COMPLAINT_STATUSES = ['new', 'reviewing', 'decision', 'applying', 'closed'] as const;
+export const COMPLAINT_TONES: Record<string, StatusTone> = {
+  new: 'warning',
+  reviewing: 'info',
+  decision: 'info',
+  applying: 'info',
+  closed: 'success',
+};
+export const RETURN_STATUSES = ['expected', 'received', 'decided', 'cancelled'] as const;
+export const RETURN_TONES: Record<string, StatusTone> = {
+  expected: 'info',
+  received: 'warning',
+  decided: 'success',
+};
+
+/** Who reads the customers: not a driver, who sees only the stops of a trip (`exceptDriver`). */
+export function seesCustomers(access: TradeAccess): boolean {
+  return (
+    access.can('sales.view') &&
+    (!access.can('delivery.perform') ||
+      access.can('sales.manage') ||
+      access.can('warehouse.manage'))
+  );
+}
+
+/** Field sales: the server gives only the records of its own customers. */
+export function ownOnly(access: TradeAccess): boolean {
+  return access.can('sales.manage') && !access.can('sales.approve');
+}
 
 /** The sales roles. The server gives other readers no contact data, no notes and no visits. */
 export function seesPersonal(access: TradeAccess): boolean {

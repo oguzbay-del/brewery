@@ -10,7 +10,13 @@ import { CustomerForm } from './CustomerForm';
 import { usePages } from './hooks';
 import { LoadState, MoreButton, RecordStatus, TradePage } from './parts';
 import { usePeople } from './people';
-import { CUSTOMER_KINDS, CUSTOMER_STATUSES, seesPersonal, type TradeAccess } from './support';
+import {
+  CUSTOMER_KINDS,
+  CUSTOMER_STATUSES,
+  ownOnly,
+  seesPersonal,
+  type TradeAccess,
+} from './support';
 
 /** The follow-up tasks of all visits that are not complete. */
 function OpenFollowUps({ workspaceId }: { workspaceId: string }) {
@@ -86,13 +92,11 @@ export function CustomersScreen({
     ),
   );
   const canManage = access.canWrite && access.can('sales.manage');
-  // Field sales gets only its own customers.
-  const ownOnly = access.can('sales.manage') && !access.can('sales.approve');
 
   return (
     <TradePage
       title={t('ui.customer.title')}
-      description={ownOnly ? t('ui.customer.own_only') : undefined}
+      description={ownOnly(access) ? t('ui.customer.own_only') : undefined}
       actions={
         canManage &&
         !creating && <Button onPress={() => setCreating(true)}>{t('ui.customer.new')}</Button>

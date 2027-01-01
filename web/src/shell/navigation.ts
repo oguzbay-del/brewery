@@ -71,11 +71,14 @@ export type ScreenRouteId =
 
 /**
  * The purchasing and sales screens. A letter after the key marks a part of the screen with its own route:
- * `D` detail, `N` new. The purchasing settings are parts of E08 (screen matrix).
+ * `D` detail, `N` new, `R` report. The purchasing settings are parts of E08 (screen matrix).
  */
 export type TradeScreenKey =
   | 'E65'
   | 'E65D'
+  | 'E67'
+  | 'E67N'
+  | 'E67D'
   | 'E68'
   | 'E73'
   | 'E73D'
@@ -86,6 +89,11 @@ export type TradeScreenKey =
   | 'E77'
   | 'E77D'
   | 'E78'
+  | 'E85'
+  | 'E85R'
+  | 'E85D'
+  | 'E87'
+  | 'E87D'
   | 'E08I'
   | 'E08W'
   | 'E08F'
@@ -169,8 +177,16 @@ export const SCREEN_ROUTES: readonly ScreenRoute[] = [
   { key: 'E76', pattern: '/purchasing/receiving', moduleId: 'production' },
   { key: 'E65', pattern: '/sales/customers', moduleId: 'production' },
   { key: 'E65D', pattern: '/sales/customers/:customerId', moduleId: 'production' },
+  { key: 'E67', pattern: '/sales/orders', moduleId: 'production' },
+  { key: 'E67N', pattern: '/sales/orders/new', moduleId: 'production' },
+  { key: 'E67D', pattern: '/sales/orders/:orderId', moduleId: 'production' },
   { key: 'E68', pattern: '/sales/finished-stock', moduleId: 'production' },
   { key: 'E78', pattern: '/sales/finished-stock/:lotId', moduleId: 'production' },
+  { key: 'E85', pattern: '/sales/complaints', moduleId: 'production' },
+  { key: 'E85R', pattern: '/sales/complaints/report', moduleId: 'production' },
+  { key: 'E85D', pattern: '/sales/complaints/:complaintId', moduleId: 'production' },
+  { key: 'E87', pattern: '/sales/returns', moduleId: 'production' },
+  { key: 'E87D', pattern: '/sales/returns/:returnId', moduleId: 'production' },
   { key: 'E77', pattern: '/production/packaging-orders', moduleId: 'production' },
   { key: 'E77D', pattern: '/production/packaging-orders/:orderId', moduleId: 'production' },
   { key: 'E08I', pattern: '/settings/purchase-items', moduleId: 'production' },
@@ -205,6 +221,7 @@ const SUPPLIER_GATE: NavGate = { mode: 'business', permission: 'purchasing.view'
 const ORDER_GATE: NavGate = { mode: 'business', allOf: ['purchasing.view', 'cost.view'] };
 
 const CUSTOMER_GATE: NavGate = { mode: 'business', permission: 'sales.view', exceptDriver: true };
+const COMPLAINT_GATE: NavGate = { mode: 'business', permission: 'complaints.view' };
 const PACKAGING_GATE: NavGate = { mode: 'business', permission: 'packaging.view' };
 
 /** The read limits of the purchasing and sales screens, for the navigation and for the screens. */
@@ -218,8 +235,17 @@ export const TRADE_GATES: Record<TradeScreenKey, NavGate> = {
   E76: SUPPLIER_GATE,
   E65: CUSTOMER_GATE,
   E65D: CUSTOMER_GATE,
+  // The orders follow the customers: the server hides the prices from a role that only reads.
+  E67: CUSTOMER_GATE,
+  E67N: { ...CUSTOMER_GATE, allOf: ['sales.manage'] },
+  E67D: CUSTOMER_GATE,
   E68: PACKAGING_GATE,
   E78: PACKAGING_GATE,
+  E85: COMPLAINT_GATE,
+  E85R: COMPLAINT_GATE,
+  E85D: COMPLAINT_GATE,
+  E87: COMPLAINT_GATE,
+  E87D: COMPLAINT_GATE,
   E77: PACKAGING_GATE,
   E77D: PACKAGING_GATE,
   E08I: SUPPLIER_GATE,
@@ -309,6 +335,8 @@ export const NAV_GROUPS: readonly NavGroup[] = [
     label: 'ui.sales.nav_group',
     entries: [
       screen('E65', 'ui.customer.title', TRADE_GATES.E65),
+      screen('E67', 'ui.sales_order.title', TRADE_GATES.E67),
+      screen('E85', 'ui.complaint.title', TRADE_GATES.E85),
       screen('E68', 'ui.finished_stock.title', TRADE_GATES.E68),
       screen('E75', 'ui.purchasing.title_orders', TRADE_GATES.E75),
       screen('E76', 'ui.purchasing.title_receiving', TRADE_GATES.E76),

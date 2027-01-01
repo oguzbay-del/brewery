@@ -27,6 +27,9 @@ const OPENED_FROM_ANOTHER_SCREEN: Partial<Record<ScreenRouteId, string>> = {
   E33: 'A create action: the Recipes list has the "New alternative drink" button.',
   E38: 'A recipe tool: the Recipes list has the style guide comparison link.',
   E75N: 'A create action: the purchase order list has the "New order" link.',
+  E67N: 'A create action: the sales order list has the "New order" link.',
+  E85R: 'The complaint list has the report link (ComplaintsScreen).',
+  E87: 'The complaint list has the link to the returns (ComplaintsScreen).',
   E18: 'Needs two version ids in the query: the recipe reader (E02) links to it.',
 };
 
@@ -43,6 +46,9 @@ const PARENT_LINKS: Partial<Record<ScreenRouteId, string>> = {
   E51: 'Recipe reader (RecipeDetailLinks).',
   E49: 'Vessel name on the production board (E09Route).',
   E65D: 'Customer name in the customer list (CustomersScreen).',
+  E67D: 'Order number in the sales order list (SalesOrdersScreen).',
+  E85D: 'Complaint number in the complaint list (ComplaintsScreen).',
+  E87D: 'Return number in the return list (ReturnsScreen).',
   E77D: 'Order code in the packaging order list (PackagingOrdersScreen).',
   E78: 'Lot code in the finished stock (FinishedStockScreen).',
   E73D: 'Supplier name in the supplier list (SuppliersScreen).',
