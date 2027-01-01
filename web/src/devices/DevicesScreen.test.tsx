@@ -7,10 +7,19 @@ const api = vi.hoisted(() => ({
   createDevice: vi.fn(),
   deleteDevice: vi.fn(),
   rotateDeviceKey: vi.fn(),
+  updateDevice: vi.fn(),
 }));
+const apiFetch = vi.hoisted(() => vi.fn());
 
 vi.mock('./api', () => api);
-vi.mock('../i18n/catalog', () => ({ resolveLocale: () => 'en' }));
+vi.mock('../api/client', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../api/client')>()),
+  apiFetch,
+}));
+vi.mock('../i18n/catalog', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../i18n/catalog')>()),
+  resolveLocale: () => 'en',
+}));
 
 import DevicesScreen from './DevicesScreen';
 
@@ -19,6 +28,8 @@ beforeEach(() => {
   api.createDevice.mockReset();
   api.deleteDevice.mockReset();
   api.rotateDeviceKey.mockReset();
+  api.updateDevice.mockReset();
+  apiFetch.mockReset();
   vi.stubGlobal(
     'confirm',
     vi.fn(() => true),
@@ -355,5 +366,84 @@ describe('DevicesScreen', () => {
     expect(
       await screen.findByText('Changed by someone else. Reload the devices.'),
     ).toBeInTheDocument();
+  });
+});
+
+describe('device pairing', () => {
+  const device = {
+    id: 'd-1',
+    name: 'Float',
+    kind: 'ispindel',
+    version: 2,
+    batch_id: 'b-1',
+    vessel_id: null,
+  };
+
+  beforeEach(() => {
+    api.listDevices.mockResolvedValue({ items: [device], next_cursor: null });
+    apiFetch.mockImplementation((path: string) =>
+      Promise.resolve({
+        items: path.includes('/vessels?')
+          ? [{ id: 'v-1', name: 'Conical', code: 'FV-1' }]
+          : [
+              { id: 'b-1', name: 'IPA', code: 'B-1', stage: 'fermenting' },
+              { id: 'b-2', name: 'Old', code: 'B-2', stage: 'completed' },
+            ],
+        next_cursor: null,
+      }),
+    );
+  });
+
+  async function openDialog() {
+    fireEvent.click(await screen.findByRole('button', { name: 'Pair: Float' }));
+    return within(await screen.findByRole('dialog', { name: 'Pair Float' }));
+  }
+
+  it('shows the pairing but no action without the permission', async () => {
+    render(<DevicesScreen workspaceId="ws-1" />);
+    expect(await screen.findByText('Paired with a batch')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Pair: Float' })).not.toBeInTheDocument();
+    expect(apiFetch).not.toHaveBeenCalled();
+  });
+
+  it('moves a device from a batch to a tank and clears the batch', async () => {
+    api.updateDevice.mockResolvedValue(device);
+    render(<DevicesScreen workspaceId="ws-1" canPair />);
+    expect(await screen.findByText('Batch: IPA (B-1)')).toBeInTheDocument();
+    const dialog = await openDialog();
+    expect(dialog.queryByRole('option', { name: 'Old (B-2)' })).not.toBeInTheDocument();
+    fireEvent.change(dialog.getByRole('combobox'), { target: { value: 'vessel:v-1' } });
+    fireEvent.click(dialog.getByRole('button', { name: 'Save pairing' }));
+    await waitFor(() => expect(api.listDevices).toHaveBeenCalledTimes(2));
+    expect(api.updateDevice).toHaveBeenCalledWith(
+      'ws-1',
+      'd-1',
+      { batch_id: null, vessel_id: 'v-1' },
+      2,
+    );
+  });
+
+  it('reads the new version after a conflict, so that a second save works', async () => {
+    api.listDevices
+      .mockReset()
+      .mockResolvedValueOnce({ items: [device], next_cursor: null })
+      .mockResolvedValue({ items: [{ ...device, version: 3 }], next_cursor: null });
+    api.updateDevice.mockRejectedValueOnce(new ApiError(412, null)).mockResolvedValue(device);
+    render(<DevicesScreen workspaceId="ws-1" canPair />);
+    const dialog = await openDialog();
+    fireEvent.change(await dialog.findByRole('combobox'), { target: { value: '' } });
+    fireEvent.click(dialog.getByRole('button', { name: 'Save pairing' }));
+    expect(await dialog.findByRole('alert')).toHaveTextContent('got new data');
+    await waitFor(() => expect(api.listDevices).toHaveBeenCalledTimes(2));
+    await act(async () => {});
+    fireEvent.click(dialog.getByRole('button', { name: 'Save pairing' }));
+    await waitFor(() =>
+      expect(api.updateDevice).toHaveBeenLastCalledWith(
+        'ws-1',
+        'd-1',
+        { batch_id: null, vessel_id: null },
+        3,
+      ),
+    );
   });
 });

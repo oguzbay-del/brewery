@@ -38,10 +38,13 @@ const PREVIEW_TYPES = ['image/jpeg', 'image/png'];
 export function ScanUpload({
   workspaceId,
   batchId,
+  onSaved,
   callbacks = SERVER_CALLBACKS,
 }: {
   workspaceId: string;
   batchId: string;
+  /** Runs after a scan is stored, so that the list of scans can read the server again. */
+  onSaved?: () => void;
   callbacks?: ScanCallbacks;
 }) {
   const t = useTranslate();
@@ -90,6 +93,7 @@ export function ScanUpload({
       setPhase({ kind: 'checking' });
       await callbacks.complete(workspaceId, created.document.id);
       setPhase({ kind: 'saved', file, url: URL.createObjectURL?.(file) ?? null });
+      onSaved?.();
     } catch (error) {
       setPhase({
         kind: 'failed',

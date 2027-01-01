@@ -45,6 +45,7 @@ pub const MODULES: &[Module] = &[
     crate::batch_cost_report::MODULE,
     crate::recipe_templates::MODULE,
     crate::batches::MODULE,
+    crate::quality_specs::MODULE,
     crate::calibration::MODULE,
     crate::dashboard_views::MODULE,
     crate::brew_day::MODULE,
@@ -210,6 +211,7 @@ pub const MODULE_KEY_MAP: &[(&str, &str)] = &[
     ("batch_cost_report", "cost_reports"),
     ("recipe-templates", "core"),
     ("batches", "core"),
+    ("quality_specs", "core"),
     ("calibration", "core"),
     ("dashboard_views", "core"),
     ("brew_day", "core"),
@@ -377,8 +379,10 @@ pub fn module_for_path(path: &str) -> Option<&'static str> {
         return Some("core");
     }
     // Sharing one recipe or batch is a core feature of Home (owner decision 2026-12-31). The
-    // handler answers `409 home_mode_only` in Business. Members, roles and invitations stay Team.
-    if path_matches("/v1/workspaces/{workspace_id}/shares", path) {
+    // handlers answer `409 home_mode_only` in Business. Members, roles and invitations stay Team.
+    if path_matches("/v1/workspaces/{workspace_id}/shares", path)
+        || path_matches("/v1/workspaces/{workspace_id}/shares/{id}", path)
+    {
         return Some("core");
     }
     // Vessel/tank endpoints currently live in the mixed settings API module.

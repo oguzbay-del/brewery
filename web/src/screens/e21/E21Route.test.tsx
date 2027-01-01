@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../../api/errors';
 import { LOCALE_STORAGE_KEY } from '../../i18n/catalog';
@@ -7,6 +7,10 @@ const api = vi.hoisted(() => ({
   getBatchQuality: vi.fn(),
   decideRelease: vi.fn(),
   putQualityResult: vi.fn(),
+  listQualitySpecs: vi.fn(),
+  createQualitySpec: vi.fn(),
+  updateQualitySpec: vi.fn(),
+  deleteQualitySpec: vi.fn(),
 }));
 const batches = vi.hoisted(() => ({ getBatch: vi.fn() }));
 vi.mock('./api', () => api);
@@ -16,7 +20,31 @@ import { E21Route } from './E21Route';
 import { e21Text } from './text';
 
 const text = e21Text('en');
-const batch = { id: 'b1', code: 'B-042', name: 'Pale Ale' };
+const batch = { id: 'b1', code: 'B-042', name: 'Pale Ale', recipe_id: 'r1' };
+const ogSpec = {
+  id: 's1',
+  recipe_id: 'r1',
+  parameter: 'og',
+  min: 1.048,
+  max: 1.056,
+  unit: 'sg',
+  notes: null,
+  version: 3,
+};
+
+function fill(label: string, value: string) {
+  const field = screen.getByRole('textbox', { name: label });
+  fireEvent.change(field, { target: { value } });
+  fireEvent.blur(field);
+}
+
+async function renderManager() {
+  api.getBatchQuality.mockResolvedValue(quality());
+  batches.getBatch.mockResolvedValue(batch);
+  api.listQualitySpecs.mockResolvedValue([ogSpec]);
+  render(<E21Route workspaceId="w" batchId="b1" canManageSpecs />);
+  await screen.findByRole('form', { name: text.specForm.addTitle });
+}
 
 function quality(release_state = 'pending') {
   return {
@@ -167,5 +195,87 @@ describe('E21Route', () => {
     view.rerender(<E21Route workspaceId="w" batchId="b2" />);
     await waitFor(() => expect(api.getBatchQuality).toHaveBeenLastCalledWith('w', 'b2'));
     expect(screen.queryByText(text.actionFailed)).not.toBeInTheDocument();
+  });
+
+  it('adds a target range for a parameter without one and reloads', async () => {
+    await renderManager();
+    api.createQualitySpec.mockResolvedValue({});
+    fireEvent.click(screen.getByRole('button', { name: text.specForm.add }));
+    expect(screen.getByText(text.specForm.limitRequired)).toBeInTheDocument();
+    fill(text.specForm.min, '1.02');
+    fill(text.specForm.max, '1.01');
+    fireEvent.click(screen.getByRole('button', { name: text.specForm.add }));
+    expect(screen.getByText(text.specForm.orderInvalid)).toBeInTheDocument();
+    expect(api.createQualitySpec).not.toHaveBeenCalled();
+    fill(text.specForm.min, '');
+    fireEvent.click(screen.getByRole('button', { name: text.specForm.add }));
+    await waitFor(() => expect(api.getBatchQuality).toHaveBeenCalledTimes(2));
+    // `og` has a range, so the first free parameter is `fg`.
+    expect(api.createQualitySpec).toHaveBeenCalledWith('w', 'r1', {
+      parameter: 'fg',
+      min: null,
+      max: 1.01,
+      notes: null,
+    });
+  });
+
+  it('changes a target range', async () => {
+    await renderManager();
+    api.updateQualitySpec.mockResolvedValue({});
+    fireEvent.click(screen.getByRole('button', { name: `${text.specEdit}: OG` }));
+    fill(text.specForm.max, '1.06');
+    fireEvent.click(screen.getByRole('button', { name: text.specForm.save }));
+    await waitFor(() =>
+      expect(api.updateQualitySpec).toHaveBeenCalledWith('w', ogSpec, {
+        min: 1.048,
+        max: 1.06,
+        notes: null,
+      }),
+    );
+    expect(await screen.findByRole('form', { name: text.specForm.addTitle })).toBeInTheDocument();
+  });
+
+  it('shows the current range when another person changed it', async () => {
+    await renderManager();
+    api.updateQualitySpec.mockRejectedValue(new ApiError(412, null));
+    fireEvent.click(screen.getByRole('button', { name: `${text.specEdit}: OG` }));
+    fireEvent.click(screen.getByRole('button', { name: text.specForm.save }));
+    expect(await screen.findByText(text.specStale)).toBeInTheDocument();
+    expect(api.listQualitySpecs).toHaveBeenCalledTimes(2);
+  });
+
+  it('deletes a target range only after the confirmation', async () => {
+    await renderManager();
+    api.deleteQualitySpec.mockResolvedValue(undefined);
+    fireEvent.click(screen.getByRole('button', { name: `${text.specDelete}: OG` }));
+    const dialog = await screen.findByRole('dialog', { name: text.specDeleteTitle });
+    expect(api.deleteQualitySpec).not.toHaveBeenCalled();
+    fireEvent.click(within(dialog).getByRole('button', { name: text.specDelete }));
+    await waitFor(() => expect(api.deleteQualitySpec).toHaveBeenCalledWith('w', ogSpec));
+    await waitFor(() => expect(api.getBatchQuality).toHaveBeenCalledTimes(2));
+  });
+
+  it('hides the target controls after a 403', async () => {
+    await renderManager();
+    api.createQualitySpec.mockRejectedValue(new ApiError(403, null));
+    fill(text.specForm.max, '1.01');
+    fireEvent.click(screen.getByRole('button', { name: text.specForm.add }));
+    expect(await screen.findByText(text.specSaveForbidden)).toBeInTheDocument();
+    expect(screen.queryByRole('form', { name: text.specForm.addTitle })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: `${text.specEdit}: OG` })).not.toBeInTheDocument();
+  });
+
+  it('keeps the limits read-only without the permission or when the ranges do not load', async () => {
+    api.getBatchQuality.mockResolvedValue(quality());
+    batches.getBatch.mockResolvedValue(batch);
+    const view = render(<E21Route workspaceId="w" batchId="b1" />);
+    expect(await screen.findByText('1.048')).toBeInTheDocument();
+    expect(api.listQualitySpecs).not.toHaveBeenCalled();
+    expect(screen.queryByRole('button', { name: `${text.specEdit}: OG` })).not.toBeInTheDocument();
+    view.unmount();
+    api.listQualitySpecs.mockRejectedValue(new ApiError(500, null));
+    render(<E21Route workspaceId="w" batchId="b1" canManageSpecs />);
+    expect(await screen.findByText(text.specLoadFailed)).toBeInTheDocument();
+    expect(screen.getByText('1.048')).toBeInTheDocument();
   });
 });

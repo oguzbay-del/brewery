@@ -9,6 +9,7 @@ const api = vi.hoisted(() => ({
   listStockLots: vi.fn(),
   receiveStock: vi.fn(),
   countStock: vi.fn(),
+  correctStock: vi.fn(),
 }));
 vi.mock('./api', () => api);
 
@@ -127,6 +128,7 @@ beforeEach(() => {
   api.listStockLots.mockReset().mockResolvedValue([lot]);
   api.receiveStock.mockReset();
   api.countStock.mockReset();
+  api.correctStock.mockReset();
   onSaved.mockReset();
   onWorkspaceStale.mockReset();
 });
@@ -521,6 +523,68 @@ describe('StockReceiving', () => {
     resolvePrevious([lot]);
     await waitFor(() => {
       expect(screen.queryByRole('option', { name: 'Malt / M-1' })).not.toBeInTheDocument();
+    });
+  });
+
+  describe('stock correction', () => {
+    const other = { ...lot, id: 'lot-2', lot_code: 'M-2' };
+
+    beforeEach(() => {
+      localStorage.setItem('demleme.locale', 'en');
+      api.listStockLots.mockResolvedValue([lot, other]);
+    });
+    afterEach(() => localStorage.clear());
+
+    it('has no form without the permission', async () => {
+      show();
+      await screen.findByRole('heading', { name: 'Count stock' });
+      expect(screen.queryByRole('heading', { name: 'Correct stock' })).not.toBeInTheDocument();
+    });
+
+    it('sends a signed difference for the linked lot and shows the server warning', async () => {
+      const { movement, warnings } = movementResult([warning]);
+      api.correctStock.mockResolvedValue({ movement, warnings });
+      show({ canCorrect: true, correctionLotId: 'lot-2' });
+      expect(await screen.findByLabelText('Lot')).toHaveValue('lot-2');
+      expect(screen.getByLabelText('Lot')).toHaveFocus();
+      const button = screen.getByRole('button', { name: 'Save correction' });
+      expect(button).toBeDisabled();
+      fireEvent.change(screen.getByLabelText('Reason'), { target: { value: ' Torn bag ' } });
+      fireEvent.change(screen.getByLabelText('Amount (kg)'), { target: { value: '-0.25' } });
+      fireEvent.click(button);
+      expect(await screen.findByText('Stock changed by -0.25 kg.')).toBeInTheDocument();
+      expect(screen.getByText('Server warning: negative_stock -0.5')).toBeInTheDocument();
+      expect(api.correctStock).toHaveBeenCalledWith(
+        'workspace',
+        {
+          lot_id: 'lot-2',
+          movement: { kind: 'adjust', quantity: -0.25, unit: 'kg' },
+          reason: 'Torn bag',
+        },
+        'intent-1',
+      );
+      expect(onSaved).toHaveBeenCalledTimes(1);
+    });
+
+    it('refuses a zero difference, accepts a zero amount and keeps the key on a retry', async () => {
+      const { movement, warnings } = movementResult();
+      api.correctStock
+        .mockRejectedValueOnce(new Error('network'))
+        .mockResolvedValue({ movement, warnings });
+      show({ canCorrect: true });
+      fireEvent.change(await screen.findByLabelText('Amount (kg)'), { target: { value: '0' } });
+      fireEvent.change(screen.getByLabelText('Reason'), { target: { value: 'Empty' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Save correction' }));
+      expect(screen.getByText(/Enter an amount other than zero/)).toBeInTheDocument();
+      expect(api.correctStock).not.toHaveBeenCalled();
+      fireEvent.change(screen.getByLabelText('Correction type'), { target: { value: 'count' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Save correction' }));
+      fireEvent.click(await screen.findByRole('button', { name: 'Retry' }));
+      await waitFor(() => expect(onSaved).toHaveBeenCalled());
+      const calls = api.correctStock.mock.calls;
+      expect(calls).toHaveLength(2);
+      expect(calls[1]).toEqual(calls[0]);
+      expect(calls[0]![1].movement).toEqual({ kind: 'count', quantity: 0, unit: 'kg' });
     });
   });
 });

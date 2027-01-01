@@ -61,7 +61,7 @@ private actor PhoneLiveTransport: ClientTransport {
         "expires_at":"2026-11-13T22:00:00Z","id":"0192f1c0-7a3b-7000-8000-00000000000b","step_up_at":null},\
         "user":{"contact_email":"a@example.com","display_name":"A","id":"0192f1c0-7a3b-7000-8000-000000000001"},\
         "workspaces":[{"id":"\(Self.workspaceID)","mode":"home","name":"Home","region":"us",\
-        "status":"active","permissions":["batch.record"]}]}
+        "status":"active","permissions":["batch.record"],"shares":[]}]}
         """
     }
 

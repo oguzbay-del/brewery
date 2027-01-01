@@ -49,6 +49,7 @@ pub mod price_lists;
 pub mod purchase_order_pdf;
 pub mod purchase_orders;
 pub mod purchase_requests;
+pub mod quality_specs;
 pub mod ratelimit;
 pub mod receiving;
 pub mod recipe_cost;

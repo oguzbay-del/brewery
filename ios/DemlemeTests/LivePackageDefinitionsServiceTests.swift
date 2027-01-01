@@ -10,14 +10,14 @@ private let packageType = """
 private let createdContainers = """
 {"items":[{"scan_token":"token","container":{"id":"c-1","serial_number":"KEG-1",
  "package_type_id":"type-1","package_type_name":"Keg 30 L","package_kind":"keg","volume_l":30,
- "status":"clean","created_at":"2026-12-22T10:00:00Z","updated_at":"2026-12-22T10:00:00Z",
+ "status":"clean","ownership":"own","created_at":"2026-12-22T10:00:00Z","updated_at":"2026-12-22T10:00:00Z",
  "version":1}}]}
 """
 
 private func container(id: String, status: String) -> String {
     """
     {"id":"\(id)","serial_number":"KEG-1","package_type_id":"type-1","package_type_name":"Keg 30 L",\
-    "package_kind":"keg","volume_l":30,"status":"\(status)","created_at":"2026-12-22T10:00:00Z",\
+    "package_kind":"keg","volume_l":30,"status":"\(status)","ownership":"own","created_at":"2026-12-22T10:00:00Z",\
     "updated_at":"2026-12-22T10:00:00Z","version":1}
     """
 }

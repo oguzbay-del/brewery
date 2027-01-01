@@ -57,7 +57,7 @@ actor FermentationChartTransport: ClientTransport {
         "user":{"contact_email":"a@example.com","display_name":"A",\
         "id":"0192f1c0-7a3b-7000-8000-00000000000a"},\
         "workspaces":[{"id":"\(workspaceID)","mode":"home","name":"Home brewery",\
-        "region":"us","status":"active","permissions":["recipe.read","field.view"]}]}
+        "region":"us","status":"active","permissions":["recipe.read","field.view"],"shares":[]}]}
         """
     }
 

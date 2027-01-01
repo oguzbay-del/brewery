@@ -87,7 +87,7 @@ private actor KegTransport: ClientTransport {
         "expires_at":"2026-11-13T22:00:00Z","id":"0192f1c0-7a3b-7000-8000-00000000000b","step_up_at":null},\
         "user":{"contact_email":"a@example.com","display_name":"A","id":"0192f1c0-7a3b-7000-8000-00000000000a"},\
         "workspaces":[{"id":"\(workspaceID)","mode":"business","name":"Brewery","region":"us",\
-        "status":"active","permissions":["container.view","container.manage","label.print"]}]}
+        "status":"active","permissions":["container.view","container.manage","label.print"],"shares":[]}]}
         """
     }
 
@@ -95,7 +95,7 @@ private actor KegTransport: ClientTransport {
         """
         {"id":"0192f1c0-7a3b-7000-8000-0000000000e1","serial_number":"KEG-0001",\
         "package_type_id":"0192f1c0-7a3b-7000-8000-000000000102","package_type_name":"Keg 20 L",\
-        "package_kind":"keg","volume_l":20.0,"status":"filled",\
+        "package_kind":"keg","volume_l":20.0,"status":"filled","ownership":"own",\
         "last_fill_line_id":"0192f1c0-7a3b-7000-8000-0000000000a1","last_lot_id":null,\
         "out_note":null,"version":1,"created_at":"2026-11-20T10:00:00Z",\
         "updated_at":"2026-11-20T10:00:00Z"}

@@ -1,0 +1,37 @@
+.record-action {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+
+.record-action p {
+  margin: 0;
+}
+
+.record-action__form {
+  display: grid;
+  gap: var(--space-3);
+  inline-size: min(100%, var(--form-max));
+  min-inline-size: 0;
+}
+
+.record-action__field {
+  display: grid;
+  gap: var(--space-1);
+  min-inline-size: 0;
+}
+
+.record-action__field input[type='checkbox'] {
+  justify-self: start;
+}
+
+.record-action__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.record-action__error {
+  color: var(--red);
+}

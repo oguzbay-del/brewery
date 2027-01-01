@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { StoredFiles } from '../files/StoredFiles';
 import { formatNumber } from '../i18n/numbers';
 
 import { ApiError } from '../api/errors';
@@ -185,6 +186,7 @@ export default function BatchSummary({
   viaShare = false,
 }: Props) {
   const labels = batchSummaryLabels(strings);
+  const [photoCount, setPhotoCount] = useState(0);
   const steps = toBatchStepActuals(summary);
   const noteWorkspace = workspaceId ?? null;
   const noteBatch = batchId ?? summary.batch?.id ?? null;
@@ -273,8 +275,19 @@ export default function BatchSummary({
               recipeVersionId: summary.batch.recipe_version_id,
             }}
             canRecord={canRecord}
+            onPhotoSaved={() => setPhotoCount((count) => count + 1)}
           />
         )}
+      {!viaShare && noteWorkspace !== null && noteBatch !== null && (
+        <StoredFiles
+          // The list starts again after each new photo.
+          key={`${noteBatch}|${photoCount}`}
+          workspaceId={noteWorkspace}
+          batchId={noteBatch}
+          source="attachments"
+          headingLevel={3}
+        />
+      )}
       {noteBatch !== null && <ShareAction key={noteBatch} kind="batch" id={noteBatch} />}
     </aside>
   );

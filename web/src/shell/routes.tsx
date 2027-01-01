@@ -24,6 +24,7 @@ import {
   type AppRoute,
   type NavEntry,
 } from './navigation';
+import { DATA_HASH } from './screenLinks';
 import { ScreenRouteContent } from './ScreenRouteContent';
 import { matchSignInHash, SIGNIN_HASH } from './signInLink';
 import { SignedOutRedirect, WorkspaceStatus } from '../workspace/WorkspaceGate';
@@ -40,6 +41,9 @@ const DataRoute = lazy(() =>
 );
 const UnitSettings = lazy(() =>
   import('../settings/UnitSettings').then((m) => ({ default: m.UnitSettings })),
+);
+const CalculationSettings = lazy(() =>
+  import('../settings/CalculationSettings').then((m) => ({ default: m.CalculationSettings })),
 );
 const E48Route = lazy(() => import('../screens/e48').then((m) => ({ default: m.E48Route })));
 const BatchRoute = lazy(() => import('../batches/BatchRoute'));
@@ -97,12 +101,10 @@ function HomeShoppingList() {
   );
 }
 
-export { SIGNIN_HASH };
+export { DATA_HASH, SIGNIN_HASH };
 // Account deletion (E48) is reached from Settings. Like sign-in, it is not a module
 // and not in ROUTES; it renders outside ModuleGate.
 export const ACCOUNT_DELETION_HASH = '#/settings/account-deletion';
-// Settings > Data (recently deleted records). It has no E key and no module.
-export const DATA_HASH = '#/settings/data';
 // Invitation acceptance (E64) is reached from an e-mail link before the user has a
 // workspace, so it renders outside ModuleGate, like sign-in.
 export function matchInviteHash(hash: string): string | null {
@@ -332,6 +334,7 @@ function RouteSwitch({ labels }: { labels: ShellLabels }) {
                 <ModulesList />
                 <Lazy>
                   <UnitSettings />
+                  <CalculationSettings />
                 </Lazy>
                 <DisplaySettings />
                 <SettingsList />

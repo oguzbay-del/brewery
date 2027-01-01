@@ -252,7 +252,7 @@ Her konuda birinci seçenek önerilendir. Hiçbiri henüz uygulanmadı.
 
 ## 2026-12-31: Ev paylaşımı, açık iki karar (Claude)
 
-1. **Sahibin paylaşımları görüp kaldırması.** Silme API'de çalışıyor ama Ev'de liste yok, kimlik bulunamıyor. Seçenekler: (1, önerilen) `GET /shares` ve `DELETE /shares/{id}` ile bir "Paylaştıklarım" ekranı; (2) liste açmadan bırak.
+1. **Sahibin paylaşımları görüp kaldırması.** Silme API'de çalışıyor ama Ev'de liste yok, kimlik bulunamıyor. Seçenekler: (1, önerilen) `GET /shares` ve `DELETE /shares/{id}` ile bir "Paylaştıklarım" ekranı; (2) liste açmadan bırak. **Seçenek 1 uygulandı** (T3.26, 2027-01-01): Ev ayarlarında "Paylaştıklarım" (`#/settings/shares`), yalnız `users.manage`.
 2. **Ev çalışma alanı İşletme'ye dönerse.** Arkadaşlar kayıt kapsamlı İşletme üyesi olur; yetki denetimi olmayan uçlar (malzeme ve fiyatları, olay akışı) onlara açılır. Seçenekler: (1, önerilen) dönüşümde arkadaş paylaşımları kaldırılır, sahip isterse yeniden davet eder; (2) kayıt kapsamlı üyelerde aynı süzgeç İşletme'de de uygulanır; (3) olduğu gibi kalır. **Karar (Oğuz, 2026-12-31): seçenek 1, "Kaldırılsın".** Uygulandı: Ev'e geçişten sonra verilen tarif ve parti paylaşımları İşletme'ye dönüşte sona erer.
 
 ## 2027-01-01: fiyat listesini kim değiştirir

@@ -806,6 +806,9 @@ async fn remove(
     require_write(&ctx)?;
     let ws = ws_of(&ctx)?;
     let mut tx = ctx.begin(&state.db).await?;
+    if r.table == "vessels" {
+        refuse_occupied_vessel(&mut tx, ws, id).await?;
+    }
     let mut changes = Map::new();
     changes.insert("deleted_at".to_owned(), json!(Utc::now().to_rfc3339()));
     if r.has_default {
@@ -824,6 +827,31 @@ async fn remove(
     .await?;
     tx.commit().await?;
     Ok(StatusCode::NO_CONTENT.into_response_compat())
+}
+
+/// A batch in a deleted tank cannot be moved out, and the trash has no tanks. The row lock
+/// makes a placement or transfer that runs at the same time wait for this check.
+async fn refuse_occupied_vessel(tx: &mut PgConnection, ws: Uuid, id: Uuid) -> ApiResult<()> {
+    sqlx::query("SELECT id FROM vessels WHERE workspace_id = $1 AND id = $2 FOR UPDATE")
+        .bind(ws)
+        .bind(id)
+        .execute(&mut *tx)
+        .await?;
+    let occupied: bool = sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM vessel_occupancies o
+         JOIN batches b ON b.workspace_id = o.workspace_id AND b.id = o.batch_id
+         WHERE o.workspace_id = $1 AND o.vessel_id = $2 AND o.status = 'actual'
+           AND o.deleted_at IS NULL AND b.deleted_at IS NULL AND upper_inf(o.period))",
+    )
+    .bind(ws)
+    .bind(id)
+    .fetch_one(tx)
+    .await?;
+    if occupied {
+        return Err(ApiError::new(ErrorCode::Conflict)
+            .with_errors(vec![FieldIssue::new("/id", "vessel_occupied")]));
+    }
+    Ok(())
 }
 
 trait IntoResponseCompat {

@@ -1,4 +1,4 @@
-import { AT, WS, uid, type Screen } from './harness';
+import { AT, STAMPS, WS, uid, type Screen } from './harness';
 import {
   BATCH_ID,
   BATCH_NAME,
@@ -32,6 +32,18 @@ const step = {
 
 const steps = { [`GET ${WS}/batches/${BATCH_ID}/steps`]: page([step]) };
 const noSteps = { [`GET ${WS}/batches/${BATCH_ID}/steps`]: page([]) };
+
+const qualitySpec = {
+  id: uid(225),
+  recipe_id: RECIPE_ID,
+  parameter: 'ph',
+  min: 4,
+  max: 4.6,
+  unit: 'pH',
+  notes: null,
+  updated_at: AT,
+  version: 1,
+};
 
 const measurement = {
   id: uid(220),
@@ -68,6 +80,17 @@ const harvest = {
   harvested_at: AT,
 };
 
+const scan = {
+  id: uid(250),
+  batch_id: BATCH_ID,
+  form_type: 'brew_log',
+  content_type: 'application/pdf',
+  size_bytes: 120_000,
+  sha256: '0'.repeat(64),
+  legal_hold: false,
+  ...STAMPS,
+};
+
 export const BATCH_SCREENS: Screen[] = [
   {
     key: 'E04',
@@ -80,6 +103,7 @@ export const BATCH_SCREENS: Screen[] = [
       [`GET ${WS}/batches/${BATCH_ID}/actuals`]: { items: [] },
       [`GET ${WS}/recipe-versions/${VERSION_ID}`]: version,
       [`GET ${WS}/tank-tour`]: { date: '2026-11-30', items: [] },
+      [`GET ${WS}/attachments`]: page([]),
       ...steps,
       [`GET ${WS}/batches/${BATCH_ID}/brew-day-package`]: {
         id: uid(240),
@@ -107,7 +131,7 @@ export const BATCH_SCREENS: Screen[] = [
     key: 'E05',
     hash: `/batches/${BATCH_ID}/paper`,
     modes: ['home'],
-    answers: steps,
+    answers: { ...steps, [`GET ${WS}/scanned-documents`]: page([scan]) },
     heading: { en: 'Paper transfer', tr: 'Kâğıttan aktarma' },
     see: [step.name],
     empty: { answers: noSteps, see: [] },
@@ -251,6 +275,7 @@ export const BATCH_SCREENS: Screen[] = [
         release_state: 'pending',
       },
       [`GET ${WS}/batches/${BATCH_ID}`]: batch,
+      [`GET ${WS}/recipes/${RECIPE_ID}/quality-specs`]: page([qualitySpec]),
     },
     heading: { en: 'Quality and release', tr: 'Kalite ve serbest bırakma' },
     see: ['B-2026-014'],
@@ -262,6 +287,7 @@ export const BATCH_SCREENS: Screen[] = [
           results: [],
           release_state: 'pending',
         },
+        [`GET ${WS}/recipes/${RECIPE_ID}/quality-specs`]: page([]),
       },
       see: [],
     },
