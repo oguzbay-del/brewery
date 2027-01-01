@@ -2,7 +2,7 @@
 
 Bu dosya sozlesme/openapi/openapi.json kaynağından belgeler/uret-api-ozet.py ile üretilir. Kaynak sözleşmeyi değiştirin; bu dosyayı elle düzenlemeyin.
 
-Toplam **572** operasyon. Yetki ve adım bilgisi yalnız OpenAPI operasyon alanlarından alınır. Boş hücre, sözleşmede ilgili bilgi bulunmadığını gösterir.
+Toplam **574** operasyon. Yetki ve adım bilgisi yalnız OpenAPI operasyon alanlarından alınır. Boş hücre, sözleşmede ilgili bilgi bulunmadığını gösterir.
 
 ## access
 
@@ -25,7 +25,9 @@ Roles, members, assignments, invitations and sharing
 | DELETE | `/v1/workspaces/{workspace_id}/roles/{id}` | Deletes a role nobody holds; its pending invitations are revoked. `If-Match` is required. | users.manage |  | required |
 | PATCH | `/v1/workspaces/{workspace_id}/roles/{id}` | Changes a role's name, landing screen or permissions. `If-Match` is required. | users.manage |  | required |
 | POST | `/v1/workspaces/{workspace_id}/roles/{id}/copy` | Copies a role (preset or custom) under a new name. | users.manage | required |  |
+| GET | `/v1/workspaces/{workspace_id}/shares` | Lists the shares of a Home workspace: every recipe or batch scope of a member and every open share invitation. Only a member with `users.manage` can read it. | users.manage |  |  |
 | POST | `/v1/workspaces/{workspace_id}/shares` | Shares one recipe or batch with a friend (Home workspaces): a scoped invitation with the editor or viewer preset. | users.manage | required |  |
+| DELETE | `/v1/workspaces/{workspace_id}/shares/{id}` | Ends one share: removes the scope of the friend, or revokes the open invitation. A friend who then holds no assignment also leaves the workspace. Only a recipe or batch scope can go this way; a role for the whole workspace stays with the member routes. | users.manage |  |  |
 
 ## account deletion
 
