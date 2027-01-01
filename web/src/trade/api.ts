@@ -1,7 +1,7 @@
 import type { components, operations } from '../../../sozlesme/istemci/typescript/src/schema';
 import { apiFetch } from '../api/client';
 
-type Schemas = components['schemas'];
+export type Schemas = components['schemas'];
 export type Supplier = Schemas['Supplier'];
 export type NewSupplier = Schemas['NewSupplier'];
 export type SupplierPrice = Schemas['SupplierPrice'];
@@ -66,7 +66,7 @@ export interface Page<T> {
   next_cursor?: string | null;
 }
 
-type Query<Name extends keyof operations> = NonNullable<
+export type Query<Name extends keyof operations> = NonNullable<
   operations[Name]['parameters']['query' & keyof operations[Name]['parameters']]
 >;
 export type SupplierQuery = Query<'supplier_list'>;
@@ -80,13 +80,13 @@ export type ComplaintQuery = Query<'complaint_list'>;
 export type ComplaintReportQuery = Query<'complaint_report'>;
 export type ReturnQuery = Query<'customerreturn_list'>;
 
-function path(workspaceId: string, ...parts: string[]): string {
+export function path(workspaceId: string, ...parts: string[]): string {
   return ['/v1/workspaces', encodeURIComponent(workspaceId), 'trade']
     .concat(parts.map((part) => encodeURIComponent(part)))
     .join('/');
 }
 
-function withQuery(url: string, query: object): string {
+export function withQuery(url: string, query: object): string {
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(query)) {
     if (value !== undefined && value !== '') params.set(key, String(value));
@@ -96,12 +96,12 @@ function withQuery(url: string, query: object): string {
 }
 
 /** The server refuses a create, a receipt or a reversal without `Idempotency-Key`. */
-function create<T>(url: string, body: unknown, idempotencyKey: string): Promise<T> {
+export function create<T>(url: string, body: unknown, idempotencyKey: string): Promise<T> {
   return apiFetch(url, { method: 'POST', body, idempotencyKey });
 }
 
 /** Merge patch with the record version in `If-Match`. */
-function patch<T>(url: string, body: object, version: number): Promise<T> {
+export function patch<T>(url: string, body: object, version: number): Promise<T> {
   return apiFetch(url, {
     method: 'PATCH',
     body,
@@ -111,7 +111,7 @@ function patch<T>(url: string, body: object, version: number): Promise<T> {
 }
 
 /** A step of a record. The version in `If-Match` stops a second step after a lost answer. */
-function step<T>(url: string, version: number, body?: unknown): Promise<T> {
+export function step<T>(url: string, version: number, body?: unknown): Promise<T> {
   return apiFetch(url, { method: 'POST', body, ifMatch: `"${version}"` });
 }
 
@@ -542,16 +542,17 @@ export function compensateComplaint(ws: string, before: Complaint, body: NewComp
 }
 
 /** The photos of a complaint are attachments with the record kind `complaint`. */
-export function listComplaintPhotos(
+export function listPhotos(
   ws: string,
-  complaintId: string,
+  recordKind: string,
+  recordId: string,
   cursor?: string,
   signal?: AbortSignal,
 ) {
   return apiFetch<Page<Attachment>>(
     withQuery(`/v1/workspaces/${encodeURIComponent(ws)}/attachments`, {
-      record_kind: 'complaint',
-      record_id: complaintId,
+      record_kind: recordKind,
+      record_id: recordId,
       cursor,
     }),
     { signal },

@@ -1,5 +1,5 @@
 import { parseDate, type CalendarDate } from '@internationalized/date';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { isForbidden } from '../api/errors';
 import { useLocale } from '../i18n/locale';
 import { useTranslate } from '../i18n/useText';
@@ -14,19 +14,24 @@ import {
 } from '../kit';
 import { DescList, Detail, FieldSet, Form, Heading, Term } from '../kit/Elements/Elements';
 import { PageHeader } from '../kit/PageHeader/PageHeader';
-import type { Pages, Submit } from './hooks';
+import { useSubmit, type Pages, type Submit } from './hooks';
 import {
   COMPLAINT_TONES,
   CUSTOMER_TONES,
+  EQUIPMENT_TONES,
   errorKey,
   isUnknownResult,
+  LOSS_TONES,
   LOT_TONES,
   ORDER_TONES,
   PACKAGING_TONES,
+  REQUEST_TONES,
   RETURN_TONES,
   SALES_ORDER_TONES,
   SEVERITY_TONES,
+  SHIPMENT_TONES,
   SUPPLIER_TONES,
+  TICKET_TONES,
   VISIT_TONES,
 } from './support';
 import './trade.css';
@@ -159,6 +164,11 @@ const TONES = {
   sales_order: SALES_ORDER_TONES,
   complaint: COMPLAINT_TONES,
   customer_return: RETURN_TONES,
+  request: REQUEST_TONES,
+  shipment: SHIPMENT_TONES,
+  keg_loss: LOSS_TONES,
+  equipment: EQUIPMENT_TONES,
+  ticket: TICKET_TONES,
 };
 
 /** The status of a record of the sales and packaging screens. */
@@ -258,6 +268,55 @@ export function FormFrame({
         )}
       </div>
     </Form>
+  );
+}
+
+/** One step of a record, with a reason when the step has one. */
+export function ReasonForm<T>({
+  title,
+  hint,
+  reason: asks,
+  reasonLabel,
+  write,
+  onDone,
+  onStale,
+  onCancel,
+}: {
+  title: string;
+  hint?: string;
+  /** Default: the step has no reason. */
+  reason?: 'optional' | 'required';
+  reasonLabel?: string;
+  write: (reason: string | null) => Promise<T>;
+  onDone: (value: T) => void;
+  onStale: () => void;
+  onCancel: () => void;
+}) {
+  const t = useTranslate();
+  const submit = useSubmit();
+  const [reason, setReason] = useState('');
+  return (
+    <FormFrame
+      title={title}
+      saveLabel={title}
+      submit={submit}
+      unknownText={t('ui.sales.unknown_step')}
+      onSubmit={() => void submit.save(() => write(reason.trim() || null), onDone, onStale)}
+      onCancel={onCancel}
+    >
+      {hint && <p className="trade-muted">{hint}</p>}
+      {asks && (
+        <TextField
+          label={reasonLabel ?? t('ui.purchasing.reason')}
+          value={reason}
+          onChange={setReason}
+          maxLength={500}
+          isRequired={
+            asks === 'required' || errorKey(submit.error) === 'ui.purchasing.error_reason'
+          }
+        />
+      )}
+    </FormFrame>
   );
 }
 

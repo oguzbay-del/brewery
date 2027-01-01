@@ -3,6 +3,7 @@ import { useTranslate } from '../i18n/useText';
 import { Button, Callout, SelectField, TextField } from '../kit';
 import {
   findContainers,
+  listCustomers,
   listDeliveryPoints,
   listFinishedLots,
   listProducts,
@@ -12,7 +13,7 @@ import {
 } from './api';
 import { useLoad, type Load } from './hooks';
 import { LoadState } from './parts';
-import { errorKey, withCurrent, type TradeAccess } from './support';
+import { errorKey, seesCustomers, withCurrent, type TradeAccess } from './support';
 
 /** Select value for "no record". */
 export const NONE = 'none';
@@ -265,6 +266,70 @@ export function ContainerField({
           [{ value: NONE, label: t('ui.complaint.no_container') }, ...(found ?? [])],
           value,
           currentSerial ?? t('ui.purchasing.selected_record'),
+        )}
+        {...props}
+      />
+    </>
+  );
+}
+
+/** A customer, for a user who can read the customers. `fallback` are the names that the screen knows. */
+export function CustomerField({
+  workspaceId,
+  access,
+  value,
+  onChange,
+  emptyLabel,
+  currentName,
+  fallback = [],
+  isRequired,
+  ...props
+}: {
+  workspaceId: string;
+  access: TradeAccess;
+  /** `NONE` or empty for no customer. */
+  value: string;
+  onChange: (value: string) => void;
+  /** With it, "no customer" is an option. */
+  emptyLabel?: string;
+  currentName?: string | null;
+  fallback?: { value: string; label: string }[];
+  isRequired?: boolean;
+} & FieldError) {
+  const t = useTranslate();
+  const reads = seesCustomers(access);
+  const customers = useLoad(
+    useCallback(
+      (signal: AbortSignal) =>
+        reads
+          ? readAll((cursor) => listCustomers(workspaceId, { limit: 200, cursor }, signal))
+          : Promise.resolve([]),
+      [workspaceId, reads],
+    ),
+  );
+  if (customers.status === 'error') return <LoadState load={customers} />;
+  const rows = customers.status === 'ready' ? customers.data : [];
+  return (
+    <>
+      {!reads && <p className="trade-muted">{t('ui.service.customers_hint')}</p>}
+      <SelectField
+        label={t('ui.customer.customer')}
+        isRequired={isRequired}
+        value={value || null}
+        onChange={onChange}
+        options={withCurrent(
+          [
+            ...(emptyLabel ? [{ value: NONE, label: emptyLabel }] : []),
+            ...(reads
+              ? rows
+                  .filter((item) => item.status !== 'passive')
+                  .map((item) => ({ value: item.id, label: `${item.code} · ${item.legal_name}` }))
+              : fallback),
+          ],
+          value,
+          rows.find((item) => item.id === value)?.legal_name ??
+            currentName ??
+            t('ui.purchasing.selected_record'),
         )}
         {...props}
       />
