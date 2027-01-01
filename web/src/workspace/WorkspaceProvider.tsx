@@ -19,6 +19,7 @@ interface WorkspaceSummary {
   mode?: string;
   permissions?: unknown;
   shares?: SharedRecord[];
+  landing_screen?: string | null;
 }
 interface SessionInfo {
   user?: { id: string };
@@ -42,6 +43,8 @@ export type WorkspaceState =
       permissions?: readonly string[];
       /** Records shared with the user in a Home workspace. Missing when there are none. */
       shares?: readonly SharedRecord[];
+      /** The landing screen key of the role. Missing when the role has none. */
+      landingScreen?: string;
       /** All workspaces of the user, for the workspace switcher. */
       workspaces?: readonly { id: string; name?: string }[];
     }
@@ -118,6 +121,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         if (typeof selected.name === 'string' && selected.name) ready.name = selected.name;
         if (permissions) ready.permissions = permissions;
         if (selected.shares?.length) ready.shares = selected.shares;
+        if (selected.landing_screen) ready.landingScreen = selected.landing_screen;
         setState(ready);
       },
       (error: unknown) => {

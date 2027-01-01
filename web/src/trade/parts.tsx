@@ -27,11 +27,14 @@ import {
   PACKAGING_TONES,
   REQUEST_TONES,
   RETURN_TONES,
+  RUN_TONES,
   SALES_ORDER_TONES,
   SEVERITY_TONES,
   SHIPMENT_TONES,
   SUPPLIER_TONES,
+  TASK_TONES,
   TICKET_TONES,
+  VERSION_TONES,
   VISIT_TONES,
 } from './support';
 import './trade.css';
@@ -169,6 +172,9 @@ const TONES = {
   keg_loss: LOSS_TONES,
   equipment: EQUIPMENT_TONES,
   ticket: TICKET_TONES,
+  instruction_version: VERSION_TONES,
+  checklist_task: TASK_TONES,
+  checklist_run: RUN_TONES,
 };
 
 /** The status of a record of the sales and packaging screens. */

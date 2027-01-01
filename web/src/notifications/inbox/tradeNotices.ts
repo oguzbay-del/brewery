@@ -1,4 +1,5 @@
 import {
+  CHECKLIST_TASKS_HASH,
   CLEANING_PLANS_HASH,
   complaintHash,
   customerKegsHash,
@@ -24,7 +25,8 @@ const TRADE_NOTICES: Record<string, ((id: string) => string) | null> = {
   'keg.overdue': (id) => customerKegsHash({ customer: id }),
   'service.cleaning_late': () => CLEANING_PLANS_HASH,
   'complaint.new': complaintHash,
-  'checklist.late': null,
+  // The open tasks, the oldest first: a list is filled on the iPad or iPhone.
+  'checklist.late': () => CHECKLIST_TASKS_HASH,
 };
 
 export function isTradeNotice(item: Notification): boolean {

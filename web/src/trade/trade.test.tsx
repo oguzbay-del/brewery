@@ -7,12 +7,20 @@ vi.mock('../i18n/catalog', async (importOriginal) => ({
   resolveLocale: () => 'en',
 }));
 const apiFetch = vi.hoisted(() => vi.fn());
+const apiFetchBlob = vi.hoisted(() => vi.fn());
 vi.mock('../api/client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../api/client')>()),
   apiFetch,
+  apiFetchBlob,
 }));
 
-import type { ExpectedOrder, GoodsReceipt, PurchaseOrder, Supplier } from './api';
+import type {
+  ExpectedOrder,
+  GoodsReceipt,
+  PurchaseOrder,
+  Supplier,
+  SupplierPerformance,
+} from './api';
 import { TradeRoute, type TradeRouteProps } from './TradeRoute';
 
 const ALL = [
@@ -61,6 +69,16 @@ const warehouse = {
   active: true,
   notes: null,
   version: 7,
+};
+const performance: SupplierPerformance = {
+  from_date: '2026-01-12',
+  finished_orders: 8,
+  dated_orders: 4,
+  on_time_orders: 3,
+  on_time_pct: 75,
+  complete_orders: 7,
+  complete_pct: 87.5,
+  price_variance_pct: 2.4,
 };
 const order: PurchaseOrder = {
   id: 'o1',
@@ -164,6 +182,7 @@ function answers(
     [`${T}/suppliers`]: page(supplier),
     [`${T}/suppliers/s1`]: supplier,
     [`${T}/suppliers/s1/prices`]: page(),
+    [`${T}/suppliers/s1/performance`]: performance,
     [`${T}/suppliers/s1/documents`]: [],
     [`${T}/supplier-documents`]: [],
     [`${T}/purchase-items`]: page(item),
@@ -279,6 +298,74 @@ describe('access', () => {
     expect(await screen.findByText('Malt Ltd')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Receive goods/ })).toBeNull();
     expect(screen.queryByRole('button', { name: /Reverse/ })).toBeNull();
+  });
+});
+
+describe('the file of a purchase order (E75)', () => {
+  const open = (status: string) => {
+    answers(undefined, { [`${T}/purchase-orders/o1`]: { ...order, status } });
+    show({ screen: 'E75D', params: { orderId: 'o1' } });
+  };
+
+  it('downloads the approved order in the language of the user', async () => {
+    const createObjectURL = vi.fn(() => 'blob:order');
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL, revokeObjectURL: vi.fn() }));
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    apiFetchBlob.mockResolvedValue(new Blob(['%PDF-1.4']));
+    open('sent');
+    fireEvent.click(await screen.findByRole('button', { name: 'Download PDF' }));
+    await waitFor(() => expect(click).toHaveBeenCalledTimes(1));
+    expect(apiFetchBlob).toHaveBeenCalledWith(
+      `${T}/purchase-orders/o1/pdf?lang=en`,
+      {},
+      'application/pdf',
+    );
+    click.mockRestore();
+    vi.unstubAllGlobals();
+  });
+
+  it.each(['draft', 'pending_approval', 'rejected', 'cancelled'])(
+    'gives no file for the status %s',
+    async (status) => {
+      open(status);
+      expect(await screen.findByRole('heading', { name: 'SA-2027-00001' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Download PDF' })).toBeNull();
+    },
+  );
+});
+
+describe('the performance of a supplier (E73)', () => {
+  const open = (values: Partial<SupplierPerformance>, permissions?: string[]) => {
+    answers(undefined, { [`${T}/suppliers/s1/performance`]: { ...performance, ...values } });
+    show({
+      screen: 'E73D',
+      params: { supplierId: 's1' },
+      ...(permissions && { permissions }),
+    });
+    return screen.findByRole('heading', { name: 'Performance' });
+  };
+
+  it('shows the shares and the price difference', async () => {
+    await open({});
+    expect(await screen.findByText('75% (3 of 4 orders)')).toBeInTheDocument();
+    expect(screen.getByText('87.5% (7 of 8 orders)')).toBeInTheDocument();
+    expect(screen.getByText('+2.4%')).toBeInTheDocument();
+  });
+
+  it('hides the price difference from a role without the cost permission', async () => {
+    await open({ price_variance_pct: null }, ['purchasing.view']);
+    expect(await screen.findByText('75% (3 of 4 orders)')).toBeInTheDocument();
+    expect(screen.queryByText('Price against the price list')).toBeNull();
+  });
+
+  it('says when there is no finished order or no value', async () => {
+    await open({ finished_orders: 0 });
+    expect(
+      await screen.findByText('No received or closed order in the last 365 days.'),
+    ).toBeInTheDocument();
+    cleanup();
+    await open({ dated_orders: 0, on_time_orders: 0, on_time_pct: null });
+    expect(await screen.findByText('Not enough data')).toBeInTheDocument();
   });
 });
 

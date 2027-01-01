@@ -5,7 +5,8 @@ import { useTranslate } from '../i18n/useText';
 import { Button, Callout, DataTable } from '../kit';
 import { DescList, Detail, Heading, Term, TextLink } from '../kit/Elements/Elements';
 import { purchaseOrdersHash, receivingHash, supplierHash } from '../shell/screenLinks';
-import { getOrder, listItems, listReceipts, readAll, type PurchaseOrder } from './api';
+import { getOrder, getOrderPdf, listItems, listReceipts, readAll, type PurchaseOrder } from './api';
+import { DownloadButton } from './files';
 import { useLoad } from './hooks';
 import { OrderActions } from './OrderActions';
 import { OrderForm } from './OrderForm';
@@ -122,6 +123,8 @@ function OrderLines({ workspaceId, order }: { workspaceId: string; order: Purcha
 }
 
 const RECEIVABLE = ['approved', 'sent', 'confirmed', 'partially_received'];
+/** The server makes the file for the supplier only after the approval. */
+const PRINTABLE = [...RECEIVABLE, 'received', 'closed'];
 
 /** E75: one purchase order with its steps, its approval and its receipts. */
 export function OrderDetailScreen({
@@ -134,6 +137,7 @@ export function OrderDetailScreen({
   access: TradeAccess;
 }) {
   const t = useTranslate();
+  const locale = useLocale();
   const [editing, setEditing] = useState(false);
   const [notice, setNotice] = useState<'saved' | 'stale' | 'draft' | null>(null);
   const order = useLoad(
@@ -177,6 +181,13 @@ export function OrderDetailScreen({
             <TextLink look="button" href={receivingHash(orderId)}>
               {t('ui.purchasing.receive')}
             </TextLink>
+          )}
+          {PRINTABLE.includes(data.status) && (
+            <DownloadButton
+              label={t('ui.purchasing.download_pdf')}
+              name={`${data.order_number}.pdf`}
+              load={() => getOrderPdf(workspaceId, orderId, locale.startsWith('tr') ? 'tr' : 'en')}
+            />
           )}
           {canEdit && !editing && (
             <Button

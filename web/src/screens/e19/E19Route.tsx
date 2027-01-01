@@ -3,7 +3,15 @@ import { ApiError } from '../../api/errors';
 import { listBatches, type Batch } from '../../batches/api';
 import { batchStepName } from '../../batches/stepNames';
 import { resolveLocale } from '../../i18n/catalog';
-import { E19Screen, type E19ActiveBatch, type E19BrewDay, type E19Step } from './E19Screen';
+import { formatDateTime } from '../../i18n/dates';
+import { CHECKLIST_TASKS_HASH } from '../../shell/screenLinks';
+import {
+  E19Screen,
+  type E19ActiveBatch,
+  type E19BrewDay,
+  type E19ChecklistTask,
+  type E19Step,
+} from './E19Screen';
 import { getOperatorToday, type OperatorToday } from './api';
 import { e19Text, type E19RouteText } from './text';
 
@@ -24,6 +32,8 @@ type Load =
 interface Formatters {
   date: (value: string) => string;
   time: (value: string) => string;
+  /** Day and time: a late task can be from an earlier day. */
+  dateTime: (value: string) => string;
   stepName: (name: string) => string;
 }
 
@@ -40,6 +50,7 @@ function formatters(locale: 'tr' | 'en'): Formatters {
       const parsed = new Date(value);
       return Number.isNaN(parsed.getTime()) ? value : clock.format(parsed);
     },
+    dateTime: (value) => formatDateTime(value, locale),
     stepName: (name) => batchStepName({ name }, locale),
   };
 }
@@ -54,7 +65,12 @@ export function mapToday(
   batches: BatchNames,
   text: E19RouteText,
   format: Formatters,
-): { brewDays: E19BrewDay[]; activeBatches: E19ActiveBatch[]; dueSteps: E19Step[] } {
+): {
+  brewDays: E19BrewDay[];
+  activeBatches: E19ActiveBatch[];
+  dueSteps: E19Step[];
+  checklistTasks: E19ChecklistTask[];
+} {
   const recipeNames = new Map(today.brew_days.map((day) => [day.batch_id, day.recipe_name]));
   const stages = new Map(today.active_batches.map((batch) => [batch.batch_id, batch.stage]));
   const identity = (batchId: string) => {
@@ -103,7 +119,20 @@ export function mapToday(
     };
   });
 
-  return { brewDays, activeBatches, dueSteps };
+  // The server leaves the field out for a user without `checklists.view`.
+  const checklistTasks = (today.checklist_tasks ?? []).map((task) => ({
+    id: task.id,
+    name: [task.template_name, task.subject].filter((part) => part).join(' · '),
+    dueLabel: format.dateTime(task.due_at),
+    overdue: task.overdue,
+    statusLabel: task.overdue
+      ? text.checklistLate
+      : task.run_id
+        ? text.checklistStarted
+        : text.dueStatus,
+  }));
+
+  return { brewDays, activeBatches, dueSteps, checklistTasks };
 }
 
 async function loadBatchNames(workspaceId: string, signal: AbortSignal): Promise<BatchNames> {
@@ -156,7 +185,7 @@ function E19RouteBody({ workspaceId, locale = resolveLocale(), onOpenBatches }: 
     () =>
       load.kind === 'ready'
         ? mapToday(load.today, load.batches, text, format)
-        : { brewDays: [], activeBatches: [], dueSteps: [] },
+        : { brewDays: [], activeBatches: [], dueSteps: [], checklistTasks: [] },
     [load, text, format],
   );
 
@@ -177,6 +206,8 @@ function E19RouteBody({ workspaceId, locale = resolveLocale(), onOpenBatches }: 
       brewDays={rows.brewDays}
       activeBatches={rows.activeBatches}
       dueSteps={rows.dueSteps}
+      checklistTasks={rows.checklistTasks}
+      checklistsHref={CHECKLIST_TASKS_HASH}
       onOpenStep={onOpenBatches ? () => onOpenBatches() : undefined}
       onRetry={retry}
     />

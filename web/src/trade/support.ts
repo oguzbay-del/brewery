@@ -64,6 +64,7 @@ const ISSUE_TEXT: Record<string, string> = {
   target_capacity_exceeded: 'ui.planning.error_capacity',
   not_at_customer: 'ui.service.error_not_at_customer',
   before_last_return: 'ui.service.error_before_last_return',
+  draft_exists: 'ui.checklists.error_draft_exists',
   nothing_to_export: 'ui.accounting.error_nothing',
   too_many_rows: 'ui.accounting.error_too_many',
 };
@@ -356,6 +357,15 @@ export const TICKET_TONES: Record<string, StatusTone> = {
   visited: 'info',
   resolved: 'success',
 };
+
+export const TASK_TONES: Record<string, StatusTone> = {
+  open: 'info',
+  started: 'info',
+  done: 'success',
+};
+export const RUN_STATUSES = ['in_progress', 'completed', 'abandoned'] as const;
+export const RUN_TONES: Record<string, StatusTone> = { in_progress: 'info', completed: 'success' };
+export const VERSION_TONES: Record<string, StatusTone> = { draft: 'warning', approved: 'success' };
 
 /** Who plans, cancels and closes the trips, and keeps the vehicles. */
 export function plansTrips(access: TradeAccess): boolean {

@@ -1,9 +1,10 @@
 import type { components, operations } from '../../../sozlesme/istemci/typescript/src/schema';
-import { apiFetch } from '../api/client';
+import { apiFetch, apiFetchBlob } from '../api/client';
 
 export type Schemas = components['schemas'];
 export type Supplier = Schemas['Supplier'];
 export type NewSupplier = Schemas['NewSupplier'];
+export type SupplierPerformance = Schemas['SupplierPerformance'];
 export type SupplierPrice = Schemas['SupplierPrice'];
 export type NewSupplierPrice = Schemas['NewSupplierPrice'];
 export type SupplierDocument = Schemas['SupplierDocument'];
@@ -142,6 +143,10 @@ export function getSupplier(ws: string, id: string, signal?: AbortSignal) {
   return apiFetch<Supplier>(path(ws, 'suppliers', id), { signal });
 }
 
+export function getSupplierPerformance(ws: string, id: string, signal?: AbortSignal) {
+  return apiFetch<SupplierPerformance>(path(ws, 'suppliers', id, 'performance'), { signal });
+}
+
 export function createSupplier(ws: string, body: NewSupplier, key: string) {
   return create<Supplier>(path(ws, 'suppliers'), body, key);
 }
@@ -247,6 +252,15 @@ export function getOrder(ws: string, id: string, signal?: AbortSignal) {
   return apiFetch<PurchaseOrder>(path(ws, 'purchase-orders', id), { signal });
 }
 
+/** The approved order as a file for the supplier. */
+export function getOrderPdf(ws: string, id: string, lang: 'en' | 'tr') {
+  return apiFetchBlob(
+    withQuery(path(ws, 'purchase-orders', id, 'pdf'), { lang }),
+    {},
+    'application/pdf',
+  );
+}
+
 export function createOrder(ws: string, body: NewPurchaseOrder, key: string) {
   return create<PurchaseOrder>(path(ws, 'purchase-orders'), body, key);
 }
@@ -315,6 +329,10 @@ export function getCustomer(ws: string, id: string, signal?: AbortSignal) {
 
 export function createCustomer(ws: string, body: NewCustomer, key: string) {
   return create<Customer>(path(ws, 'customers'), body, key);
+}
+
+export function importCustomers(ws: string, body: Schemas['CustomerImport'], key: string) {
+  return create<Schemas['CustomerImportResult']>(path(ws, 'customers', 'import'), body, key);
 }
 
 export function updateCustomer(ws: string, before: Customer, body: Partial<NewCustomer>) {

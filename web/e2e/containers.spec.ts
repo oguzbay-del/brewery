@@ -41,6 +41,7 @@ async function mockApi(page: Page, production: { enabled: boolean; read_only: bo
       },
     }),
   );
+  await page.route(`**/containers/${kegId}/maintenance`, (route) => route.fulfill({ json: [] }));
   await page.route(`**/containers/${kegId}`, (route) =>
     route.fulfill({
       json: {

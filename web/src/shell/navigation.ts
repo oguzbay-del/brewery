@@ -75,12 +75,14 @@ export type ScreenRouteId =
 
 /**
  * The purchasing and sales screens. A letter after the key marks a part of the screen with its own route:
- * `D` detail, `N` new, `R` report. The purchasing settings are parts of E08 (screen matrix). E23C
+ * `D` detail, `N` new, `I` import, `R` report. The purchasing settings are parts of E08 (screen matrix). E23C
  * (kegs at the customers) is a part of E23; E26S and E26A (sales reports, accounting export) are
  * parts of E26. E79S: standing orders. E83P: cleaning plans. E83T: service tickets.
+ * E88I: work instructions. E88V: the versions of one instruction. E90T: checklist tasks.
  */
 export type TradeScreenKey =
   | 'E65'
+  | 'E65I'
   | 'E65D'
   | 'E66'
   | 'E67'
@@ -117,6 +119,14 @@ export type TradeScreenKey =
   | 'E85D'
   | 'E87'
   | 'E87D'
+  | 'E88'
+  | 'E88N'
+  | 'E88D'
+  | 'E88I'
+  | 'E88V'
+  | 'E90'
+  | 'E90D'
+  | 'E90T'
   | 'E23C'
   | 'E26S'
   | 'E26A'
@@ -213,6 +223,8 @@ export const SCREEN_ROUTES: readonly ScreenRoute[] = [
   { key: 'E75D', pattern: '/purchasing/orders/:orderId', moduleId: 'production' },
   { key: 'E76', pattern: '/purchasing/receiving', moduleId: 'production' },
   { key: 'E65', pattern: '/sales/customers', moduleId: 'production' },
+  // Before `/sales/customers/:customerId`, so that the fixed segment wins.
+  { key: 'E65I', pattern: '/sales/customers/import', moduleId: 'production' },
   { key: 'E65D', pattern: '/sales/customers/:customerId', moduleId: 'production' },
   { key: 'E66', pattern: '/settings/price-lists', moduleId: 'production' },
   { key: 'E67', pattern: '/sales/orders', moduleId: 'production' },
@@ -237,6 +249,14 @@ export const SCREEN_ROUTES: readonly ScreenRoute[] = [
   { key: 'E83P', pattern: '/service/cleaning-plans', moduleId: 'production' },
   { key: 'E83T', pattern: '/service/tickets', moduleId: 'production' },
   { key: 'E83D', pattern: '/service/tickets/:ticketId', moduleId: 'production' },
+  { key: 'E88', pattern: '/checklists/templates', moduleId: 'production' },
+  { key: 'E88N', pattern: '/checklists/templates/new', moduleId: 'production' },
+  { key: 'E88D', pattern: '/checklists/templates/:templateId', moduleId: 'production' },
+  { key: 'E88I', pattern: '/checklists/instructions', moduleId: 'production' },
+  { key: 'E88V', pattern: '/checklists/instructions/:instructionId', moduleId: 'production' },
+  { key: 'E90T', pattern: '/checklists/tasks', moduleId: 'production' },
+  { key: 'E90', pattern: '/checklists/history', moduleId: 'production' },
+  { key: 'E90D', pattern: '/checklists/history/:runId', moduleId: 'production' },
   { key: 'E79', pattern: '/production/planning', moduleId: 'production' },
   { key: 'E79S', pattern: '/production/planning/standing-orders', moduleId: 'production' },
   { key: 'E81', pattern: '/production/planning/affected-orders', moduleId: 'production' },
@@ -290,6 +310,7 @@ const SHIPMENT_GATE: NavGate = {
 };
 const PLANNING_GATE: NavGate = { mode: 'business', permission: 'planning.view' };
 const SERVICE_GATE: NavGate = { mode: 'business', permission: 'service.view' };
+const CHECKLIST_GATE: NavGate = { mode: 'business', permission: 'checklists.view' };
 const PACKAGING_GATE: NavGate = { mode: 'business', permission: 'packaging.view' };
 
 /** Who decides recipe versions, and who decides purchasing and sales documents (E20). */
@@ -318,6 +339,7 @@ export const TRADE_GATES: Record<TradeScreenKey, NavGate> = {
   // The expected deliveries have no prices, so the warehouse needs no `cost.view`.
   E76: SUPPLIER_GATE,
   E65: CUSTOMER_GATE,
+  E65I: { ...CUSTOMER_GATE, allOf: ['sales.manage'] },
   E65D: CUSTOMER_GATE,
   E66: { ...CUSTOMER_GATE, allOf: ['sales.manage'] },
   // The orders follow the customers: the server hides the prices from a role that only reads.
@@ -348,6 +370,14 @@ export const TRADE_GATES: Record<TradeScreenKey, NavGate> = {
   E85D: COMPLAINT_GATE,
   E87: COMPLAINT_GATE,
   E87D: COMPLAINT_GATE,
+  E88: CHECKLIST_GATE,
+  E88N: { mode: 'business', allOf: ['checklists.view', 'checklists.manage'] },
+  E88D: CHECKLIST_GATE,
+  E88I: CHECKLIST_GATE,
+  E88V: CHECKLIST_GATE,
+  E90: CHECKLIST_GATE,
+  E90D: CHECKLIST_GATE,
+  E90T: CHECKLIST_GATE,
   E77: PACKAGING_GATE,
   E77D: PACKAGING_GATE,
   E08V: SHIPMENT_GATE,
@@ -428,6 +458,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
       screen('E45', 'ui.nav.tank_tour'),
       screen('E22', 'ui.nav.cip', { mode: 'business' }),
       screen('E25', 'ui.nav.yeast', { mode: 'business' }),
+      screen('E88', 'ui.checklists.section', TRADE_GATES.E88),
       screen('E26', 'ui.nav.reports', { mode: 'business', permission: 'reports.export' }),
       screen('E26C', 'ui.nav.batch_costs', { mode: 'business', permission: 'cost.view' }),
     ],

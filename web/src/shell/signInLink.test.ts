@@ -96,6 +96,12 @@ describe('return page', () => {
     expect(location.replace).toHaveBeenCalledWith('/#/recipes');
     expect(location.reload).toHaveBeenCalledTimes(1);
   });
+
+  it('opens an address without a route when no page is remembered', () => {
+    const location = { pathname: '/', replace: vi.fn(), reload: vi.fn() };
+    continueAfterSignIn(location, memoryStorage());
+    expect(location.replace).toHaveBeenCalledWith('/#');
+  });
 });
 
 describe('return to a consent request in another tab', () => {
