@@ -241,6 +241,34 @@ pub struct ExpiryFilter {
     pub expires_until: Option<NaiveDate>,
 }
 
+/// How a supplier delivered.
+#[derive(Debug, Serialize, FromRow, ToSchema)]
+pub struct SupplierPerformance {
+    /// First order date that counts.
+    pub from_date: NaiveDate,
+    /// Received and closed orders.
+    pub finished_orders: i64,
+    /// Those with a promised date (confirmed, else wanted) and a delivery.
+    pub dated_orders: i64,
+    /// Orders whose last delivery came on or before the promised date.
+    pub on_time_orders: i64,
+    /// Orders with every line received in full.
+    pub complete_orders: i64,
+    /// Share of `dated_orders`; `null` without such orders.
+    pub on_time_pct: Option<f64>,
+    /// Share of `finished_orders`; `null` without orders.
+    pub complete_pct: Option<f64>,
+    /// Net order prices against the list prices of the order day; more than zero: dearer. `null`
+    /// without a list price or without `cost.view`.
+    pub price_variance_pct: Option<f64>,
+}
+
+fn performance_example() -> Value {
+    json!({"from_date": "2026-01-05", "finished_orders": 12, "dated_orders": 10,
+        "on_time_orders": 9, "complete_orders": 11, "on_time_pct": 90.0, "complete_pct": 91.7,
+        "price_variance_pct": 2.4})
+}
+
 const COLUMNS: &str = "id, code, legal_name, trade_name, tax_number, tax_office, email, phone, \
      website, address, city, country, currency::text AS currency, payment_term_days, status, \
      notes, version";
@@ -958,6 +986,83 @@ pub async fn supplierdocumentexpiry_list(
 
 // --- registry entry ----------------------------------------------------------------------
 
+#[utoipa::path(
+    get,
+    path = "/v1/workspaces/{workspace_id}/trade/suppliers/{id}/performance",
+    tag = "trade",
+    operation_id = "supplierperformance_get",
+    params(
+        ("workspace_id" = Uuid, Path, description = "Workspace"),
+        ("id" = Uuid, Path, description = "Supplier")
+    ),
+    responses((status = 200, description = "The finished orders of the last 365 days",
+        body = SupplierPerformance, example = json!(performance_example())))
+)]
+pub async fn supplierperformance_get(
+    State(state): State<AppState>,
+    ctx: RequestContext,
+    Path((_ws, id)): Path<(Uuid, Uuid)>,
+) -> ApiResult<Json<SupplierPerformance>> {
+    ctx.require(READ_PERMISSION)?;
+    let mut tx = ctx.begin(&state.db).await?;
+    require_supplier(&mut tx, id).await?;
+    // A receipt that was reversed in full does not count as a delivery.
+    let mut row: SupplierPerformance = sqlx::query_as(
+        "WITH finished AS ( \
+             SELECT o.id, o.order_date, o.currency, o.exchange_rate, \
+                 COALESCE(o.confirmed_date, o.expected_date) AS promised, \
+                 (SELECT max((r.received_at AT TIME ZONE w.time_zone)::date) \
+                  FROM purchase_receipts r WHERE r.purchase_order_id = o.id \
+                    AND r.deleted_at IS NULL AND EXISTS ( \
+                      SELECT 1 FROM purchase_receipt_lines rl WHERE rl.receipt_id = r.id \
+                        AND rl.deleted_at IS NULL AND rl.quantity > COALESCE(( \
+                            SELECT sum(v.quantity) FROM purchase_receipt_reversals v \
+                            WHERE v.receipt_line_id = rl.id), 0))) AS delivered, \
+                 (SELECT bool_and(l.received_quantity >= l.quantity) \
+                  FROM purchase_order_lines l \
+                  WHERE l.order_id = o.id AND l.deleted_at IS NULL) AS complete \
+             FROM purchase_orders o JOIN workspaces w ON w.id = o.workspace_id \
+             WHERE o.supplier_id = $1 AND o.deleted_at IS NULL \
+               AND o.status IN ('received', 'closed') AND o.order_date >= CURRENT_DATE - 365 \
+         ), compared AS ( \
+             SELECT l.line_subtotal * f.exchange_rate AS paid, \
+                 l.quantity * u.factor * p.price * f.exchange_rate AS listed \
+             FROM finished f JOIN purchase_order_lines l ON l.order_id = f.id \
+                 AND l.deleted_at IS NULL \
+             JOIN purchase_items i ON i.id = l.item_id \
+             CROSS JOIN LATERAL (SELECT CASE WHEN lower(i.base_unit) = lower(l.unit) THEN 1 \
+                 ELSE (SELECT n.factor FROM purchase_item_units n WHERE n.item_id = i.id \
+                           AND n.deleted_at IS NULL AND lower(n.unit) = lower(l.unit)) \
+                 END AS factor) u \
+             CROSS JOIN LATERAL (SELECT q.price FROM supplier_item_prices q \
+                 WHERE q.supplier_id = $1 AND q.item_id = l.item_id AND q.currency = f.currency \
+                   AND q.deleted_at IS NULL AND q.valid_from <= f.order_date \
+                   AND (q.valid_to IS NULL OR q.valid_to >= f.order_date) \
+                 ORDER BY q.valid_from DESC LIMIT 1) p \
+             WHERE u.factor IS NOT NULL AND p.price > 0 \
+         ), counts AS ( \
+             SELECT count(*) AS orders, \
+                 count(*) FILTER (WHERE promised IS NOT NULL AND delivered IS NOT NULL) AS dated, \
+                 count(*) FILTER (WHERE delivered <= promised) AS on_time, \
+                 count(*) FILTER (WHERE complete) AS complete FROM finished \
+         ) \
+         SELECT CURRENT_DATE - 365 AS from_date, orders AS finished_orders, dated AS dated_orders, \
+             on_time AS on_time_orders, complete AS complete_orders, \
+             round(100.0 * on_time / NULLIF(dated, 0), 1)::float8 AS on_time_pct, \
+             round(100.0 * complete / NULLIF(orders, 0), 1)::float8 AS complete_pct, \
+             (SELECT round((sum(paid) / NULLIF(sum(listed), 0) - 1) * 100, 1)::float8 \
+              FROM compared) AS price_variance_pct \
+         FROM counts",
+    )
+    .bind(id)
+    .fetch_one(&mut *tx)
+    .await?;
+    if !ctx.has_permission(COST_PERMISSION) {
+        row.price_variance_pct = None;
+    }
+    Ok(Json(row))
+}
+
 /// The routes of the module.
 pub fn routes(state: &AppState) -> Router<AppState> {
     const WS: &str = "/v1/workspaces/{ws}/trade";
@@ -987,6 +1092,10 @@ pub fn routes(state: &AppState) -> Router<AppState> {
         .route(
             &format!("{WS}/suppliers/{{id}}/documents"),
             get(supplierdocument_list),
+        )
+        .route(
+            &format!("{WS}/suppliers/{{id}}/performance"),
+            get(supplierperformance_get),
         )
         .route(
             &format!("{WS}/purchase-items/{{id}}/prices"),
@@ -1030,6 +1139,12 @@ mod spec {
             CREATE,
         ),
         file_op(
+            "supplierperformance_get",
+            Some("purchasing.view"),
+            None,
+            READ,
+        ),
+        file_op(
             "supplierdocumentexpiry_list",
             Some("purchasing.view"),
             None,
@@ -1050,7 +1165,8 @@ mod spec {
         purchaseitemprice_list,
         supplierdocument_list,
         supplierdocument_create,
-        supplierdocumentexpiry_list
+        supplierdocumentexpiry_list,
+        supplierperformance_get
     ),
     components(schemas(
         Supplier,
@@ -1059,7 +1175,8 @@ mod spec {
         SupplierPrice,
         NewSupplierPrice,
         SupplierDocument,
-        NewSupplierDocument
+        NewSupplierDocument,
+        SupplierPerformance
     ))
 )]
 struct ModuleDoc;

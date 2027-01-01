@@ -39,6 +39,7 @@ function bodyOf(card: FinishedProduct): Required<NewFinishedProduct> {
     barcode: card.barcode ?? null,
     deposit_amount: card.deposit_amount ?? null,
     deposit_currency: card.deposit_currency ?? null,
+    gross_weight_kg: card.gross_weight_kg ?? null,
     active: card.active,
     notes: card.notes ?? null,
   };
@@ -80,6 +81,7 @@ function ProductForm({
   const [barcode, setBarcode] = useState(card?.barcode ?? '');
   const [deposit, setDeposit] = useState(card?.deposit_amount ?? Number.NaN);
   const [currency, setCurrency] = useState(card?.deposit_currency ?? '');
+  const [weight, setWeight] = useState(card?.gross_weight_kg ?? Number.NaN);
   const [active, setActive] = useState(card?.active ?? true);
   const [notes, setNotes] = useState(card?.notes ?? '');
 
@@ -96,6 +98,7 @@ function ProductForm({
       barcode: optional(barcode),
       deposit_amount: optionalNumber(deposit),
       deposit_currency: optional(currency),
+      gross_weight_kg: optionalNumber(weight),
       active,
       notes: optional(notes),
     };
@@ -185,6 +188,15 @@ function ProductForm({
         onChange={setCurrency}
         isRequired={!Number.isNaN(deposit)}
         {...invalid(error, '/deposit_currency', t)}
+      />
+      <NumberField
+        label={t('ui.purchasing.gross_weight')}
+        minValue={0.001}
+        maxValue={10000}
+        value={weight}
+        onChange={setWeight}
+        formatOptions={{ maximumFractionDigits: 3 }}
+        {...invalid(error, '/gross_weight_kg', t)}
       />
       <TextField
         label={t('ui.purchasing.notes')}
