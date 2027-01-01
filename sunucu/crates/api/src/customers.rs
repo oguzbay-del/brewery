@@ -139,6 +139,8 @@ pub struct Customer {
     pub block_reason: Option<String>,
     /// Notes.
     pub notes: Option<String>,
+    /// Kegs that may be at the customer at one time; `null` for no limit.
+    pub keg_limit: Option<i32>,
     /// Version (`ETag`).
     pub version: i64,
     /// Contact persons.
@@ -187,6 +189,9 @@ pub struct NewCustomer {
     pub block_reason: Option<String>,
     /// Up to 2000 characters.
     pub notes: Option<String>,
+    /// Zero or more kegs at the customer at one time; an order over it needs an approval. `null`:
+    /// no limit. Only the sales office sets it.
+    pub keg_limit: Option<i32>,
     /// Contact persons, at most 50. A person that is not in the new list is deleted for good.
     #[serde(default)]
     pub contacts: Vec<CustomerContact>,
@@ -215,6 +220,7 @@ const CUSTOMER_FIELDS: &[&str] = &[
     "status",
     "block_reason",
     "notes",
+    "keg_limit",
     "contacts",
 ];
 
@@ -415,7 +421,7 @@ pub struct VisitFilter {
 
 const COLUMNS: &str = "id, code, kind, legal_name, trade_name, tax_number, tax_office, email, \
      phone, address, city, country, payment_term_days, sales_rep_id, alcohol_licence_no, \
-     alcohol_licence_expires_on, status, block_reason, notes, version";
+     alcohol_licence_expires_on, status, block_reason, notes, keg_limit, version";
 const POINT_COLUMNS: &str = "id, customer_id, name, address, city, district, latitude, \
      longitude, to_char(window_from, 'HH24:MI') AS window_from, \
      to_char(window_to, 'HH24:MI') AS window_to, entry_note, active, version";
@@ -492,7 +498,7 @@ pub(crate) fn require_manage(ctx: &RequestContext) -> ApiResult<()> {
 }
 
 /// A new person for a record: an active member, and only the caller for field sales.
-async fn check_person(
+pub(crate) async fn check_person(
     tx: &mut PgConnection,
     ctx: &RequestContext,
     field: &str,
@@ -581,6 +587,9 @@ fn check_customer(body: &mut NewCustomer) -> ApiResult<()> {
     text(&mut issues, "/legal_name", &body.legal_name, 300);
     if !KINDS.contains(&body.kind.as_str()) {
         issues.push(FieldIssue::new("/kind", "invalid_value"));
+    }
+    if body.keg_limit.is_some_and(|n| n < 0) {
+        issues.push(FieldIssue::new("/keg_limit", "out_of_range"));
     }
     if let Some(t) = &body.tax_number {
         text(&mut issues, "/tax_number", t, 50);
@@ -712,7 +721,7 @@ async fn set_contacts(
 
 type PgQuery<'q> = sqlx::query::Query<'q, sqlx::Postgres, sqlx::postgres::PgArguments>;
 
-/// The writable columns, bound in the order `$2`..`$19` of the insert and the update.
+/// The writable columns, bound in the order `$2`..`$20` of the insert and the update.
 fn bind_customer<'q>(query: PgQuery<'q>, b: &'q NewCustomer) -> PgQuery<'q> {
     query
         .bind(b.code.trim())
@@ -733,6 +742,7 @@ fn bind_customer<'q>(query: PgQuery<'q>, b: &'q NewCustomer) -> PgQuery<'q> {
         .bind(&b.status)
         .bind(b.block_reason.as_deref().map(str::trim))
         .bind(&b.notes)
+        .bind(b.keg_limit)
 }
 
 fn customer_constraint(e: sqlx::Error) -> ApiError {
@@ -755,6 +765,9 @@ async fn insert_customer(
     mut body: NewCustomer,
 ) -> ApiResult<Customer> {
     check_customer(&mut body)?;
+    if body.keg_limit.is_some() {
+        ctx.require(OFFICE_PERMISSION)?;
+    }
     body.sales_rep_id = body.sales_rep_id.or_else(|| own_only(ctx));
     if let Some(rep) = body.sales_rep_id {
         check_person(&mut *tx, ctx, "/sales_rep_id", rep).await?;
@@ -764,9 +777,9 @@ async fn insert_customer(
         "INSERT INTO customers (id, code, kind, legal_name, trade_name, tax_number, tax_office, \
              email, phone, address, city, country, payment_term_days, sales_rep_id, \
              alcohol_licence_no, alcohol_licence_expires_on, status, block_reason, notes, \
-             workspace_id, created_by, updated_by) \
+             keg_limit, workspace_id, created_by, updated_by) \
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, \
-             $18, $19, $20, $21, $21)",
+             $18, $19, $20, $21, $22, $22)",
     )
     .bind(id);
     bind_customer(insert, &body)
@@ -806,7 +819,7 @@ fn customer_example() -> Value {
         "country": "GB", "payment_term_days": 30,
         "sales_rep_id": "0192f1c07a3b7000800000000000000b", "alcohol_licence_no": "L-77",
         "alcohol_licence_expires_on": "2028-03-31", "status": "active", "block_reason": null,
-        "notes": null, "version": 1,
+        "notes": null, "keg_limit": 20, "version": 1,
         "contacts": [{"full_name": "A. Manager", "title": null, "email": null, "phone": null,
                       "is_primary": true}]
     })
@@ -987,8 +1000,12 @@ pub async fn customer_update(
     })?;
     let mut body: NewCustomer = patched(&before, CUSTOMER_FIELDS, &patch)?;
     check_customer(&mut body)?;
-    // The office closes and opens the shipping and sets the kind, which selects the prices.
-    if body.kind != before.kind || (before.status == "blocked" && body.status != "blocked") {
+    // The office closes and opens the shipping, and sets the keg limit and the kind, which selects
+    // the prices.
+    if body.kind != before.kind
+        || body.keg_limit != before.keg_limit
+        || (before.status == "blocked" && body.status != "blocked")
+    {
         ctx.require(OFFICE_PERMISSION)?;
     }
     if body.sales_rep_id != before.sales_rep_id {
@@ -1003,7 +1020,7 @@ pub async fn customer_update(
              tax_number = $6, tax_office = $7, email = $8, phone = $9, address = $10, \
              city = $11, country = $12, payment_term_days = $13, sales_rep_id = $14, \
              alcohol_licence_no = $15, alcohol_licence_expires_on = $16, status = $17, \
-             block_reason = $18, notes = $19, updated_by = $20 WHERE id = $1",
+             block_reason = $18, notes = $19, keg_limit = $20, updated_by = $21 WHERE id = $1",
     )
     .bind(id);
     bind_customer(update, &body)
@@ -1036,7 +1053,7 @@ pub async fn customer_update(
 
 /// Splits CSV text (RFC 4180) into rows of cells with their line numbers. The separator is the
 /// one of `,` and `;` that the header row uses more. Empty lines are left out.
-fn parse_csv(input: &str) -> ApiResult<Vec<(usize, Vec<String>)>> {
+pub(crate) fn parse_csv(input: &str) -> ApiResult<Vec<(usize, Vec<String>)>> {
     let input = input.trim_start_matches('\u{feff}');
     let header = input.lines().next().unwrap_or_default();
     let separator = if header.matches(';').count() > header.matches(',').count() {
@@ -1104,6 +1121,12 @@ fn import_row(columns: &[String], cells: Vec<String>) -> ApiResult<NewCustomer> 
                     .parse()
                     .map_err(|_| issue("/payment_term_days", "invalid_value"))?;
                 fields.insert(column.clone(), json!(days))
+            }
+            "keg_limit" => {
+                let kegs: i32 = cell
+                    .parse()
+                    .map_err(|_| issue("/keg_limit", "invalid_value"))?;
+                fields.insert(column.clone(), json!(kegs))
             }
             "alcohol_licence_expires_on" => {
                 let day: NaiveDate = cell
@@ -1582,6 +1605,7 @@ pub async fn customervisit_create(
         &row,
     )
     .await?;
+    crate::oauth::verify::audit_write(&mut tx, &ctx.identity, ws, "customer_visit", id).await?;
     tx.commit().await?;
     Ok(concurrency::record_response(
         StatusCode::CREATED,

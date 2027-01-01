@@ -235,3 +235,11 @@ Her konuda birinci seçenek önerilendir. Hiçbiri henüz uygulanmadı.
 
 1. **Sahibin paylaşımları görüp kaldırması.** Silme API'de çalışıyor ama Ev'de liste yok, kimlik bulunamıyor. Seçenekler: (1, önerilen) `GET /shares` ve `DELETE /shares/{id}` ile bir "Paylaştıklarım" ekranı; (2) liste açmadan bırak.
 2. **Ev çalışma alanı İşletme'ye dönerse.** Arkadaşlar kayıt kapsamlı İşletme üyesi olur; yetki denetimi olmayan uçlar (malzeme ve fiyatları, olay akışı) onlara açılır. Seçenekler: (1, önerilen) dönüşümde arkadaş paylaşımları kaldırılır, sahip isterse yeniden davet eder; (2) kayıt kapsamlı üyelerde aynı süzgeç İşletme'de de uygulanır; (3) olduğu gibi kalır. **Karar (Oğuz, 2026-12-31): seçenek 1, "Kaldırılsın".** Uygulandı: Ev'e geçişten sonra verilen tarif ve parti paylaşımları İşletme'ye dönüşte sona erer.
+
+## 2027-01-01: fiyat listesini kim değiştirir
+
+- **Soru:** Satış ofisi (`sales.approve`) fiyat listesini değiştirebilsin mi?
+- **Seçenek 1 (Recommended, uygulandı):** Yalnız yönetici (`workspace.manage`) yazar; satış ofisi okur.
+- **Seçenek 2:** Satış ofisi de yazar.
+- **Gerekçe:** Onaylayan kişi, onayı belirleyen fiyatı değiştirmemeli. Dayanak: sahibin kuralı, GRISTORA oturumları sorunca önerilen seçenek uygulanır. Geri alınabilir: göç yok.
+

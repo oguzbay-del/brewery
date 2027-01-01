@@ -101,6 +101,8 @@ pub struct PurchaseOrder {
     pub id: Uuid,
     /// `SA-YYYY-NNNNN`.
     pub order_number: String,
+    /// Purchase request that the order comes from.
+    pub request_id: Option<Uuid>,
     /// Supplier.
     pub supplier_id: Uuid,
     /// Name of the supplier.
@@ -221,7 +223,7 @@ pub struct OrderFilter {
     pub supplier_id: Option<Uuid>,
 }
 
-const ORDER_SELECT: &str = "SELECT o.id, o.order_number, o.supplier_id, \
+const ORDER_SELECT: &str = "SELECT o.id, o.order_number, o.request_id, o.supplier_id, \
      s.legal_name AS supplier_name, o.warehouse_id, o.order_date, o.expected_date, \
      o.confirmed_date, o.currency::text AS currency, o.base_currency::text AS base_currency, \
      o.exchange_rate::float8 AS exchange_rate, o.subtotal::float8 AS subtotal, \
@@ -261,7 +263,7 @@ async fn lines_of(tx: &mut PgConnection, orders: &mut [PurchaseOrder]) -> ApiRes
     Ok(())
 }
 
-async fn order(tx: &mut PgConnection, id: Uuid, lock: bool) -> ApiResult<PurchaseOrder> {
+pub(crate) async fn order(tx: &mut PgConnection, id: Uuid, lock: bool) -> ApiResult<PurchaseOrder> {
     let sql = sqlx::AssertSqlSafe(format!(
         "{ORDER_SELECT} AND o.id = $1{}",
         if lock { " FOR UPDATE OF o" } else { "" }
@@ -328,7 +330,7 @@ fn check_order(body: &NewPurchaseOrder) -> ApiResult<()> {
 }
 
 /// The supplier may get orders.
-async fn check_supplier(tx: &mut PgConnection, id: Uuid) -> ApiResult<()> {
+pub(crate) async fn check_supplier(tx: &mut PgConnection, id: Uuid) -> ApiResult<()> {
     let status: Option<String> =
         sqlx::query_scalar("SELECT status FROM suppliers WHERE id = $1 AND deleted_at IS NULL")
             .bind(id)
@@ -341,13 +343,43 @@ async fn check_supplier(tx: &mut PgConnection, id: Uuid) -> ApiResult<()> {
     }
 }
 
-async fn settings(tx: &mut PgConnection) -> ApiResult<Option<ApprovalSettings>> {
+pub(crate) async fn settings(tx: &mut PgConnection) -> ApiResult<Option<ApprovalSettings>> {
     Ok(sqlx::query_as(
         "SELECT base_currency::text AS base_currency, \
              auto_approve_limit::float8 AS auto_approve_limit \
          FROM purchase_approval_settings WHERE deleted_at IS NULL",
     )
     .fetch_optional(tx)
+    .await?)
+}
+
+/// Whether an active item has this unit.
+pub(crate) async fn known_unit(tx: &mut PgConnection, item: Uuid, unit: &str) -> ApiResult<bool> {
+    Ok(sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM purchase_items i WHERE i.id = $1 AND i.active \
+             AND i.deleted_at IS NULL AND (lower(i.base_unit) = lower($2) OR EXISTS ( \
+                 SELECT 1 FROM purchase_item_units u WHERE u.item_id = i.id \
+                     AND u.deleted_at IS NULL AND lower(u.unit) = lower($2))))",
+    )
+    .bind(item)
+    .bind(unit.trim())
+    .fetch_one(tx)
+    .await?)
+}
+
+/// Whether somebody else in the workspace may approve purchasing documents.
+pub(crate) async fn other_approver(tx: &mut PgConnection, user: Uuid) -> ApiResult<bool> {
+    Ok(sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM workspace_members m \
+             JOIN role_assignments a ON a.workspace_id = m.workspace_id AND a.member_id = m.id \
+             JOIN roles r ON r.id = a.role_id \
+             JOIN role_permissions p ON p.role_id = r.id \
+             WHERE m.user_id <> $1 AND m.status = 'active' AND m.deleted_at IS NULL \
+                 AND a.deleted_at IS NULL AND a.scope_kind IS NULL \
+                 AND r.deleted_at IS NULL AND p.permission = 'purchasing.approve')",
+    )
+    .bind(user)
+    .fetch_one(tx)
     .await?)
 }
 
@@ -368,20 +400,10 @@ async fn set_lines(
     .execute(&mut *tx)
     .await?;
     for (i, l) in lines.iter().enumerate() {
-        if let Some(item) = l.item_id {
-            let known: bool = sqlx::query_scalar(
-                "SELECT EXISTS (SELECT 1 FROM purchase_items i WHERE i.id = $1 AND i.active \
-                     AND i.deleted_at IS NULL AND (lower(i.base_unit) = lower($2) OR EXISTS ( \
-                         SELECT 1 FROM purchase_item_units u WHERE u.item_id = i.id \
-                             AND u.deleted_at IS NULL AND lower(u.unit) = lower($2))))",
-            )
-            .bind(item)
-            .bind(l.unit.trim())
-            .fetch_one(&mut *tx)
-            .await?;
-            if !known {
-                return Err(issue(&format!("/lines/{i}/unit"), "unknown_item_or_unit"));
-            }
+        if let Some(item) = l.item_id
+            && !known_unit(tx, item, &l.unit).await?
+        {
+            return Err(issue(&format!("/lines/{i}/unit"), "unknown_item_or_unit"));
         }
         sqlx::query(
             "INSERT INTO purchase_order_lines (id, workspace_id, order_id, line_no, item_id, \
@@ -438,7 +460,32 @@ async fn base_currency(tx: &mut PgConnection, body: &NewPurchaseOrder) -> ApiRes
     Ok(base)
 }
 
-/// The next number of a kind of document: `{prefix}-{year}-{00001}`.
+/// Whether no line of the order is cheaper than the valid list price of the supplier. A line
+/// without a list price has only a typed price, so the answer is no.
+async fn priced_from_list(tx: &mut PgConnection, id: Uuid) -> ApiResult<bool> {
+    Ok(sqlx::query_scalar(
+        "SELECT NOT EXISTS (SELECT 1 FROM purchase_order_lines l \
+             JOIN purchase_orders o ON o.id = l.order_id \
+             LEFT JOIN purchase_items i ON i.id = l.item_id \
+             LEFT JOIN LATERAL (SELECT p.price FROM supplier_item_prices p \
+                 WHERE p.supplier_id = o.supplier_id AND p.item_id = l.item_id \
+                   AND p.currency = o.currency AND p.deleted_at IS NULL \
+                   AND p.valid_from <= CURRENT_DATE \
+                   AND (p.valid_to IS NULL OR p.valid_to >= CURRENT_DATE) \
+                 ORDER BY p.valid_from DESC LIMIT 1) list ON true \
+             WHERE l.order_id = $1 AND l.deleted_at IS NULL \
+               AND (l.unit_price * (1 - l.discount_pct / 100) >= round(list.price * \
+                   CASE WHEN lower(i.base_unit) = lower(l.unit) THEN 1 ELSE \
+                       (SELECT u.factor FROM purchase_item_units u WHERE u.item_id = i.id \
+                            AND u.deleted_at IS NULL AND lower(u.unit) = lower(l.unit)) \
+                   END, 4)) IS NOT TRUE)",
+    )
+    .bind(id)
+    .fetch_one(tx)
+    .await?)
+}
+
+/// The next number of a document: `PREFIX-YYYY-NNNNN`.
 pub(crate) async fn next_number(
     tx: &mut PgConnection,
     ws: Uuid,
@@ -463,9 +510,56 @@ pub(crate) async fn next_number(
     Ok(format!("{prefix}-{year}-{n:05}"))
 }
 
-fn order_example() -> Value {
+/// Makes a draft order with its number, lines and totals.
+pub(crate) async fn create_draft(
+    tx: &mut PgConnection,
+    ctx: &RequestContext,
+    ws: Uuid,
+    body: &NewPurchaseOrder,
+    request_id: Option<Uuid>,
+) -> ApiResult<PurchaseOrder> {
+    check_order(body)?;
+    let (id, user) = (Uuid::now_v7(), ctx.identity.user_id);
+    let date = body.order_date.unwrap_or_else(|| Utc::now().date_naive());
+    if body.expected_date.is_some_and(|d| d < date) {
+        return Err(issue("/expected_date", "invalid_value"));
+    }
+    check_supplier(tx, body.supplier_id).await?;
+    let base = base_currency(tx, body).await?;
+    let number = next_number(tx, ws, ("purchase_order", "SA"), date).await?;
+    sqlx::query(
+        "INSERT INTO purchase_orders (id, workspace_id, order_number, supplier_id, warehouse_id, \
+             order_date, expected_date, currency, base_currency, exchange_rate, payment_terms, \
+             delivery_terms, notes, request_id, created_by, updated_by) \
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::float8, $11, $12, $13, $15, $14, $14)",
+    )
+    .bind(id)
+    .bind(ws)
+    .bind(&number)
+    .bind(body.supplier_id)
+    .bind(body.warehouse_id)
+    .bind(date)
+    .bind(body.expected_date)
+    .bind(&body.currency)
+    .bind(&base)
+    .bind(body.exchange_rate)
+    .bind(&body.payment_terms)
+    .bind(&body.delivery_terms)
+    .bind(&body.notes)
+    .bind(user)
+    .bind(request_id)
+    .execute(&mut *tx)
+    .await
+    .map_err(constraint_error)?;
+    set_lines(tx, ws, user, id, &body.lines).await?;
+    let row = order(tx, id, false).await?;
+    audit(tx, ctx, ws, "purchase_order", id, None, &row).await?;
+    Ok(row)
+}
+
+pub(crate) fn order_example() -> Value {
     json!({
-        "id": "0192f1c07a3b7000800000000000000a", "order_number": "SA-2027-00001",
+        "id": "0192f1c07a3b7000800000000000000a", "order_number": "SA-2027-00001", "request_id": null,
         "supplier_id": "0192f1c07a3b7000800000000000000b", "supplier_name": "Example Malt Ltd",
         "warehouse_id": null, "order_date": "2027-01-05", "expected_date": "2027-01-12",
         "confirmed_date": null, "currency": "GBP", "base_currency": "GBP", "exchange_rate": 1.0,
@@ -549,45 +643,12 @@ pub async fn purchaseorder_create(
 ) -> ApiResult<Response> {
     require(&ctx, MANAGE_PERMISSION)?;
     let ws = workspace(&ctx)?;
-    check_order(&body)?;
-    let (id, user) = (Uuid::now_v7(), ctx.identity.user_id);
-    let date = body.order_date.unwrap_or_else(|| Utc::now().date_naive());
-    if body.expected_date.is_some_and(|d| d < date) {
-        return Err(issue("/expected_date", "invalid_value"));
-    }
     let mut tx = ctx.begin(&state.db).await?;
-    check_supplier(&mut tx, body.supplier_id).await?;
-    let base = base_currency(&mut tx, &body).await?;
-    let number = next_number(&mut tx, ws, ("purchase_order", "SA"), date).await?;
-    sqlx::query(
-        "INSERT INTO purchase_orders (id, workspace_id, order_number, supplier_id, warehouse_id, \
-             order_date, expected_date, currency, base_currency, exchange_rate, payment_terms, \
-             delivery_terms, notes, created_by, updated_by) \
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::float8, $11, $12, $13, $14, $14)",
-    )
-    .bind(id)
-    .bind(ws)
-    .bind(&number)
-    .bind(body.supplier_id)
-    .bind(body.warehouse_id)
-    .bind(date)
-    .bind(body.expected_date)
-    .bind(&body.currency)
-    .bind(&base)
-    .bind(body.exchange_rate)
-    .bind(&body.payment_terms)
-    .bind(&body.delivery_terms)
-    .bind(&body.notes)
-    .bind(user)
-    .execute(&mut *tx)
-    .await
-    .map_err(constraint_error)?;
-    set_lines(&mut tx, ws, user, id, &body.lines).await?;
-    let row = order(&mut tx, id, false).await?;
-    audit(&mut tx, &ctx, ws, "purchase_order", id, None, &row).await?;
+    let row = create_draft(&mut tx, &ctx, ws, &body, None).await?;
+    crate::oauth::verify::audit_write(&mut tx, &ctx.identity, ws, "purchase_order", row.id).await?;
     tx.commit().await?;
     Ok(created_response(
-        &format!("/v1/workspaces/{ws}/trade/purchase-orders/{id}"),
+        &format!("/v1/workspaces/{ws}/trade/purchase-orders/{}", row.id),
         row.version,
         &row,
     ))
@@ -805,9 +866,11 @@ pub async fn purchaseorder_status(
                 .filter(|s| s.base_currency == before.base_currency)
                 .map_or(0.0, |s| s.auto_approve_limit);
             // A foreign order always needs approval: its rate is what the buyer typed.
+            // So does an order from a request with a price that the buyer typed below the list.
             let automatic = before.currency == before.base_currency
                 && limit > 0.0
-                && before.base_amount <= limit;
+                && before.base_amount <= limit
+                && (before.request_id.is_none() || priced_from_list(&mut tx, id).await?);
             sqlx::query(
                 "UPDATE purchase_orders SET status = $2, approval_level = $3, approved_by = NULL, \
                      approved_at = NULL, rejected_by = NULL, rejected_at = NULL, \
@@ -925,20 +988,7 @@ pub async fn purchaseorder_decide(
     let update = if approve {
         // An own order only when the workspace has no other approver, and then with a reason.
         let self_reason = if own || wrote_lines {
-            let others: bool = sqlx::query_scalar(
-                "SELECT EXISTS (SELECT 1 FROM workspace_members m \
-                     JOIN role_assignments a ON a.workspace_id = m.workspace_id \
-                         AND a.member_id = m.id \
-                     JOIN roles r ON r.id = a.role_id \
-                     JOIN role_permissions p ON p.role_id = r.id \
-                     WHERE m.user_id <> $1 AND m.status = 'active' AND m.deleted_at IS NULL \
-                         AND a.deleted_at IS NULL AND a.scope_kind IS NULL \
-                         AND r.deleted_at IS NULL AND p.permission = 'purchasing.approve')",
-            )
-            .bind(user)
-            .fetch_one(&mut *tx)
-            .await?;
-            if others {
+            if other_approver(&mut tx, user).await? {
                 return Err(conflict("/decision", "own_order"));
             }
             Some(reason_of(body.reason.as_ref())?.to_owned())
@@ -1088,27 +1138,8 @@ pub fn routes(state: &AppState) -> Router<AppState> {
 
 mod spec {
     use crate::concurrency::Concurrency;
-    use crate::error::ErrorCode;
     use crate::openapi::{OperationSpec, file_op};
-    use crate::trade_master::errors::{CREATE, READ, UPDATE};
-
-    /// The update errors and the missing `If-Match`.
-    const STEP: &[ErrorCode] = &[
-        ErrorCode::MalformedRequest,
-        ErrorCode::Unauthenticated,
-        ErrorCode::Forbidden,
-        ErrorCode::NotFound,
-        ErrorCode::Conflict,
-        ErrorCode::VersionMismatch,
-        ErrorCode::PreconditionRequired,
-        ErrorCode::PayloadTooLarge,
-        ErrorCode::UnsupportedMediaType,
-        ErrorCode::ValidationFailed,
-        ErrorCode::RateLimited,
-        ErrorCode::UpgradeRequired,
-        ErrorCode::Internal,
-        ErrorCode::Unavailable,
-    ];
+    use crate::trade_master::errors::{CREATE, READ, STEP, UPDATE};
 
     const LWW: Option<Concurrency> = Some(Concurrency::FieldLww);
 

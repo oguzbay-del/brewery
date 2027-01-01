@@ -207,7 +207,7 @@ async fn workspace_options(
                 None
             }
         };
-        let usable = scopes::usable_by(&membership.permissions);
+        let usable = scopes::usable_by(&membership.permissions, !is_api && mode == "business");
         out.push(ConsentWorkspace {
             id,
             name,

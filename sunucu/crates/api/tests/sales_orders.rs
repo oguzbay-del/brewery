@@ -813,8 +813,7 @@ async fn each_role_sees_only_its_part(pool: PgPool) {
         let list = s.call(s.w.other, "GET", "/trade/sales-orders", None).await;
         for r in [&one, &list] {
             assert_eq!(r.status, StatusCode::OK, "{role} {}", r.body);
-            let seen = r.body.to_string();
-            assert!(!seen.contains("777") && !seen.contains("Hidden"), "{seen}");
+            assert!(!shows_price_or_note(&r.body), "{}", r.body);
         }
         assert_eq!(one.body["total_amount"], Value::Null);
         assert_eq!(one.body["lines"][0]["quantity"], 1);
@@ -914,4 +913,20 @@ async fn an_order_is_repeated_and_made_from_a_template(pool: PgPool) {
     let r = s.call(s.w.admin, "POST", &orders, Some(json!({}))).await;
     problem(&r, CONFLICT, "/id", "not_active");
     assert_eq!(s.read(&templates).await[0]["active"], false);
+}
+
+/// Looks for the hidden price and notes in every value. Identifiers and times are random text
+/// that can hold the digits of the price, so they are not values to search.
+fn shows_price_or_note(value: &Value) -> bool {
+    match value {
+        Value::Number(n) => n.to_string().contains("777"),
+        Value::String(s) => {
+            s.parse::<uuid::Uuid>().is_err()
+                && chrono::DateTime::parse_from_rfc3339(s).is_err()
+                && (s.contains("777") || s.contains("Hidden"))
+        }
+        Value::Array(items) => items.iter().any(shows_price_or_note),
+        Value::Object(map) => map.values().any(shows_price_or_note),
+        Value::Null | Value::Bool(_) => false,
+    }
 }

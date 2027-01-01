@@ -1,19 +1,11 @@
 import { useState } from 'react';
 import { useTranslate } from '../i18n/useText';
-import { Button, Checkbox, FieldGroup, NumberField, SelectField, TextField } from '../kit';
+import { NumberField, SelectField, TextField } from '../kit';
 import { createSupplier, updateSupplier, type NewSupplier, type Supplier } from './api';
+import { contactBodies, contactDrafts, ContactFields } from './ContactFields';
 import { useSubmit } from './hooks';
 import { CurrencyField, FormFrame } from './parts';
 import { changedFields, invalid, optional, SUPPLIER_STATUSES } from './support';
-
-interface ContactDraft {
-  key: number;
-  full_name: string;
-  title: string;
-  email: string;
-  phone: string;
-  is_primary: boolean;
-}
 
 /** The optional one-line texts of a supplier: field name and maximum length. */
 const TEXTS = [
@@ -46,13 +38,7 @@ function bodyOf(supplier: Supplier): Required<NewSupplier> {
     payment_term_days: supplier.payment_term_days,
     status: supplier.status,
     notes: supplier.notes ?? null,
-    contacts: supplier.contacts.map((contact) => ({
-      full_name: contact.full_name,
-      title: contact.title ?? null,
-      email: contact.email ?? null,
-      phone: contact.phone ?? null,
-      is_primary: contact.is_primary ?? false,
-    })),
+    contacts: contactBodies(contactDrafts(supplier.contacts)),
   };
 }
 
@@ -86,18 +72,7 @@ export function SupplierForm({
   const [currency, setCurrency] = useState(supplier?.currency ?? '');
   const [term, setTerm] = useState(supplier?.payment_term_days ?? 0);
   const [status, setStatus] = useState(supplier?.status ?? 'candidate');
-  const [contacts, setContacts] = useState<ContactDraft[]>(() =>
-    (supplier?.contacts ?? []).map((contact, index) => ({
-      key: index,
-      full_name: contact.full_name,
-      title: contact.title ?? '',
-      email: contact.email ?? '',
-      phone: contact.phone ?? '',
-      is_primary: contact.is_primary ?? false,
-    })),
-  );
-  const change = (key: number, next: Partial<ContactDraft>) =>
-    setContacts((now) => now.map((item) => (item.key === key ? { ...item, ...next } : item)));
+  const [contacts, setContacts] = useState(() => contactDrafts(supplier?.contacts));
 
   const send = () => {
     const body: NewSupplier = {
@@ -111,13 +86,7 @@ export function SupplierForm({
       currency: currency.trim(),
       payment_term_days: Number.isNaN(term) ? 0 : term,
       status,
-      contacts: contacts.map((contact) => ({
-        full_name: contact.full_name.trim(),
-        title: optional(contact.title),
-        email: optional(contact.email),
-        phone: optional(contact.phone),
-        is_primary: contact.is_primary,
-      })),
+      contacts: contactBodies(contacts),
     };
     void submit.save(
       () =>
@@ -194,75 +163,7 @@ export function SupplierForm({
         maxLength={2}
         {...invalid(error, '/country', t)}
       />
-      {contacts.map((contact, index) => (
-        <FieldGroup key={contact.key} legend={t('ui.purchasing.contact_named', { n: index + 1 })}>
-          <TextField
-            label={t('ui.purchasing.contact_name')}
-            value={contact.full_name}
-            onChange={(full_name) => change(contact.key, { full_name })}
-            maxLength={200}
-            isRequired
-            {...invalid(error, `/contacts/${index}/full_name`, t)}
-          />
-          <TextField
-            label={t('ui.purchasing.contact_title')}
-            value={contact.title}
-            onChange={(title) => change(contact.key, { title })}
-            maxLength={200}
-          />
-          <TextField
-            label={t('ui.purchasing.email')}
-            value={contact.email}
-            onChange={(email) => change(contact.key, { email })}
-            maxLength={320}
-          />
-          <TextField
-            label={t('ui.purchasing.phone')}
-            value={contact.phone}
-            onChange={(phone) => change(contact.key, { phone })}
-            maxLength={50}
-          />
-          <Checkbox
-            label={t('ui.purchasing.contact_primary')}
-            isSelected={contact.is_primary}
-            onChange={(primary) =>
-              // A supplier has at most one main contact.
-              setContacts((now) =>
-                now.map((other) => ({
-                  ...other,
-                  is_primary: other.key === contact.key ? primary : other.is_primary && !primary,
-                })),
-              )
-            }
-          />
-          <Button
-            variant="secondary"
-            onPress={() => setContacts((now) => now.filter((item) => item.key !== contact.key))}
-          >
-            {t('ui.purchasing.remove_contact')}
-          </Button>
-        </FieldGroup>
-      ))}
-      <div className="trade-actions">
-        <Button
-          variant="secondary"
-          onPress={() =>
-            setContacts((now) => [
-              ...now,
-              {
-                key: Math.max(-1, ...now.map((item) => item.key)) + 1,
-                full_name: '',
-                title: '',
-                email: '',
-                phone: '',
-                is_primary: now.length === 0,
-              },
-            ])
-          }
-        >
-          {t('ui.purchasing.add_contact')}
-        </Button>
-      </div>
+      <ContactFields contacts={contacts} onChange={setContacts} error={error} />
     </FormFrame>
   );
 }

@@ -106,22 +106,24 @@ pub enum Permission {
     ChecklistsView,
     /// Complete and manage checklists and checklist tasks.
     ChecklistsManage,
+    /// Export deliveries, returns, deposits and accepted purchases to the accounting.
+    AccountingExport,
 }
 
 use Permission::{
-    BatchCorrectClosed, BatchPlan, BatchRecord, BillingManage, ChecklistsManage, ChecklistsView,
-    ComplaintsCreate, ComplaintsManage, ComplaintsReturn, ComplaintsView, ContainerManage,
-    ContainerStatus, CostView, DeliveryPerform, DevicesManage, FieldView, PackagingManage,
-    PackagingView, PlanningManage, PlanningView, PurchasingApprove, PurchasingManage,
-    PurchasingRequest, PurchasingView, QualityRecord, RecipeApprove, RecipeEdit, RecipeView,
-    ReleaseApprove, ReportsExport, SalesApprove, SalesManage, SalesView, ServiceManage,
+    AccountingExport, BatchCorrectClosed, BatchPlan, BatchRecord, BillingManage, ChecklistsManage,
+    ChecklistsView, ComplaintsCreate, ComplaintsManage, ComplaintsReturn, ComplaintsView,
+    ContainerManage, ContainerStatus, CostView, DeliveryPerform, DevicesManage, FieldView,
+    PackagingManage, PackagingView, PlanningManage, PlanningView, PurchasingApprove,
+    PurchasingManage, PurchasingRequest, PurchasingView, QualityRecord, RecipeApprove, RecipeEdit,
+    RecipeView, ReleaseApprove, ReportsExport, SalesApprove, SalesManage, SalesView, ServiceManage,
     ServiceView, SettingsEquipment, StockMove, SupportGrant, UsersManage, WarehouseManage,
     WorkspaceManage,
 };
 
 impl Permission {
     /// Every permission, in the order of ADR-0009 rule 8.1.
-    pub const ALL: [Self; 41] = [
+    pub const ALL: [Self; 42] = [
         RecipeView,
         RecipeEdit,
         RecipeApprove,
@@ -163,6 +165,7 @@ impl Permission {
         ComplaintsReturn,
         ChecklistsView,
         ChecklistsManage,
+        AccountingExport,
     ];
 
     /// The code stored in `role_permissions.permission` and sent to clients.
@@ -210,6 +213,7 @@ impl Permission {
             ComplaintsReturn => "complaints.return",
             ChecklistsView => "checklists.view",
             ChecklistsManage => "checklists.manage",
+            AccountingExport => "accounting.export",
         }
     }
 
@@ -238,6 +242,7 @@ impl Permission {
             ServiceView | ServiceManage => "service",
             ComplaintsView | ComplaintsCreate | ComplaintsManage | ComplaintsReturn => "complaints",
             ChecklistsView | ChecklistsManage => "checklists",
+            AccountingExport => "accounting",
             ReportsExport | SettingsEquipment | UsersManage | WorkspaceManage | BillingManage
             | SupportGrant | DevicesManage => "settings",
         }
@@ -483,7 +488,13 @@ pub const PRESETS: [PresetRole; 15] = [
         landing_screen: "reports",
         business: true,
         home: false,
-        permissions: &[PurchasingView, SalesView, CostView, ReportsExport],
+        permissions: &[
+            PurchasingView,
+            SalesView,
+            CostView,
+            ReportsExport,
+            AccountingExport,
+        ],
     },
     PresetRole {
         key: "viewer",
@@ -982,8 +993,8 @@ mod tests {
     #[test]
     fn permission_codes_round_trip_and_match_the_database_check() {
         let unique: BTreeSet<_> = Permission::ALL.iter().map(|p| p.as_str()).collect();
-        assert_eq!(unique.len(), 41);
-        assert_eq!(Permission::ALL.len(), 41);
+        assert_eq!(unique.len(), 42);
+        assert_eq!(Permission::ALL.len(), 42);
         for p in Permission::ALL {
             assert_eq!(Permission::parse(p.as_str()), Some(p));
         }
@@ -992,7 +1003,7 @@ mod tests {
 
     #[test]
     fn preset_roles_follow_the_plan_matrix() {
-        assert_eq!(preset("admin").unwrap().permissions.len(), 41);
+        assert_eq!(preset("admin").unwrap().permissions.len(), 42);
         // The matrix rows 1-13 for the six business roles (plan > Yetki matrisi).
         let matrix: [(Permission, &str); 13] = [
             (RecipeView, "abokdw"),

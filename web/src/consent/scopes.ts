@@ -11,6 +11,12 @@ const KNOWN_SCOPES = new Set([
   'recipes:draft',
   'measurements:write',
   'shopping:write',
+  'sales:read',
+  'finished_stock:read',
+  'purchasing:read',
+  'planning:read',
+  'sales:draft',
+  'purchasing:draft',
   COSTS_SCOPE,
 ]);
 

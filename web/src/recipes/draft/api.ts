@@ -7,7 +7,13 @@ export type VersionInput = components['schemas']['VersionInput'];
 
 export type RecipeLineSections = Pick<
   VersionInput,
-  'fermentables' | 'hops' | 'yeasts' | 'miscs' | 'water_additions'
+  | 'fermentables'
+  | 'hops'
+  | 'yeasts'
+  | 'miscs'
+  | 'water_additions'
+  | 'mash_snapshot'
+  | 'fermentation_snapshot'
 >;
 
 export function newIdempotencyKey(): string {

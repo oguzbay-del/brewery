@@ -27,7 +27,25 @@ pub struct ScopeInfo {
     pub write: bool,
     /// Permissions the scope can use (the member must hold them as well).
     pub permissions: &'static [&'static str],
+    /// More permissions of the member that the handlers of the scope read to find which records
+    /// and fields the role gets. They stay, so an agent never sees more than its user.
+    pub role: &'static [&'static str],
+    /// A scope of the trade modules: only for MCP, in a Business workspace. The open API for
+    /// these modules comes later.
+    pub trade: bool,
 }
+
+/// What tells the sales roles apart: without `sales.manage` and `sales.approve` a field sales
+/// person looks like a reader of all customers, without `delivery.perform` a driver does.
+const SALES_ROLE: &[&str] = &[
+    "sales.view",
+    "sales.manage",
+    "sales.approve",
+    "delivery.perform",
+    "warehouse.manage",
+    "quality.record",
+    "field.view",
+];
 
 /// The scope catalog (ADR-0015 rule 4). There is no hierarchy.
 pub const SCOPES: &[ScopeInfo] = &[
@@ -35,41 +53,99 @@ pub const SCOPES: &[ScopeInfo] = &[
         name: "recipes:read",
         write: false,
         permissions: &["recipe.view"],
+        role: &[],
+        trade: false,
     },
     ScopeInfo {
         name: "batches:read",
         write: false,
         permissions: &["recipe.view"],
+        role: &[],
+        trade: false,
     },
     ScopeInfo {
         name: "stock:read",
         write: false,
         permissions: &["recipe.view"],
+        role: &[],
+        trade: false,
     },
     ScopeInfo {
         name: "calc",
         write: false,
         permissions: &["recipe.view"],
+        role: &[],
+        trade: false,
     },
     ScopeInfo {
         name: "recipes:draft",
         write: true,
         permissions: &["recipe.edit"],
+        role: &[],
+        trade: false,
     },
     ScopeInfo {
         name: "measurements:write",
         write: true,
         permissions: &["batch.record"],
+        role: &[],
+        trade: false,
     },
     ScopeInfo {
         name: "shopping:write",
         write: true,
         permissions: &["stock.move"],
+        role: &[],
+        trade: false,
     },
     ScopeInfo {
         name: COSTS_READ,
         write: false,
         permissions: &["cost.view"],
+        role: &[],
+        trade: false,
+    },
+    ScopeInfo {
+        name: "sales:read",
+        write: false,
+        permissions: &["sales.view", "complaints.view"],
+        role: SALES_ROLE,
+        trade: true,
+    },
+    ScopeInfo {
+        name: "finished_stock:read",
+        write: false,
+        permissions: &["packaging.view"],
+        role: &[],
+        trade: true,
+    },
+    ScopeInfo {
+        name: "purchasing:read",
+        write: false,
+        permissions: &["purchasing.view", "purchasing.request"],
+        role: &["purchasing.manage", "purchasing.approve"],
+        trade: true,
+    },
+    ScopeInfo {
+        name: "planning:read",
+        write: false,
+        permissions: &["planning.view"],
+        role: &[],
+        trade: true,
+    },
+    ScopeInfo {
+        name: "sales:draft",
+        write: true,
+        permissions: &["sales.manage"],
+        role: SALES_ROLE,
+        trade: true,
+    },
+    ScopeInfo {
+        name: "purchasing:draft",
+        write: true,
+        permissions: &["purchasing.request", "purchasing.manage"],
+        role: &[],
+        trade: true,
     },
 ];
 
@@ -89,12 +165,13 @@ pub fn advertised() -> Vec<&'static str> {
         .collect()
 }
 
-/// Scopes given when a client asks for none: every read scope except the cost scope.
+/// Scopes given when a client asks for none: every read scope except the cost scope
+/// and the trade scopes, which a tool call asks for.
 #[must_use]
 pub fn default_scopes() -> Vec<&'static str> {
     SCOPES
         .iter()
-        .filter(|s| !s.write && s.name != COSTS_READ)
+        .filter(|s| !s.write && !s.trade && s.name != COSTS_READ)
         .map(|s| s.name)
         .collect()
 }
@@ -107,7 +184,7 @@ pub fn narrow(membership: Membership, scopes: &BTreeSet<String>) -> Membership {
     let allowed: BTreeSet<&str> = scopes
         .iter()
         .filter_map(|s| info(s))
-        .flat_map(|s| s.permissions.iter().copied())
+        .flat_map(|s| s.permissions.iter().chain(s.role).copied())
         .collect();
     let keep = |set: &BTreeSet<String>| -> BTreeSet<String> {
         set.iter()
@@ -129,12 +206,14 @@ pub fn narrow(membership: Membership, scopes: &BTreeSet<String>) -> Membership {
     }
 }
 
-/// The scopes that the role can use at all (for the consent screen).
+/// The scopes that the role can use at all (for the consent screen). `trade`: the trade scopes
+/// as well.
 #[must_use]
-pub fn usable_by(permissions: &BTreeSet<String>) -> Vec<&'static str> {
+pub fn usable_by(permissions: &BTreeSet<String>, trade: bool) -> Vec<&'static str> {
     SCOPES
         .iter()
-        .filter(|s| s.permissions.iter().all(|p| permissions.contains(*p)))
+        .filter(|s| trade || !s.trade)
+        .filter(|s| s.permissions.iter().any(|p| permissions.contains(*p)))
         .map(|s| s.name)
         .collect()
 }
@@ -165,6 +244,25 @@ pub const OPERATION_SCOPES: &[(&str, &str)] = &[
     ("measurement_create", "measurements:write"),
     ("shopping_from_recipe", "shopping:write"),
     ("shopping_update", "shopping:write"),
+    ("customer_list", "sales:read"),
+    ("finishedproduct_list", "sales:read"),
+    ("salesorder_list", "sales:read"),
+    ("salesorder_get", "sales:read"),
+    ("shipment_list", "sales:read"),
+    ("kegbalance_list", "sales:read"),
+    ("complaint_list", "sales:read"),
+    ("complaint_get", "sales:read"),
+    ("finishedstock_list", "finished_stock:read"),
+    ("supplier_list", "purchasing:read"),
+    ("purchaseitem_list", "purchasing:read"),
+    ("purchaserequest_list", "purchasing:read"),
+    ("purchaseorder_list", "purchasing:read"),
+    ("planboard_list", "planning:read"),
+    ("brewsuggestion_list", "planning:read"),
+    ("salesorder_create", "sales:draft"),
+    ("customervisit_create", "sales:draft"),
+    ("purchaserequest_create", "purchasing:draft"),
+    ("purchaseorder_create", "purchasing:draft"),
 ];
 
 /// The scope an operation needs; `None` when OAuth tokens may not call it.
@@ -322,12 +420,10 @@ mod tests {
 
     #[test]
     fn usable_by_returns_allowed_scopes_when_all_permissions_present() {
-        let result = usable_by(&set(&[
-            "recipe.view",
-            "recipe.edit",
-            "batch.record",
-            "stock.move",
-        ]));
+        let result = usable_by(
+            &set(&["recipe.view", "recipe.edit", "batch.record", "stock.move"]),
+            false,
+        );
         assert!(result.contains(&"recipes:read"));
         assert!(result.contains(&"batches:read"));
         assert!(result.contains(&"stock:read"));
@@ -339,7 +435,7 @@ mod tests {
 
     #[test]
     fn usable_by_refuses_scopes_when_permission_missing() {
-        let result = usable_by(&set(&["recipe.view"]));
+        let result = usable_by(&set(&["recipe.view"]), false);
         assert!(result.contains(&"recipes:read"));
         assert!(!result.contains(&"recipes:draft"));
         assert!(!result.contains(&"measurements:write"));
@@ -347,5 +443,27 @@ mod tests {
         // Batches and stock have no view permission of their own.
         assert!(result.contains(&"stock:read"));
         assert!(!result.contains(&COSTS_READ));
+    }
+
+    #[test]
+    fn a_trade_scope_keeps_what_limits_the_role() {
+        let keep = |permissions: &[&str], scope: &str| {
+            let member = Membership {
+                permissions: set(permissions),
+                scoped: vec![],
+            };
+            narrow(member, &set(&[scope])).permissions
+        };
+        let field = ["sales.view", "sales.manage", "field.view"];
+        assert_eq!(keep(&field, "sales:read"), set(&field));
+        let driver = ["sales.view", "delivery.perform"];
+        assert_eq!(keep(&driver, "sales:read"), set(&driver));
+        let buyer = ["purchasing.view", "purchasing.approve", "cost.view"];
+        assert_eq!(keep(&buyer, "purchasing:read"), set(&buyer[..2]));
+        // The own consent of the user opens them, and only in a Business workspace.
+        assert!(!default_scopes().contains(&"sales:read"));
+        assert!(!usable_by(&set(&field), false).contains(&"sales:read"));
+        assert!(usable_by(&set(&field), true).contains(&"sales:draft"));
+        assert!(!usable_by(&set(&driver), true).contains(&"sales:draft"));
     }
 }

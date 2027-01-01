@@ -226,6 +226,7 @@ Bu modülün davranışı değişmez. Satın alma bağlantısı için beklentile
 #### b) Fiyat listesi
 - Müşteri tipi veya müşteriye özel; geçerlilik tarihleri; miktar kademesi.
 - İskonto yetki limiti; aşımı onaya düşer.
+- Fiyat listesini yalnız yönetici yazar; satış ofisi okur (01.01.2027).
 - Onaylanan siparişin fiyatı sonradan değişmez.
 - Bedelsiz ve numune satırı neden ister.
 

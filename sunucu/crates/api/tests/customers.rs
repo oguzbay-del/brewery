@@ -568,7 +568,7 @@ async fn price_comes_from_the_nearest_valid_list_and_step(pool: PgPool) {
         assert_eq!(r.body["errors"][0]["field"], at, "{}", r.body);
     }
 
-    // Who approves a discount cannot set or change its limit.
+    // Who approves orders cannot write a price list: not a price, not a limit, not the name.
     w.auth.add(w.admin, w.ws, OFFICE);
     let limit = json!({"max_discount_pct": 50});
     let r = post(
@@ -582,7 +582,9 @@ async fn price_comes_from_the_nearest_valid_list_and_step(pool: PgPool) {
     let r = patch(&w, &path, limit, &etag).await;
     assert_eq!(r.status, StatusCode::FORBIDDEN, "{}", r.body);
     let r = patch(&w, &path, json!({"name": "Bars and pubs"}), &etag).await;
-    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    assert_eq!(r.status, StatusCode::FORBIDDEN, "{}", r.body);
+    let r = post(&w, "/trade/price-lists", list("Z", json!({}), json!([]))).await;
+    assert_eq!(r.status, StatusCode::FORBIDDEN, "{}", r.body);
 
     // Field sales reads the lists except the one of a customer that is not its own.
     let r = field(&w, "GET", "/trade/price-lists", None).await;

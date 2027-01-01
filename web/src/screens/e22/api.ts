@@ -5,6 +5,7 @@ export type CipRun = components['schemas']['CipRun'];
 export type CipRunList = components['schemas']['CipRunList'];
 export type CipRunBody = components['schemas']['CipRunBody'];
 export type PackagingRun = components['schemas']['PackagingRun'];
+export type PackagingRunLine = components['schemas']['PackagingRunLine'];
 export type PackagingRunBody = components['schemas']['PackagingRunBody'];
 export type Batch = components['schemas']['Batch'];
 export type PackageType = components['schemas']['PackageType'];
@@ -99,6 +100,13 @@ export function createPackagingRun(
     body,
     signal,
   });
+}
+
+/** Reads a packaging run with its totals. */
+export function getPackagingRun(workspaceId: string, runId: string): Promise<PackagingRun> {
+  return apiFetch(
+    `/v1/workspaces/${encodeURIComponent(workspaceId)}/packaging-runs/${encodeURIComponent(runId)}`,
+  );
 }
 
 /** All batches of the workspace for the packaging form, newest first. */

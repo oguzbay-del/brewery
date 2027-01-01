@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, StaleVersionError } from '../api/errors';
 
@@ -221,6 +221,20 @@ const type = (name: string | RegExp, value: string, root: HTMLElement = document
   fireEvent.change(field, { target: { value } });
   fireEvent.blur(field);
 };
+/** Types `YYYY-MM-DD` into the parts of a Kit date picker. */
+const typeDay = (name: string, value: string, root: HTMLElement) => {
+  const [year, month, day] = value.split('-');
+  for (const [part, digits] of Object.entries({ year, month, day })) {
+    const segment = within(root).getByRole('spinbutton', {
+      name: new RegExp(`${part}.*${name}`),
+    });
+    act(() => segment.focus());
+    for (const data of digits!) {
+      // The segment reads digits from the native `beforeinput` event.
+      fireEvent(segment, new InputEvent('beforeinput', { data, bubbles: true, cancelable: true }));
+    }
+  }
+};
 /** Opens a kit select and takes an option. */
 async function choose(name: RegExp, option: string, root: HTMLElement = document.body) {
   fireEvent.click(within(root).getByRole('button', { name }));
@@ -353,7 +367,7 @@ describe('suppliers (E73)', () => {
     const form = screen.getByRole('form', { name: 'Add price' });
     await choose(/Item/, 'I-1 · Pale malt', form);
     type(/^Price/, '1.25', form);
-    type('Valid from', '2027-01-01', form);
+    typeDay('Valid from', '2027-01-01', form);
     fireEvent.click(within(form).getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(writes()).toHaveLength(1));
     expect(writes()[0]).toEqual([

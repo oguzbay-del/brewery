@@ -146,10 +146,10 @@ fn cached(mut response: Response) -> Response {
     response
 }
 
-fn resource_doc(cfg: &super::OAuthConfig, resource: &str, read_only_scopes: bool) -> Value {
+fn resource_doc(cfg: &super::OAuthConfig, resource: &str, mcp: bool) -> Value {
     let list: Vec<&str> = scopes::SCOPES
         .iter()
-        .filter(|s| !read_only_scopes || !s.write)
+        .filter(|s| if mcp { !s.write } else { !s.trade })
         .map(|s| s.name)
         .collect();
     json!({
@@ -342,6 +342,14 @@ pub async fn authorize(
             out
         }
     };
+    // The open API of the trade modules comes later; their scopes exist only for MCP.
+    if resource == state.config.oauth.api_resource
+        && requested
+            .iter()
+            .any(|s| scopes::info(s).is_some_and(|i| i.trade))
+    {
+        return fail("invalid_scope", "scope is not available for this resource");
+    }
     let token = new_token();
     let created = sqlx::query("SELECT oauth_request_create($1, $2, $3, $4, $5, $6, $7, $8, $9)")
         .bind(Uuid::now_v7())
