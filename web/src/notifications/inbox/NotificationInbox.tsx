@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { ApiError } from '../../api/errors';
-import { resolveLocale } from '../../i18n/catalog';
+import { resolveLocale, translate } from '../../i18n/catalog';
 import { StateView } from '../../kit';
 import { useModuleAccess } from '../../modules/ModulesProvider';
 import {
@@ -13,6 +13,7 @@ import {
 } from './api';
 import { notificationInboxText } from './text';
 import { catalogNotificationText } from './notificationText';
+import { noticeHash } from './tradeNotices';
 import { announceNotificationChange, subscribeNotificationChanges } from '../live/events';
 import './notification-inbox.css';
 import {
@@ -36,6 +37,8 @@ type LoadState =
 export interface NotificationInboxProps {
   workspaceId: string;
   onOpenBatch?: (batchId: string) => void;
+  /** Opens the record of a business alert by its hash route. */
+  onOpenRecord?: (hash: string) => void;
   resolveNotificationText?: (notification: Notification) => string;
 }
 
@@ -73,6 +76,7 @@ async function loadNotifications(
 export default function NotificationInbox({
   workspaceId,
   onOpenBatch,
+  onOpenRecord,
   resolveNotificationText = catalogNotificationText,
 }: NotificationInboxProps) {
   const strings = notificationInboxText();
@@ -159,6 +163,8 @@ export default function NotificationInbox({
   const historyCursor = current.kind === 'ready' ? current.historyCursor : null;
   const selected =
     visibleItems.find((item) => item.id === currentSelection) ?? visibleItems[0] ?? null;
+
+  const recordHash = selected ? noticeHash(selected) : null;
 
   const runAction = useCallback(
     async (item: Notification, action: NotificationAction): Promise<void> => {
@@ -356,6 +362,15 @@ export default function NotificationInbox({
                     onClick={() => onOpenBatch(selected.batch_id!)}
                   >
                     {strings.openBatch}
+                  </Button>
+                )}
+                {recordHash && onOpenRecord && (
+                  <Button
+                    variant="secondary"
+                    type="button"
+                    onClick={() => onOpenRecord(recordHash)}
+                  >
+                    {translate('ui.notification.open_record', resolveLocale())}
                   </Button>
                 )}
                 {!canWrite && <p role="status">{strings.writeUnavailable}</p>}

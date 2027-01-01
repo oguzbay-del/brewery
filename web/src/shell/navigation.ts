@@ -50,6 +50,7 @@ export type ScreenRouteId =
   | 'E36'
   | 'E38'
   | 'E41'
+  | 'E41M'
   | 'E42'
   | 'E44'
   | 'E46'
@@ -78,6 +79,7 @@ export type ScreenRouteId =
 export type TradeScreenKey =
   | 'E65'
   | 'E65D'
+  | 'E66'
   | 'E67'
   | 'E67N'
   | 'E67D'
@@ -166,6 +168,8 @@ export const SCREEN_ROUTES: readonly ScreenRoute[] = [
   { key: 'E35', pattern: '/settings/subscription', moduleId: null },
   { key: 'E32', pattern: '/calendar', moduleId: 'core' },
   { key: 'E41', pattern: '/settings/invite', moduleId: 'team' },
+  // The members and the roles are a part of E41 with their own route.
+  { key: 'E41M', pattern: '/settings/members', moduleId: 'team' },
   { key: 'E42', pattern: '/settings/audit', moduleId: 'core' },
   { key: 'E44', pattern: '/containers/:containerId/label', moduleId: 'production' },
   { key: 'E47', pattern: '/recipes/:versionId/scale', moduleId: 'core' },
@@ -202,6 +206,7 @@ export const SCREEN_ROUTES: readonly ScreenRoute[] = [
   { key: 'E76', pattern: '/purchasing/receiving', moduleId: 'production' },
   { key: 'E65', pattern: '/sales/customers', moduleId: 'production' },
   { key: 'E65D', pattern: '/sales/customers/:customerId', moduleId: 'production' },
+  { key: 'E66', pattern: '/settings/price-lists', moduleId: 'production' },
   { key: 'E67', pattern: '/sales/orders', moduleId: 'production' },
   { key: 'E67N', pattern: '/sales/orders/new', moduleId: 'production' },
   { key: 'E67D', pattern: '/sales/orders/:orderId', moduleId: 'production' },
@@ -279,6 +284,19 @@ const PLANNING_GATE: NavGate = { mode: 'business', permission: 'planning.view' }
 const SERVICE_GATE: NavGate = { mode: 'business', permission: 'service.view' };
 const PACKAGING_GATE: NavGate = { mode: 'business', permission: 'packaging.view' };
 
+/** Who decides recipe versions, and who decides purchasing and sales documents (E20). */
+const APPROVAL_GATE: NavGate = {
+  mode: 'business',
+  anyOf: [
+    'recipe.approve',
+    'purchasing.approve',
+    'sales.approve',
+    'workspace.manage',
+    // Quality decides the customer returns.
+    'release.approve',
+  ],
+};
+
 /** The read limits of the purchasing and sales screens, for the navigation and for the screens. */
 export const TRADE_GATES: Record<TradeScreenKey, NavGate> = {
   E73: SUPPLIER_GATE,
@@ -293,6 +311,7 @@ export const TRADE_GATES: Record<TradeScreenKey, NavGate> = {
   E76: SUPPLIER_GATE,
   E65: CUSTOMER_GATE,
   E65D: CUSTOMER_GATE,
+  E66: { ...CUSTOMER_GATE, allOf: ['sales.manage'] },
   // The orders follow the customers: the server hides the prices from a role that only reads.
   E67: CUSTOMER_GATE,
   E67N: { ...CUSTOMER_GATE, allOf: ['sales.manage'] },
@@ -394,7 +413,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
       screen('E09P', 'ui.nav.tank_plan'),
       screen('E79', 'ui.planning.title', TRADE_GATES.E79),
       screen('E55', 'ui.nav.operator'),
-      screen('E20', 'ui.nav.approvals', { mode: 'business', permission: 'recipe.approve' }),
+      screen('E20', 'ui.nav.approvals', APPROVAL_GATE),
       screen('E77', 'ui.packaging_order.title', TRADE_GATES.E77),
       route('/containers'),
       screen('E39', 'ui.nav.tank_moves'),
@@ -442,8 +461,10 @@ export const SETTINGS_ENTRIES: readonly NavEntry[] = [
   screen('E08I', 'ui.purchasing.title_items', TRADE_GATES.E08I),
   screen('E08W', 'ui.purchasing.title_warehouses', TRADE_GATES.E08W),
   screen('E08V', 'ui.shipment.vehicles', TRADE_GATES.E08V),
+  screen('E66', 'ui.price_list.title', TRADE_GATES.E66),
   screen('E08L', 'ui.purchasing.title_approval_settings', TRADE_GATES.E08L),
   screen('E41', 'ui.nav.settings_users', { permission: 'users.manage' }),
+  screen('E41M', 'ui.members.title', { mode: 'business', permission: 'users.manage' }),
   screen('E62', 'ui.nav.settings_security'),
   screen('E35', 'ui.nav.subscription'),
   screen('E42', 'ui.nav.settings_audit', { mode: 'business', permission: 'workspace.manage' }),

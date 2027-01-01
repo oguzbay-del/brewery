@@ -821,6 +821,12 @@ export function searchLabels(translate: Translate): SearchLabels {
       batch: translate('ui.search.category_batch'),
       ingredient: translate('ui.search.category_ingredient'),
       stock: translate('ui.search.category_stock'),
+      customer: translate('ui.search.category_customer'),
+      supplier: translate('ui.search.category_supplier'),
+      sales_order: translate('ui.search.category_sales_order'),
+      purchase_order: translate('ui.search.category_purchase_order'),
+      shipment: translate('ui.search.category_shipment'),
+      finished_lot: translate('ui.search.category_finished_lot'),
     },
     ingredientKinds: {
       fermentable: translate('ui.inventory.kind_fermentable'),
