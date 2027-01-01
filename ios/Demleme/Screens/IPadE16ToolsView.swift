@@ -7,8 +7,13 @@ struct IPadE16ToolsView: View {
     @State private var draft = IPadToolDraft()
     @State private var lastRequest: IPadToolRequest?
     @State private var invalidNumber = false
+    /// The selected tool with a generic form. Nil shows the tool of `draft`.
+    @State private var engineTool: E16EngineTool?
+    private let engine: (any E16EngineService)?
 
+    /// The live service runs both kinds of tools.
     init(service: any IPadE16ToolsService) {
+        engine = service as? any E16EngineService
         _store = State(initialValue: IPadE16ToolsStore(service: service))
     }
 
@@ -20,15 +25,12 @@ struct IPadE16ToolsView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: DemlemeMetric.space4) {
                 toolPicker
-                inputs
-                if invalidNumber {
-                    Text(UiText.text("recipe_draft.number_invalid"))
-                        .font(.footnote)
-                        .foregroundStyle(DemlemeColor.label2)
-                        .fixedSize(horizontal: false, vertical: true)
+                if let engineTool, let engine {
+                    E16EngineToolView(tool: engineTool, service: engine)
+                        .id(engineTool)
+                } else {
+                    basicTool
                 }
-                calculateButton
-                result
             }
             .padding(DemlemeMetric.space4)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -44,17 +46,22 @@ struct IPadE16ToolsView: View {
                 .font(.headline)
                 .foregroundStyle(DemlemeColor.label)
                 .fixedSize(horizontal: false, vertical: true)
-            Picker(UiText.text("equipment.method"), selection: $draft.tool) {
+            Picker(UiText.text("equipment.method"), selection: selection) {
                 ForEach(IPadToolKind.allCases) { kind in
-                    Text(IPadE16Text.text("tool.\(kind.rawValue)")).tag(kind)
+                    Text(IPadE16Text.text("tool.\(kind.rawValue)")).tag(Selection.basic(kind))
+                }
+                if engine != nil {
+                    ForEach(E16EngineGroup.allCases) { group in
+                        Section(E16EngineText.group(group)) {
+                            ForEach(group.tools) { tool in
+                                Text(E16EngineText.tool(tool)).tag(Selection.engine(tool))
+                            }
+                        }
+                    }
                 }
             }
             .pickerStyle(.menu)
             .accessibilityLabel(UiText.text("equipment.method"))
-            .onChange(of: draft.tool) { _, _ in
-                invalidNumber = false
-                store.reset()
-            }
         }
     }
 
@@ -245,6 +252,44 @@ struct IPadE16ToolsView: View {
     private static func value(_ row: IPadToolValue) -> String {
         guard let unit = row.unit else { return row.value }
         return "\(row.value) \(unit)"
+    }
+}
+
+// MARK: - Selection
+
+private extension IPadE16ToolsView {
+    @ViewBuilder var basicTool: some View {
+        inputs
+        if invalidNumber {
+            Text(UiText.text("recipe_draft.number_invalid"))
+                .font(.footnote)
+                .foregroundStyle(DemlemeColor.label2)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        calculateButton
+        result
+    }
+
+    enum Selection: Hashable {
+        case basic(IPadToolKind)
+        case engine(E16EngineTool)
+    }
+
+    var selection: Binding<Selection> {
+        Binding(
+            get: { engineTool.map { Selection.engine($0) } ?? .basic(draft.tool) },
+            set: { selected in
+                switch selected {
+                case .basic(let kind):
+                    engineTool = nil
+                    draft.tool = kind
+                case .engine(let tool):
+                    engineTool = tool
+                }
+                invalidNumber = false
+                store.reset()
+            }
+        )
     }
 }
 

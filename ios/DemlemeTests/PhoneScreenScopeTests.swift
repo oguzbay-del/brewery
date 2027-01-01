@@ -80,7 +80,7 @@ struct PhoneScreenScopeTests {
                     "tool_carbonation",
                     "tool_dilution",
                     "tool_gravity_convert"
-                ])
+                ] + E16EngineTool.allCases.map(\.operationID))
         )
     }
 

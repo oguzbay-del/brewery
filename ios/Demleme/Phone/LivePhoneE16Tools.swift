@@ -396,8 +396,10 @@ final class LivePhoneE16Tools {
 /// E16 tools screen in the More list. It owns the model and sends each request to the server.
 struct PhoneE16ToolsView: View {
     @State private var model: LivePhoneE16Tools
+    private let engine: any E16EngineService
 
     init(api: APIClient, workspace: WorkspaceResolver) {
+        engine = LiveIPadE16ToolsService(api: api, workspace: workspace)
         _model = State(
             initialValue: LivePhoneE16Tools(
                 transport: LivePhoneE16Transport(api: api, workspace: workspace)
@@ -406,7 +408,7 @@ struct PhoneE16ToolsView: View {
     }
 
     var body: some View {
-        PhoneE16CompactView(results: model.results) { request in
+        PhoneE16CompactView(results: model.results, engine: engine) { request in
             Task {
                 await model.perform(request)
             }
