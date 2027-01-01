@@ -577,7 +577,8 @@ async fn export(
 // --- files -------------------------------------------------------------------------------
 
 /// A text that no spreadsheet runs as a formula. [`csv::cell`] guards the start of a cell; a
-/// program that splits at `;` or a tab can see a new cell in the middle, so this guards there too.
+/// program that splits at `;` or a tab can see a new cell in the middle, so this guards there too,
+/// also behind a quote that opens such a cell.
 fn guarded(text: &str) -> String {
     let mut out = String::with_capacity(text.len() + 1);
     let mut start = true;
@@ -586,7 +587,7 @@ fn guarded(text: &str) -> String {
         if start && matches!(c, '=' | '+' | '-' | '@' | '＝' | '＋' | '－' | '＠') {
             out.push('\'');
         }
-        start = matches!(c, ',' | ';') || (start && c.is_whitespace());
+        start = matches!(c, ',' | ';') || (start && (c == '"' || c.is_whitespace()));
         out.push(c);
     }
     out
@@ -1124,6 +1125,7 @@ mod tests {
             ("  @SUM(A1)", "  '@SUM(A1)"),
             ("Bar;=1+1", "Bar;'=1+1"),
             ("Bar, -2", "Bar, '-2"),
+            ("Bar;\"=1+1\"", "Bar;\"'=1+1\""),
             ("a\r\n=1", "a  =1"),
             ("\t+1", " '+1"),
             ("Bar A-1 = B", "Bar A-1 = B"),
