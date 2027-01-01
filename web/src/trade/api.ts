@@ -1,5 +1,5 @@
 import type { components, operations } from '../../../sozlesme/istemci/typescript/src/schema';
-import { apiFetch } from '../api/client';
+import { apiFetch, apiFetchBlob } from '../api/client';
 
 export type Schemas = components['schemas'];
 export type Supplier = Schemas['Supplier'];
@@ -245,6 +245,15 @@ export function listOrders(ws: string, query: OrderQuery, signal?: AbortSignal) 
 
 export function getOrder(ws: string, id: string, signal?: AbortSignal) {
   return apiFetch<PurchaseOrder>(path(ws, 'purchase-orders', id), { signal });
+}
+
+/** The approved order as a file for the supplier. */
+export function getOrderPdf(ws: string, id: string, lang: 'en' | 'tr') {
+  return apiFetchBlob(
+    withQuery(path(ws, 'purchase-orders', id, 'pdf'), { lang }),
+    {},
+    'application/pdf',
+  );
 }
 
 export function createOrder(ws: string, body: NewPurchaseOrder, key: string) {

@@ -7,9 +7,11 @@ vi.mock('../i18n/catalog', async (importOriginal) => ({
   resolveLocale: () => 'en',
 }));
 const apiFetch = vi.hoisted(() => vi.fn());
+const apiFetchBlob = vi.hoisted(() => vi.fn());
 vi.mock('../api/client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../api/client')>()),
   apiFetch,
+  apiFetchBlob,
 }));
 
 import type { ExpectedOrder, GoodsReceipt, PurchaseOrder, Supplier } from './api';
@@ -280,6 +282,39 @@ describe('access', () => {
     expect(screen.queryByRole('button', { name: /Receive goods/ })).toBeNull();
     expect(screen.queryByRole('button', { name: /Reverse/ })).toBeNull();
   });
+});
+
+describe('the file of a purchase order (E75)', () => {
+  const open = (status: string) => {
+    answers(undefined, { [`${T}/purchase-orders/o1`]: { ...order, status } });
+    show({ screen: 'E75D', params: { orderId: 'o1' } });
+  };
+
+  it('downloads the approved order in the language of the user', async () => {
+    const createObjectURL = vi.fn(() => 'blob:order');
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL, revokeObjectURL: vi.fn() }));
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    apiFetchBlob.mockResolvedValue(new Blob(['%PDF-1.4']));
+    open('sent');
+    fireEvent.click(await screen.findByRole('button', { name: 'Download PDF' }));
+    await waitFor(() => expect(click).toHaveBeenCalledTimes(1));
+    expect(apiFetchBlob).toHaveBeenCalledWith(
+      `${T}/purchase-orders/o1/pdf?lang=en`,
+      {},
+      'application/pdf',
+    );
+    click.mockRestore();
+    vi.unstubAllGlobals();
+  });
+
+  it.each(['draft', 'pending_approval', 'rejected', 'cancelled'])(
+    'gives no file for the status %s',
+    async (status) => {
+      open(status);
+      expect(await screen.findByRole('heading', { name: 'SA-2027-00001' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Download PDF' })).toBeNull();
+    },
+  );
 });
 
 describe('suppliers (E73)', () => {
