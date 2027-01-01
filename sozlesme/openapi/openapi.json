@@ -909,6 +909,82 @@
         ],
         "type": "object"
       },
+      "Approval": {
+        "description": "A document that waits for a decision.",
+        "properties": {
+          "id": {
+            "description": "Identifier of the document.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "description": "`purchase_order`, `sales_order`, `keg_loss` or `customer_return`.",
+            "type": "string"
+          },
+          "number": {
+            "description": "Document number; for a lost keg its serial number.",
+            "type": "string"
+          },
+          "party_name": {
+            "description": "Supplier or customer. `null` when there is none or the caller may not see it.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reasons": {
+            "description": "Sales orders: `customer_blocked`, `discount_over_limit`, `no_list_price`. Lost kegs: `lost`\nor `damaged`. Empty for the others.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "requested_at": {
+            "description": "Since when it waits.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "requested_by": {
+            "description": "Who made the document.",
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "requested_by_name": {
+            "description": "Name of that person; `null` when the person has none.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "number",
+          "reasons",
+          "requested_at"
+        ],
+        "type": "object"
+      },
+      "ApprovalList": {
+        "description": "The approval box.",
+        "properties": {
+          "items": {
+            "description": "The documents, oldest first.",
+            "items": {
+              "$ref": "#/components/schemas/Approval"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
       "ApprovalSettings": {
         "description": "Approval settings of the workspace.",
         "properties": {
@@ -25516,18 +25592,18 @@
             "type": "number"
           },
           "subtitle": {
-            "description": "Second line: batch code, ingredient kind, lot code.",
+            "description": "Second line: batch code, ingredient kind, lot code, customer or supplier, day of the trip.",
             "type": [
               "string",
               "null"
             ]
           },
           "title": {
-            "description": "Name of the record (for stock: the ingredient).",
+            "description": "Name of the record (for stock: the ingredient; for orders and trips: the number).",
             "type": "string"
           },
           "type": {
-            "description": "`recipe`, `batch`, `ingredient` or `stock`.",
+            "description": "`recipe`, `batch`, `ingredient`, `stock`, `customer`, `supplier`, `sales_order`,\n`purchase_order`, `shipment` or `finished_lot`.",
             "type": "string"
           }
         },
@@ -109340,7 +109416,7 @@
             }
           },
           {
-            "description": "Comma separated: `recipe`, `batch`, `ingredient`, `stock` (default all)",
+            "description": "Comma separated: `recipe`, `batch`, `ingredient`, `stock`, `customer`, `supplier`, `sales_order`, `purchase_order`, `shipment`, `finished_lot` (default all)",
             "in": "query",
             "name": "types",
             "required": false,
@@ -109617,13 +109693,13 @@
             "bearer": []
           }
         ],
-        "summary": "Searches recipes, batches, ingredients and stock of the workspace.",
+        "summary": "Searches the records of the workspace that the caller may read. A type without the right gives\nno hits; a caller who may read no type at all gets 403.",
         "tags": [
           "search"
         ],
         "x-concurrency": "none",
         "x-module": "core",
-        "x-permission": "recipe.view"
+        "x-permission": "none"
       }
     },
     "/v1/workspaces/{workspace_id}/settings": {
@@ -140427,6 +140503,258 @@
         "x-concurrency": "optimistic",
         "x-module": "production",
         "x-permission": "accounting.export"
+      }
+    },
+    "/v1/workspaces/{workspace_id}/trade/approvals": {
+      "get": {
+        "operationId": "approval_list",
+        "parameters": [
+          {
+            "description": "Workspace",
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "items": [
+                    {
+                      "id": "0192f1c07a3b7000800000000000000b",
+                      "kind": "sales_order",
+                      "number": "SS-2027-00012",
+                      "party_name": "Example Bar",
+                      "reasons": [
+                        "discount_over_limit"
+                      ],
+                      "requested_at": "2027-01-02T09:00:00Z",
+                      "requested_by": "0192f1c07a3b7000800000000000000f",
+                      "requested_by_name": "Ada"
+                    }
+                  ]
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ApprovalList"
+                }
+              }
+            },
+            "description": "The documents that wait for the caller, oldest first. 403 for a person who can decide no kind"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "unauthenticated": {
+                    "summary": "Unauthenticated",
+                    "value": {
+                      "code": "unauthenticated",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 401,
+                      "title": "Unauthenticated",
+                      "type": "/errors/unauthenticated"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Unauthenticated"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "entitlement_required": {
+                    "summary": "Subscription required",
+                    "value": {
+                      "code": "entitlement_required",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 403,
+                      "title": "Subscription required",
+                      "type": "/errors/entitlement_required"
+                    }
+                  },
+                  "forbidden": {
+                    "summary": "Forbidden",
+                    "value": {
+                      "code": "forbidden",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 403,
+                      "title": "Forbidden",
+                      "type": "/errors/forbidden"
+                    }
+                  },
+                  "module_disabled": {
+                    "summary": "Module disabled",
+                    "value": {
+                      "code": "module_disabled",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 403,
+                      "title": "Module disabled",
+                      "type": "/errors/module_disabled"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Forbidden; Module disabled; Subscription required"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "not_found": {
+                    "summary": "Not found",
+                    "value": {
+                      "code": "not_found",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 404,
+                      "title": "Not found",
+                      "type": "/errors/not_found"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not found"
+          },
+          "426": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "upgrade_required": {
+                    "summary": "Upgrade required",
+                    "value": {
+                      "code": "upgrade_required",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 426,
+                      "title": "Upgrade required",
+                      "type": "/errors/upgrade_required"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Upgrade required"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "rate_limited": {
+                    "summary": "Rate limited",
+                    "value": {
+                      "code": "rate_limited",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 429,
+                      "title": "Rate limited",
+                      "type": "/errors/rate_limited"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Rate limited",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying",
+                "schema": {
+                  "minimum": 0,
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "internal": {
+                    "summary": "Internal error",
+                    "value": {
+                      "code": "internal",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 500,
+                      "title": "Internal error",
+                      "type": "/errors/internal"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Internal error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "unavailable": {
+                    "summary": "Service unavailable",
+                    "value": {
+                      "code": "unavailable",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 503,
+                      "title": "Service unavailable",
+                      "type": "/errors/unavailable"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Service unavailable",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying",
+                "schema": {
+                  "minimum": 0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Lists the purchasing and sales documents that the caller can decide.",
+        "tags": [
+          "approvals"
+        ],
+        "x-concurrency": "none",
+        "x-module": "production",
+        "x-permission": "none"
       }
     },
     "/v1/workspaces/{workspace_id}/trade/checklist-events": {
@@ -226203,7 +226531,7 @@
       "name": "containers"
     },
     {
-      "description": "Global search over recipes, batches, ingredients and stock",
+      "description": "Global search over the records of a workspace",
       "name": "search"
     },
     {
@@ -226221,6 +226549,10 @@
     {
       "description": "Trade master data: items, warehouses, finished products",
       "name": "trade"
+    },
+    {
+      "description": "Purchasing and sales documents that wait for a decision",
+      "name": "approvals"
     },
     {
       "description": "Notification inbox, preferences and alert rules",

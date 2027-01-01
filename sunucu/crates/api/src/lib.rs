@@ -6,6 +6,7 @@ pub mod account_deletion;
 pub mod accounting_export;
 pub mod api_gaps;
 pub mod app_version;
+pub mod approvals;
 pub mod auth;
 pub mod authz;
 pub mod batch_cost_report;

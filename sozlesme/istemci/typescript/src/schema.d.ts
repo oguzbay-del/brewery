@@ -3353,7 +3353,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Searches recipes, batches, ingredients and stock of the workspace. */
+        /**
+         * Searches the records of the workspace that the caller may read. A type without the right gives
+         *     no hits; a caller who may read no type at all gets 403.
+         */
         get: operations["search"];
         put?: never;
         post?: never;
@@ -4722,6 +4725,23 @@ export interface paths {
         };
         get: operations["accountingmapping_get"];
         put: operations["accountingmapping_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/trade/approvals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lists the purchasing and sales documents that the caller can decide. */
+        get: operations["approval_list"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -7810,6 +7830,42 @@ export interface components {
             mapping_decisions: Record<string, never>;
             /** @description The created recipes. */
             recipes: components["schemas"]["AppliedRecipe"][];
+        };
+        /** @description A document that waits for a decision. */
+        Approval: {
+            /**
+             * Format: uuid
+             * @description Identifier of the document.
+             */
+            id: string;
+            /** @description `purchase_order`, `sales_order`, `keg_loss` or `customer_return`. */
+            kind: string;
+            /** @description Document number; for a lost keg its serial number. */
+            number: string;
+            /** @description Supplier or customer. `null` when there is none or the caller may not see it. */
+            party_name?: string | null;
+            /**
+             * @description Sales orders: `customer_blocked`, `discount_over_limit`, `no_list_price`. Lost kegs: `lost`
+             *     or `damaged`. Empty for the others.
+             */
+            reasons: string[];
+            /**
+             * Format: date-time
+             * @description Since when it waits.
+             */
+            requested_at: string;
+            /**
+             * Format: uuid
+             * @description Who made the document.
+             */
+            requested_by?: string | null;
+            /** @description Name of that person; `null` when the person has none. */
+            requested_by_name?: string | null;
+        };
+        /** @description The approval box. */
+        ApprovalList: {
+            /** @description The documents, oldest first. */
+            items: components["schemas"]["Approval"][];
         };
         /** @description Approval settings of the workspace. */
         ApprovalSettings: {
@@ -19839,11 +19895,14 @@ export interface components {
              * @description Rank, higher is better.
              */
             rank: number;
-            /** @description Second line: batch code, ingredient kind, lot code. */
+            /** @description Second line: batch code, ingredient kind, lot code, customer or supplier, day of the trip. */
             subtitle?: string | null;
-            /** @description Name of the record (for stock: the ingredient). */
+            /** @description Name of the record (for stock: the ingredient; for orders and trips: the number). */
             title: string;
-            /** @description `recipe`, `batch`, `ingredient` or `stock`. */
+            /**
+             * @description `recipe`, `batch`, `ingredient`, `stock`, `customer`, `supplier`, `sales_order`,
+             *     `purchase_order`, `shipment` or `finished_lot`.
+             */
             type: string;
         };
         /** @description The search answer. */
@@ -55795,7 +55854,7 @@ export interface operations {
             query: {
                 /** @description Text, 1 to 200 characters */
                 q: string;
-                /** @description Comma separated: `recipe`, `batch`, `ingredient`, `stock` (default all) */
+                /** @description Comma separated: `recipe`, `batch`, `ingredient`, `stock`, `customer`, `supplier`, `sales_order`, `purchase_order`, `shipment`, `finished_lot` (default all) */
                 types?: string;
                 /** @description Number of hits, 1..=50 (default 20) */
                 limit?: number;
@@ -69029,6 +69088,114 @@ export interface operations {
             };
             /** @description Precondition required */
             428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    approval_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The documents that wait for the caller, oldest first. 403 for a person who can decide no kind */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "items": [
+                     *         {
+                     *           "id": "0192f1c07a3b7000800000000000000b",
+                     *           "kind": "sales_order",
+                     *           "number": "SS-2027-00012",
+                     *           "party_name": "Example Bar",
+                     *           "reasons": [
+                     *             "discount_over_limit"
+                     *           ],
+                     *           "requested_at": "2027-01-02T09:00:00Z",
+                     *           "requested_by": "0192f1c07a3b7000800000000000000f",
+                     *           "requested_by_name": "Ada"
+                     *         }
+                     *       ]
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ApprovalList"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden; Module disabled; Subscription required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
                 headers: {
                     [name: string]: unknown;
                 };

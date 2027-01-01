@@ -2,7 +2,7 @@
 
 Bu dosya sozlesme/openapi/openapi.json kaynağından belgeler/uret-api-ozet.py ile üretilir. Kaynak sözleşmeyi değiştirin; bu dosyayı elle düzenlemeyin.
 
-Toplam **553** operasyon. Yetki ve adım bilgisi yalnız OpenAPI operasyon alanlarından alınır. Boş hücre, sözleşmede ilgili bilgi bulunmadığını gösterir.
+Toplam **554** operasyon. Yetki ve adım bilgisi yalnız OpenAPI operasyon alanlarından alınır. Boş hücre, sözleşmede ilgili bilgi bulunmadığını gösterir.
 
 ## access
 
@@ -45,6 +45,14 @@ Contract-only operations for screen gaps
 |---|---|---|---|---|---|
 | GET | `/v1/workspaces/{workspace_id}/audit-entries` | Lists the audit entries of the workspace. The list is read-only. | workspace.manage |  |  |
 | GET | `/v1/workspaces/{workspace_id}/recipes/{recipe_id}/style-fit` | Compares the stored results of a recipe with the ranges of a style. Uses the published version, or the draft if there is no published version. `style_id` must be the style declared on that recipe version; another style returns `404`. A missing stored calculation returns `404`. | recipe.view |  |  |
+
+## approvals
+
+Purchasing and sales documents that wait for a decision
+
+| Yöntem | Yol | Açıklama | Yetki / ek adım | Idempotency-Key | If-Match |
+|---|---|---|---|---|---|
+| GET | `/v1/workspaces/{workspace_id}/trade/approvals` | Lists the purchasing and sales documents that the caller can decide. |  |  |  |
 
 ## auth
 
@@ -354,11 +362,11 @@ Recipes, versions, folders, tags, favorites and the edit session
 
 ## search
 
-Global search over recipes, batches, ingredients and stock
+Global search over the records of a workspace
 
 | Yöntem | Yol | Açıklama | Yetki / ek adım | Idempotency-Key | If-Match |
 |---|---|---|---|---|---|
-| GET | `/v1/workspaces/{workspace_id}/search` | Searches recipes, batches, ingredients and stock of the workspace. | recipe.view |  |  |
+| GET | `/v1/workspaces/{workspace_id}/search` | Searches the records of the workspace that the caller may read. A type without the right gives no hits; a caller who may read no type at all gets 403. |  |  |  |
 
 ## settings
 
